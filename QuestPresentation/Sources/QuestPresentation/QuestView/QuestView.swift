@@ -15,8 +15,9 @@ struct QuestCoordinatorView: View {
     var body: some View {
         NavigationStack(path: $path) {
             questView()
-        }.navigationDestination(for: PresentationTask.self) { task in
-            taskDetailsView(task)
+                .navigationDestination(for: PresentationTask.self) { task in
+                    taskDetailsView(task)
+                }
         }
     }
 }
