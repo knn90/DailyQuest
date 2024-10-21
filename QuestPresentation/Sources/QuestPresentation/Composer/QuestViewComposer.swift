@@ -15,8 +15,7 @@ public enum QuestViewComposer {
         let questCoordinator = QuestCoordinatorView.init {
             let delegate = QuestViewAdapter(questService: questService, taskService: taskService)
             let viewModel = QuestViewModel(delegate: delegate)
-            let taskDetailsViewAdapter = TaskDetailsViewAdapter(taskService: taskService)
-            return QuestView(viewModel: viewModel, taskDetailsViewModelDelegate: taskDetailsViewAdapter)
+            return QuestView(viewModel: viewModel)
         } taskDetailsView: { task in
             let taskDetailsViewAdapter = TaskDetailsViewAdapter(taskService: taskService)
             return TaskDetailsView(viewModel: TaskDetailsViewModel(task: task, delegate: taskDetailsViewAdapter))

@@ -7,45 +7,50 @@
 
 import SwiftUI
 
+final class QuestCoordinator: ObservableObject {
+    @Published var path = NavigationPath()
+    
+}
+
 struct QuestCoordinatorView: View {
-    @State private var path = NavigationPath()
-    let questView: () -> QuestView
+    @StateObject var coordinator = QuestCoordinator()
+    
+    let questView: QuestView
     let taskDetailsView: (PresentationTask) -> TaskDetailsView
     
+    init(@ViewBuilder questView: @escaping () -> QuestView, taskDetailsView: @escaping (PresentationTask) -> TaskDetailsView) {
+        self.questView = questView()
+        self.taskDetailsView = taskDetailsView
+    }
+    
     var body: some View {
-        NavigationStack(path: $path) {
-            questView()
+        NavigationStack(path: $coordinator.path) {
+            questView
                 .navigationDestination(for: PresentationTask.self) { task in
                     taskDetailsView(task)
                 }
         }
+        .environmentObject(coordinator)
     }
 }
 
 public struct QuestView: View {
     @ObservedObject private var viewModel: QuestViewModel
-    private let taskDetailsViewModelDelegate: TaskDetailsViewModelDelegate
     @State private var isAddingTask = false
-    @State private var path = NavigationPath()
+    @EnvironmentObject var coordinator: QuestCoordinator
     @Namespace var topID
 
-    init(viewModel: QuestViewModel, taskDetailsViewModelDelegate: TaskDetailsViewModelDelegate) {
+    init(viewModel: QuestViewModel) {
         self.viewModel = viewModel
-        self.taskDetailsViewModelDelegate = taskDetailsViewModelDelegate
     }
 
     public var body: some View {
-        NavigationStack(path: $path) {
             ZStack(alignment: .bottom) {
                 taskListView
                 PlusButton(isAddingTask: $isAddingTask)
             }
             .navigationTitle("Today Quest")
             .scrollDismissesKeyboard(.interactively)
-            .navigationDestination(for: PresentationTask.self) { task in
-                TaskDetailsView(viewModel: TaskDetailsViewModel(task: task, delegate: taskDetailsViewModelDelegate))
-            }
-        }
     }
 
     private var addTaskView: some View {
@@ -72,7 +77,7 @@ public struct QuestView: View {
                         }
                     })
                     .onTapGesture {
-                        path.append(task.wrappedValue)
+                        coordinator.path.append(task.wrappedValue)
                     }
                     .listRowInsets(EdgeInsets())
                 }
