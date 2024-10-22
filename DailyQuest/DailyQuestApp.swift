@@ -14,7 +14,7 @@ struct DailyQuestApp: App {
     private let store = try! SwiftDataQuestStore()
     var body: some Scene {
         WindowGroup {
-            QuestViewComposer.compose(questService: LocalQuestService(store: store), taskService: LocalTaskService(store: store))
+            QuestCoordinatorView(questService: LocalQuestService(store: store), taskService: LocalTaskService(store: store))
         }
     }
 }

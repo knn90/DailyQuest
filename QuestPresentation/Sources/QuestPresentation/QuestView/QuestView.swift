@@ -7,33 +7,6 @@
 
 import SwiftUI
 
-final class QuestCoordinator: ObservableObject {
-    @Published var path = NavigationPath()
-    
-}
-
-struct QuestCoordinatorView: View {
-    @StateObject var coordinator = QuestCoordinator()
-    
-    let questView: QuestView
-    let taskDetailsView: (PresentationTask) -> TaskDetailsView
-    
-    init(@ViewBuilder questView: @escaping () -> QuestView, taskDetailsView: @escaping (PresentationTask) -> TaskDetailsView) {
-        self.questView = questView()
-        self.taskDetailsView = taskDetailsView
-    }
-    
-    var body: some View {
-        NavigationStack(path: $coordinator.path) {
-            questView
-                .navigationDestination(for: PresentationTask.self) { task in
-                    taskDetailsView(task)
-                }
-        }
-        .environmentObject(coordinator)
-    }
-}
-
 public struct QuestView: View {
     @ObservedObject private var viewModel: QuestViewModel
     @State private var isAddingTask = false
