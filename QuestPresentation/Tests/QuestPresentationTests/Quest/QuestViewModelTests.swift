@@ -152,7 +152,7 @@ final class QuestViewModelTests: XCTestCase {
     }
 }
 
-final class StubDelegate: QuestViewModelDelegate {
+private final class StubDelegate: QuestViewModelDelegate {
 
     private(set) var stubResult: Result<[PresentationTask], Error>
     private(set) var stubAddTaskResult: Result<PresentationTask, Error>

@@ -13,7 +13,9 @@ protocol TaskDetailsViewModelDelegate: AnyObject {
 
 final class TaskDetailsViewModel: ObservableObject {
     @Published var task: PresentationTask
+    @Published var isShowingError = false
     private let delegate: TaskDetailsViewModelDelegate?
+    
     
     init(task: PresentationTask, delegate: TaskDetailsViewModelDelegate) {
         self.task = task
@@ -24,7 +26,7 @@ final class TaskDetailsViewModel: ObservableObject {
         do {
             try await delegate?.updateTask(task)
         } catch {
-            
+            isShowingError = true
         }
     }
 }

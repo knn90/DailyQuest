@@ -11,20 +11,32 @@ import XCTest
 @testable import QuestPresentation
 
 final class TaskDetailsViewModelTests: XCTestCase {
-    func testUpdateTask_sendMessageToDelegate() async {
-        let (sut, delegate) = makeSUT(task: anyPresentationTask())
+    func testUpdateTask_sendMessageToDelegateWithCorrectTask() async {
+        let task = anyPresentationTask()
+        let (sut, delegate) = makeSUT(task: task)
         
         await sut.updateTask()
         
-        XCTAssertFalse(delegate.isUpdateTaskCalled)
+        XCTAssertTrue(delegate.isUpdateTaskCalled)
+        XCTAssertEqual(delegate.updatingTask, task)
+    }
+    
+    func testUpdateTask_isShowingErrorToTrue_updateTaskFailure() async {
+        let task = anyPresentationTask()
+        let (sut, _) = makeSUT(task: task, updateTaskResult: .failure(anyNSError()))
+        
+        XCTAssertFalse(sut.isShowingError)
+        await sut.updateTask()
+        XCTAssertTrue(sut.isShowingError)
     }
     
     private func makeSUT(
         task: PresentationTask,
+        updateTaskResult: Result<Void, Error> = .success(()),
         file: StaticString = #filePath,
         line: UInt = #line
-    ) -> (TaskDetailsViewModel, TaskDetailsViewModelDelegateSpy)  {
-        let spy = TaskDetailsViewModelDelegateSpy()
+    ) -> (TaskDetailsViewModel, StubDelegate)  {
+        let spy = StubDelegate(updateTaskResult: updateTaskResult)
         let sut = TaskDetailsViewModel(task: task, delegate: spy)
         
         trackForMemoryLeaks(sut, file: file, line: line)
@@ -34,9 +46,19 @@ final class TaskDetailsViewModelTests: XCTestCase {
     }
 }
 
-private final class TaskDetailsViewModelDelegateSpy: TaskDetailsViewModelDelegate {
+private final class StubDelegate: TaskDetailsViewModelDelegate {
     private(set) var isUpdateTaskCalled = false
+    private(set) var updatingTask: PresentationTask?
+    private(set) var updateTaskResult: Result<Void, Error>
+    
+    init(updateTaskResult: Result<Void, Error>) {
+        self.updateTaskResult = updateTaskResult
+    }
+    
     func updateTask(_ task: PresentationTask) async throws {
+        isUpdateTaskCalled = true
+        updatingTask = task
+        return try updateTaskResult.get()
     }
 }
 
