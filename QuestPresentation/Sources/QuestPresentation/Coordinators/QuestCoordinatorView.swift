@@ -12,18 +12,25 @@ final class QuestCoordinator: ObservableObject {
     @Published var path = NavigationPath()
 }
 
-public struct QuestCoordinatorView: View {
-    
-    private let questService: QuestService
-    private let taskService: TaskService
+public final class QuestDependencyContainer: ObservableObject {
+    let questService: QuestService
+    let taskService: TaskService
     
     public init(questService: QuestService, taskService: TaskService) {
         self.questService = questService
         self.taskService = taskService
     }
-    
+}
+
+public struct QuestCoordinatorView: View {
+   
+    @ObservedObject var dependency: QuestDependencyContainer
     @StateObject var coordinator = QuestCoordinator()
 
+    public init(dependency: QuestDependencyContainer) {
+        self.dependency = dependency
+    }
+    
     public var body: some View {
         NavigationStack(path: $coordinator.path) {
             questView
@@ -36,14 +43,14 @@ public struct QuestCoordinatorView: View {
     
     @ViewBuilder
     private var questView: QuestView {
-        let delegate = QuestViewAdapter(questService: questService, taskService: taskService)
+        let delegate = QuestViewAdapter(questService: dependency.questService, taskService: dependency.taskService)
         let viewModel = QuestViewModel(delegate: delegate)
         QuestView(viewModel: viewModel)
     }
     
     @ViewBuilder
     private func taskDetailsView(_ task: PresentationTask) -> TaskDetailsView {
-        let taskDetailsViewAdapter = TaskDetailsViewAdapter(taskService: taskService)
+        let taskDetailsViewAdapter = TaskDetailsViewAdapter(taskService: dependency.taskService)
         TaskDetailsView(viewModel: TaskDetailsViewModel(task: task, delegate: taskDetailsViewAdapter))
     }
 }

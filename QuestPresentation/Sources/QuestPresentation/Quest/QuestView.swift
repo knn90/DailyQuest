@@ -8,13 +8,13 @@
 import SwiftUI
 
 public struct QuestView: View {
-    @ObservedObject private var viewModel: QuestViewModel
+    @StateObject private var viewModel: QuestViewModel
     @State private var isAddingTask = false
     @EnvironmentObject var coordinator: QuestCoordinator
     @Namespace var topID
 
     init(viewModel: QuestViewModel) {
-        self.viewModel = viewModel
+        _viewModel = StateObject<QuestViewModel>(wrappedValue: viewModel)
     }
 
     public var body: some View {
@@ -47,6 +47,7 @@ public struct QuestView: View {
                     TaskView(task: task, taskToggle: {
                         Task {
                             await viewModel.toggleTask(task.wrappedValue)
+                            _ = print("===> \(task.isCompleted)")
                         }
                     })
                     .onTapGesture {
