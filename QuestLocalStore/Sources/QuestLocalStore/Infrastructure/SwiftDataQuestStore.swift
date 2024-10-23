@@ -58,13 +58,14 @@ public final class SwiftDataQuestStore: QuestStore {
     }
 
     public func reset(quest: DailyQuest) throws -> DailyQuest {
-        guard let quest = try context.fetch(LocalDailyQuest.fetchDescriptor()).first else {
+        guard let localQuest = try context.fetch(LocalDailyQuest.fetchDescriptor()).first else {
             throw Error.questNotFound
         }
 
-        quest.tasks.forEach { $0.isCompleted = false }
+        localQuest.tasks.forEach { $0.isCompleted = false }
+        localQuest.timestamp = quest.timestamp
         try saveIfNeeded()
-        return quest.toModel()
+        return localQuest.toModel()
     }
     private func saveIfNeeded() throws {
         if context.hasChanges {

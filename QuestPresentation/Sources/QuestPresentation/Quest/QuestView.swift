@@ -26,6 +26,7 @@ public struct QuestView: View {
             .scrollDismissesKeyboard(.interactively)
     }
 
+    @ViewBuilder
     private var addTaskView: some View {
         Section {
             AddTaskView(completion: { taskTitle in
@@ -37,6 +38,7 @@ public struct QuestView: View {
         .id(topID)
     }
 
+    @ViewBuilder
     private var taskListView: some View {
         ScrollViewReader { proxy in
             List {
@@ -47,7 +49,6 @@ public struct QuestView: View {
                     TaskView(task: task, taskToggle: {
                         Task {
                             await viewModel.toggleTask(task.wrappedValue)
-                            _ = print("===> \(task.isCompleted)")
                         }
                     })
                     .onTapGesture {

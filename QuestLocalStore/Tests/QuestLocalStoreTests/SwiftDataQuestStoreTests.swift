@@ -82,10 +82,10 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         }
     }
 
-    func test_resetQuest_updatesTasksCompletionToFalse() throws{
+    func test_resetQuest_updatesTasksCompletionToFalseAndCorrectTimestamp() throws{
         let sut = try makeSUT()
         let tasks = [completedTask(), completedTask()]
-        let quest = uniqueQuest(tasks: tasks)
+        let quest = uniqueQuest(timestamp: fixedDate(), tasks: tasks)
         try sut.insert(quest: quest)
         let resetQuest = try sut.reset(quest: quest)
 
