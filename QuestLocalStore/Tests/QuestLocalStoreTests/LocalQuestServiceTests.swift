@@ -13,14 +13,11 @@ import QuestServices
 
 final class LocalQuestServiceTests: XCTestCase {
     func test_getTodayQuest_throwsErrorOnRetrieveFailed() throws {
-        let stubError = anyNSError()
+        let stubError = NSError(domain: "Get quest error", code: 2)
         let (sut, _) = makeSUT(stubResult: .failure(stubError))
 
-        do {
-            let date = Date(timeIntervalSince1970: 92893423)
-            _ = try sut.getQuest(date: date)
-            XCTFail("Expect to throws error")
-        } catch let receivedError {
+        let date = Date(timeIntervalSince1970: 92893423)
+        XCTAssertThrowsError(try sut.getQuest(date: date)) { receivedError in
             XCTAssertEqual(receivedError as NSError, stubError)
         }
     }

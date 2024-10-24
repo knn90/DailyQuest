@@ -67,7 +67,7 @@ final class QuestViewModelTests: XCTestCase {
 
     @MainActor
     func test_getDailyQuest_updatesTasks_getDailyQuestSuccessWithNonEmptyArray() async {
-        let stubTasks = [uniqueTask(), uniqueTask(), uniqueTask()]
+        let stubTasks = [uniquePresentationTask(), uniquePresentationTask(), uniquePresentationTask()]
         let (sut, _) = makeSUT(stubResult: .success(stubTasks))
 
         await sut.getDailyQuest()

@@ -6,16 +6,30 @@
 //
 
 import Foundation
+import QuestServices
 @testable import QuestPresentation
 
-func uniqueTask() -> PresentationTask {
-    PresentationTask(
+func uniqueTask() -> DailyTask {
+    DailyTask(
         id: UUID().uuidString,
         title: "unique title",
-        description: "unique description", 
+        description: "unique description",
         createdAt: Date(),
         isCompleted: false)
 }
+
+func uniquePresentationTask() -> PresentationTask {
+    uniqueTask().toPresentationModel()
+}
+
+func uniqueQuest(timestamp: Date = fixedDate(), tasks: [DailyTask] = []) -> DailyQuest {
+    DailyQuest(id: UUID().uuidString, timestamp: timestamp, tasks: tasks)
+}
+
+func fixedDate() -> Date {
+    Date(timeIntervalSince1970: 8552390935)
+}
+
 
 func anyNSError() -> NSError {
     NSError(domain: "any error", code: -10010, userInfo: nil)
