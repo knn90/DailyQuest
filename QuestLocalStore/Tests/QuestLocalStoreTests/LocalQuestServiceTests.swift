@@ -106,11 +106,8 @@ final class LocalQuestServiceTests: XCTestCase {
         let stubError = anyNSError()
         let (sut, _) = makeSUT(stubResult: .failure(stubError))
 
-        do {
-            _ = try sut.addTask(title: "any title")
-            XCTFail("Expect to throws error")
-        } catch {
-            XCTAssertEqual(error as NSError, stubError)
+        XCTAssertThrowsError(try sut.addTask(title: "any title")) { receivedError in
+            XCTAssertEqual(receivedError as NSError, stubError)
         }
     }
 

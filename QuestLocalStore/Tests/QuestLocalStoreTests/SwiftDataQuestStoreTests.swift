@@ -73,12 +73,9 @@ final class SwiftDataQuestStoreTests: XCTestCase {
 
     func test_resetQuest_throwsQuestNotFoundErrorOnEmptyStore() throws {
         let sut = try makeSUT()
-
-        do {
-            _ = try sut.reset(quest: uniqueQuest())
-            XCTFail("Expect to throws quest not found error")
-        } catch {
-            XCTAssertEqual(error as? SwiftDataQuestStore.Error, SwiftDataQuestStore.Error.questNotFound)
+        
+        XCTAssertThrowsError(try sut.reset(quest: uniqueQuest())) { receivedError in
+            XCTAssertEqual(receivedError as? SwiftDataQuestStore.Error, SwiftDataQuestStore.Error.questNotFound)
         }
     }
 
@@ -97,11 +94,8 @@ final class SwiftDataQuestStoreTests: XCTestCase {
     func test_addTask_throwsQuestNotFoundErrorOnEmptyStore() throws {
         let sut = try makeSUT()
 
-        do {
-            try sut.addTask(uniqueTask())
-            XCTFail("Expect to throws quest not found error")
-        } catch {
-            XCTAssertEqual(error as? SwiftDataQuestStore.Error, SwiftDataQuestStore.Error.questNotFound)
+        XCTAssertThrowsError(try sut.addTask(uniqueTask())) { receivedError in
+            XCTAssertEqual(receivedError as? SwiftDataQuestStore.Error, SwiftDataQuestStore.Error.questNotFound)
         }
     }
 
@@ -141,11 +135,8 @@ final class SwiftDataQuestStoreTests: XCTestCase {
     func test_updateTask_throwsTaskNotFoundErrorOnEmptyStore() throws {
         let sut = try makeSUT()
 
-        do {
-            try sut.updateTask(uniqueTask())
-            XCTFail("Expect to throws quest not found error")
-        } catch {
-            XCTAssertEqual(error as? SwiftDataQuestStore.Error, SwiftDataQuestStore.Error.taskNotFound)
+        XCTAssertThrowsError(try sut.updateTask(uniqueTask())) { receivedError in
+            XCTAssertEqual(receivedError as? SwiftDataQuestStore.Error, SwiftDataQuestStore.Error.taskNotFound)
         }
     }
 

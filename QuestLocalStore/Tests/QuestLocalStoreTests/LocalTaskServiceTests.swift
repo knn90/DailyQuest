@@ -25,11 +25,8 @@ final class LocalTaskServiceTests: XCTestCase {
         let stubError = anyNSError()
         let (sut, _) = makeSUT(stubResult: .failure(stubError))
 
-        do {
-            _ = try sut.updateTask(uniqueTask())
-            XCTFail("Expect to throws error")
-        } catch {
-            XCTAssertEqual(error as NSError, stubError)
+        XCTAssertThrowsError(try sut.updateTask(uniqueTask())) { receivedError in
+            XCTAssertEqual(receivedError as NSError, stubError)
         }
     }
 
