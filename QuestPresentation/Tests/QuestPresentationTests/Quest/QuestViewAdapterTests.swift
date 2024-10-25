@@ -169,7 +169,7 @@ private final class ServiceStub: QuestService {
         self.toggleTaskResult = toggleTaskResult
     }
     
-    func getQuest(date: Date) async throws -> DailyQuest {
+    func getQuest(date: Date) async throws -> DailyQuest? {
         messages.append(.getQuest)
         return try getQuestResult.get()
     }
