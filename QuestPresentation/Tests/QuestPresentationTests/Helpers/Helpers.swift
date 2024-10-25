@@ -26,6 +26,10 @@ func uniqueQuest(timestamp: Date = fixedDate(), tasks: [DailyTask] = []) -> Dail
     DailyQuest(id: UUID().uuidString, timestamp: timestamp, tasks: tasks)
 }
 
+func uniquePresentationQuest(timestamp: Date = fixedDate(), tasks: [PresentationTask] = []) -> PresentationQuest {
+    PresentationQuest(id: UUID().uuidString, timestamp: timestamp, tasks: tasks)
+}
+
 func fixedDate() -> Date {
     Date(timeIntervalSince1970: 8552390935)
 }

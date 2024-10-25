@@ -58,7 +58,8 @@ final class QuestViewModelTests: XCTestCase {
 
     @MainActor
     func test_getDailyQuest_tasksStayEmpty_getDailyQuestSuccessWithEmpty() async {
-        let (sut, _) = makeSUT(stubResult: .success([]))
+        let emptyQuest = uniquePresentationQuest(tasks: [])
+        let (sut, _) = makeSUT(stubResult: .success(emptyQuest))
 
         await sut.getDailyQuest()
 
@@ -68,7 +69,8 @@ final class QuestViewModelTests: XCTestCase {
     @MainActor
     func test_getDailyQuest_updatesTasks_getDailyQuestSuccessWithNonEmptyArray() async {
         let stubTasks = [uniquePresentationTask(), uniquePresentationTask(), uniquePresentationTask()]
-        let (sut, _) = makeSUT(stubResult: .success(stubTasks))
+        let stubQuest = uniquePresentationQuest(tasks: stubTasks)
+        let (sut, _) = makeSUT(stubResult: .success(stubQuest))
 
         await sut.getDailyQuest()
 
@@ -136,7 +138,7 @@ final class QuestViewModelTests: XCTestCase {
 
     @MainActor
     private func makeSUT(
-        stubResult: Result<[PresentationTask], Error> = .failure(anyNSError()),
+        stubResult: Result<PresentationQuest?, Error> = .failure(anyNSError()),
         stubAddTaskResult: Result<PresentationTask, Error> = .failure(anyNSError()),
         stubToggleTaskResult: Result<Void, Error> = .failure(anyNSError()),
         file: StaticString = #filePath,
@@ -154,13 +156,13 @@ final class QuestViewModelTests: XCTestCase {
 
 private final class StubDelegate: QuestViewModelDelegate {
 
-    private(set) var stubResult: Result<[PresentationTask], Error>
+    private(set) var stubResult: Result<PresentationQuest?, Error>
     private(set) var stubAddTaskResult: Result<PresentationTask, Error>
     private(set) var stubToggleTaskResult: Result<Void, Error>
     
     private(set) var toggledTasks: [PresentationTask] = []
     init(
-        stubResult: Result<[PresentationTask], Error>,
+        stubResult: Result<PresentationQuest?, Error>,
         stubAddTaskResult: Result<PresentationTask, Error>,
         stubToggleTaskResult: Result<Void, Error>
     ) {
@@ -169,7 +171,7 @@ private final class StubDelegate: QuestViewModelDelegate {
         self.stubToggleTaskResult = stubToggleTaskResult
     }
 
-    func getDailyTasks() async throws -> [PresentationTask] {
+    func getDailyTasks() async throws -> PresentationQuest? {
         return try stubResult.get()
     }
 

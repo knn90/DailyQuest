@@ -17,14 +17,9 @@ final class QuestViewAdapter: QuestViewModelDelegate {
         self.taskService = taskService
     }
 
-    func getDailyTasks() async throws -> [PresentationTask] {
+    func getDailyTasks() async throws -> PresentationQuest? {
         let quest = try await questService.getQuest(date: Date())
-        
-        if let quest = quest {
-            return quest.tasks.map { $0.toPresentationModel() }
-        } else {
-            return []
-        }
+        return quest?.toPresentationModel()
     }
 
     func addTask(title: String) async throws -> PresentationTask {
@@ -37,3 +32,4 @@ final class QuestViewAdapter: QuestViewModelDelegate {
         try await taskService.updateTask(task.toModel())
     }
 }
+

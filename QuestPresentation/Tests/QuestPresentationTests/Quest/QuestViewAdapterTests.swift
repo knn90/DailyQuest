@@ -23,17 +23,17 @@ final class QuestViewAdapterTests: XCTestCase {
         let emptyQuest = uniqueQuest(tasks: [])
         let (sut, _) = makeSUT(getQuestResult: .success(emptyQuest))
         
-        let tasks = try await sut.getDailyTasks()
-        XCTAssertTrue(tasks.isEmpty)
+        let quest = try await sut.getDailyTasks()
+        XCTAssertEqual(quest?.tasks.isEmpty, true)
     }
     
     func test_getQuest_returnsNonEmptyTasksArrayOnNonEmptyQuest() async throws {
-        let stubtasks = [uniqueTask(), uniqueTask()]
-        let nonEmptyQuest = uniqueQuest(tasks: stubtasks)
+        let stubTasks = [uniqueTask(), uniqueTask()]
+        let nonEmptyQuest = uniqueQuest(tasks: stubTasks)
         let (sut, _) = makeSUT(getQuestResult: .success(nonEmptyQuest))
         
-        let tasks = try await sut.getDailyTasks()
-        XCTAssertEqual(tasks, stubtasks.map{ $0.toPresentationModel() })
+        let quest = try await sut.getDailyTasks()
+        XCTAssertEqual(quest?.tasks, stubTasks.map{ $0.toPresentationModel() })
     }
     
     func test_getQuest_sendsMessageToService() async throws {

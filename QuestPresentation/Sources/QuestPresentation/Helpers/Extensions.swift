@@ -8,6 +8,12 @@
 import Foundation
 import QuestServices
 
+extension DailyQuest {
+    func toPresentationModel() -> PresentationQuest {
+        PresentationQuest(id: id, timestamp: timestamp, tasks: tasks.map { $0.toPresentationModel() })
+    }
+}
+
 extension DailyTask {
     func toPresentationModel() -> PresentationTask {
         PresentationTask(id: id, title: title, description: description, createdAt: createdAt, isCompleted: isCompleted)
