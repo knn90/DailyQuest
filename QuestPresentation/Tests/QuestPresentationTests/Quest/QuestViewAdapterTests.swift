@@ -12,12 +12,11 @@ import QuestServices
 @testable import QuestPresentation
 
 final class QuestViewAdapterTests: XCTestCase {
-    func test_getQuest_throwsErrorOnError() async {
+    func test_getQuest_throwsErrorOnFailure() async {
         let stubError = NSError(domain: "Get daily task error", code: 1)
         let (sut, _) = makeSUT(getQuestResult: .failure(stubError))
     
         await XCTAssertThrowsErrorAsync(try await sut.getDailyTasks(), stubError)
-        
     }
     
     func test_getQuest_returnsEmptyTasksArrayOnEmptyQuest() async throws {
@@ -34,15 +33,111 @@ final class QuestViewAdapterTests: XCTestCase {
         let (sut, _) = makeSUT(getQuestResult: .success(nonEmptyQuest))
         
         let tasks = try await sut.getDailyTasks()
-        XCTAssertEqual(tasks, stubtasks.map{$0.toPresentationModel()})
+        XCTAssertEqual(tasks, stubtasks.map{ $0.toPresentationModel() })
+    }
+    
+    func test_getQuest_sendsMessageToService() async throws {
+        let (sut, service) = makeSUT()
+        
+        _ = try await sut.getDailyTasks()
+        
+        XCTAssertEqual(service.messages, [.getQuest])
+    }
+    
+    func test_getQuestTwice_sendsMessageToServiceTwice() async throws {
+        let (sut, service) = makeSUT()
+        
+        _ = try await sut.getDailyTasks()
+        _ = try await sut.getDailyTasks()
+        
+        XCTAssertEqual(service.messages, [.getQuest, .getQuest])
+    }
+
+    func test_addTask_throwsErrorOnFailure() async throws {
+        let stubError = NSError(domain: "Add task error", code: 14)
+        let (sut, _) = makeSUT(addTaskResult: .failure(stubError))
+    
+        await XCTAssertThrowsErrorAsync(try await sut.addTask(title: "Any title"), stubError)
+    }
+    
+    func test_addTask_returnTasksWithCorrectTitle() async throws {
+        let taskTitle = "Task title"
+        let stubTask = DailyTask(id: UUID().uuidString, title: taskTitle, description: "", createdAt: fixedDate(), isCompleted: false)
+        let (sut, _) = makeSUT(addTaskResult: .success(stubTask))
+    
+        let task = try await sut.addTask(title: taskTitle)
+        
+        XCTAssertEqual(task.title, taskTitle)
+    }
+    
+    func test_addTask_sendsMessageToService() async throws {
+        let (sut, service) = makeSUT()
+        let taskTitle = "task 1"
+        _ = try await sut.addTask(title: taskTitle)
+        
+        XCTAssertEqual(service.messages, [.addTask(taskTitle)])
+    }
+    
+    func test_addTaskTwice_sendsMessageToServiceTwice() async throws {
+        let (sut, service) = makeSUT()
+        
+        let task1 = "task 1"
+        let task2 = "task 2"
+        _ = try await sut.addTask(title: task1)
+        _ = try await sut.addTask(title: task2)
+        
+        XCTAssertEqual(service.messages, [.addTask(task1), .addTask(task2)])
+    }
+    
+    func test_toggleTask_throwsErrorOnFailure() async throws {
+        let stubError = NSError(domain: "toggle task error", code: 14)
+        let (sut, _) = makeSUT(toggleTaskResult: .failure(stubError))
+    
+        await XCTAssertThrowsErrorAsync(try await sut.toggleTask(anyPresentationTask()), stubError)
+    }
+    
+    func test_toggleTask_doesNotThrowErrorOnSuccess() async throws {
+        
+        let (sut, _) = makeSUT(toggleTaskResult: .success(()))
+    
+        do {
+            try await sut.toggleTask(anyPresentationTask())
+        } catch {
+            XCTFail("Expect success, but throw \(error) instead")
+        }
+    }
+    
+    func test_toggleTask_sendsMessageToService() async throws {
+        let (sut, service) = makeSUT()
+        let task = uniquePresentationTask()
+        try await sut.toggleTask(task)
+        
+        XCTAssertEqual(service.messages, [.update(task.toModel())])
+    }
+    
+    func test_toggleTaskTwice_sendsMessageToServiceTwice() async throws {
+        let (sut, service) = makeSUT()
+        
+        let task1 = uniquePresentationTask()
+        let task2 = uniquePresentationTask()
+        try await sut.toggleTask(task1)
+        try await sut.toggleTask(task2)
+        
+        XCTAssertEqual(service.messages, [.update(task1.toModel()), .update(task2.toModel())])
     }
     
     private func makeSUT(
-        getQuestResult: Result<DailyQuest, Error> = .failure(anyNSError()),
+        getQuestResult: Result<DailyQuest, Error> = .success(uniqueQuest()),
+        addTaskResult: Result<DailyTask, Error> = .success(uniqueTask()),
+        toggleTaskResult: Result<Void, Error> = .success(()),
         file: StaticString = #filePath,
         line: UInt = #line
     ) -> (QuestViewAdapter, ServiceStub) {
-        let serviceStub = ServiceStub(getQuestResult: getQuestResult)
+        let serviceStub = ServiceStub(
+            getQuestResult: getQuestResult,
+            addTaskResult: addTaskResult,
+            toggleTaskResult: toggleTaskResult
+        )
         let sut = QuestViewAdapter(questService: serviceStub, taskService: serviceStub)
         
         trackForMemoryLeaks(sut, file: file, line: line)
@@ -53,24 +148,42 @@ final class QuestViewAdapterTests: XCTestCase {
 }
 
 private final class ServiceStub: QuestService {
-    private let getQuestResult: Result<DailyQuest, Error>
+    enum Message: Equatable {
+        case getQuest
+        case addTask(String)
+        case update(DailyTask)
+    }
     
-    init(getQuestResult: Result<DailyQuest, Error>) {
+    private let getQuestResult: Result<DailyQuest, Error>
+    private let addTaskResult: Result<DailyTask, Error>
+    private let toggleTaskResult: Result<Void, Error>
+    private(set) var messages = [Message]()
+    
+    init(
+        getQuestResult: Result<DailyQuest, Error>,
+        addTaskResult: Result<DailyTask, Error>,
+        toggleTaskResult: Result<Void, Error>
+    ) {
         self.getQuestResult = getQuestResult
+        self.addTaskResult = addTaskResult
+        self.toggleTaskResult = toggleTaskResult
     }
     
     func getQuest(date: Date) async throws -> DailyQuest {
+        messages.append(.getQuest)
         return try getQuestResult.get()
     }
     
     func addTask(title: String) async throws -> DailyTask {
-        return uniquePresentationTask().toModel()
+        messages.append(.addTask(title))
+        return try addTaskResult.get()
     }
 }
 
 extension ServiceStub: TaskService {
-    func updateTask(_ task: QuestServices.DailyTask) async throws {
-        
+    func updateTask(_ task: DailyTask) async throws {
+        messages.append(.update(task))
+        return try toggleTaskResult.get()
     }
 }
 
