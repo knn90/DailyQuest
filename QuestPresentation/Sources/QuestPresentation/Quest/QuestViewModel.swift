@@ -9,6 +9,7 @@ import Foundation
 
 protocol QuestViewModelDelegate {
     func getDailyTasks() async throws -> PresentationQuest?
+    func createQuest(_ quest: PresentationQuest) async throws
     func addTask(title: String) async throws -> PresentationTask
     func toggleTask(_ task: PresentationTask) async throws
 }
@@ -28,8 +29,13 @@ final class QuestViewModel: ObservableObject {
     func getDailyQuest() async {
         isLoading = true
         do {
-            let quest = try await delegate.getDailyTasks()
-            tasks = quest?.tasks ?? []
+            if let quest = try await delegate.getDailyTasks() {
+                tasks = quest.tasks
+            } else {
+                let newQuest = PresentationQuest(id: UUID().uuidString, timestamp: Date(), tasks: [])
+                try await delegate.createQuest(newQuest)
+                tasks = []
+            }
         } catch {
             isShowingError = true
         }

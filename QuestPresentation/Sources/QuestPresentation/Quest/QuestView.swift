@@ -87,6 +87,10 @@ private final class PreviewQuestViewDelegate: QuestViewModelDelegate {
     }
 
     func toggleTask(_ task: PresentationTask) async throws {
-
+        
+    }
+    
+    func createQuest(_ quest: PresentationQuest) async throws {
+        
     }
 }

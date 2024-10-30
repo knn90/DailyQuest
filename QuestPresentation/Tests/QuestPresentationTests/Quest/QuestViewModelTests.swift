@@ -45,15 +45,25 @@ final class QuestViewModelTests: XCTestCase {
 
     @MainActor
     func test_getDailyQuest_updatesIsLoadingStateCorrectly_getDailyQuestFailed() async {
-        let (sut, _) = makeSUT(stubResult: .failure(anyNSError()))
+        let (sut, delegate) = makeSUT(stubResult: .failure(anyNSError()))
         var captureIsLoadingState = [Bool]()
         sut.$isLoading
             .sink(receiveValue: { captureIsLoadingState.append($0)})
             .store(in: &disposeBag)
 
         await sut.getDailyQuest()
-
+        XCTAssertEqual(delegate.messages, [.getDailyTasks])
         XCTAssertEqual(captureIsLoadingState, [false, true, false])
+    }
+    
+    @MainActor
+    func test_getDailyQuest_createEmptyQuests_getDailyQuestSuccessReturnsNil() async {
+        let (sut, delegate) = makeSUT(stubResult: .success(nil))
+
+        await sut.getDailyQuest()
+        
+        XCTAssertEqual(delegate.messages, [.getDailyTasks, .createQuest])
+        XCTAssertTrue(sut.tasks.isEmpty)
     }
 
     @MainActor
@@ -122,7 +132,7 @@ final class QuestViewModelTests: XCTestCase {
         let (sut, delegate) = makeSUT()
 
         await sut.toggleTask(task)
-        XCTAssertEqual(delegate.toggledTasks, [task])
+        XCTAssertEqual(delegate.messages, [.toggleTask(task)])
     }
     
     @MainActor
@@ -133,7 +143,7 @@ final class QuestViewModelTests: XCTestCase {
         await sut.toggleTask(task)
         await sut.toggleTask(task)
         
-        XCTAssertEqual(delegate.toggledTasks, [task, task])
+        XCTAssertEqual(delegate.messages, [.toggleTask(task), .toggleTask(task)])
     }
 
     @MainActor
@@ -156,11 +166,18 @@ final class QuestViewModelTests: XCTestCase {
 
 private final class StubDelegate: QuestViewModelDelegate {
 
+    enum Message: Equatable {
+        case getDailyTasks
+        case createQuest
+        case addTask(String)
+        case toggleTask(PresentationTask)
+    }
+    
     private(set) var stubResult: Result<PresentationQuest?, Error>
     private(set) var stubAddTaskResult: Result<PresentationTask, Error>
     private(set) var stubToggleTaskResult: Result<Void, Error>
+    private(set) var messages: [Message] = []
     
-    private(set) var toggledTasks: [PresentationTask] = []
     init(
         stubResult: Result<PresentationQuest?, Error>,
         stubAddTaskResult: Result<PresentationTask, Error>,
@@ -172,16 +189,21 @@ private final class StubDelegate: QuestViewModelDelegate {
     }
 
     func getDailyTasks() async throws -> PresentationQuest? {
+        messages.append(.getDailyTasks)
         return try stubResult.get()
     }
 
+    func createQuest(_ quest: PresentationQuest) async throws {
+        messages.append(.createQuest)
+    }
+    
     func addTask(title: String) throws -> PresentationTask {
         return try stubAddTaskResult.get()
 
     }
 
     func toggleTask(_ task: PresentationTask) async throws {
-        toggledTasks.append(task)
+        messages.append(.toggleTask(task))
         return try stubToggleTaskResult.get()
     }
 }

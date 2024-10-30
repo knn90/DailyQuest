@@ -21,6 +21,10 @@ final class QuestViewAdapter: QuestViewModelDelegate {
         let quest = try await questService.getQuest(date: Date())
         return quest?.toPresentationModel()
     }
+    
+    func createQuest(_ quest: PresentationQuest) async throws {
+        
+    }
 
     func addTask(title: String) async throws -> PresentationTask {
         let task = try await questService.addTask(title: title)
