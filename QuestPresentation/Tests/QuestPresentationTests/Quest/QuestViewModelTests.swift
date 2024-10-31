@@ -38,7 +38,7 @@ final class QuestViewModelTests: XCTestCase {
             .sink(receiveValue: { captureIsLoadingState.append($0)})
             .store(in: &disposeBag)
 
-        await sut.getDailyQuest()
+        await sut.getDailyQuest(date: fixedDate())
 
         XCTAssertEqual(captureIsLoadingState, [false, true, false])
     }
@@ -51,7 +51,7 @@ final class QuestViewModelTests: XCTestCase {
             .sink(receiveValue: { captureIsLoadingState.append($0)})
             .store(in: &disposeBag)
 
-        await sut.getDailyQuest()
+        await sut.getDailyQuest(date: fixedDate())
         XCTAssertEqual(delegate.messages, [.getDailyTasks])
         XCTAssertEqual(captureIsLoadingState, [false, true, false])
     }
@@ -60,7 +60,7 @@ final class QuestViewModelTests: XCTestCase {
     func test_getDailyQuest_createEmptyQuests_getDailyQuestSuccessReturnsNil() async {
         let (sut, delegate) = makeSUT(stubResult: .success(nil))
 
-        await sut.getDailyQuest()
+        await sut.getDailyQuest(date: fixedDate())
         
         XCTAssertEqual(delegate.messages, [.getDailyTasks, .createQuest])
         XCTAssertTrue(sut.tasks.isEmpty)
@@ -71,7 +71,7 @@ final class QuestViewModelTests: XCTestCase {
         let emptyQuest = uniquePresentationQuest(tasks: [])
         let (sut, _) = makeSUT(stubResult: .success(emptyQuest))
 
-        await sut.getDailyQuest()
+        await sut.getDailyQuest(date: fixedDate())
 
         XCTAssertTrue(sut.tasks.isEmpty)
     }
@@ -82,7 +82,7 @@ final class QuestViewModelTests: XCTestCase {
         let stubQuest = uniquePresentationQuest(tasks: stubTasks)
         let (sut, _) = makeSUT(stubResult: .success(stubQuest))
 
-        await sut.getDailyQuest()
+        await sut.getDailyQuest(date: fixedDate())
 
         XCTAssertEqual(sut.tasks, stubTasks)
     }
@@ -92,7 +92,7 @@ final class QuestViewModelTests: XCTestCase {
         let (sut, _) = makeSUT(stubResult: .failure(anyNSError()))
 
         XCTAssertFalse(sut.isShowingError)
-        await sut.getDailyQuest()
+        await sut.getDailyQuest(date: fixedDate())
         XCTAssertTrue(sut.isShowingError)
     }
 
@@ -188,7 +188,7 @@ private final class StubDelegate: QuestViewModelDelegate {
         self.stubToggleTaskResult = stubToggleTaskResult
     }
 
-    func getDailyTasks() async throws -> PresentationQuest? {
+    func getQuest(for date: Date) async throws -> PresentationQuest? {
         messages.append(.getDailyTasks)
         return try stubResult.get()
     }

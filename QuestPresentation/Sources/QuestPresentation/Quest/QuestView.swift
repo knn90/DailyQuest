@@ -57,7 +57,8 @@ public struct QuestView: View {
                     .listRowInsets(EdgeInsets())
                 }
             }.task {
-                await viewModel.getDailyQuest()
+                let today = Date().startOfDay
+                await viewModel.getDailyQuest(date: today)
             }
             .onChange(of: isAddingTask) {
                 if isAddingTask {
@@ -73,7 +74,7 @@ public struct QuestView: View {
 //}
 
 private final class PreviewQuestViewDelegate: QuestViewModelDelegate {
-    func getDailyTasks() async throws -> PresentationQuest? {
+    func getQuest(for date: Date) async throws -> PresentationQuest? {
         PresentationQuest(id: "1", timestamp: Date(), tasks:[
             PresentationTask(id: "1", title: "Short task", description: "short description", createdAt: Date(), isCompleted: false),
             PresentationTask(id: "2", title: "Second short task", description: "do something really long long long long time. It's not enought. It's should be longer", createdAt: Date(), isCompleted: false),

@@ -31,3 +31,13 @@ extension PresentationTask {
         DailyTask(id: id, title: title, description: description, createdAt: createdAt, isCompleted: isCompleted)
     }
 }
+
+extension Date {
+    var startOfDay: Date {
+        return Calendar.current.startOfDay(for: self)
+    }
+    
+    func isSameDay(with date: Date) -> Bool {
+        Calendar.current.isDate(self, equalTo: date, toGranularity: .day)
+    }
+}

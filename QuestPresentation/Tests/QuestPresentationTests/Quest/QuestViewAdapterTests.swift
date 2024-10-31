@@ -16,14 +16,14 @@ final class QuestViewAdapterTests: XCTestCase {
         let stubError = NSError(domain: "Get daily task error", code: 1)
         let (sut, _) = makeSUT(getQuestResult: .failure(stubError))
     
-        await XCTAssertThrowsErrorAsync(try await sut.getDailyTasks(), stubError)
+        await XCTAssertThrowsErrorAsync(try await sut.getQuest(for: fixedDate()), stubError)
     }
     
     func test_getQuest_returnsEmptyTasksArrayOnEmptyQuest() async throws {
         let emptyQuest = uniqueQuest(tasks: [])
         let (sut, _) = makeSUT(getQuestResult: .success(emptyQuest))
         
-        let quest = try await sut.getDailyTasks()
+        let quest = try await sut.getQuest(for: fixedDate())
         XCTAssertEqual(quest?.tasks.isEmpty, true)
     }
     
@@ -32,14 +32,14 @@ final class QuestViewAdapterTests: XCTestCase {
         let nonEmptyQuest = uniqueQuest(tasks: stubTasks)
         let (sut, _) = makeSUT(getQuestResult: .success(nonEmptyQuest))
         
-        let quest = try await sut.getDailyTasks()
+        let quest = try await sut.getQuest(for: fixedDate())
         XCTAssertEqual(quest?.tasks, stubTasks.map{ $0.toPresentationModel() })
     }
     
     func test_getQuest_sendsMessageToService() async throws {
         let (sut, service) = makeSUT()
         
-        _ = try await sut.getDailyTasks()
+        _ = try await sut.getQuest(for: fixedDate())
         
         XCTAssertEqual(service.messages, [.getQuest])
     }
@@ -47,8 +47,8 @@ final class QuestViewAdapterTests: XCTestCase {
     func test_getQuestTwice_sendsMessageToServiceTwice() async throws {
         let (sut, service) = makeSUT()
         
-        _ = try await sut.getDailyTasks()
-        _ = try await sut.getDailyTasks()
+        _ = try await sut.getQuest(for: fixedDate())
+        _ = try await sut.getQuest(for: fixedDate())
         
         XCTAssertEqual(service.messages, [.getQuest, .getQuest])
     }
