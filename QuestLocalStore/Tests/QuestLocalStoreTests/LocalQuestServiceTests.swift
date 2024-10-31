@@ -53,6 +53,25 @@ final class LocalQuestServiceTests: XCTestCase {
 
         XCTAssertEqual(receivedQuest, stubQuest)
     }
+    
+    func test_addQuest_insertsNewQuestToStore() throws {
+        let (sut, store) = makeSUT()
+        let quest = uniqueQuest()
+        
+        try sut.addQuest(quest: quest)
+        
+        XCTAssertEqual(store.message, [.insert(quest)])
+    }
+    
+    func test_addQuest_throwsErrorWhenStoreAddingQuestFailed() {
+        let stubError = anyNSError()
+        let (sut, _) = makeSUT(stubResult: .failure(stubError))
+
+        XCTAssertThrowsError(try sut.addQuest(quest: uniqueQuest())) { receivedError in
+            XCTAssertEqual(receivedError as NSError, stubError)
+        }
+    }
+
 
 //    func test_getTodayQuest_sendsUpdateMessageToQuestStore_OnRetrieveWithDifferentDate() throws {
 //        let stubTasks = [uniqueTask(), uniqueTask(), uniqueTask()]
@@ -140,7 +159,7 @@ private class StubQuestStore: QuestStore {
 
     enum Message: Equatable {
         case retrieve
-        case insert
+        case insert(DailyQuest)
         case update
         case addTask(String)
         case reset
@@ -156,7 +175,8 @@ private class StubQuestStore: QuestStore {
     }
 
     func insert(quest: DailyQuest) throws {
-        message.append(.insert)
+        message.append(.insert(quest))
+        _ = try stubResult.get()
     }
 
     func update(quest: DailyQuest) throws {

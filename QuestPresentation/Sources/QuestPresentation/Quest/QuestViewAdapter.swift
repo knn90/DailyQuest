@@ -23,7 +23,7 @@ final class QuestViewAdapter: QuestViewModelDelegate {
     }
     
     func createQuest(_ quest: PresentationQuest) async throws {
-        
+        try await questService.addQuest(quest: quest.toModel())
     }
 
     func addTask(title: String) async throws -> PresentationTask {

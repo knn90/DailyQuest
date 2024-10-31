@@ -52,6 +52,34 @@ final class QuestViewAdapterTests: XCTestCase {
         
         XCTAssertEqual(service.messages, [.getQuest, .getQuest])
     }
+    
+    func test_createQuest_sendAddQuestMessageToService() async throws {
+        let quest = uniquePresentationQuest()
+        let (sut, service) = makeSUT()
+        
+        _ = try await sut.createQuest(quest)
+        
+        XCTAssertEqual(service.messages, [.addQuest(quest.toModel())])
+    }
+    
+    func test_createQuestTwice_sendsMessageToServiceTwice() async throws {
+        let quest1 = uniquePresentationQuest()
+        let quest2 = uniquePresentationQuest()
+        let (sut, service) = makeSUT()
+        
+        _ = try await sut.createQuest(quest1)
+        _ = try await sut.createQuest(quest2)
+        
+        XCTAssertEqual(service.messages, [.addQuest(quest1.toModel()), .addQuest(quest2.toModel())])
+    }
+    
+    func test_createQuest_throwErrorOnServiceFailure() async throws {
+        let stubError = NSError(domain: "Create Quest error", code: 14)
+        let quest = uniquePresentationQuest()
+        let (sut, _) = makeSUT(createQuestResult: .failure(stubError))
+        
+        await XCTAssertThrowsErrorAsync(try await sut.createQuest(quest), stubError)
+    }
 
     func test_addTask_throwsErrorOnFailure() async throws {
         let stubError = NSError(domain: "Add task error", code: 14)
@@ -128,13 +156,15 @@ final class QuestViewAdapterTests: XCTestCase {
     
     private func makeSUT(
         getQuestResult: Result<DailyQuest, Error> = .success(uniqueQuest()),
+        createQuestResult: Result<Void, Error> = .success(()),
         addTaskResult: Result<DailyTask, Error> = .success(uniqueTask()),
         toggleTaskResult: Result<Void, Error> = .success(()),
         file: StaticString = #filePath,
         line: UInt = #line
     ) -> (QuestViewAdapter, ServiceStub) {
         let serviceStub = ServiceStub(
-            getQuestResult: getQuestResult,
+            getQuestResult: getQuestResult, 
+            createQuestResult: createQuestResult,
             addTaskResult: addTaskResult,
             toggleTaskResult: toggleTaskResult
         )
@@ -150,21 +180,25 @@ final class QuestViewAdapterTests: XCTestCase {
 private final class ServiceStub: QuestService {
     enum Message: Equatable {
         case getQuest
+        case addQuest(DailyQuest)
         case addTask(String)
         case update(DailyTask)
     }
     
     private let getQuestResult: Result<DailyQuest, Error>
+    private let createQuestResult: Result<Void, Error>
     private let addTaskResult: Result<DailyTask, Error>
     private let toggleTaskResult: Result<Void, Error>
     private(set) var messages = [Message]()
     
     init(
         getQuestResult: Result<DailyQuest, Error>,
+        createQuestResult: Result<Void, Error>,
         addTaskResult: Result<DailyTask, Error>,
         toggleTaskResult: Result<Void, Error>
     ) {
         self.getQuestResult = getQuestResult
+        self.createQuestResult = createQuestResult
         self.addTaskResult = addTaskResult
         self.toggleTaskResult = toggleTaskResult
     }
@@ -172,6 +206,11 @@ private final class ServiceStub: QuestService {
     func getQuest(date: Date) async throws -> DailyQuest? {
         messages.append(.getQuest)
         return try getQuestResult.get()
+    }
+    
+    func addQuest(quest: DailyQuest) async throws {
+        messages.append(.addQuest(quest))
+        return try createQuestResult.get()
     }
     
     func addTask(title: String) async throws -> DailyTask {

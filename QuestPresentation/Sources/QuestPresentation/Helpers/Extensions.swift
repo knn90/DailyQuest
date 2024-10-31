@@ -20,6 +20,12 @@ extension DailyTask {
     }
 }
 
+extension PresentationQuest {
+    func toModel() -> DailyQuest {
+        DailyQuest(id: id, timestamp: timestamp, tasks: tasks.map { $0.toModel() })
+    }
+}
+
 extension PresentationTask {
     func toModel() -> DailyTask {
         DailyTask(id: id, title: title, description: description, createdAt: createdAt, isCompleted: isCompleted)
