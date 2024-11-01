@@ -16,7 +16,7 @@ public final class LocalQuestService: QuestService {
     }
 
     public func getQuest(date: Date) throws -> DailyQuest? {
-        try store.retrieve()
+        try store.retrieve(date: date)
 //        let calendar = Calendar.current
 //        if let todayQuest = try store.retrieve() {
 //            if calendar.isDate(todayQuest.timestamp, equalTo: date, toGranularity: .day) {

@@ -169,7 +169,7 @@ private class StubQuestStore: QuestStore {
         self.stubResult = stubResult
     }
 
-    func retrieve() throws -> DailyQuest? {
+    func retrieve(date: Date) throws -> DailyQuest? {
         message.append(.retrieve)
         return try stubResult.get()
     }

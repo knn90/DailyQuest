@@ -25,9 +25,9 @@ public final class SwiftDataQuestStore: QuestStore {
         self.context = ModelContext(container)
     }
 
-    public func retrieve() throws -> DailyQuest? {
+    public func retrieve(date: Date) throws -> DailyQuest? {
         let localQuest = try context
-            .fetch(LocalDailyQuest.fetchDescriptor())
+            .fetch(LocalDailyQuest.fetchDescriptor(date: date))
         
         return localQuest.first?.toModel()
     }
@@ -39,7 +39,7 @@ public final class SwiftDataQuestStore: QuestStore {
     }
 
     public func update(quest: DailyQuest) throws {
-        guard let oldQuest = try context.fetch(LocalDailyQuest.fetchDescriptor()).first else {
+        guard let oldQuest = try context.fetch(LocalDailyQuest.fetchDescriptor(date: quest.timestamp)).first else {
             throw Error.questNotFound
         }
         context.delete(oldQuest)

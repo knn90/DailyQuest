@@ -60,3 +60,13 @@ func anyNSError() -> NSError {
 func fixedDate() -> Date {
     Date(timeIntervalSince1970: 4852390935)
 }
+
+extension Date {
+    static func random() -> Date {
+        let yearSeconds = 60 * 60 * 24 * 365.0
+        let timeInterval = Double.random(in: 0..<yearSeconds)
+
+        // Random date between now and one year from now
+        return Date(timeInterval: timeInterval, since: Date())
+    }
+}
