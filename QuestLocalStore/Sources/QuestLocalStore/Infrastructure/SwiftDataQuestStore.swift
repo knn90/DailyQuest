@@ -47,8 +47,8 @@ public final class SwiftDataQuestStore: QuestStore {
         try saveIfNeeded()
     }
 
-    public func addTask(_ task: DailyTask) throws {
-        guard let quest = try context.fetch(LocalDailyQuest.fetchDescriptor()).first else {
+    public func addTask(_ task: DailyTask, to date: Date) throws {
+        guard let quest = try context.fetch(LocalDailyQuest.fetchDescriptor(date: date)).first else {
             throw Error.questNotFound
         }
         let localTask = task.toLocal()

@@ -101,7 +101,7 @@ final class QuestViewModelTests: XCTestCase {
         let (sut, _) = makeSUT(stubAddTaskResult: .failure(anyNSError()))
 
         XCTAssertFalse(sut.isShowingError)
-        await sut.addTask(title: "title")
+        await sut.addTask(title: "title", to: fixedDate())
         XCTAssertTrue(sut.isShowingError)
     }
 
@@ -112,7 +112,7 @@ final class QuestViewModelTests: XCTestCase {
         let (sut, _) = makeSUT(stubAddTaskResult: .success(task))
 
         XCTAssertTrue(sut.tasks.isEmpty)
-        await sut.addTask(title: title)
+        await sut.addTask(title: title, to: fixedDate())
         XCTAssertEqual(sut.tasks, [task])
     }
     
@@ -197,7 +197,7 @@ private final class StubDelegate: QuestViewModelDelegate {
         messages.append(.createQuest)
     }
     
-    func addTask(title: String) throws -> PresentationTask {
+    func addTask(title: String, to date: Date) throws -> PresentationTask {
         return try stubAddTaskResult.get()
 
     }

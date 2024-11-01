@@ -17,7 +17,7 @@ func emptyQuest() -> DailyQuest {
     DailyQuest(id: "", timestamp: fixedDate(), tasks: [])
 }
 func anyQuest(id: String, timestamp: Date, tasks: [DailyTask]) -> DailyQuest {
-    DailyQuest(id: id, timestamp: fixedDate(), tasks: tasks)
+    DailyQuest(id: id, timestamp: timestamp, tasks: tasks)
 }
 
 func anyTask(

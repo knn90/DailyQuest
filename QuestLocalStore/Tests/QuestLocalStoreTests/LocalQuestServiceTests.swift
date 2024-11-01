@@ -113,8 +113,8 @@ final class LocalQuestServiceTests: XCTestCase {
         let title = "any title"
         let (sut, questStore) = makeSUT()
 
-        _ = try sut.addTask(title: title)
-
+        _ = try sut.addTask(title: title, to: fixedDate())
+            
         XCTAssertEqual(questStore.message, [.addTask(title)])
     }
 
@@ -122,8 +122,8 @@ final class LocalQuestServiceTests: XCTestCase {
         let title = "any title"
         let (sut, questStore) = makeSUT()
 
-        _ = try sut.addTask(title: title)
-        _ = try sut.addTask(title: title)
+        _ = try sut.addTask(title: title, to: fixedDate())
+        _ = try sut.addTask(title: title, to: fixedDate())
 
         XCTAssertEqual(questStore.message, [.addTask(title), .addTask(title)])
     }
@@ -133,7 +133,7 @@ final class LocalQuestServiceTests: XCTestCase {
         let stubError = anyNSError()
         let (sut, _) = makeSUT(stubResult: .failure(stubError))
 
-        XCTAssertThrowsError(try sut.addTask(title: "any title")) { receivedError in
+        XCTAssertThrowsError(try sut.addTask(title: "any title", to: fixedDate())) { receivedError in
             XCTAssertEqual(receivedError as NSError, stubError)
         }
     }
@@ -184,7 +184,7 @@ private class StubQuestStore: QuestStore {
         _ = try stubResult.get()
     }
 
-    func addTask(_ task: DailyTask) throws {
+    func addTask(_ task: DailyTask, to date: Date) throws {
         message.append(.addTask(task.title))
         _ = try stubResult.get()
     }

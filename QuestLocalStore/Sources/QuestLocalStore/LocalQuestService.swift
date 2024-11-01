@@ -35,9 +35,9 @@ public final class LocalQuestService: QuestService {
         try store.insert(quest: quest)
     }
     
-    public func addTask(title: String) throws -> DailyTask {
+    public func addTask(title: String, to date: Date) throws -> DailyTask {
         let task = DailyTask(id: UUID().uuidString, title: title, description: "", createdAt: Date(), isCompleted: false)
-        try store.addTask(task)
+        try store.addTask(task, to: date)
 
         return task
     }

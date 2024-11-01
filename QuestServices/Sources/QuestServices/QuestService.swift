@@ -10,6 +10,6 @@ import Foundation
 public protocol QuestService {
     func getQuest(date: Date) async throws -> DailyQuest?
     func addQuest(quest: DailyQuest) async throws
-    func addTask(title: String) async throws -> DailyTask
+    func addTask(title: String, to date: Date) async throws -> DailyTask
 }
 

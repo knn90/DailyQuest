@@ -85,7 +85,9 @@ final class QuestViewAdapterTests: XCTestCase {
         let stubError = NSError(domain: "Add task error", code: 14)
         let (sut, _) = makeSUT(addTaskResult: .failure(stubError))
     
-        await XCTAssertThrowsErrorAsync(try await sut.addTask(title: "Any title"), stubError)
+        await XCTAssertThrowsErrorAsync(
+            try await sut.addTask(title: "Any title", to: fixedDate()),
+            stubError)
     }
     
     func test_addTask_returnTasksWithCorrectTitle() async throws {
@@ -93,7 +95,7 @@ final class QuestViewAdapterTests: XCTestCase {
         let stubTask = DailyTask(id: UUID().uuidString, title: taskTitle, description: "", createdAt: fixedDate(), isCompleted: false)
         let (sut, _) = makeSUT(addTaskResult: .success(stubTask))
     
-        let task = try await sut.addTask(title: taskTitle)
+        let task = try await sut.addTask(title: taskTitle, to: fixedDate())
         
         XCTAssertEqual(task.title, taskTitle)
     }
@@ -101,7 +103,7 @@ final class QuestViewAdapterTests: XCTestCase {
     func test_addTask_sendsMessageToService() async throws {
         let (sut, service) = makeSUT()
         let taskTitle = "task 1"
-        _ = try await sut.addTask(title: taskTitle)
+        _ = try await sut.addTask(title: taskTitle, to: fixedDate())
         
         XCTAssertEqual(service.messages, [.addTask(taskTitle)])
     }
@@ -111,8 +113,8 @@ final class QuestViewAdapterTests: XCTestCase {
         
         let task1 = "task 1"
         let task2 = "task 2"
-        _ = try await sut.addTask(title: task1)
-        _ = try await sut.addTask(title: task2)
+        _ = try await sut.addTask(title: task1, to: fixedDate())
+        _ = try await sut.addTask(title: task2, to: fixedDate())
         
         XCTAssertEqual(service.messages, [.addTask(task1), .addTask(task2)])
     }
@@ -213,7 +215,7 @@ private final class ServiceStub: QuestService {
         return try createQuestResult.get()
     }
     
-    func addTask(title: String) async throws -> DailyTask {
+    func addTask(title: String, to date: Date) async throws -> DailyTask {
         messages.append(.addTask(title))
         return try addTaskResult.get()
     }

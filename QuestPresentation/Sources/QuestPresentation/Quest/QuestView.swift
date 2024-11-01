@@ -12,6 +12,7 @@ public struct QuestView: View {
     @State private var isAddingTask = false
     @EnvironmentObject var coordinator: QuestCoordinator
     @Namespace var topID
+    private let today = Date().startOfDay
 
     init(viewModel: QuestViewModel) {
         _viewModel = StateObject<QuestViewModel>(wrappedValue: viewModel)
@@ -31,7 +32,7 @@ public struct QuestView: View {
         Section {
             AddTaskView(completion: { taskTitle in
                 Task {
-                    await viewModel.addTask(title: taskTitle)
+                    await viewModel.addTask(title: taskTitle, to: today)
                 }
             })
         }
@@ -57,7 +58,6 @@ public struct QuestView: View {
                     .listRowInsets(EdgeInsets())
                 }
             }.task {
-                let today = Date().startOfDay
                 await viewModel.getDailyQuest(date: today)
             }
             .onChange(of: isAddingTask) {
@@ -73,7 +73,7 @@ public struct QuestView: View {
 //    QuestView(viewModel: QuestViewModel(delegate: PreviewQuestViewDelegate()))
 //}
 
-private final class PreviewQuestViewDelegate: QuestViewModelDelegate {
+private final class PreviewQuestViewDelegate: QuestViewModelDelegate {    
     func getQuest(for date: Date) async throws -> PresentationQuest? {
         PresentationQuest(id: "1", timestamp: Date(), tasks:[
             PresentationTask(id: "1", title: "Short task", description: "short description", createdAt: Date(), isCompleted: false),
@@ -83,7 +83,7 @@ private final class PreviewQuestViewDelegate: QuestViewModelDelegate {
         ])
     }
 
-    func addTask(title: String) throws -> PresentationTask {
+    func addTask(title: String, to date: Date) throws -> PresentationTask {
         PresentationTask(id: UUID().uuidString, title: "New Added Task", description: "", createdAt: Date(), isCompleted: false)
     }
 

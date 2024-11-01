@@ -10,7 +10,7 @@ import Foundation
 protocol QuestViewModelDelegate {
     func getQuest(for date: Date) async throws -> PresentationQuest?
     func createQuest(_ quest: PresentationQuest) async throws
-    func addTask(title: String) async throws -> PresentationTask
+    func addTask(title: String, to date: Date) async throws -> PresentationTask
     func toggleTask(_ task: PresentationTask) async throws
 }
 
@@ -19,7 +19,6 @@ final class QuestViewModel: ObservableObject {
     @Published var tasks: [PresentationTask] = []
     @Published var isShowingError = false
     @Published var isLoading = false
-
     private var delegate: QuestViewModelDelegate
 
     init(delegate: QuestViewModelDelegate) {
@@ -48,9 +47,9 @@ final class QuestViewModel: ObservableObject {
         isLoading = false
     }
 
-    func addTask(title: String) async {
+    func addTask(title: String, to date: Date) async {
         do {
-            let task = try await delegate.addTask(title: title)
+            let task = try await delegate.addTask(title: title, to: date)
             tasks.append(task)
         } catch {
             isShowingError = true

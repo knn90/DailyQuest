@@ -94,43 +94,43 @@ final class SwiftDataQuestStoreTests: XCTestCase {
     func test_addTask_throwsQuestNotFoundErrorOnEmptyStore() throws {
         let sut = try makeSUT()
 
-        XCTAssertThrowsError(try sut.addTask(uniqueTask())) { receivedError in
+        XCTAssertThrowsError(try sut.addTask(uniqueTask(), to: fixedDate())) { receivedError in
             XCTAssertEqual(receivedError as? SwiftDataQuestStore.Error, SwiftDataQuestStore.Error.questNotFound)
         }
     }
 // TODO: We need to update add task to add task to quest so we can query by timestamp
-//    func test_addTask_appendTaskToTaskArray() throws {
-//        let questId = "questId"
-//        let timestamp = Date(timeIntervalSince1970: 9348289582)
-//        let sut = try makeSUT()
-//        
-//        let oldQuest = anyQuest(id: questId, timestamp: timestamp, tasks: [])
-//        try sut.insert(quest: oldQuest)
-//
-//        let task1 = anyTask(title: "Task 1")
-//        try sut.addTask(task1)
-//
-//        let updatedQuest = try sut.retrieve(date: timestamp)
-//        XCTAssertEqual(updatedQuest?.id, oldQuest.id)
-//        XCTAssertEqual(updatedQuest?.timestamp, oldQuest.timestamp)
-//        XCTAssertEqual(updatedQuest?.tasks.last, task1)
-//        
-//        let task2 = anyTask(title: "Task 2")
-//        try sut.addTask(task2)
-//        let updatedQuest2 = try sut.retrieve(date: timestamp)
-//        XCTAssertEqual(updatedQuest2?.id, oldQuest.id)
-//        XCTAssertEqual(updatedQuest2?.timestamp, oldQuest.timestamp)
-//        XCTAssertEqual(updatedQuest2?.tasks.count, 2)
-//        XCTAssertEqual(Set(updatedQuest2?.tasks ?? []), [task1, task2])
-//
-//        let task3 = anyTask(title: "Task 3")
-//        try sut.addTask(task3)
-//        let updatedQuest3 = try sut.retrieve(date: Date.random())
-//        XCTAssertEqual(updatedQuest3?.id, oldQuest.id)
-//        XCTAssertEqual(updatedQuest3?.timestamp, oldQuest.timestamp)
-//        XCTAssertEqual(updatedQuest3?.tasks.count, 3)
-//        XCTAssertEqual(Set(updatedQuest3?.tasks ?? []), [task1, task2, task3])
-//    }
+    func test_addTask_appendTaskToTaskArray() throws {
+        let questId = "questId"
+        let timestamp = Date(timeIntervalSince1970: 9348289582)
+        let sut = try makeSUT()
+        
+        let oldQuest = anyQuest(id: questId, timestamp: timestamp, tasks: [])
+        try sut.insert(quest: oldQuest)
+
+        let task1 = anyTask(title: "Task 1")
+        try sut.addTask(task1, to: timestamp)
+
+        let updatedQuest = try sut.retrieve(date: timestamp)
+        XCTAssertEqual(updatedQuest?.id, oldQuest.id)
+        XCTAssertEqual(updatedQuest?.timestamp, oldQuest.timestamp)
+        XCTAssertEqual(updatedQuest?.tasks.last, task1)
+        
+        let task2 = anyTask(title: "Task 2")
+        try sut.addTask(task2, to: timestamp)
+        let updatedQuest2 = try sut.retrieve(date: timestamp)
+        XCTAssertEqual(updatedQuest2?.id, oldQuest.id)
+        XCTAssertEqual(updatedQuest2?.timestamp, oldQuest.timestamp)
+        XCTAssertEqual(updatedQuest2?.tasks.count, 2)
+        XCTAssertEqual(Set(updatedQuest2?.tasks ?? []), [task1, task2])
+
+        let task3 = anyTask(title: "Task 3")
+        try sut.addTask(task3, to: timestamp)
+        let updatedQuest3 = try sut.retrieve(date: timestamp)
+        XCTAssertEqual(updatedQuest3?.id, oldQuest.id)
+        XCTAssertEqual(updatedQuest3?.timestamp, oldQuest.timestamp)
+        XCTAssertEqual(updatedQuest3?.tasks.count, 3)
+        XCTAssertEqual(Set(updatedQuest3?.tasks ?? []), [task1, task2, task3])
+    }
 
     func test_updateTask_throwsTaskNotFoundErrorOnEmptyStore() throws {
         let sut = try makeSUT()
@@ -147,8 +147,9 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         let timestamp = Date(timeIntervalSince1970: 9348289582)
         let quest = uniqueQuest(timestamp: timestamp, tasks: [task])
         try sut.insert(quest: quest)
+        
         let insertedQuest = try sut.retrieve(date: timestamp)
-        XCTAssertNotNil(insertedQuest?.tasks)
+        XCTAssertNotNil(insertedQuest)
         XCTAssertEqual(insertedQuest?.tasks.isEmpty, false)
 
         try sut.updateTask(updatedTask)
