@@ -24,7 +24,7 @@ final class LocalDailyQuest {
         self.tasks = tasks
     }
 
-    static func fetchDescriptor() -> FetchDescriptor<LocalDailyQuest> {
+    static func fetchAll() -> FetchDescriptor<LocalDailyQuest> {
         return FetchDescriptor<LocalDailyQuest>()
     }
     

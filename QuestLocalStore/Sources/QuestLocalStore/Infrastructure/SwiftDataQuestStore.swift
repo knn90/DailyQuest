@@ -58,7 +58,7 @@ public final class SwiftDataQuestStore: QuestStore {
     }
 
     public func reset(quest: DailyQuest) throws -> DailyQuest {
-        guard let localQuest = try context.fetch(LocalDailyQuest.fetchDescriptor()).first else {
+        guard let localQuest = try context.fetch(LocalDailyQuest.fetchAll()).first else {
             throw Error.questNotFound
         }
 
@@ -87,6 +87,19 @@ extension SwiftDataQuestStore: TaskStore {
         foundTask.isCompleted = task.isCompleted
 
         try saveIfNeeded()
+    }
+}
+
+// Internal Extension for Unit test
+extension SwiftDataQuestStore {
+    func retrieveAllQuest() throws -> [LocalDailyQuest] {
+        return try context
+            .fetch(LocalDailyQuest.fetchAll())
+    }
+    
+    func retrieveAllTask() throws -> [LocalDailyTask] {
+        return try context
+            .fetch(LocalDailyTask.fetchAll())
     }
 }
 

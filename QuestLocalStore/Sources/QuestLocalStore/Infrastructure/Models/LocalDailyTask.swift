@@ -24,6 +24,10 @@ final class LocalDailyTask {
         self.isCompleted = isCompleted
         self.createdAt = createdAt
     }
+    
+    static func fetchAll() -> FetchDescriptor<LocalDailyTask> {
+        return FetchDescriptor<LocalDailyTask>()
+    }
 
     static func fetchDescriptor(taskId: String) -> FetchDescriptor<LocalDailyTask> {
         var fetchDescriptor = FetchDescriptor<LocalDailyTask>(

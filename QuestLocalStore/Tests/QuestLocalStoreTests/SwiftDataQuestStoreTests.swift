@@ -70,6 +70,23 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         XCTAssertTrue(afterInsertion!.tasks.contains(tasks.first!))
         XCTAssertTrue(afterInsertion!.tasks.contains(tasks.last!))
     }
+    
+    func test_insertQuestTwice_savesQuestSuccessful() throws {
+        let sut = try makeSUT()
+        
+        let beforeInsertion = try sut.retrieveAllQuest()
+        XCTAssertTrue(beforeInsertion.isEmpty)
+
+        // First Insertion
+        try sut.insert(quest: uniqueQuest(timestamp: Date.random(), tasks: [uniqueTask(), uniqueTask()]))
+        XCTAssertEqual(try sut.retrieveAllQuest().count, 1)
+        XCTAssertEqual(try sut.retrieveAllTask().count, 2)
+        
+        // First Insertion
+        try sut.insert(quest: uniqueQuest(timestamp: Date.random(), tasks: [uniqueTask(), uniqueTask(), uniqueTask()]))
+        XCTAssertEqual(try sut.retrieveAllQuest().count, 2)
+        XCTAssertEqual(try sut.retrieveAllTask().count, 5)
+    }
 
     func test_resetQuest_throwsQuestNotFoundErrorOnEmptyStore() throws {
         let sut = try makeSUT()
@@ -98,7 +115,7 @@ final class SwiftDataQuestStoreTests: XCTestCase {
             XCTAssertEqual(receivedError as? SwiftDataQuestStore.Error, SwiftDataQuestStore.Error.questNotFound)
         }
     }
-// TODO: We need to update add task to add task to quest so we can query by timestamp
+    
     func test_addTask_appendTaskToTaskArray() throws {
         let questId = "questId"
         let timestamp = Date(timeIntervalSince1970: 9348289582)
@@ -169,22 +186,4 @@ final class SwiftDataQuestStoreTests: XCTestCase {
 
         return sut
     }
-}
-
-func orderedTasks() -> [DailyTask] {
-    let firstDate = Date()
-    let firstTask = DailyTask(id: "first", title: "first title", description: "first description", createdAt: firstDate, isCompleted: false)
-
-    let secondDate = firstDate.addingTimeInterval(1)
-    let secondTask = DailyTask(id: "second", title: "second title", description: "second description", createdAt: secondDate, isCompleted: false)
-    return [firstTask, secondTask]
-}
-
-func unorderedTasks() -> [DailyTask] {
-    let firstDate = Date()
-    let firstTask = DailyTask(id: "first", title: "first title", description: "first description", createdAt: firstDate, isCompleted: false)
-
-    let secondDate = firstDate.addingTimeInterval(5)
-    let secondTask = DailyTask(id: "second", title: "second title", description: "second description", createdAt: secondDate, isCompleted: false)
-    return [secondTask, firstTask]
 }
