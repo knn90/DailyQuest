@@ -13,5 +13,4 @@ public protocol QuestStore {
     func insert(quest: DailyQuest) throws
     func update(quest: DailyQuest) throws
     func addTask(_ task: DailyTask, to date: Date) throws
-    func reset(quest: DailyQuest) throws -> DailyQuest
 }

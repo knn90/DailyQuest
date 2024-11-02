@@ -88,26 +88,6 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         XCTAssertEqual(try sut.retrieveAllTask().count, 5)
     }
 
-    func test_resetQuest_throwsQuestNotFoundErrorOnEmptyStore() throws {
-        let sut = try makeSUT()
-        
-        XCTAssertThrowsError(try sut.reset(quest: uniqueQuest())) { receivedError in
-            XCTAssertEqual(receivedError as? SwiftDataQuestStore.Error, SwiftDataQuestStore.Error.questNotFound)
-        }
-    }
-
-    func test_resetQuest_updatesTasksCompletionToFalseAndCorrectTimestamp() throws{
-        let sut = try makeSUT()
-        let tasks = [completedTask(), completedTask()]
-        let quest = uniqueQuest(timestamp: fixedDate(), tasks: tasks)
-        try sut.insert(quest: quest)
-        let resetQuest = try sut.reset(quest: quest)
-
-        XCTAssertEqual(resetQuest.tasks.count, 2)
-        XCTAssertEqual(resetQuest.tasks.map { $0.isCompleted}, [false, false])
-
-    }
-
     func test_addTask_throwsQuestNotFoundErrorOnEmptyStore() throws {
         let sut = try makeSUT()
 
