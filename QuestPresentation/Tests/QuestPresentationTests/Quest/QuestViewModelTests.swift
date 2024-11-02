@@ -65,6 +65,22 @@ final class QuestViewModelTests: XCTestCase {
         XCTAssertEqual(delegate.messages, [.getDailyTasks, .createQuest])
         XCTAssertTrue(sut.tasks.isEmpty)
     }
+    
+    @MainActor
+    func test_getDailyQuest_sendsCreateQuestWithSameTask_OnRetrieveWithDifferentDate() async {
+        let timestamp = fixedDate()
+        let aDayLater = timestamp.add(days: 1)
+        let stubTasks = [uniquePresentationTask(), uniquePresentationTask(isCompleted: true), uniquePresentationTask()]
+        let stubQuest = uniquePresentationQuest(timestamp: timestamp,tasks: stubTasks)
+        let (sut, delegate) = makeSUT(stubResult: .success(stubQuest))
+        
+        await sut.getDailyQuest(date: aDayLater)
+        
+        XCTAssertEqual(delegate.messages, [.getDailyTasks, .createQuest])
+        XCTAssertEqual(sut.tasks.map(\.title), stubTasks.map(\.title))
+        XCTAssertEqual(sut.tasks.map(\.description), stubTasks.map(\.description))
+        XCTAssertTrue(sut.tasks.map(\.isCompleted).allSatisfy({ $0 == false }))
+    }
 
     @MainActor
     func test_getDailyQuest_tasksStayEmpty_getDailyQuestSuccessWithEmpty() async {

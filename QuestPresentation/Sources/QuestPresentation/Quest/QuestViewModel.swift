@@ -32,8 +32,8 @@ final class QuestViewModel: ObservableObject {
                 if quest.timestamp.isSameDay(with: date) {
                     tasks = quest.tasks
                 } else {
-//                    let newQuest = PresentationQuest(id: UUID().uuidString, timestamp: today, tasks: quest.tasks)
-//                    try await delegate.createQuest(newQuest)
+                    let refreshQuest = try await duplicate(quest: quest, for: date)
+                    tasks = refreshQuest.tasks
                 }
             } else {
                 let newQuest = PresentationQuest(id: UUID().uuidString, timestamp: date, tasks: [])
@@ -62,5 +62,15 @@ final class QuestViewModel: ObservableObject {
         } catch {
             isShowingError = true
         }
+    }
+    
+    private func duplicate(quest: PresentationQuest, for date: Date) async throws -> PresentationQuest {
+        let newQuest = PresentationQuest(
+            id: UUID().uuidString,
+            timestamp: date,
+            tasks: quest.tasks.map { PresentationTask(id: UUID().uuidString, title: $0.title, description: $0.description, createdAt: date, isCompleted: false)}
+        )
+        try await delegate.createQuest(newQuest)
+        return newQuest
     }
 }

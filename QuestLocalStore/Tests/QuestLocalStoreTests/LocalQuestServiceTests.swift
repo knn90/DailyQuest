@@ -72,43 +72,6 @@ final class LocalQuestServiceTests: XCTestCase {
         }
     }
 
-
-//    func test_getTodayQuest_sendsUpdateMessageToQuestStore_OnRetrieveWithDifferentDate() throws {
-//        let stubTasks = [uniqueTask(), uniqueTask(), uniqueTask()]
-//        let stubQuest = uniqueQuest(timestamp: fixedDate(),tasks: stubTasks)
-//        let (sut, questStore) = makeSUT(stubResult: .success(stubQuest))
-//
-//        _ = try sut.getQuest(date: Date(timeIntervalSince1970: 49823284))
-//
-//        XCTAssertEqual(questStore.message, [.retrieve, .reset])
-//    }
-//
-//    func test_getTodayQuest_deliverExistingDailyQuestOnRetrieveSuccessWithDifferentDate() throws {
-//        let stubTask = completedTask()
-//        let timestamp = Date(timeIntervalSince1970: 92893423)
-//        let stubQuest = uniqueQuest(timestamp: timestamp, tasks: [stubTask])
-//        let (sut, _) = makeSUT(stubResult: .success(stubQuest))
-//
-//
-//        let anotherDateTimestamp = Date(timeIntervalSince1970: 563483739)
-//        let receivedQuest = try sut.getQuest(date: anotherDateTimestamp)
-//
-//        XCTAssertEqual(receivedQuest?.tasks.first?.title, stubTask.title)
-//        XCTAssertEqual(receivedQuest?.tasks.first?.description, stubTask.description)
-//        XCTAssertEqual(receivedQuest?.tasks.first?.isCompleted, false)
-//    }
-//
-//    func test_getTodayQuest_deliverNewDailyQuestWithEmptyTaskWhenRetrieveReturnsNil() throws {
-//        let (sut, questStore) = makeSUT(stubResult: .success(nil))
-//        
-//        let date = Date(timeIntervalSince1970: 92893423)
-//        let receivedQuest = try sut.getQuest(date: date)
-//
-//        XCTAssertEqual(questStore.message, [.retrieve, .insert])
-//        XCTAssertEqual(receivedQuest?.id.isEmpty, false)
-//        XCTAssertEqual(receivedQuest?.tasks, [])
-//    }
-
     func test_addTask_sendsAddTaskMessageToQuestStore() throws {
         let title = "any title"
         let (sut, questStore) = makeSUT()

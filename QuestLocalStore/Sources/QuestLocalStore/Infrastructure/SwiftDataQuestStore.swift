@@ -67,6 +67,7 @@ public final class SwiftDataQuestStore: QuestStore {
         try saveIfNeeded()
         return localQuest.toModel()
     }
+    
     private func saveIfNeeded() throws {
         if context.hasChanges {
             try context.save()

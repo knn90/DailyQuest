@@ -18,8 +18,13 @@ func uniqueTask() -> DailyTask {
         isCompleted: false)
 }
 
-func uniquePresentationTask() -> PresentationTask {
-    uniqueTask().toPresentationModel()
+func uniquePresentationTask(isCompleted: Bool = false) -> PresentationTask {
+    PresentationTask(
+        id: UUID().uuidString,
+        title: "unique title",
+        description: "unique description",
+        createdAt: Date(),
+        isCompleted: false)
 }
 
 func uniqueQuest(timestamp: Date = fixedDate(), tasks: [DailyTask] = []) -> DailyQuest {
@@ -37,4 +42,10 @@ func fixedDate() -> Date {
 
 func anyNSError() -> NSError {
     NSError(domain: "any error", code: -10010, userInfo: nil)
+}
+
+extension Date {
+    func add(days: Int) -> Date {
+        Calendar.current.date(byAdding: .day, value: days, to: self)!
+    }
 }
