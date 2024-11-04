@@ -18,12 +18,12 @@ func uniqueTask() -> DailyTask {
         isCompleted: false)
 }
 
-func uniquePresentationTask(isCompleted: Bool = false) -> PresentationTask {
+func uniquePresentationTask(createdAt: Date = Date(), isCompleted: Bool = false) -> PresentationTask {
     PresentationTask(
         id: UUID().uuidString,
         title: "unique title",
         description: "unique description",
-        createdAt: Date(),
+        createdAt: createdAt,
         isCompleted: false)
 }
 

@@ -93,14 +93,27 @@ final class QuestViewModelTests: XCTestCase {
     }
 
     @MainActor
-    func test_getDailyQuest_updatesTasks_getDailyQuestSuccessWithNonEmptyArray() async {
+    func test_getDailyQuest_returnsQuestForSameDate() async {
+        let today = Date().startOfDay
+        let stubTasks = [uniquePresentationTask(createdAt: today), uniquePresentationTask(createdAt: today), uniquePresentationTask(createdAt: today)]
+        let stubQuest = uniquePresentationQuest(timestamp: today, tasks: stubTasks)
+        let (sut, _) = makeSUT(stubResult: .success(stubQuest))
+
+        await sut.getDailyQuest(date: fixedDate())
+
+        XCTAssertEqual(sut.tasks, stubTasks)
+    }
+    
+    @MainActor
+    func test_getDailyQuest_duplicatesQuestForDifferentDate() async {
         let stubTasks = [uniquePresentationTask(), uniquePresentationTask(), uniquePresentationTask()]
         let stubQuest = uniquePresentationQuest(tasks: stubTasks)
         let (sut, _) = makeSUT(stubResult: .success(stubQuest))
 
         await sut.getDailyQuest(date: fixedDate())
 
-        XCTAssertEqual(sut.tasks, stubTasks)
+        XCTAssertEqual(sut.tasks.map(\.title), stubTasks.map(\.title))
+        XCTAssertEqual(sut.tasks.map(\.description), stubTasks.map(\.description))
     }
 
     @MainActor
@@ -117,7 +130,7 @@ final class QuestViewModelTests: XCTestCase {
         let (sut, _) = makeSUT(stubAddTaskResult: .failure(anyNSError()))
 
         XCTAssertFalse(sut.isShowingError)
-        await sut.addTask(title: "title", to: fixedDate())
+        await sut.addTask(title: "title")
         XCTAssertTrue(sut.isShowingError)
     }
 
@@ -128,7 +141,7 @@ final class QuestViewModelTests: XCTestCase {
         let (sut, _) = makeSUT(stubAddTaskResult: .success(task))
 
         XCTAssertTrue(sut.tasks.isEmpty)
-        await sut.addTask(title: title, to: fixedDate())
+        await sut.addTask(title: title)
         XCTAssertEqual(sut.tasks, [task])
     }
     

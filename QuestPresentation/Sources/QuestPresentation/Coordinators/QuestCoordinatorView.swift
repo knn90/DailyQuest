@@ -15,10 +15,12 @@ final class QuestCoordinator: ObservableObject {
 public final class QuestDependencyContainer: ObservableObject {
     let questService: QuestService
     let taskService: TaskService
+    let lastOpenedDate: Date
     
-    public init(questService: QuestService, taskService: TaskService) {
+    public init(questService: QuestService, taskService: TaskService, lastOpenedDate: Date) {
         self.questService = questService
         self.taskService = taskService
+        self.lastOpenedDate = lastOpenedDate
     }
 }
 
@@ -45,7 +47,7 @@ public struct QuestCoordinatorView: View {
     private var questView: QuestView {
         let delegate = QuestViewAdapter(questService: dependency.questService, taskService: dependency.taskService)
         let viewModel = QuestViewModel(delegate: delegate)
-        QuestView(viewModel: viewModel)
+        QuestView(viewModel: viewModel, lastOpenedDate: dependency.lastOpenedDate)
     }
     
     @ViewBuilder

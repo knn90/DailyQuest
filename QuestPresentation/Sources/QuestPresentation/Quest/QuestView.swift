@@ -12,10 +12,11 @@ public struct QuestView: View {
     @State private var isAddingTask = false
     @EnvironmentObject var coordinator: QuestCoordinator
     @Namespace var topID
-    private let today = Date().startOfDay
+    private let lastOpenedDate: Date
 
-    init(viewModel: QuestViewModel) {
+    init(viewModel: QuestViewModel, lastOpenedDate: Date) {
         _viewModel = StateObject<QuestViewModel>(wrappedValue: viewModel)
+        self.lastOpenedDate = lastOpenedDate
     }
 
     public var body: some View {
@@ -32,7 +33,7 @@ public struct QuestView: View {
         Section {
             AddTaskView(completion: { taskTitle in
                 Task {
-                    await viewModel.addTask(title: taskTitle, to: today)
+                    await viewModel.addTask(title: taskTitle)
                 }
             })
         }
@@ -58,7 +59,7 @@ public struct QuestView: View {
                     .listRowInsets(EdgeInsets())
                 }
             }.task {
-                await viewModel.getDailyQuest(date: today)
+                await viewModel.getDailyQuest(date: lastOpenedDate)
             }
             .onChange(of: isAddingTask) {
                 if isAddingTask {

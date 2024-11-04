@@ -28,15 +28,16 @@ final class QuestViewModel: ObservableObject {
     func getDailyQuest(date: Date) async {
         isLoading = true
         do {
+            let today = Date().startOfDay
             if let quest = try await delegate.getQuest(for: date) {
-                if quest.timestamp.isSameDay(with: date) {
+                if quest.timestamp.isSameDay(with: today) {
                     tasks = quest.tasks
                 } else {
-                    let refreshQuest = try await duplicate(quest: quest, for: date)
+                    let refreshQuest = try await duplicate(quest: quest, for: today)
                     tasks = refreshQuest.tasks
                 }
             } else {
-                let newQuest = PresentationQuest(id: UUID().uuidString, timestamp: date, tasks: [])
+                let newQuest = PresentationQuest(id: UUID().uuidString, timestamp: today, tasks: [])
                 try await delegate.createQuest(newQuest)
                 tasks = []
             }
@@ -47,9 +48,10 @@ final class QuestViewModel: ObservableObject {
         isLoading = false
     }
 
-    func addTask(title: String, to date: Date) async {
+    func addTask(title: String) async {
         do {
-            let task = try await delegate.addTask(title: title, to: date)
+            let today = Date().startOfDay
+            let task = try await delegate.addTask(title: title, to: today)
             tasks.append(task)
         } catch {
             isShowingError = true
