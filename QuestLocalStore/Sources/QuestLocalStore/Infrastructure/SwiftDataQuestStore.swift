@@ -63,16 +63,7 @@ public final class SwiftDataQuestStore: QuestStore {
 
     public func insert(quest: DailyQuest) async throws {
         let localQuest = quest.toLocal()
-        try await persistenceActor.insert(localQuest)
-    }
-
-    public func update(quest: DailyQuest) async throws {
-        guard let oldQuest = try await persistenceActor.fetch(LocalDailyQuest.fetchDescriptor(date: quest.timestamp)).first else {
-            throw Error.questNotFound
-        }
-        await persistenceActor.delete(oldQuest)
-        await persistenceActor.insert(quest.toLocal())
-        
+        await persistenceActor.insert(localQuest)
     }
 
     public func addTask(_ task: DailyTask, to date: Date) async throws {
@@ -91,10 +82,21 @@ extension SwiftDataQuestStore: TaskStore {
             throw Error.taskNotFound
         }
         
-        foundTask.title = task.title
-        foundTask.taskDescription = task.description
-        foundTask.createdAt = task.createdAt
-        foundTask.isCompleted = task.isCompleted
+        if foundTask.title != task.title {
+            foundTask.title = task.title
+        }
+        
+        if foundTask.taskDescription != task.description {
+            foundTask.taskDescription = task.description
+        }
+        
+        if foundTask.createdAt != task.createdAt {
+            foundTask.createdAt = task.createdAt
+        }
+        
+        if foundTask.isCompleted != task.isCompleted {
+            foundTask.isCompleted = task.isCompleted
+        }
     }
 }
 
