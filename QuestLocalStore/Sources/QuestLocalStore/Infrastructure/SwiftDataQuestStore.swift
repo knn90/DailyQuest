@@ -9,8 +9,12 @@ import Foundation
 import SwiftData
 import QuestServices
 
+@ModelActor
+actor ThreadsafeBackgroundActor {
+    private var context: ModelContext { modelExecutor.modelContext }
+}
+
 public final class SwiftDataQuestStore: QuestStore {
-    private let container: ModelContainer
     private let context: ModelContext
 
     enum Error: Swift.Error {
@@ -21,8 +25,10 @@ public final class SwiftDataQuestStore: QuestStore {
     public init(inMemoryOnly: Bool = false) throws {
         let schema = Schema([LocalDailyQuest.self, LocalDailyTask.self])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemoryOnly)
-        self.container = try ModelContainer(for: schema, configurations: config)
-        self.context = ModelContext(container)
+        let container = try ModelContainer(for: schema, configurations: config)
+        let backgroundModelActor = ThreadsafeBackgroundActor(modelContainer: container)
+        self.context = backgroundModelActor.modelExecutor.modelContext
+        
     }
 
     public func retrieve(date: Date) throws -> DailyQuest? {
