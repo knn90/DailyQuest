@@ -53,6 +53,7 @@ public struct QuestView: View {
                             await viewModel.toggleTask(task.wrappedValue)
                         }
                     })
+                    .contentShape(.rect) // Make tap area bigger
                     .onTapGesture {
                         coordinator.path.append(task.wrappedValue)
                     }
