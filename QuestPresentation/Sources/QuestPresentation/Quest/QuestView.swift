@@ -49,9 +49,7 @@ public struct QuestView: View {
                 }
                 ForEach($viewModel.tasks) { task in
                     TaskView(task: task, taskToggle: {
-                        Task {
-                            await viewModel.toggleTask(task.wrappedValue)
-                        }
+                        viewModel.toggleTask(task.wrappedValue)
                     })
                     .contentShape(.rect) // Make tap area bigger
                     .onTapGesture {

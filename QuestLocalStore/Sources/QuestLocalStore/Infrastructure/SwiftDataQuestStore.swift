@@ -10,13 +10,39 @@ import SwiftData
 import QuestServices
 
 @ModelActor
-actor ThreadsafeBackgroundActor {
-    private var context: ModelContext { modelExecutor.modelContext }
+public actor ModelActorDatabase {
+    
+    public init(container: ModelContainer) {
+        self.modelContainer = container
+        let context = ModelContext(modelContainer)
+        modelExecutor = DefaultSerialModelExecutor(modelContext: context)
+    }
+    
+    public func delete(_ model: some PersistentModel) async {
+        self.modelContext.delete(model)
+    }
+    
+    public func insert(_ model: some PersistentModel) async {
+        self.modelContext.insert(model)
+    }
+    
+    public func delete<T: PersistentModel>(
+        where predicate: Predicate<T>?
+    ) async throws {
+        try self.modelContext.delete(model: T.self, where: predicate)
+    }
+    
+    public func save() async throws {
+        try self.modelContext.save()
+    }
+    
+    public func fetch<T>(_ descriptor: FetchDescriptor<T>) async throws -> [T] where T: PersistentModel {
+        return try self.modelContext.fetch(descriptor)
+    }
 }
 
 public final class SwiftDataQuestStore: QuestStore {
-    private let context: ModelContext
-
+    private let persistenceActor: ModelActorDatabase
     enum Error: Swift.Error {
         case questNotFound
         case taskNotFound
@@ -26,53 +52,42 @@ public final class SwiftDataQuestStore: QuestStore {
         let schema = Schema([LocalDailyQuest.self, LocalDailyTask.self])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemoryOnly)
         let container = try ModelContainer(for: schema, configurations: config)
-        let backgroundModelActor = ThreadsafeBackgroundActor(modelContainer: container)
-        self.context = backgroundModelActor.modelExecutor.modelContext
-        
+        self.persistenceActor = ModelActorDatabase(modelContainer: container)
     }
 
-    public func retrieve(date: Date) throws -> DailyQuest? {
-        let localQuest = try context
-            .fetch(LocalDailyQuest.fetchDescriptor(date: date))
+    public func retrieve(date: Date) async throws -> DailyQuest? {
+        let localQuest = try await persistenceActor.fetch(LocalDailyQuest.fetchDescriptor(date: date))
         
         return localQuest.first?.toModel()
     }
 
-    public func insert(quest: DailyQuest) throws {
+    public func insert(quest: DailyQuest) async throws {
         let localQuest = quest.toLocal()
-        context.insert(localQuest)
-        try saveIfNeeded()
+        try await persistenceActor.insert(localQuest)
     }
 
-    public func update(quest: DailyQuest) throws {
-        guard let oldQuest = try context.fetch(LocalDailyQuest.fetchDescriptor(date: quest.timestamp)).first else {
+    public func update(quest: DailyQuest) async throws {
+        guard let oldQuest = try await persistenceActor.fetch(LocalDailyQuest.fetchDescriptor(date: quest.timestamp)).first else {
             throw Error.questNotFound
         }
-        context.delete(oldQuest)
-        context.insert(quest.toLocal())
-        try saveIfNeeded()
+        await persistenceActor.delete(oldQuest)
+        await persistenceActor.insert(quest.toLocal())
+        
     }
 
-    public func addTask(_ task: DailyTask, to date: Date) throws {
-        guard let quest = try context.fetch(LocalDailyQuest.fetchDescriptor(date: date)).first else {
+    public func addTask(_ task: DailyTask, to date: Date) async throws {
+        guard let quest = try await persistenceActor.fetch(LocalDailyQuest.fetchDescriptor(date: date)).first else {
             throw Error.questNotFound
         }
         let localTask = task.toLocal()
         localTask.quest = quest
         quest.tasks.append(localTask)
-        try saveIfNeeded()
-    }
-    
-    private func saveIfNeeded() throws {
-        if context.hasChanges {
-            try context.save()
-        }
     }
 }
 
 extension SwiftDataQuestStore: TaskStore {
-    public func updateTask(_ task: DailyTask) throws {
-        guard let foundTask = try context.fetch(LocalDailyTask.fetchDescriptor(taskId: task.id)).first else {
+    public func updateTask(_ task: DailyTask) async throws {
+        guard let foundTask = try await persistenceActor.fetch(LocalDailyTask.fetchDescriptor(taskId: task.id)).first else {
             throw Error.taskNotFound
         }
         
@@ -80,20 +95,18 @@ extension SwiftDataQuestStore: TaskStore {
         foundTask.taskDescription = task.description
         foundTask.createdAt = task.createdAt
         foundTask.isCompleted = task.isCompleted
-
-        try saveIfNeeded()
     }
 }
 
 // Internal Extension for Unit test
 extension SwiftDataQuestStore {
-    func retrieveAllQuest() throws -> [LocalDailyQuest] {
-        return try context
+    func retrieveAllQuest() async throws -> [LocalDailyQuest] {
+        return try await persistenceActor
             .fetch(LocalDailyQuest.fetchAll())
     }
     
-    func retrieveAllTask() throws -> [LocalDailyTask] {
-        return try context
+    func retrieveAllTask() async throws -> [LocalDailyTask] {
+        return try await persistenceActor
             .fetch(LocalDailyTask.fetchAll())
     }
 }

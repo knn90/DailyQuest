@@ -30,10 +30,8 @@ struct TaskDetailsView: View {
             .scrollDismissesKeyboard(.interactively)
 
             Button(action: {
-                Task {
-                    await viewModel.updateTask()
-                    dismiss()
-                }
+                viewModel.updateTask()
+                dismiss()
             }, label: {
                 Image(systemName: "square.and.pencil.circle.fill")
                     .resizable()

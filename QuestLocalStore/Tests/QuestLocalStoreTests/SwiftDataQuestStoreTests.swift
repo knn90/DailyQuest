@@ -13,144 +13,144 @@ import QuestServices
 
 final class SwiftDataQuestStoreTests: XCTestCase {
 
-    func test_retrieve_returnNilOnEmptyStore() throws {
+    func test_retrieve_returnNilOnEmptyStore() async throws {
         let sut = try makeSUT()
 
-        let localQuest = try sut.retrieve(date: Date.random())
+        let localQuest = try await sut.retrieve(date: Date.random())
         XCTAssertNil(localQuest)
     }
 
-    func test_retrieveTwice_OnEmptyStore_staysEmpty() throws {
+    func test_retrieveTwice_OnEmptyStore_staysEmpty() async throws {
         let sut = try makeSUT()
 
-        let firstRetrieval = try sut.retrieve(date: Date.random())
+        let firstRetrieval = try await sut.retrieve(date: Date.random())
         XCTAssertNil(firstRetrieval)
 
-        let secondRetrieval = try sut.retrieve(date: Date.random())
+        let secondRetrieval = try await sut.retrieve(date: Date.random())
         XCTAssertNil(secondRetrieval)
     }
 
-    func test_retrieve_returnInsertedQuestOnNonEmptyStore() throws {
+    func test_retrieve_returnInsertedQuestOnNonEmptyStore() async throws {
         let insertingQuest = uniqueQuest()
         let sut = try makeSUT()
 
-        try sut.insert(quest: insertingQuest)
-        let insertedQuest = try sut.retrieve(date: fixedDate())
+        try await sut.insert(quest: insertingQuest)
+        let insertedQuest = try await sut.retrieve(date: fixedDate())
 
         XCTAssertEqual(insertedQuest, insertingQuest)
     }
 
-    func test_retrieveTwice_OnNonEmptyStore_doesNotHaveAnySideEffect() throws {
+    func test_retrieveTwice_OnNonEmptyStore_doesNotHaveAnySideEffect() async throws {
         let timestamp = Date(timeIntervalSince1970: 9383202462)
         let insertingQuest = uniqueQuest(timestamp: timestamp)
         let sut = try makeSUT()
         
-        try sut.insert(quest: insertingQuest)
+        try await sut.insert(quest: insertingQuest)
 
-        let firstRetrieval = try sut.retrieve(date: timestamp)
+        let firstRetrieval = try await sut.retrieve(date: timestamp)
         XCTAssertEqual(firstRetrieval, insertingQuest)
 
-        let secondRetrieval = try sut.retrieve(date: timestamp)
+        let secondRetrieval = try await sut.retrieve(date: timestamp)
         XCTAssertEqual(secondRetrieval, insertingQuest)
     }
 
-    func test_insertToEmptyStore_savesQuestSuccessful() throws {
+    func test_insertToEmptyStore_savesQuestSuccessful() async throws {
         let timestamp = Date(timeIntervalSince1970: 947239357230)
         let tasks = [uniqueTask(), uniqueTask()]
         let insertingQuest = uniqueQuest(timestamp: timestamp, tasks: tasks)
         let sut = try makeSUT()
         
-        let beforeInsertion = try sut.retrieve(date: timestamp)
+        let beforeInsertion = try await sut.retrieve(date: timestamp)
         XCTAssertNil(beforeInsertion)
 
-        try sut.insert(quest: insertingQuest)
-        let afterInsertion = try sut.retrieve(date: timestamp)
+        try await sut.insert(quest: insertingQuest)
+        let afterInsertion = try await sut.retrieve(date: timestamp)
         XCTAssertNotNil(afterInsertion)
         XCTAssertEqual(afterInsertion?.tasks.count, tasks.count)
         XCTAssertTrue(afterInsertion!.tasks.contains(tasks.first!))
         XCTAssertTrue(afterInsertion!.tasks.contains(tasks.last!))
     }
     
-    func test_insertQuestTwice_savesQuestSuccessful() throws {
+    func test_insertQuestTwice_savesQuestSuccessful() async throws {
         let sut = try makeSUT()
         
-        let beforeInsertion = try sut.retrieveAllQuest()
+        let beforeInsertion = try await sut.retrieveAllQuest()
         XCTAssertTrue(beforeInsertion.isEmpty)
 
         // First Insertion
-        try sut.insert(quest: uniqueQuest(timestamp: Date.random(), tasks: [uniqueTask(), uniqueTask()]))
-        XCTAssertEqual(try sut.retrieveAllQuest().count, 1)
-        XCTAssertEqual(try sut.retrieveAllTask().count, 2)
+        try await sut.insert(quest: uniqueQuest(timestamp: Date.random(), tasks: [uniqueTask(), uniqueTask()]))
+        var quests = try await sut.retrieveAllQuest()
+        var tasks = try await sut.retrieveAllTask()
+        XCTAssertEqual(quests.count, 1)
+        XCTAssertEqual(tasks.count, 2)
         
-        // First Insertion
-        try sut.insert(quest: uniqueQuest(timestamp: Date.random(), tasks: [uniqueTask(), uniqueTask(), uniqueTask()]))
-        XCTAssertEqual(try sut.retrieveAllQuest().count, 2)
-        XCTAssertEqual(try sut.retrieveAllTask().count, 5)
+        // Second Insertion
+        try await sut.insert(quest: uniqueQuest(timestamp: Date.random(), tasks: [uniqueTask(), uniqueTask(), uniqueTask()]))
+        quests = try await sut.retrieveAllQuest()
+        tasks = try await sut.retrieveAllTask()
+        XCTAssertEqual(quests.count, 2)
+        XCTAssertEqual(tasks.count, 5)
     }
 
-    func test_addTask_throwsQuestNotFoundErrorOnEmptyStore() throws {
+    func test_addTask_throwsQuestNotFoundErrorOnEmptyStore() async throws {
         let sut = try makeSUT()
 
-        XCTAssertThrowsError(try sut.addTask(uniqueTask(), to: fixedDate())) { receivedError in
-            XCTAssertEqual(receivedError as? SwiftDataQuestStore.Error, SwiftDataQuestStore.Error.questNotFound)
-        }
+        await XCTAssertThrowsErrorAsync(try await sut.addTask(uniqueTask(), to: fixedDate()), SwiftDataQuestStore.Error.questNotFound)
     }
     
-    func test_addTask_appendTaskToTaskArray() throws {
+    func test_addTask_appendTaskToTaskArray() async throws {
         let questId = "questId"
         let timestamp = Date(timeIntervalSince1970: 9348289582)
         let sut = try makeSUT()
         
         let oldQuest = anyQuest(id: questId, timestamp: timestamp, tasks: [])
-        try sut.insert(quest: oldQuest)
+        try await sut.insert(quest: oldQuest)
 
         let task1 = anyTask(title: "Task 1")
-        try sut.addTask(task1, to: timestamp)
+        try await sut.addTask(task1, to: timestamp)
 
-        let updatedQuest = try sut.retrieve(date: timestamp)
+        let updatedQuest = try await sut.retrieve(date: timestamp)
         XCTAssertEqual(updatedQuest?.id, oldQuest.id)
         XCTAssertEqual(updatedQuest?.timestamp, oldQuest.timestamp)
         XCTAssertEqual(updatedQuest?.tasks.last, task1)
         
         let task2 = anyTask(title: "Task 2")
-        try sut.addTask(task2, to: timestamp)
-        let updatedQuest2 = try sut.retrieve(date: timestamp)
+        try await sut.addTask(task2, to: timestamp)
+        let updatedQuest2 = try await sut.retrieve(date: timestamp)
         XCTAssertEqual(updatedQuest2?.id, oldQuest.id)
         XCTAssertEqual(updatedQuest2?.timestamp, oldQuest.timestamp)
         XCTAssertEqual(updatedQuest2?.tasks.count, 2)
         XCTAssertEqual(Set(updatedQuest2?.tasks ?? []), [task1, task2])
 
         let task3 = anyTask(title: "Task 3")
-        try sut.addTask(task3, to: timestamp)
-        let updatedQuest3 = try sut.retrieve(date: timestamp)
+        try await sut.addTask(task3, to: timestamp)
+        let updatedQuest3 = try await sut.retrieve(date: timestamp)
         XCTAssertEqual(updatedQuest3?.id, oldQuest.id)
         XCTAssertEqual(updatedQuest3?.timestamp, oldQuest.timestamp)
         XCTAssertEqual(updatedQuest3?.tasks.count, 3)
         XCTAssertEqual(Set(updatedQuest3?.tasks ?? []), [task1, task2, task3])
     }
 
-    func test_updateTask_throwsTaskNotFoundErrorOnEmptyStore() throws {
+    func test_updateTask_throwsTaskNotFoundErrorOnEmptyStore() async throws {
         let sut = try makeSUT()
 
-        XCTAssertThrowsError(try sut.updateTask(uniqueTask())) { receivedError in
-            XCTAssertEqual(receivedError as? SwiftDataQuestStore.Error, SwiftDataQuestStore.Error.taskNotFound)
-        }
+        await XCTAssertThrowsErrorAsync(try await sut.updateTask(uniqueTask()), SwiftDataQuestStore.Error.taskNotFound)
     }
 
-    func test_updateTask_overrideCurrentTaskWithLatestOne() throws {
+    func test_updateTask_overrideCurrentTaskWithLatestOne() async throws {
         let sut = try makeSUT()
         let task = uniqueTask()
         let updatedTask = DailyTask(id: task.id, title: "updatedTask", description: "updatedDescription", createdAt: Date(), isCompleted: true)
         let timestamp = Date(timeIntervalSince1970: 9348289582)
         let quest = uniqueQuest(timestamp: timestamp, tasks: [task])
-        try sut.insert(quest: quest)
+        try await sut.insert(quest: quest)
         
-        let insertedQuest = try sut.retrieve(date: timestamp)
+        let insertedQuest = try await sut.retrieve(date: timestamp)
         XCTAssertNotNil(insertedQuest)
         XCTAssertEqual(insertedQuest?.tasks.isEmpty, false)
 
-        try sut.updateTask(updatedTask)
-        let receivedQuest = try sut.retrieve(date: timestamp)
+        try await sut.updateTask(updatedTask)
+        let receivedQuest = try await sut.retrieve(date: timestamp)
         XCTAssertNotNil(receivedQuest?.tasks)
         XCTAssertEqual(receivedQuest?.tasks.isEmpty, false)
         XCTAssertEqual(receivedQuest?.tasks.first, updatedTask)

@@ -12,22 +12,20 @@ import QuestServices
 @testable import QuestLocalStore
 
 final class LocalTaskServiceTests: XCTestCase {
-    func test_updateTask_sendsRequestToStore() throws {
+    func test_updateTask_sendsRequestToStore() async throws {
         let task = uniqueTask()
         let (sut, store) = makeSUT(stubResult: .success(()))
 
-        try sut.updateTask(task)
+        try await sut.updateTask(task)
 
         XCTAssertEqual(store.messages, [.update(task)])
     }
 
-    func test_updateTask_throwsErrorWhenStoreUpdatesFailed() {
+    func test_updateTask_throwsErrorWhenStoreUpdatesFailed() async {
         let stubError = anyNSError()
         let (sut, _) = makeSUT(stubResult: .failure(stubError))
 
-        XCTAssertThrowsError(try sut.updateTask(uniqueTask())) { receivedError in
-            XCTAssertEqual(receivedError as NSError, stubError)
-        }
+        await XCTAssertThrowsErrorAsync(try await sut.updateTask(uniqueTask()), stubError)
     }
 
     private func makeSUT(

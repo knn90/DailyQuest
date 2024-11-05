@@ -22,11 +22,13 @@ final class TaskDetailsViewModel: ObservableObject {
         self.delegate = delegate
     }
     
-    func updateTask() async {
-        do {
-            try await delegate?.updateTask(task)
-        } catch {
-            isShowingError = true
+    func updateTask() {
+        Task {
+            do {
+                try await delegate?.updateTask(task)
+            } catch {
+                isShowingError = true
+            }
         }
     }
 }

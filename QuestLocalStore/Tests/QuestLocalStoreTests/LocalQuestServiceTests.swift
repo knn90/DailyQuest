@@ -12,93 +12,87 @@ import QuestServices
 @testable import QuestLocalStore
 
 final class LocalQuestServiceTests: XCTestCase {
-    func test_getTodayQuest_throwsErrorOnRetrieveFailed() throws {
+    func test_getTodayQuest_throwsErrorOnRetrieveFailed() async throws {
         let stubError = NSError(domain: "Get quest error", code: 2)
         let (sut, _) = makeSUT(stubResult: .failure(stubError))
 
         let date = Date(timeIntervalSince1970: 92893423)
-        XCTAssertThrowsError(try sut.getQuest(date: date)) { receivedError in
-            XCTAssertEqual(receivedError as NSError, stubError)
-        }
+        await XCTAssertThrowsErrorAsync(try await sut.getQuest(date: date), stubError)
     }
 
-    func test_getTodayQuest_sendsRetrieveMessageToQuestStore_OnRetrieveWithSameDate() throws {
+    func test_getTodayQuest_sendsRetrieveMessageToQuestStore_OnRetrieveWithSameDate() async throws {
         let stubTasks = [uniqueTask(), uniqueTask(), completedTask()]
 
         let timestamp = Date(timeIntervalSince1970: 92893423)
         let stubQuest = uniqueQuest(timestamp: timestamp, tasks: stubTasks)
         let (sut, store) = makeSUT(stubResult: .success(stubQuest))
 
-        _ = try sut.getQuest(date: timestamp)
+        _ = try await sut.getQuest(date: timestamp)
 
         XCTAssertEqual(store.message, [.retrieve])
     }
 
-    func test_getTodayQuest_deliverNilOnStoreRetrieveNil() throws {
+    func test_getTodayQuest_deliverNilOnStoreRetrieveNil() async throws {
         let (sut, _) = makeSUT(stubResult: .success(nil))
 
-        let receivedQuest = try sut.getQuest(date: Date())
+        let receivedQuest = try await sut.getQuest(date: Date())
 
         XCTAssertNil(receivedQuest)
     }
     
-    func test_getTodayQuest_deliverExistingDailyQuestOnRetrieveSuccessWithSameDate() throws {
+    func test_getTodayQuest_deliverExistingDailyQuestOnRetrieveSuccessWithSameDate() async throws {
         let stubTasks = [uniqueTask(), uniqueTask(), completedTask()]
 
         let timestamp = Date(timeIntervalSince1970: 92893423)
         let stubQuest = uniqueQuest(timestamp: timestamp, tasks: stubTasks)
         let (sut, _) = makeSUT(stubResult: .success(stubQuest))
 
-        let receivedQuest = try sut.getQuest(date: timestamp)
+        let receivedQuest = try await sut.getQuest(date: timestamp)
 
         XCTAssertEqual(receivedQuest, stubQuest)
     }
     
-    func test_addQuest_insertsNewQuestToStore() throws {
+    func test_addQuest_insertsNewQuestToStore() async throws {
         let (sut, store) = makeSUT()
         let quest = uniqueQuest()
         
-        try sut.addQuest(quest: quest)
+        try await sut.addQuest(quest: quest)
         
         XCTAssertEqual(store.message, [.insert(quest)])
     }
     
-    func test_addQuest_throwsErrorWhenStoreAddingQuestFailed() {
+    func test_addQuest_throwsErrorWhenStoreAddingQuestFailed() async {
         let stubError = anyNSError()
         let (sut, _) = makeSUT(stubResult: .failure(stubError))
 
-        XCTAssertThrowsError(try sut.addQuest(quest: uniqueQuest())) { receivedError in
-            XCTAssertEqual(receivedError as NSError, stubError)
-        }
+        await XCTAssertThrowsErrorAsync(try await sut.addQuest(quest: uniqueQuest()), stubError)
     }
 
-    func test_addTask_sendsAddTaskMessageToQuestStore() throws {
+    func test_addTask_sendsAddTaskMessageToQuestStore() async throws {
         let title = "any title"
         let (sut, questStore) = makeSUT()
 
-        _ = try sut.addTask(title: title, to: fixedDate())
+        _ = try await sut.addTask(title: title, to: fixedDate())
             
         XCTAssertEqual(questStore.message, [.addTask(title)])
     }
 
-    func test_addTaskTwice_sendsAddTaskMessageToQuestStoreTwice() throws {
+    func test_addTaskTwice_sendsAddTaskMessageToQuestStoreTwice() async throws {
         let title = "any title"
         let (sut, questStore) = makeSUT()
 
-        _ = try sut.addTask(title: title, to: fixedDate())
-        _ = try sut.addTask(title: title, to: fixedDate())
+        _ = try await sut.addTask(title: title, to: fixedDate())
+        _ = try await sut.addTask(title: title, to: fixedDate())
 
         XCTAssertEqual(questStore.message, [.addTask(title), .addTask(title)])
     }
 
 
-    func test_addTasks_throwsErrorWhenStoreAddingTaskFailed() {
+    func test_addTasks_throwsErrorWhenStoreAddingTaskFailed() async {
         let stubError = anyNSError()
         let (sut, _) = makeSUT(stubResult: .failure(stubError))
 
-        XCTAssertThrowsError(try sut.addTask(title: "any title", to: fixedDate())) { receivedError in
-            XCTAssertEqual(receivedError as NSError, stubError)
-        }
+        await XCTAssertThrowsErrorAsync(try await sut.addTask(title: "any title", to: fixedDate()), stubError)
     }
 
     private func makeSUT(

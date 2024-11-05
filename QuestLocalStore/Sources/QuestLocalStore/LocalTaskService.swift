@@ -15,7 +15,7 @@ public final class LocalTaskService: TaskService {
         self.store = store
     }
 
-    public func updateTask(_ task: DailyTask) throws {
-        try store.updateTask(task)
+    public func updateTask(_ task: DailyTask) async throws {
+        try await store.updateTask(task)
     }
 }
