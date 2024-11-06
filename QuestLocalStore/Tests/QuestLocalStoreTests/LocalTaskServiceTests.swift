@@ -12,21 +12,6 @@ import QuestServices
 @testable import QuestLocalStore
 
 final class LocalTaskServiceTests: XCTestCase {
-    func test_updateTask_sendsRequestToStore() async throws {
-        let task = uniqueTask()
-        let (sut, store) = makeSUT(stubResult: .success(()))
-
-        try await sut.updateTask(task)
-
-        XCTAssertEqual(store.messages, [.update(task)])
-    }
-
-    func test_updateTask_throwsErrorWhenStoreUpdatesFailed() async {
-        let stubError = anyNSError()
-        let (sut, _) = makeSUT(stubResult: .failure(stubError))
-
-        await XCTAssertThrowsErrorAsync(try await sut.updateTask(uniqueTask()), stubError)
-    }
     
     func test_deleteTask_sendsRequestToStore() async throws {
         let task = uniqueTask()

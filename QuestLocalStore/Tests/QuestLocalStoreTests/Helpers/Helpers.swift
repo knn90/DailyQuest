@@ -13,8 +13,8 @@ func uniqueQuest(timestamp: Date = fixedDate(), tasks: [DailyTask] = []) -> Dail
     DailyQuest(id: UUID().uuidString, timestamp: timestamp, tasks: tasks)
 }
 
-func emptyQuest() -> DailyQuest {
-    DailyQuest(id: "", timestamp: fixedDate(), tasks: [])
+func emptyQuest(timestamp: Date = fixedDate()) -> DailyQuest {
+    DailyQuest(id: "", timestamp: timestamp, tasks: [])
 }
 func anyQuest(id: String, timestamp: Date, tasks: [DailyTask]) -> DailyQuest {
     DailyQuest(id: id, timestamp: timestamp, tasks: tasks)

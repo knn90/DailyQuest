@@ -25,7 +25,7 @@ extension XCTestCase {
             let _ = try await expression()
             XCTFail(message(), file: file, line: line)
         } catch {
-            XCTAssertEqual(error as? R, errorThrown())
+            XCTAssertEqual(error as? R, errorThrown(), file: file, line: line)
         }
     }
 }

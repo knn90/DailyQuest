@@ -94,6 +94,35 @@ final class LocalQuestServiceTests: XCTestCase {
 
         await XCTAssertThrowsErrorAsync(try await sut.addTask(title: "any title", to: fixedDate()), stubError)
     }
+    
+    func test_updateTask_sendsAddTaskMessageToQuestStore() async throws {
+        let task = uniqueTask()
+        let date = fixedDate()
+        let (sut, questStore) = makeSUT()
+
+        _ = try await sut.updateTask(task, for: date)
+            
+        XCTAssertEqual(questStore.message, [.updateTask(task, date)])
+    }
+
+    func test_updateTaskTwice_sendsAddTaskMessageToQuestStoreTwice() async throws {
+        let task = uniqueTask()
+        let date = fixedDate()
+        let (sut, questStore) = makeSUT()
+
+        _ = try await sut.updateTask(task, for: date)
+        _ = try await sut.updateTask(task, for: date)
+
+        XCTAssertEqual(questStore.message, [.updateTask(task, date), .updateTask(task, date)])
+    }
+
+
+    func test_updateTasks_throwsErrorWhenStoreAddingTaskFailed() async {
+        let stubError = anyNSError()
+        let (sut, _) = makeSUT(stubResult: .failure(stubError))
+
+        await XCTAssertThrowsErrorAsync(try await sut.updateTask(uniqueTask(), for: fixedDate()), stubError)
+    }
 
     private func makeSUT(
         stubResult: Result<DailyQuest?, Error> = .success(nil),
@@ -117,9 +146,8 @@ private class StubQuestStore: QuestStore {
     enum Message: Equatable {
         case retrieve
         case insert(DailyQuest)
-        case update
+        case updateTask(DailyTask, Date)
         case addTask(String)
-        case reset
     }
 
     init(stubResult: Result<DailyQuest?, Error>) {
@@ -136,18 +164,13 @@ private class StubQuestStore: QuestStore {
         _ = try stubResult.get()
     }
 
-    func update(quest: DailyQuest) throws {
-        message.append(.update)
+    func updateTask(_ task: DailyTask, for date: Date) async throws {
+        message.append(.updateTask(task, date))
         _ = try stubResult.get()
     }
 
     func addTask(_ task: DailyTask, to date: Date) throws {
         message.append(.addTask(task.title))
         _ = try stubResult.get()
-    }
-
-    func reset(quest: DailyQuest) throws -> DailyQuest {
-        message.append(.reset)
-        return DailyQuest(id: quest.id, timestamp: quest.timestamp, tasks: quest.tasks.map{ DailyTask(id: $0.id, title: $0.title, description: $0.description, createdAt: $0.createdAt, isCompleted: false)})
     }
 }

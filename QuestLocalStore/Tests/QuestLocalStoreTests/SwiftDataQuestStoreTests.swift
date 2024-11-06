@@ -131,10 +131,18 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         XCTAssertEqual(Set(updatedQuest3?.tasks ?? []), [task1, task2, task3])
     }
 
-    func test_updateTask_throwsTaskNotFoundErrorOnEmptyStore() async throws {
+    func test_updateTask_throwsQuestNotFoundErrorOnEmptyStore() async throws {
         let sut = try makeSUT()
 
-        await XCTAssertThrowsErrorAsync(try await sut.updateTask(uniqueTask()), SwiftDataQuestStore.Error.taskNotFound)
+        await XCTAssertThrowsErrorAsync(try await sut.updateTask(uniqueTask(), for: fixedDate()), SwiftDataQuestStore.Error.questNotFound)
+    }
+    
+    func test_updateTask_throwsTaskNotFoundErrorOnEmptyQuest() async throws {
+        let sut = try makeSUT()
+        let timestamp = Date(timeIntervalSince1970: 9348289582)
+        try await sut.insert(quest: emptyQuest(timestamp: timestamp))
+        
+        await XCTAssertThrowsErrorAsync(try await sut.updateTask(uniqueTask(), for: timestamp), SwiftDataQuestStore.Error.taskNotFound)
     }
 
     func test_updateTask_overrideCurrentTaskWithLatestOne() async throws {
@@ -149,7 +157,7 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         XCTAssertNotNil(insertedQuest)
         XCTAssertEqual(insertedQuest?.tasks.isEmpty, false)
 
-        try await sut.updateTask(updatedTask)
+        try await sut.updateTask(updatedTask, for: timestamp)
         let receivedQuest = try await sut.retrieve(date: timestamp)
         XCTAssertNotNil(receivedQuest?.tasks)
         XCTAssertEqual(receivedQuest?.tasks.isEmpty, false)

@@ -74,31 +74,24 @@ public final class SwiftDataQuestStore: QuestStore {
         localTask.quest = quest
         quest.tasks.append(localTask)
     }
-}
-
-extension SwiftDataQuestStore: TaskStore {
-    public func updateTask(_ task: DailyTask) async throws {
-        guard let foundTask = try await persistenceActor.fetch(LocalDailyTask.fetchDescriptor(taskId: task.id)).first else {
+    
+    public func updateTask(_ task: DailyTask, for date: Date) async throws {
+        guard let quest = try await persistenceActor.fetch(LocalDailyQuest.fetchDescriptor(date: date)).first else {
+            throw Error.questNotFound
+        }
+        
+        guard let localTask = quest.tasks.first(where: { $0.taskId == task.id}) else {
             throw Error.taskNotFound
         }
         
-        if foundTask.title != task.title {
-            foundTask.title = task.title
-        }
-        
-        if foundTask.taskDescription != task.description {
-            foundTask.taskDescription = task.description
-        }
-        
-        if foundTask.createdAt != task.createdAt {
-            foundTask.createdAt = task.createdAt
-        }
-        
-        if foundTask.isCompleted != task.isCompleted {
-            foundTask.isCompleted = task.isCompleted
-        }
+        localTask.title = task.title
+        localTask.taskDescription = task.description
+        localTask.isCompleted = task.isCompleted
+        localTask.createdAt = task.createdAt
     }
-    
+}
+
+extension SwiftDataQuestStore: TaskStore {
     public func deleteTask(_ task: DailyTask) async throws {
         await persistenceActor.delete(task.toLocal())
     }

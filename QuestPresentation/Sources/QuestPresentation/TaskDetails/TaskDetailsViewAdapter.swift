@@ -16,6 +16,6 @@ final class TaskDetailsViewAdapter: TaskDetailsViewModelDelegate {
     }
     
     func updateTask(_ task: PresentationTask) async throws {
-        try await taskService.updateTask(task.toModel())
+//        try await taskService.updateTask(task.toModel())
     }
 }

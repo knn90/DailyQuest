@@ -259,7 +259,7 @@ private final class StubDelegate: QuestViewModelDelegate {
 
     }
 
-    func toggleTask(_ task: PresentationTask) async throws {
+    func toggleTask(_ task: PresentationTask, for date: Date) async throws {
         messages.append(.toggleTask(task))
         return try stubToggleTaskResult.get()
     }
