@@ -58,13 +58,11 @@ final class QuestViewModel: ObservableObject {
         }
     }
 
-    func toggleTask(_ task: PresentationTask) {
-        Task {
-            do {
-                try await delegate.toggleTask(task)
-            } catch {
-                isShowingError = true
-            }
+    func toggleTask(_ task: PresentationTask) async {
+        do {
+            try await delegate.toggleTask(task)
+        } catch {
+            isShowingError = true
         }
     }
     
