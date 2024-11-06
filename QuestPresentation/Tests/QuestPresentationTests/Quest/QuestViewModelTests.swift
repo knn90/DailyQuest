@@ -94,26 +94,29 @@ final class QuestViewModelTests: XCTestCase {
 
     @MainActor
     func test_getDailyQuest_returnsQuestForSameDate() async {
-        let today = Date().startOfDay
-        let stubTasks = [uniquePresentationTask(createdAt: today), uniquePresentationTask(createdAt: today), uniquePresentationTask(createdAt: today)]
+        let today = fixedDate()
+        let stubTasks = [uniquePresentationTask(createdAt: today), uniquePresentationTask(createdAt: today, isCompleted: true), uniquePresentationTask(createdAt: today)]
         let stubQuest = uniquePresentationQuest(timestamp: today, tasks: stubTasks)
         let (sut, _) = makeSUT(stubResult: .success(stubQuest))
 
-        await sut.getDailyQuest(date: fixedDate())
+        await sut.getDailyQuest(date: today, today: today)
 
         XCTAssertEqual(sut.tasks, stubTasks)
     }
     
     @MainActor
     func test_getDailyQuest_duplicatesQuestForDifferentDate() async {
-        let stubTasks = [uniquePresentationTask(), uniquePresentationTask(), uniquePresentationTask()]
-        let stubQuest = uniquePresentationQuest(tasks: stubTasks)
+        let date = fixedDate()
+        let aDayLater = date.add(days: 1)
+        let stubTasks = [uniquePresentationTask(createdAt: date), uniquePresentationTask(createdAt: date, isCompleted: true), uniquePresentationTask(createdAt: date)]
+        let stubQuest = uniquePresentationQuest(timestamp: date, tasks: stubTasks)
         let (sut, _) = makeSUT(stubResult: .success(stubQuest))
 
-        await sut.getDailyQuest(date: fixedDate())
+        await sut.getDailyQuest(date: date, today: aDayLater)
 
         XCTAssertEqual(sut.tasks.map(\.title), stubTasks.map(\.title))
         XCTAssertEqual(sut.tasks.map(\.description), stubTasks.map(\.description))
+        XCTAssertTrue(sut.tasks.map(\.isCompleted).allSatisfy({ $0 == false}))
     }
 
     @MainActor
