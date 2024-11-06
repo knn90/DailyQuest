@@ -18,4 +18,8 @@ public final class LocalTaskService: TaskService {
     public func updateTask(_ task: DailyTask) async throws {
         try await store.updateTask(task)
     }
+    
+    public func deleteTask(_ task: DailyTask) async throws {
+        try await store.deleteTask(task)
+    }
 }

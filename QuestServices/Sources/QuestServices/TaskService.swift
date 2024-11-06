@@ -9,4 +9,5 @@ import Foundation
 
 public protocol TaskService {
     func updateTask(_ task: DailyTask) async throws
+    func deleteTask(_ task: DailyTask) async throws
 }

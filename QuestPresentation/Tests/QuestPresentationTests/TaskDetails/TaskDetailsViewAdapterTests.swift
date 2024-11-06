@@ -85,4 +85,7 @@ private final class ServiceStub: TaskService {
         messages.append(.update(task))
         return try updateTaskResult.get()
     }
+    
+    func deleteTask(_ task: DailyTask) async throws {
+    }
 }

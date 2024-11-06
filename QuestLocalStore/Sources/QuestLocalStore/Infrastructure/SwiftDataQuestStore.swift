@@ -98,6 +98,10 @@ extension SwiftDataQuestStore: TaskStore {
             foundTask.isCompleted = task.isCompleted
         }
     }
+    
+    public func deleteTask(_ task: DailyTask) async throws {
+        await persistenceActor.delete(task.toLocal())
+    }
 }
 
 // Internal Extension for Unit test

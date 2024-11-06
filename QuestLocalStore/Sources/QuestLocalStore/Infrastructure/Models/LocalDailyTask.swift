@@ -15,6 +15,7 @@ final class LocalDailyTask {
     var taskDescription: String
     var createdAt: Date
     var isCompleted: Bool
+    @Relationship(deleteRule: .nullify)
     var quest: LocalDailyQuest?
 
     init(taskId: String, title: String, taskDescription: String, createdAt: Date, isCompleted: Bool) {

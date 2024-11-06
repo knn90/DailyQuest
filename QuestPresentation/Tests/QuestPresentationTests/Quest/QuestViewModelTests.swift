@@ -177,6 +177,30 @@ final class QuestViewModelTests: XCTestCase {
         
         XCTAssertEqual(delegate.messages, [.toggleTask(task), .toggleTask(task)])
     }
+    
+    @MainActor
+    func test_deleteTask_sendsDeleteTaskMessageToDelegate() async {
+        let task = PresentationTask(id: "any", title: "Any Title", description: "", createdAt: Date(), isCompleted: false)
+        let (sut, delegate) = makeSUT()
+        sut.tasks = [task]
+        
+        await sut.deleteTask(at: [0])
+        XCTAssertEqual(delegate.messages, [.deleteTask(task)])
+    }
+    
+    @MainActor
+    func test_deleteTaskTwice_sendsDeleteTaskMessageToDelegateTwice() async {
+        let task1 = uniquePresentationTask()
+        let task2 = uniquePresentationTask()
+        let (sut, delegate) = makeSUT()
+        
+        sut.tasks = [task1, task2]
+        
+        await sut.deleteTask(at: [1])
+        await sut.deleteTask(at: [0])
+        
+        XCTAssertEqual(delegate.messages, [.deleteTask(task2), .deleteTask(task1)])
+    }
 
     @MainActor
     private func makeSUT(
@@ -203,6 +227,7 @@ private final class StubDelegate: QuestViewModelDelegate {
         case createQuest
         case addTask(String)
         case toggleTask(PresentationTask)
+        case deleteTask(PresentationTask)
     }
     
     private(set) var stubResult: Result<PresentationQuest?, Error>
@@ -237,5 +262,9 @@ private final class StubDelegate: QuestViewModelDelegate {
     func toggleTask(_ task: PresentationTask) async throws {
         messages.append(.toggleTask(task))
         return try stubToggleTaskResult.get()
+    }
+    
+    func deleteTask(_ task: PresentationTask) async throws {
+        messages.append(.deleteTask(task))
     }
 }

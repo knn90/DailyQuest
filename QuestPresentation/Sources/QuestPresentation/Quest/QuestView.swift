@@ -59,6 +59,11 @@ public struct QuestView: View {
                     }
                     .listRowInsets(EdgeInsets())
                 }
+                .onDelete(perform: { indexSet in
+                    Task {
+                        await viewModel.deleteTask(at: indexSet)
+                    }
+                })
             }.task {
                 await viewModel.getDailyQuest(date: lastOpenedDate)
             }
@@ -94,6 +99,10 @@ private final class PreviewQuestViewDelegate: QuestViewModelDelegate {
     }
     
     func createQuest(_ quest: PresentationQuest) async throws {
+        
+    }
+    
+    func deleteTask(_ task: PresentationTask) async throws {
         
     }
 }
