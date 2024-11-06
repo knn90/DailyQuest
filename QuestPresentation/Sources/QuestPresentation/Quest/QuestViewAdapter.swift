@@ -36,8 +36,8 @@ final class QuestViewAdapter: QuestViewModelDelegate {
         try await questService.updateTask(task.toModel(), for: date)
     }
     
-    func deleteTask(_ task: PresentationTask) async throws {
-        try await taskService.deleteTask(task.toModel())
+    func deleteTask(_ task: PresentationTask, from date: Date) async throws {
+        try await questService.deleteTask(task.toModel(), from: date)
     }
 }
 

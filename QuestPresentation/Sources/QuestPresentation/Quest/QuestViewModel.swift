@@ -12,7 +12,7 @@ protocol QuestViewModelDelegate {
     func createQuest(_ quest: PresentationQuest) async throws
     func addTask(title: String, to date: Date) async throws -> PresentationTask
     func toggleTask(_ task: PresentationTask, for date: Date) async throws
-    func deleteTask(_ task: PresentationTask) async throws
+    func deleteTask(_ task: PresentationTask, from date: Date) async throws
 }
 
 @MainActor
@@ -65,10 +65,10 @@ final class QuestViewModel: ObservableObject {
         }
     }
     
-    func deleteTask(at offsets: IndexSet) async {
+    func deleteTask(at offsets: IndexSet, today: Date = Date().startOfDay) async {
         do {
             for index in offsets.sorted(by: > ) {
-                try await delegate.deleteTask(tasks[index])
+                try await delegate.deleteTask(tasks[index], from: today)
             }
             tasks.remove(atOffsets: offsets)
         } catch {

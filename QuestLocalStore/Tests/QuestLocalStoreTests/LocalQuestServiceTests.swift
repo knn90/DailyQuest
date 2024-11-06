@@ -123,6 +123,23 @@ final class LocalQuestServiceTests: XCTestCase {
 
         await XCTAssertThrowsErrorAsync(try await sut.updateTask(uniqueTask(), for: fixedDate()), stubError)
     }
+    
+    func test_deleteTask_sendsRequestToStore() async throws {
+        let timestamp = fixedDate()
+        let task = uniqueTask()
+        let (sut, store) = makeSUT()
+
+        try await sut.deleteTask(task, from: timestamp)
+
+        XCTAssertEqual(store.message, [.deleteTask(task, timestamp)])
+    }
+
+    func test_deleteTask_throwsErrorWhenStoreUpdatesFailed() async {
+        let stubError = anyNSError()
+        let (sut, _) = makeSUT(stubResult: .failure(stubError))
+
+        await XCTAssertThrowsErrorAsync(try await sut.deleteTask(uniqueTask(), from: fixedDate()), stubError)
+    }
 
     private func makeSUT(
         stubResult: Result<DailyQuest?, Error> = .success(nil),
@@ -148,6 +165,7 @@ private class StubQuestStore: QuestStore {
         case insert(DailyQuest)
         case updateTask(DailyTask, Date)
         case addTask(String)
+        case deleteTask(DailyTask, Date)
     }
 
     init(stubResult: Result<DailyQuest?, Error>) {
@@ -171,6 +189,11 @@ private class StubQuestStore: QuestStore {
 
     func addTask(_ task: DailyTask, to date: Date) throws {
         message.append(.addTask(task.title))
+        _ = try stubResult.get()
+    }
+    
+    func deleteTask(_ task: DailyTask, from date: Date) async throws {
+        message.append(.deleteTask(task, date))
         _ = try stubResult.get()
     }
 }

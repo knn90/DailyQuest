@@ -89,6 +89,18 @@ public final class SwiftDataQuestStore: QuestStore {
         localTask.isCompleted = task.isCompleted
         localTask.createdAt = task.createdAt
     }
+    
+    public func deleteTask(_ task: DailyTask, from date: Date) async throws {
+        guard let quest = try await persistenceActor.fetch(LocalDailyQuest.fetchDescriptor(date: date)).first else {
+            throw Error.questNotFound
+        }
+        
+        guard let deletingIndex = quest.tasks.firstIndex(where: { $0.taskId == task.id}) else {
+            throw Error.taskNotFound
+        }
+        
+        quest.tasks.remove(at: deletingIndex)
+    }
 }
 
 extension SwiftDataQuestStore: TaskStore {

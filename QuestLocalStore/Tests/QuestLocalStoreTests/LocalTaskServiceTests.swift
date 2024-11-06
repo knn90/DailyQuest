@@ -13,21 +13,7 @@ import QuestServices
 
 final class LocalTaskServiceTests: XCTestCase {
     
-    func test_deleteTask_sendsRequestToStore() async throws {
-        let task = uniqueTask()
-        let (sut, store) = makeSUT(stubResult: .success(()))
-
-        try await sut.deleteTask(task)
-
-        XCTAssertEqual(store.messages, [.delete(task)])
-    }
-
-    func test_deleteTask_throwsErrorWhenStoreUpdatesFailed() async {
-        let stubError = anyNSError()
-        let (sut, _) = makeSUT(stubResult: .failure(stubError))
-
-        await XCTAssertThrowsErrorAsync(try await sut.deleteTask(uniqueTask()), stubError)
-    }
+    
 
     private func makeSUT(
         stubResult: Result<Void, Error>,

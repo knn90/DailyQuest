@@ -163,6 +163,49 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         XCTAssertEqual(receivedQuest?.tasks.isEmpty, false)
         XCTAssertEqual(receivedQuest?.tasks.first, updatedTask)
     }
+    
+    func test_deleteTask_throwsQuestNotFoundErrorOnEmptyStore() async throws {
+        let sut = try makeSUT()
+
+        await XCTAssertThrowsErrorAsync(try await sut.deleteTask(uniqueTask(), from: fixedDate()), SwiftDataQuestStore.Error.questNotFound)
+    }
+    
+    func test_deleteTask_throwsTaskNotFoundErrorOnEmptyQuest() async throws {
+        let sut = try makeSUT()
+        let timestamp = Date(timeIntervalSince1970: 9348289582)
+        try await sut.insert(quest: emptyQuest(timestamp: timestamp))
+        
+        await XCTAssertThrowsErrorAsync(try await sut.deleteTask(uniqueTask(), from: timestamp), SwiftDataQuestStore.Error.taskNotFound)
+    }
+
+    func test_deleteTask_remoteCorrectTaskFromTheQuest() async throws {
+        let sut = try makeSUT()
+        let task1 = uniqueTask()
+        let task2 = completedTask()
+        let task3 = completedTask()
+        let timestamp = Date(timeIntervalSince1970: 9348289582)
+        let quest = uniqueQuest(timestamp: timestamp, tasks: [task1, task2, task3])
+        try await sut.insert(quest: quest)
+        
+        let insertedQuest = try await sut.retrieve(date: timestamp)
+        XCTAssertEqual(insertedQuest?.tasks.contains(task1), true)
+        XCTAssertEqual(insertedQuest?.tasks.contains(task2), true)
+        XCTAssertEqual(insertedQuest?.tasks.contains(task3), true)
+        
+
+        try await sut.deleteTask(task1, from: timestamp)
+        var receivedQuest = try await sut.retrieve(date: timestamp)
+        XCTAssertEqual(receivedQuest?.tasks.contains(task2), true)
+        XCTAssertEqual(receivedQuest?.tasks.contains(task3), true)
+        
+        try await sut.deleteTask(task3, from: timestamp)
+        receivedQuest = try await sut.retrieve(date: timestamp)
+        XCTAssertEqual(receivedQuest?.tasks.contains(task2), true)
+        
+        try await sut.deleteTask(task2, from: timestamp)
+        receivedQuest = try await sut.retrieve(date: timestamp)
+        XCTAssertEqual(receivedQuest?.tasks, [])
+    }
 
     private func makeSUT(
         file: StaticString = #filePath,

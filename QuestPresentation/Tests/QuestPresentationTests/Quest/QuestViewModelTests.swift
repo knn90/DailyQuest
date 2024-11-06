@@ -181,25 +181,27 @@ final class QuestViewModelTests: XCTestCase {
     @MainActor
     func test_deleteTask_sendsDeleteTaskMessageToDelegate() async {
         let task = PresentationTask(id: "any", title: "Any Title", description: "", createdAt: Date(), isCompleted: false)
+        let timestamp = fixedDate()
         let (sut, delegate) = makeSUT()
         sut.tasks = [task]
         
-        await sut.deleteTask(at: [0])
-        XCTAssertEqual(delegate.messages, [.deleteTask(task)])
+        await sut.deleteTask(at: [0], today: timestamp)
+        XCTAssertEqual(delegate.messages, [.deleteTask(task, timestamp)])
     }
     
     @MainActor
     func test_deleteTaskTwice_sendsDeleteTaskMessageToDelegateTwice() async {
         let task1 = uniquePresentationTask()
         let task2 = uniquePresentationTask()
+        let timestamp = fixedDate()
         let (sut, delegate) = makeSUT()
         
         sut.tasks = [task1, task2]
         
-        await sut.deleteTask(at: [1])
-        await sut.deleteTask(at: [0])
+        await sut.deleteTask(at: [1], today: timestamp)
+        await sut.deleteTask(at: [0], today: timestamp)
         
-        XCTAssertEqual(delegate.messages, [.deleteTask(task2), .deleteTask(task1)])
+        XCTAssertEqual(delegate.messages, [.deleteTask(task2, timestamp), .deleteTask(task1, timestamp)])
     }
 
     @MainActor
@@ -227,7 +229,7 @@ private final class StubDelegate: QuestViewModelDelegate {
         case createQuest
         case addTask(String)
         case toggleTask(PresentationTask)
-        case deleteTask(PresentationTask)
+        case deleteTask(PresentationTask, Date)
     }
     
     private(set) var stubResult: Result<PresentationQuest?, Error>
@@ -264,7 +266,7 @@ private final class StubDelegate: QuestViewModelDelegate {
         return try stubToggleTaskResult.get()
     }
     
-    func deleteTask(_ task: PresentationTask) async throws {
-        messages.append(.deleteTask(task))
+    func deleteTask(_ task: PresentationTask, from date: Date) async throws {
+        messages.append(.deleteTask(task, date))
     }
 }
