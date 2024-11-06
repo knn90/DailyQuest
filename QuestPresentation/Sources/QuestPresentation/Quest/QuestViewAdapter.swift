@@ -10,11 +10,9 @@ import QuestServices
 
 final class QuestViewAdapter: QuestViewModelDelegate {
     let questService: QuestService
-    let taskService: TaskService
     
-    init(questService: QuestService, taskService: TaskService) {
+    init(questService: QuestService) {
         self.questService = questService
-        self.taskService = taskService
     }
 
     func getQuest(for date: Date) async throws -> PresentationQuest? {

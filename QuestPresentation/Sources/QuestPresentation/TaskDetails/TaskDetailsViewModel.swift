@@ -8,7 +8,7 @@
 import Foundation
 
 protocol TaskDetailsViewModelDelegate: AnyObject {
-    func updateTask(_ task: PresentationTask) async throws
+    func updateTask(_ task: PresentationTask, for date: Date) async throws
 }
 
 final class TaskDetailsViewModel: ObservableObject {
@@ -22,9 +22,9 @@ final class TaskDetailsViewModel: ObservableObject {
         self.delegate = delegate
     }
     
-    func updateTask() async {
+    func updateTask(today: Date = Date().startOfDay) async {
         do {
-            try await delegate?.updateTask(task)
+            try await delegate?.updateTask(task, for: today)
         } catch {
             isShowingError = true
         }

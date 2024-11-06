@@ -103,12 +103,6 @@ public final class SwiftDataQuestStore: QuestStore {
     }
 }
 
-extension SwiftDataQuestStore: TaskStore {
-    public func deleteTask(_ task: DailyTask) async throws {
-        await persistenceActor.delete(task.toLocal())
-    }
-}
-
 // Internal Extension for Unit test
 extension SwiftDataQuestStore {
     func retrieveAllQuest() async throws -> [LocalDailyQuest] {

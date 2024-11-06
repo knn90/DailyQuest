@@ -9,13 +9,13 @@ import Foundation
 import QuestServices
 
 final class TaskDetailsViewAdapter: TaskDetailsViewModelDelegate {
-    let taskService: TaskService
+    let questService: QuestService
     
-    init(taskService: TaskService) {
-        self.taskService = taskService
+    init(questService: QuestService) {
+        self.questService = questService
     }
     
-    func updateTask(_ task: PresentationTask) async throws {
-//        try await taskService.updateTask(task.toModel())
+    func updateTask(_ task: PresentationTask, for date: Date) async throws {
+        try await questService.updateTask(task.toModel(), for: date)
     }
 }

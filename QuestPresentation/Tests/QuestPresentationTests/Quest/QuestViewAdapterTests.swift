@@ -213,7 +213,7 @@ final class QuestViewAdapterTests: XCTestCase {
             toggleTaskResult: toggleTaskResult,
             deleteTaskResult: deleteTaskResult
         )
-        let sut = QuestViewAdapter(questService: serviceStub, taskService: serviceStub)
+        let sut = QuestViewAdapter(questService: serviceStub)
         
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(serviceStub, file: file, line: line)
@@ -222,7 +222,7 @@ final class QuestViewAdapterTests: XCTestCase {
     }
 }
 
-private final class ServiceStub: QuestService {
+final class ServiceStub: QuestService {
     enum Message: Equatable {
         case getQuest
         case addQuest(DailyQuest)
@@ -277,14 +277,3 @@ private final class ServiceStub: QuestService {
         return try deleteTaskResult.get()
     }
 }
-
-extension ServiceStub: TaskService {
-    func updateTask(_ task: DailyTask) async throws {
-        
-    }
-    
-    func deleteTask(_ task: DailyTask) async throws {
-        
-    }
-}
-

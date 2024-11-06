@@ -55,7 +55,7 @@ private final class StubDelegate: TaskDetailsViewModelDelegate {
         self.updateTaskResult = updateTaskResult
     }
     
-    func updateTask(_ task: PresentationTask) async throws {
+    func updateTask(_ task: PresentationTask, for date: Date) async throws {
         isUpdateTaskCalled = true
         updatingTask = task
         return try updateTaskResult.get()

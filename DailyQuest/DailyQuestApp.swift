@@ -17,8 +17,7 @@ struct DailyQuestApp: App {
     var body: some Scene {
         WindowGroup {
             let questService = LocalQuestService(store: store)
-            let taskService = LocalTaskService(store: store)
-            let dependencyContainer = QuestDependencyContainer(questService: questService, taskService: taskService, lastOpenedDate: LastOpenedDate.get())
+            let dependencyContainer = QuestDependencyContainer(questService: questService, lastOpenedDate: LastOpenedDate.get())
             QuestCoordinatorView(dependency: dependencyContainer)
                 .onChange(of: scenePhase) { _, newPhase in
                     if newPhase == .background {
