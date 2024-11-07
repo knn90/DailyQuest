@@ -9,44 +9,43 @@ import SwiftUI
 
 public struct QuestView: View {
     @StateObject private var viewModel: QuestViewModel
-    @State private var isAddingTask = false
     @EnvironmentObject var coordinator: QuestCoordinator
-    @Namespace var topID
+    @State private var taskTitle: String = ""
     private let lastOpenedDate: Date
-
+    
     init(viewModel: QuestViewModel, lastOpenedDate: Date) {
         _viewModel = StateObject<QuestViewModel>(wrappedValue: viewModel)
         self.lastOpenedDate = lastOpenedDate
     }
-
+    
     public var body: some View {
-            ZStack(alignment: .bottom) {
-                taskListView
-                PlusButton(isAddingTask: $isAddingTask)
-            }
-            .navigationTitle("Today Quest")
-            .scrollDismissesKeyboard(.interactively)
+        ZStack(alignment: .bottom) {
+            taskListView
+            plusButton
+        }
+        .navigationTitle("Today Quest")
+        .scrollDismissesKeyboard(.interactively)
     }
-
+    
     @ViewBuilder
     private var addTaskView: some View {
         Section {
-            AddTaskView(completion: { taskTitle in
-                Task {
-                    await viewModel.addTask(title: taskTitle)
+            TextField("Add task", text: $taskTitle)
+                .onSubmit {
+                    guard !taskTitle.isEmpty else { return }
+                    Task {
+                        await viewModel.addTask(title: taskTitle)
+                        taskTitle = ""
+                    }
                 }
-            })
         }
-        .id(topID)
     }
-
+    
     @ViewBuilder
     private var taskListView: some View {
         ScrollViewReader { proxy in
             List {
-                if isAddingTask {
-                    addTaskView
-                }
+                addTaskView
                 ForEach($viewModel.tasks) { task in
                     TaskView(task: task, taskToggle: {
                         Task {
@@ -67,13 +66,27 @@ public struct QuestView: View {
             }.task {
                 await viewModel.getDailyQuest(date: lastOpenedDate)
             }
-            .onChange(of: isAddingTask) {
-                if isAddingTask {
-                    proxy.scrollTo(topID)
-                }
-            }
         }
     }
+    
+    @ViewBuilder
+    private var plusButton: some View {
+        Button(action: {
+            Task {
+                await viewModel.addTask(title: taskTitle)
+                taskTitle = ""
+            }
+        }, label: {
+            Image(systemName: "plus.circle.fill")
+                .resizable()
+        })
+        .buttonStyle(.plain)
+        .foregroundColor(.cyan)
+        .frame(width: 64, height: 64)
+        .padding(.bottom, 24)
+        .disabled(taskTitle.isEmpty)
+    }
+    
 }
 //
 //#Preview {
@@ -89,11 +102,11 @@ private final class PreviewQuestViewDelegate: QuestViewModelDelegate {
             PresentationTask(id: "4", title: "Super long long long long long long long task", description: "do something really long long long long time. It's not enought. It's should be longer", createdAt: Date(), isCompleted: false)
         ])
     }
-
+    
     func addTask(title: String, to date: Date) throws -> PresentationTask {
         PresentationTask(id: UUID().uuidString, title: "New Added Task", description: "", createdAt: Date(), isCompleted: false)
     }
-
+    
     func toggleTask(_ task: PresentationTask, for date: Date) async throws {
         
     }

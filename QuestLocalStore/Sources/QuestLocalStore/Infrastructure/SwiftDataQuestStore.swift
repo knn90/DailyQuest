@@ -64,6 +64,7 @@ public final class SwiftDataQuestStore: QuestStore {
     public func insert(quest: DailyQuest) async throws {
         let localQuest = quest.toLocal()
         await persistenceActor.insert(localQuest)
+        try await persistenceActor.save()
     }
 
     public func addTask(_ task: DailyTask, to date: Date) async throws {
@@ -71,8 +72,8 @@ public final class SwiftDataQuestStore: QuestStore {
             throw Error.questNotFound
         }
         let localTask = task.toLocal()
-        localTask.quest = quest
         quest.tasks.append(localTask)
+        try await persistenceActor.save()
     }
     
     public func updateTask(_ task: DailyTask, for date: Date) async throws {
@@ -88,6 +89,7 @@ public final class SwiftDataQuestStore: QuestStore {
         localTask.taskDescription = task.description
         localTask.isCompleted = task.isCompleted
         localTask.createdAt = task.createdAt
+        try await persistenceActor.save()
     }
     
     public func deleteTask(_ task: DailyTask, from date: Date) async throws {
@@ -100,6 +102,7 @@ public final class SwiftDataQuestStore: QuestStore {
         }
         
         quest.tasks.remove(at: deletingIndex)
+        try await persistenceActor.save()
     }
 }
 
