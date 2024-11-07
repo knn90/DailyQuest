@@ -14,6 +14,11 @@ struct DailyQuestApp: App {
     private let store = try! SwiftDataQuestStore()
     @Environment(\.scenePhase) private var scenePhase
 
+    init() {
+        NotificationService.shared.registerNotificationPermission()
+        NotificationService.shared.setupNotification()   
+    }
+    
     var body: some Scene {
         WindowGroup {
             let questService = LocalQuestService(store: store)
@@ -28,24 +33,42 @@ struct DailyQuestApp: App {
     }
 }
 
-final class LastOpenedDate {
-    private static let key = "LastOpened"
-    static func get() -> Date {
-        guard let date = UserDefaults.standard.value(forKey: key) as? Date else {
-            print("Unable to get LastOpened date")
-            return Date().startOfDay
-        }
-        
-        return date
-    }
-    
-    static func set(_ date: Date) {
-        UserDefaults.standard.set(date, forKey: key)
-    }
-}
-
 extension Date {
     var startOfDay: Date {
         return Calendar.current.startOfDay(for: self)
+    }
+}
+
+final class NotificationService: Sendable {
+    
+    static let shared = NotificationService()
+    
+    init() {}
+    
+    func registerNotificationPermission() {
+        let center = UNUserNotificationCenter.current()
+
+        center.requestAuthorization(options: [.alert, .badge, .sound]) { (success, error) in
+            if success {
+                print("success")
+            } else {
+                print("Something wrong")
+            }
+        }
+    }
+    
+    func setupNotification() {
+        var dateComponents = DateComponents()
+        dateComponents.hour = 20
+        dateComponents.minute = 00
+        let trigger = UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: true)
+        
+        let content = UNMutableNotificationContent()
+        content.title = "DailyQuest"
+        content.body = "It's time to make your day count"
+        content.sound = .default
+        
+        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: trigger)
+        UNUserNotificationCenter.current().add(request)
     }
 }
