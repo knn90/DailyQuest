@@ -42,7 +42,7 @@ extension Date {
 final class NotificationService: Sendable {
     
     static let shared = NotificationService()
-    
+    private let notificationId = "Local Notification ID"
     init() {}
     
     func registerNotificationPermission() {
@@ -58,17 +58,23 @@ final class NotificationService: Sendable {
     }
     
     func setupNotification() {
-        var dateComponents = DateComponents()
-        dateComponents.hour = 20
-        dateComponents.minute = 00
-        let trigger = UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: true)
-        
-        let content = UNMutableNotificationContent()
-        content.title = "DailyQuest"
-        content.body = "It's time to make your day count"
-        content.sound = .default
-        
-        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: trigger)
-        UNUserNotificationCenter.current().add(request)
+        UNUserNotificationCenter.current().getPendingNotificationRequests {[notificationId] notifications in
+            guard !notifications.contains(where: { $0.identifier == notificationId }) else {
+                return
+            }
+            
+            var dateComponents = DateComponents()
+            dateComponents.hour = 20
+            dateComponents.minute = 00
+            let trigger = UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: true)
+            
+            let content = UNMutableNotificationContent()
+            content.title = "DailyQuest"
+            content.body = "It's time to make your day count"
+            content.sound = .default
+            
+            let request = UNNotificationRequest(identifier: notificationId, content: content, trigger: trigger)
+            UNUserNotificationCenter.current().add(request)
+        }
     }
 }
