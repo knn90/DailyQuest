@@ -15,7 +15,7 @@ final class LocalDailyQuest {
     @Attribute(.unique)
     var timestamp: Date
     @Relationship(deleteRule: .cascade, inverse: \LocalDailyTask.quest)
-    var tasks: [LocalDailyTask]
+    var tasks: [LocalDailyTask]?
 
 
     init(questId: String, timestamp: Date, tasks: [LocalDailyTask]) {
