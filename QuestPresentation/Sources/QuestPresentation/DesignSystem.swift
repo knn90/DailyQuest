@@ -8,8 +8,8 @@
 import SwiftUI
 
 struct DesignSystem {
-    static let titleFont = Font.system(size: 20, weight: .medium)
-    static let descriptionFont = Font.system(size: 16, weight: .regular)
+    static let primaryTextFont = Font.system(size: 20, weight: .medium)
+    static let secondaryTextFont = Font.system(size: 16, weight: .regular)
 }
 
 
