@@ -14,15 +14,16 @@ public actor ModelActorDatabase {
     
     public init(container: ModelContainer) {
         self.modelContainer = container
-        let context = ModelContext(modelContainer)
+        let context = ModelContext(container)
+        context.autosaveEnabled = true
         modelExecutor = DefaultSerialModelExecutor(modelContext: context)
     }
     
-    public func delete(_ model: some PersistentModel) async {
+    public func delete(_ model: some PersistentModel) {
         self.modelContext.delete(model)
     }
     
-    public func insert(_ model: some PersistentModel) async {
+    public func insert(_ model: some PersistentModel) {
         self.modelContext.insert(model)
     }
     
@@ -32,11 +33,12 @@ public actor ModelActorDatabase {
         try self.modelContext.delete(model: T.self, where: predicate)
     }
     
-    public func save() async throws {
+    public func save() throws {
+        guard modelContext.hasChanges else { return }
         try self.modelContext.save()
     }
     
-    public func fetch<T>(_ descriptor: FetchDescriptor<T>) async throws -> [T] where T: PersistentModel {
+    public func fetch<T>(_ descriptor: FetchDescriptor<T>) throws -> [T] where T: PersistentModel {
         return try self.modelContext.fetch(descriptor)
     }
 }
@@ -62,9 +64,11 @@ public final class SwiftDataQuestStore: QuestStore {
     }
 
     public func insert(quest: DailyQuest) async throws {
-        let localQuest = quest.toLocal()
+        // Should check if the quest is already exist?
+        // Will the save last opened date ever failed?
+        let localTasks = quest.tasks.toLocals()
+        let localQuest = LocalDailyQuest(questId: quest.id, timestamp: quest.timestamp, tasks: localTasks)
         await persistenceActor.insert(localQuest)
-        try await persistenceActor.save()
     }
 
     public func addTask(_ task: DailyTask, to date: Date) async throws {
@@ -72,8 +76,7 @@ public final class SwiftDataQuestStore: QuestStore {
             throw Error.questNotFound
         }
         let localTask = task.toLocal()
-        quest.tasks.append(localTask)
-        try await persistenceActor.save()
+        quest.tasks?.append(localTask)
     }
     
     public func updateTask(_ task: DailyTask, for date: Date) async throws {
@@ -81,7 +84,7 @@ public final class SwiftDataQuestStore: QuestStore {
             throw Error.questNotFound
         }
         
-        guard let localTask = quest.tasks.first(where: { $0.taskId == task.id}) else {
+        guard let localTask = quest.tasks?.first(where: { $0.taskId == task.id}) else {
             throw Error.taskNotFound
         }
         
@@ -89,7 +92,6 @@ public final class SwiftDataQuestStore: QuestStore {
         localTask.taskDescription = task.description
         localTask.isCompleted = task.isCompleted
         localTask.createdAt = task.createdAt
-        try await persistenceActor.save()
     }
     
     public func deleteTask(_ task: DailyTask, from date: Date) async throws {
@@ -97,12 +99,11 @@ public final class SwiftDataQuestStore: QuestStore {
             throw Error.questNotFound
         }
         
-        guard let deletingIndex = quest.tasks.firstIndex(where: { $0.taskId == task.id}) else {
+        guard let deletingIndex = quest.tasks?.firstIndex(where: { $0.taskId == task.id}) else {
             throw Error.taskNotFound
         }
         
-        quest.tasks.remove(at: deletingIndex)
-        try await persistenceActor.save()
+        quest.tasks?.remove(at: deletingIndex)
     }
 }
 
@@ -139,7 +140,7 @@ private extension Array where Element == DailyTask {
 
 private extension LocalDailyQuest {
     func toModel() -> DailyQuest {
-        DailyQuest(id: questId, timestamp: timestamp, tasks: tasks.toModels())
+        DailyQuest(id: questId, timestamp: timestamp, tasks: tasks?.toModels() ?? [])
     }
 }
 
