@@ -15,10 +15,12 @@ final class QuestCoordinator: ObservableObject {
 public final class QuestDependencyContainer: ObservableObject {
     let questService: QuestService
     let lastOpenedDate: Date
+    let todayProvider: () -> Date
     
-    public init(questService: QuestService, lastOpenedDate: Date) {
+    public init(questService: QuestService, lastOpenedDate: Date, todayProvider: @escaping () -> Date) {
         self.questService = questService
         self.lastOpenedDate = lastOpenedDate
+        self.todayProvider = todayProvider
     }
 }
 
@@ -44,13 +46,13 @@ public struct QuestCoordinatorView: View {
     @ViewBuilder
     private var questView: QuestView {
         let delegate = QuestViewAdapter(questService: dependency.questService)
-        let viewModel = QuestViewModel(delegate: delegate)
+        let viewModel = QuestViewModel(delegate: delegate, todayProvider: dependency.todayProvider)
         QuestView(viewModel: viewModel, lastOpenedDate: dependency.lastOpenedDate)
     }
     
     @ViewBuilder
     private func taskDetailsView(_ task: PresentationTask) -> TaskDetailsView {
         let taskDetailsViewAdapter = TaskDetailsViewAdapter(questService: dependency.questService)
-        TaskDetailsView(viewModel: TaskDetailsViewModel(task: task, delegate: taskDetailsViewAdapter))
+        TaskDetailsView(viewModel: TaskDetailsViewModel(task: task, delegate: taskDetailsViewAdapter, todayProvider: dependency.todayProvider))
     }
 }

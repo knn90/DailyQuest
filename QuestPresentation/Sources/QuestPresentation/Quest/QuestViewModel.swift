@@ -21,15 +21,17 @@ final class QuestViewModel: ObservableObject {
     @Published var isShowingError = false
     @Published var isLoading = false
     private var delegate: QuestViewModelDelegate
-
-    init(delegate: QuestViewModelDelegate) {
+    private let today: Date
+    
+    init(delegate: QuestViewModelDelegate, todayProvider: @escaping () -> Date) {
         self.delegate = delegate
+        self.today = todayProvider()
     }
 
-    func getDailyQuest(date: Date, today: Date = Date().startOfDay) async {
+    func getDailyQuest(lastOpenedDate: Date) async {
         isLoading = true
         do {
-            if let quest = try await delegate.getQuest(for: date) {
+            if let quest = try await delegate.getQuest(for: lastOpenedDate) {
                 if quest.timestamp.isSameDay(with: today) {
                     tasks = quest.tasks
                 } else {
@@ -48,7 +50,7 @@ final class QuestViewModel: ObservableObject {
         isLoading = false
     }
 
-    func addTask(title: String, today: Date = Date().startOfDay) async {
+    func addTask(title: String) async {
         do {
             let task = try await delegate.addTask(title: title, to: today)
             tasks.append(task)
@@ -57,7 +59,7 @@ final class QuestViewModel: ObservableObject {
         }
     }
 
-    func toggleTask(_ task: PresentationTask, today: Date = Date().startOfDay) async {
+    func toggleTask(_ task: PresentationTask) async {
         do {
             try await delegate.toggleTask(task, for: today)
         } catch {
@@ -65,7 +67,7 @@ final class QuestViewModel: ObservableObject {
         }
     }
     
-    func deleteTask(at offsets: IndexSet, today: Date = Date().startOfDay) async {
+    func deleteTask(at offsets: IndexSet) async {
         do {
             for index in offsets.sorted(by: > ) {
                 try await delegate.deleteTask(tasks[index], from: today)
@@ -77,6 +79,7 @@ final class QuestViewModel: ObservableObject {
     }
     
     private func duplicate(quest: PresentationQuest, for date: Date) async throws -> PresentationQuest {
+
         let newQuest = PresentationQuest(
             id: UUID().uuidString,
             timestamp: date,

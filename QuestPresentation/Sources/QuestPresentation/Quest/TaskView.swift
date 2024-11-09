@@ -30,10 +30,11 @@ struct TaskView: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(task.title)
-                    .font(.headline)
+                    .font(DesignSystem.titleFont)
                     .foregroundStyle(task.isCompleted ? .tertiary : .primary)
                 if !task.description.isEmpty {
                     Text(task.description)
+                        .font(DesignSystem.descriptionFont)
                         .foregroundStyle(task.isCompleted ? .quaternary : .secondary)
                         .font(.subheadline)
                 }

@@ -64,7 +64,7 @@ public struct QuestView: View {
                     }
                 })
             }.task {
-                await viewModel.getDailyQuest(date: lastOpenedDate)
+                await viewModel.getDailyQuest(lastOpenedDate: lastOpenedDate)
             }
         }
     }

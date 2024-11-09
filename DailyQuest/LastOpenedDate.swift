@@ -10,7 +10,7 @@ final class LastOpenedDate {
     private static let key = "LastOpened"
     static func get() -> Date {
         guard let date = UserDefaults.standard.value(forKey: key) as? Date else {
-            print("Unable to get LastOpened date")
+            print("Unable to get LastOpened date, use \(Date().startOfDay) instead")
             return Date().startOfDay
         }
         
@@ -18,6 +18,7 @@ final class LastOpenedDate {
     }
     
     static func set(_ date: Date) {
+        print("Set LastOpened date: \(date)")
         UserDefaults.standard.set(date, forKey: key)
     }
 }

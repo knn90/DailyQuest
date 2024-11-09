@@ -12,6 +12,8 @@ import QuestPresentation
 @main
 struct DailyQuestApp: App {
     private let store = try! SwiftDataQuestStore()
+    private let todayProvider = { Date().startOfDay }
+    
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
@@ -22,11 +24,11 @@ struct DailyQuestApp: App {
     var body: some Scene {
         WindowGroup {
             let questService = LocalQuestService(store: store)
-            let dependencyContainer = QuestDependencyContainer(questService: questService, lastOpenedDate: LastOpenedDate.get())
+            let dependencyContainer = QuestDependencyContainer(questService: questService, lastOpenedDate: LastOpenedDate.get(), todayProvider: todayProvider)
             QuestCoordinatorView(dependency: dependencyContainer)
                 .onChange(of: scenePhase) { _, newPhase in
-                    if newPhase == .background {
-                        LastOpenedDate.set(Date().startOfDay)
+                    if newPhase == .active {
+                        LastOpenedDate.set(todayProvider())
                     }
                 }
         }
@@ -36,6 +38,10 @@ struct DailyQuestApp: App {
 extension Date {
     var startOfDay: Date {
         return Calendar.current.startOfDay(for: self)
+    }
+    
+    func add(days: Int) -> Date {
+        Calendar.current.date(byAdding: .day, value: days, to: self)!
     }
 }
 

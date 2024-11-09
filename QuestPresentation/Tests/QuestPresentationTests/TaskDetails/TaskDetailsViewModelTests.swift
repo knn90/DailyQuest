@@ -13,7 +13,7 @@ import XCTest
 final class TaskDetailsViewModelTests: XCTestCase {
     func testUpdateTask_sendMessageToDelegateWithCorrectTask() async {
         let task = anyPresentationTask()
-        let (sut, delegate) = makeSUT(task: task)
+        let (sut, delegate) = makeSUT(today: fixedDate(), task: task)
         
         await sut.updateTask()
         
@@ -23,7 +23,7 @@ final class TaskDetailsViewModelTests: XCTestCase {
     
     func testUpdateTask_isShowingErrorToTrue_updateTaskFailure() async {
         let task = anyPresentationTask()
-        let (sut, _) = makeSUT(task: task, updateTaskResult: .failure(anyNSError()))
+        let (sut, _) = makeSUT(today: fixedDate(), task: task, updateTaskResult: .failure(anyNSError()))
         
         XCTAssertFalse(sut.isShowingError)
         await sut.updateTask()
@@ -31,13 +31,14 @@ final class TaskDetailsViewModelTests: XCTestCase {
     }
     
     private func makeSUT(
+        today: Date,
         task: PresentationTask,
         updateTaskResult: Result<Void, Error> = .success(()),
         file: StaticString = #filePath,
         line: UInt = #line
     ) -> (TaskDetailsViewModel, StubDelegate)  {
         let spy = StubDelegate(updateTaskResult: updateTaskResult)
-        let sut = TaskDetailsViewModel(task: task, delegate: spy)
+        let sut = TaskDetailsViewModel(task: task, delegate: spy, todayProvider: { today })
         
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(spy, file: file, line: line)

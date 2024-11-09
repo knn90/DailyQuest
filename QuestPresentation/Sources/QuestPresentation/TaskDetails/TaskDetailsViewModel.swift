@@ -15,14 +15,16 @@ final class TaskDetailsViewModel: ObservableObject {
     @Published var task: PresentationTask
     @Published var isShowingError = false
     private let delegate: TaskDetailsViewModelDelegate?
+    private let today: Date
     
     
-    init(task: PresentationTask, delegate: TaskDetailsViewModelDelegate) {
+    init(task: PresentationTask, delegate: TaskDetailsViewModelDelegate, todayProvider: @escaping () -> Date) {
         self.task = task
         self.delegate = delegate
+        self.today = todayProvider()
     }
     
-    func updateTask(today: Date = Date().startOfDay) async {
+    func updateTask() async {
         do {
             try await delegate?.updateTask(task, for: today)
         } catch {
