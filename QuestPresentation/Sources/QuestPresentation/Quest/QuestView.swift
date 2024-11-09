@@ -25,20 +25,23 @@ public struct QuestView: View {
         }
         .navigationTitle("Today Quest")
         .scrollDismissesKeyboard(.interactively)
+        
     }
     
     @ViewBuilder
     private var addTaskView: some View {
-        Section {
-            TextField("Add task", text: $taskTitle)
-                .onSubmit {
-                    guard !taskTitle.isEmpty else { return }
-                    Task {
-                        await viewModel.addTask(title: taskTitle)
-                        taskTitle = ""
-                    }
+        TextField("Add task", text: $taskTitle)
+            .onSubmit {
+                guard !taskTitle.isEmpty else { return }
+                Task {
+                    await viewModel.addTask(title: taskTitle)
+                    taskTitle = ""
                 }
-        }
+            }
+            .padding()
+            .listRowSeparator(.hidden)
+            .background(Color(.primaryBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 8))
     }
     
     @ViewBuilder
@@ -56,7 +59,8 @@ public struct QuestView: View {
                     .onTapGesture {
                         coordinator.path.append(task.wrappedValue)
                     }
-                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color(.clear))
+                    .listRowSeparator(.hidden)
                 }
                 .onDelete(perform: { indexSet in
                     Task {
@@ -66,6 +70,9 @@ public struct QuestView: View {
             }.task {
                 await viewModel.getDailyQuest(lastOpenedDate: lastOpenedDate)
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+
         }
     }
     
@@ -81,17 +88,17 @@ public struct QuestView: View {
                 .resizable()
         })
         .buttonStyle(.plain)
-        .foregroundColor(.cyan)
+        .foregroundColor(Color(.primaryButtonBackground))
         .frame(width: 64, height: 64)
         .padding(.bottom, 24)
         .disabled(taskTitle.isEmpty)
     }
     
 }
-//
-//#Preview {
-//    QuestView(viewModel: QuestViewModel(delegate: PreviewQuestViewDelegate()))
-//}
+
+#Preview {
+    QuestView(viewModel: QuestViewModel(delegate: PreviewQuestViewDelegate(), todayProvider: { Date() }), lastOpenedDate: Date())
+}
 
 private final class PreviewQuestViewDelegate: QuestViewModelDelegate {    
     func getQuest(for date: Date) async throws -> PresentationQuest? {

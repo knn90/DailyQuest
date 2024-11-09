@@ -39,7 +39,7 @@ struct TaskDetailsView: View {
                 Image(systemName: "square.and.pencil.circle.fill")
                     .resizable()
             })
-            .foregroundColor(.cyan)
+            .foregroundColor(Color(.primaryButtonBackground))
             .frame(width: 64, height: 64)
             .padding(.bottom, 24)
         }

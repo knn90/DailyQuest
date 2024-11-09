@@ -20,13 +20,16 @@ struct TaskView: View {
         HStack() {
             VStack {
                 Image(systemName: task.isCompleted ? "checkmark.square" : "square")
-                    .frame(width: 32, height: 32)
+                    .resizable()
+                    .font(.system(size: 32, weight: .light))
+                    .frame(width: 24, height: 24)
             }
             .padding(8)
             .onTapGesture {
                 task.isCompleted.toggle()
                 taskToggle()
             }
+            
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(task.title)
@@ -41,10 +44,14 @@ struct TaskView: View {
                         
                 }
             }
-            .padding(.vertical, 8)
+            .padding(.vertical, 16)
             Spacer()
         }
+        .opacity(task.isCompleted ? 0.8 : 1)
+        .background(Color(.primaryBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         .animation(.default, value: task.isCompleted)
+        
     }
 }
 
