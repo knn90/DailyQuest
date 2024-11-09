@@ -40,7 +40,7 @@ public struct QuestView: View {
             }
             .padding()
             .listRowSeparator(.hidden)
-            .background(Color(.primaryBackground))
+            .background(Color(.rowBackground))
             .clipShape(RoundedRectangle(cornerRadius: 8))
     }
     
@@ -71,6 +71,7 @@ public struct QuestView: View {
                 await viewModel.getDailyQuest(lastOpenedDate: lastOpenedDate)
             }
             .listStyle(.plain)
+            .background(Color(.primaryBackground))
             .scrollContentBackground(.hidden)
             
         }

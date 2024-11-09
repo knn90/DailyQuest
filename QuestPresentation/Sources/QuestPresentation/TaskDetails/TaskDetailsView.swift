@@ -22,7 +22,7 @@ struct TaskDetailsView: View {
                     TextField("Title", text: $viewModel.task.title)
                         .font(DesignSystem.primaryTextFont)
                         .padding()
-                        .background(Color(.primaryBackground))
+                        .background(Color(.rowBackground))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                         
                 }
@@ -30,13 +30,13 @@ struct TaskDetailsView: View {
                     TextEditor(text: $viewModel.task.description)
                         .font(DesignSystem.secondaryTextFont)
                         .frame(minHeight: 250)
-                        .background(Color(.primaryBackground))
+                        .background(Color(.rowBackground))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
-            .background(Color.clear)
+            .background(Color(.primaryBackground))
             .scrollDismissesKeyboard(.interactively)
 
             Button(action: {

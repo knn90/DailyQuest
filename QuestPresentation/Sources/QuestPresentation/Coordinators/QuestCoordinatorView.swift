@@ -40,6 +40,7 @@ public struct QuestCoordinatorView: View {
                     taskDetailsView(task)
                 }
         }
+        .tint(Color(.primaryButtonBackground))
         .environmentObject(coordinator)
     }
     

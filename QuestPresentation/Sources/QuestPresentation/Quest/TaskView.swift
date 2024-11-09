@@ -21,8 +21,11 @@ struct TaskView: View {
             VStack {
                 Image(systemName: task.isCompleted ? "checkmark.square" : "square")
                     .resizable()
+                    
                     .font(.system(size: 20, weight: .light))
+                    .foregroundColor(Color(.checkboxBorder))
                     .frame(width: 20, height: 20)
+
             }
             .padding(8)
             .onTapGesture {
@@ -48,7 +51,7 @@ struct TaskView: View {
             Spacer()
         }
         .opacity(task.isCompleted ? 0.8 : 1)
-        .background(Color(.primaryBackground))
+        .background(Color(.rowBackground))
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .animation(.default, value: task.isCompleted)
         
