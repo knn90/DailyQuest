@@ -20,13 +20,23 @@ struct TaskDetailsView: View {
             Form {
                 Section("Title") {
                     TextField("Title", text: $viewModel.task.title)
-                        .font(.title3)
+                        .font(DesignSystem.primaryTextFont)
+                        .padding()
+                        .background(Color(.primaryBackground))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        
                 }
                 Section("Description") {
                     TextEditor(text: $viewModel.task.description)
+                        .font(DesignSystem.secondaryTextFont)
                         .frame(minHeight: 250)
+                        .background(Color(.primaryBackground))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
             }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background(Color.clear)
             .scrollDismissesKeyboard(.interactively)
 
             Button(action: {
@@ -36,13 +46,17 @@ struct TaskDetailsView: View {
                 }
                 
             }, label: {
-                Image(systemName: "square.and.pencil.circle.fill")
+                Image(systemName: "pencil.circle")
                     .resizable()
             })
+            .buttonStyle(.plain)
             .foregroundColor(Color(.primaryButtonBackground))
-            .frame(width: 64, height: 64)
+            .font(.system(size: 20, weight: .regular))
+            .frame(width: 48, height: 48)
             .padding(.bottom, 24)
         }
+        
         .navigationBarTitleDisplayMode(.inline)
     }
 }
+

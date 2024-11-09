@@ -21,8 +21,8 @@ struct TaskView: View {
             VStack {
                 Image(systemName: task.isCompleted ? "checkmark.square" : "square")
                     .resizable()
-                    .font(.system(size: 32, weight: .light))
-                    .frame(width: 24, height: 24)
+                    .font(.system(size: 20, weight: .light))
+                    .frame(width: 20, height: 20)
             }
             .padding(8)
             .onTapGesture {
@@ -35,7 +35,7 @@ struct TaskView: View {
                 Text(task.title)
                     .font(DesignSystem.primaryTextFont)
                     .foregroundStyle(task.isCompleted ? Color(.completedText) : Color(.primaryText))
-                    .strikethrough(task.isCompleted, color: Color(.completedText))
+                
                 if !task.description.isEmpty {
                     Text(task.description)
                         .font(DesignSystem.secondaryTextFont)
@@ -49,7 +49,7 @@ struct TaskView: View {
         }
         .opacity(task.isCompleted ? 0.8 : 1)
         .background(Color(.primaryBackground))
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
         .animation(.default, value: task.isCompleted)
         
     }

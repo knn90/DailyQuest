@@ -72,7 +72,7 @@ public struct QuestView: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-
+            
         }
     }
     
@@ -89,7 +89,8 @@ public struct QuestView: View {
         })
         .buttonStyle(.plain)
         .foregroundColor(Color(.primaryButtonBackground))
-        .frame(width: 64, height: 64)
+        .font(.system(size: 24, weight: .regular))
+        .frame(width: 48, height: 48)
         .padding(.bottom, 24)
         .disabled(taskTitle.isEmpty)
     }
