@@ -30,7 +30,10 @@ public struct QuestView: View {
     
     @ViewBuilder
     private var addTaskView: some View {
-        TextField("Add task", text: $taskTitle)
+        TextField("", 
+                  text: $taskTitle,
+                  prompt: Text("Add task")
+            .foregroundColor(Color(.placeholderText)))
             .onSubmit {
                 guard !taskTitle.isEmpty else { return }
                 Task {
@@ -71,9 +74,10 @@ public struct QuestView: View {
                 await viewModel.getDailyQuest(lastOpenedDate: lastOpenedDate)
             }
             .listStyle(.plain)
-            .background(Color(.primaryBackground))
+            
             .scrollContentBackground(.hidden)
         }
+        .background(Color(.primaryBackground))
 
     }
     
