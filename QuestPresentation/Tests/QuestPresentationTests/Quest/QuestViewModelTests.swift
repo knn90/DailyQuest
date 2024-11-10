@@ -80,7 +80,7 @@ final class QuestViewModelTests: XCTestCase {
 
         XCTAssertEqual(delegate.messages, [.getDailyTasks(aDayLater), .createQuest(aDayLater)])
         XCTAssertEqual(sut.tasks.map(\.title), stubTasks.map(\.title))
-        XCTAssertEqual(sut.tasks.map(\.description), stubTasks.map(\.description))
+        XCTAssertTrue(sut.tasks.map(\.description).allSatisfy({ $0 == "" }))
         XCTAssertTrue(sut.tasks.map(\.isCompleted).allSatisfy({ $0 == false }))
     }
 

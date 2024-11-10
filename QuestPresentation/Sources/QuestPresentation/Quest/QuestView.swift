@@ -46,15 +46,15 @@ public struct QuestView: View {
     
     @ViewBuilder
     private var taskListView: some View {
-        ScrollViewReader { proxy in
-            List {
+        VStack {
+            Group {
                 addTaskView
+            }.padding(.horizontal)
+            
+        
+            List {
                 ForEach($viewModel.tasks) { task in
-                    TaskView(task: task, taskToggle: {
-                        Task {
-                            await viewModel.toggleTask(task.wrappedValue)
-                        }
-                    })
+                    TaskView(task: task, viewModel: viewModel)
                     .contentShape(.rect) // Make tap area bigger
                     .onTapGesture {
                         coordinator.path.append(task.wrappedValue)
@@ -73,8 +73,8 @@ public struct QuestView: View {
             .listStyle(.plain)
             .background(Color(.primaryBackground))
             .scrollContentBackground(.hidden)
-            
         }
+
     }
     
     @ViewBuilder

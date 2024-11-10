@@ -83,7 +83,7 @@ final class QuestViewModel: ObservableObject {
         let newQuest = PresentationQuest(
             id: UUID().uuidString,
             timestamp: date,
-            tasks: quest.tasks.map { PresentationTask(id: UUID().uuidString, title: $0.title, description: $0.description, createdAt: date, isCompleted: false)}
+            tasks: quest.tasks.map { PresentationTask(id: UUID().uuidString, title: $0.title, description: "", createdAt: date, isCompleted: false)}
         )
         try await delegate.createQuest(newQuest)
         return newQuest

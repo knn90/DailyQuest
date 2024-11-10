@@ -7,7 +7,8 @@
 
 import Foundation
 
-struct PresentationQuest: Equatable {
+@Observable
+final class PresentationQuest: Equatable {
     let id: String
     let timestamp: Date
     let tasks: [PresentationTask]
@@ -16,5 +17,11 @@ struct PresentationQuest: Equatable {
         self.id = id
         self.timestamp = timestamp
         self.tasks = tasks
+    }
+    
+    static func == (lhs: PresentationQuest, rhs: PresentationQuest) -> Bool {
+        return lhs.id == rhs.id
+        && lhs.timestamp == rhs.timestamp
+        && lhs.tasks == rhs.tasks
     }
 }

@@ -9,11 +9,11 @@ import SwiftUI
 
 struct TaskView: View {
     @Binding var task: PresentationTask
-    private let taskToggle: () -> Void
-
-    init(task: Binding<PresentationTask>, taskToggle: @escaping () -> Void) {
+    private let viewModel: QuestViewModel
+    
+    init(task: Binding<PresentationTask>, viewModel: QuestViewModel) {
         self._task = task
-        self.taskToggle = taskToggle
+        self.viewModel = viewModel
     }
 
     var body: some View {
@@ -29,10 +29,11 @@ struct TaskView: View {
             }
             .padding(8)
             .onTapGesture {
-                task.isCompleted.toggle()
-                taskToggle()
+                Task {
+                    task.isCompleted.toggle()
+                    await viewModel.toggleTask(task)
+                }
             }
-            
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(task.title)
@@ -58,10 +59,10 @@ struct TaskView: View {
     }
 }
 
-#Preview {
-    VStack {
-        TaskView(task: .constant(PresentationTask(id: "1", title: "title", description: "description", createdAt: Date(), isCompleted: true)), taskToggle: {})
-        TaskView(task: .constant(PresentationTask(id: "2", title: "Long long long long long long long long long long long long title", description: "description", createdAt: Date(), isCompleted: true)), taskToggle: {})
-    }
-}
+//#Preview {
+//    VStack {
+//        TaskView(task: .constant(PresentationTask(id: "1", title: "title", description: "description", createdAt: Date(), isCompleted: true)), viewModel: Quest)
+//        TaskView(task: .constant(PresentationTask(id: "2", title: "Long long long long long long long long long long long long title", description: "description", createdAt: Date(), isCompleted: true)), taskToggle: {})
+//    }
+//}
 
