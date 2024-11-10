@@ -23,9 +23,9 @@ struct TaskView: View {
                     .resizable()
                     
                     .font(.system(size: 20, weight: .light))
-                    .foregroundColor(Color(.checkboxBorder))
+                    .foregroundColor(task.isCompleted ? Color(.completedText) : Color(.primaryText))
                     .frame(width: 20, height: 20)
-
+                    .opacity(task.isCompleted ? 0.8 : 1)
             }
             .padding(8)
             .onTapGesture {
