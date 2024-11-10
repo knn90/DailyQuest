@@ -24,15 +24,18 @@ struct TaskDetailsView: View {
                         .padding()
                         .background(Color(.rowBackground))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
-                        
                 }
+                .listRowInsets(EdgeInsets()) // Remove default padding of Form
+                
                 Section("Description") {
                     TextEditor(text: $viewModel.task.description)
                         .font(DesignSystem.secondaryTextFont)
+                        .padding()
                         .frame(minHeight: 250)
                         .background(Color(.rowBackground))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
+                .listRowInsets(EdgeInsets())
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
@@ -54,6 +57,7 @@ struct TaskDetailsView: View {
             .font(.system(size: 20, weight: .regular))
             .frame(width: 48, height: 48)
             .padding(.bottom, 24)
+            .disabled(viewModel.task.title.isEmpty)
         }
         
         .navigationBarTitleDisplayMode(.inline)
