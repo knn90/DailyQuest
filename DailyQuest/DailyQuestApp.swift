@@ -8,6 +8,15 @@
 import SwiftUI
 import QuestLocalStore
 import QuestPresentation
+import FirebaseCore
+
+class AppDelegate: NSObject, UIApplicationDelegate {
+  func application(_ application: UIApplication,
+                   didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
+    FirebaseApp.configure()
+    return true
+  }
+}
 
 @main
 struct DailyQuestApp: App {
@@ -15,7 +24,8 @@ struct DailyQuestApp: App {
     private let todayProvider = { Date().startOfDay }
     
     @Environment(\.scenePhase) private var scenePhase
-
+    @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
+    
     init() {
         NotificationService.shared.registerNotificationPermission()
         NotificationService.shared.setupNotification()   
