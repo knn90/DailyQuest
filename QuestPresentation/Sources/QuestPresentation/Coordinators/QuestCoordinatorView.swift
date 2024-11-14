@@ -47,8 +47,8 @@ public struct QuestCoordinatorView: View {
     @ViewBuilder
     private var questView: QuestView {
         let delegate = QuestViewAdapter(questService: dependency.questService)
-        let viewModel = QuestViewModel(delegate: delegate, todayProvider: dependency.todayProvider)
-        QuestView(viewModel: viewModel, lastOpenedDate: dependency.lastOpenedDate)
+        let viewModel = QuestViewModel(delegate: delegate, lastOpenedDate: dependency.lastOpenedDate, todayProvider: dependency.todayProvider)
+        QuestView(viewModel: viewModel)
     }
     
     @ViewBuilder

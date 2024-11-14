@@ -21,14 +21,16 @@ final class QuestViewModel: ObservableObject {
     @Published var isShowingError = false
     @Published var isLoading = false
     private var delegate: QuestViewModelDelegate
+    private let lastOpenedDate: Date
     private let today: Date
     
-    init(delegate: QuestViewModelDelegate, todayProvider: @escaping () -> Date) {
+    init(delegate: QuestViewModelDelegate, lastOpenedDate: Date, todayProvider: () -> Date) {
         self.delegate = delegate
         self.today = todayProvider()
+        self.lastOpenedDate = lastOpenedDate
     }
 
-    func getDailyQuest(lastOpenedDate: Date) async {
+    func getDailyQuest() async {
         isLoading = true
         do {
             if let quest = try await delegate.getQuest(for: lastOpenedDate) {

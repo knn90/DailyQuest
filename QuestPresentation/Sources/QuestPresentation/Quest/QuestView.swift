@@ -11,11 +11,9 @@ public struct QuestView: View {
     @StateObject private var viewModel: QuestViewModel
     @EnvironmentObject var coordinator: QuestCoordinator
     @State private var taskTitle: String = ""
-    private let lastOpenedDate: Date
     @State private var dayStreak = 1
-    init(viewModel: QuestViewModel, lastOpenedDate: Date) {
+    init(viewModel: QuestViewModel) {
         _viewModel = StateObject<QuestViewModel>(wrappedValue: viewModel)
-        self.lastOpenedDate = lastOpenedDate
     }
     
     public var body: some View {
@@ -71,7 +69,7 @@ public struct QuestView: View {
                     }
                 })
             }.task {
-                await viewModel.getDailyQuest(lastOpenedDate: lastOpenedDate)
+                await viewModel.getDailyQuest()
             }
             .listStyle(.plain)
             
@@ -127,7 +125,7 @@ public struct QuestView: View {
 }
 
 #Preview {
-    QuestView(viewModel: QuestViewModel(delegate: PreviewQuestViewDelegate(), todayProvider: { Date() }), lastOpenedDate: Date())
+    QuestView(viewModel: QuestViewModel(delegate: PreviewQuestViewDelegate(), lastOpenedDate: Date(), todayProvider: { Date() }))
 }
 
 private final class PreviewQuestViewDelegate: QuestViewModelDelegate {    
