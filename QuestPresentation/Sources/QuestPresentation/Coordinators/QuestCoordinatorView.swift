@@ -28,7 +28,7 @@ public struct QuestCoordinatorView: View {
    
     @ObservedObject var dependency: QuestDependencyContainer
     @StateObject var coordinator = QuestCoordinator()
-
+    
     public init(dependency: QuestDependencyContainer) {
         self.dependency = dependency
     }
@@ -42,6 +42,8 @@ public struct QuestCoordinatorView: View {
         }
         .tint(Color(.primaryButtonBackground))
         .environmentObject(coordinator)
+        .environment(\.lastOpenedDate, dependency.lastOpenedDate)
+        .environment(\.today, dependency.todayProvider())
     }
     
     @ViewBuilder
@@ -55,5 +57,25 @@ public struct QuestCoordinatorView: View {
     private func taskDetailsView(_ task: PresentationTask) -> TaskDetailsView {
         let taskDetailsViewAdapter = TaskDetailsViewAdapter(questService: dependency.questService)
         TaskDetailsView(viewModel: TaskDetailsViewModel(task: task, delegate: taskDetailsViewAdapter, todayProvider: dependency.todayProvider))
+    }
+}
+
+private struct LastOpenedDateKey: EnvironmentKey {
+    static let defaultValue = Date().startOfDay
+}
+
+private struct TodayDateKey: EnvironmentKey {
+    static let defaultValue = Date().startOfDay
+}
+
+extension EnvironmentValues {
+    var lastOpenedDate: Date {
+        get { self[LastOpenedDateKey.self] }
+        set { self[LastOpenedDateKey.self] = newValue }
+    }
+    
+    var today: Date {
+        get { self[TodayDateKey.self] }
+        set { self[TodayDateKey.self] = newValue }
     }
 }
