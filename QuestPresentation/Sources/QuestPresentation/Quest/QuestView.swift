@@ -8,12 +8,16 @@
 import SwiftUI
 
 public struct QuestView: View {
-    @StateObject private var viewModel: QuestViewModel
     @EnvironmentObject var coordinator: QuestCoordinator
-    @State private var taskTitle: String = ""
+    @EnvironmentObject var viewFactory: ViewFactory
     
-    init(viewModel: QuestViewModel) {
+    @State private var taskTitle: String = ""
+    @StateObject private var viewModel: QuestViewModel
+    let streakCountView: () -> StreakCountView
+    
+    init(viewModel: QuestViewModel, @ViewBuilder streakCountView:  @escaping () -> StreakCountView) {
         _viewModel = StateObject<QuestViewModel>(wrappedValue: viewModel)
+        self.streakCountView = streakCountView
     }
     
     public var body: some View {
@@ -47,11 +51,11 @@ public struct QuestView: View {
     
     @ViewBuilder
     private var taskListView: some View {
+        
         VStack {
             HStack {
                 addTaskView
-                let viewModel = StreakCountViewModel()
-                StreakCountView(delegate: StreakCountViewPresenter(viewModel: viewModel), viewModel: viewModel)
+                streakCountView()
                     .layoutPriority(1)
             }.padding(.horizontal)
                 .frame(height: 52)
@@ -102,9 +106,9 @@ public struct QuestView: View {
     }
 }
 
-#Preview {
-    QuestView(viewModel: QuestViewModel(delegate: PreviewQuestViewDelegate(), lastOpenedDate: Date(), todayProvider: { Date() }))
-}
+//#Preview {
+//    QuestView(viewModel: QuestViewModel(delegate: PreviewQuestViewDelegate(), lastOpenedDate: Date(), todayProvider: { Date() }), streakCountView: { StreakCountView(delegate: <#T##any StreakCountViewDelegate#>, viewModel: <#T##StreakCountViewModel#>) })
+//}
 
 private final class PreviewQuestViewDelegate: QuestViewModelDelegate {    
     func getQuest(for date: Date) async throws -> PresentationQuest? {

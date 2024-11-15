@@ -11,23 +11,11 @@ protocol StreakCountViewDelegate {
     func getStreakCount() async
 }
 
-final class StreakCountViewPresenter: StreakCountViewDelegate {
-    weak var viewModel: StreakCountViewModel?
-    
-    init(viewModel: StreakCountViewModel) {
-        self.viewModel = viewModel
-    }
-    
-    func getStreakCount() async {
-        viewModel?.streakDayCount = Int.random(in: 1...10000)
-    }
-}
-
 struct StreakCountView: View {
     @Environment(\.today) private var today: Date
     @Environment(\.lastOpenedDate) private var lastOpenedDate: Date
     private let delegate: StreakCountViewDelegate
-    @StateObject private var viewModel = StreakCountViewModel()
+    @StateObject private var viewModel: StreakCountViewModel
     
     init(delegate: StreakCountViewDelegate, viewModel: StreakCountViewModel) {
         _viewModel = StateObject<StreakCountViewModel>(wrappedValue: viewModel)
@@ -35,6 +23,7 @@ struct StreakCountView: View {
     }
     
     var body: some View {
+        let _ = Self._printChanges()
         HStack(spacing: 2) {
             Image(systemName: "fireworks", variableValue: 23)
                 .contentTransition(.numericText())

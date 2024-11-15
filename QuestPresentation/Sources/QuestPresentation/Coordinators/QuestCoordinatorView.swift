@@ -12,7 +12,7 @@ final class QuestCoordinator: ObservableObject {
     @Published var path = NavigationPath()
 }
 
-public final class QuestDependencyContainer: ObservableObject {
+public final class QuestDependencyContainer {
     let questService: QuestService
     let lastOpenedDate: Date
     let todayProvider: () -> Date
@@ -25,38 +25,56 @@ public final class QuestDependencyContainer: ObservableObject {
 }
 
 public struct QuestCoordinatorView: View {
-   
-    @ObservedObject var dependency: QuestDependencyContainer
+    
+    let dependency: QuestDependencyContainer
     @StateObject var coordinator = QuestCoordinator()
+    @StateObject var viewFactory: ViewFactory
     
     public init(dependency: QuestDependencyContainer) {
         self.dependency = dependency
+        _viewFactory = StateObject(wrappedValue: ViewFactory(dependency: dependency))
     }
     
     public var body: some View {
         NavigationStack(path: $coordinator.path) {
-            questView
+            viewFactory.makeQuestView()
                 .navigationDestination(for: PresentationTask.self) { task in
-                    taskDetailsView(task)
+                    viewFactory.makeTaskDetailsView(task: task)
                 }
         }
         .tint(Color(.primaryButtonBackground))
         .environmentObject(coordinator)
+        .environmentObject(viewFactory)
         .environment(\.lastOpenedDate, dependency.lastOpenedDate)
         .environment(\.today, dependency.todayProvider())
     }
+}
+
+@MainActor
+final class ViewFactory: ObservableObject {
+    private let dependency: QuestDependencyContainer
     
-    @ViewBuilder
-    private var questView: QuestView {
-        let delegate = QuestViewAdapter(questService: dependency.questService)
-        let viewModel = QuestViewModel(delegate: delegate, lastOpenedDate: dependency.lastOpenedDate, todayProvider: dependency.todayProvider)
-        QuestView(viewModel: viewModel)
+    init(dependency: QuestDependencyContainer) {
+        self.dependency = dependency
     }
     
-    @ViewBuilder
-    private func taskDetailsView(_ task: PresentationTask) -> TaskDetailsView {
+    func makeQuestView() -> QuestView {
+        let delegate = QuestViewAdapter(questService: dependency.questService)
+        let viewModel = QuestViewModel(delegate: delegate, lastOpenedDate: dependency.lastOpenedDate, todayProvider: dependency.todayProvider)
+        return QuestView(viewModel: viewModel, streakCountView: makeStreakCountView)
+    }
+    
+    func makeTaskDetailsView(task: PresentationTask) -> TaskDetailsView {
         let taskDetailsViewAdapter = TaskDetailsViewAdapter(questService: dependency.questService)
-        TaskDetailsView(viewModel: TaskDetailsViewModel(task: task, delegate: taskDetailsViewAdapter, todayProvider: dependency.todayProvider))
+        return TaskDetailsView(viewModel: TaskDetailsViewModel(task: task, delegate: taskDetailsViewAdapter, todayProvider: dependency.todayProvider))
+    }
+    
+    func makeStreakCountView() -> StreakCountView {
+        let viewModel = StreakCountViewModel()
+        let presenter = StreakCountViewPresenter(questService: dependency.questService)
+        presenter.viewModel = viewModel
+        
+        return StreakCountView(delegate: presenter, viewModel: viewModel)
     }
 }
 
