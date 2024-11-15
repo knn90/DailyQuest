@@ -1,26 +1,45 @@
 //
-//  File.swift
-//  
+//  StreakCountView.swift
+//
 //
 //  Created by Khoi Nguyen on 14/11/24.
 //
 
 import SwiftUI
 
+protocol StreakCountViewDelegate {
+    func getStreakCount() async
+}
+
+final class StreakCountViewPresenter: StreakCountViewDelegate {
+    weak var viewModel: StreakCountViewModel?
+    
+    init(viewModel: StreakCountViewModel) {
+        self.viewModel = viewModel
+    }
+    
+    func getStreakCount() async {
+        viewModel?.streakDayCount = Int.random(in: 1...10000)
+    }
+}
+
 struct StreakCountView: View {
-    @State private var dayStreak = 1
     @Environment(\.today) private var today: Date
     @Environment(\.lastOpenedDate) private var lastOpenedDate: Date
+    private let delegate: StreakCountViewDelegate
+    @StateObject private var viewModel = StreakCountViewModel()
+    
+    init(delegate: StreakCountViewDelegate, viewModel: StreakCountViewModel) {
+        _viewModel = StateObject<StreakCountViewModel>(wrappedValue: viewModel)
+        self.delegate = delegate
+    }
     
     var body: some View {
         HStack(spacing: 2) {
             Image(systemName: "fireworks", variableValue: 23)
                 .contentTransition(.numericText())
-                .symbolEffect(.bounce.up.byLayer, options: .repeat(4), value: dayStreak)
-                .onAppear {
-                    dayStreak = Int.random(in: 1...100)
-                }
-            Text("\(dayStreak) day streak!")
+                .symbolEffect(.bounce.up.byLayer, options: .repeat(4), value: viewModel.streakDayCount)
+            Text("\(viewModel.streakDayCount) day streak!")
         }
         .padding()
         .foregroundColor(Color(.primaryButtonBackground))
@@ -33,6 +52,9 @@ struct StreakCountView: View {
                     Color(.primaryButtonBackground).opacity(0.3)
                 ], startPoint: .topLeading, endPoint: .bottomTrailing))
             })
+        }
+        .task {
+            await delegate.getStreakCount()
         }
     }
 }

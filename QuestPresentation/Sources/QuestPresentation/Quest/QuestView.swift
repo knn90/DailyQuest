@@ -50,8 +50,11 @@ public struct QuestView: View {
         VStack {
             HStack {
                 addTaskView
-                StreakCountView()
+                let viewModel = StreakCountViewModel()
+                StreakCountView(delegate: StreakCountViewPresenter(viewModel: viewModel), viewModel: viewModel)
+                    .layoutPriority(1)
             }.padding(.horizontal)
+                .frame(height: 52)
             
             List {
                 ForEach($viewModel.tasks) { task in
