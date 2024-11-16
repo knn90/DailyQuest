@@ -40,4 +40,14 @@ extension Date {
     func isSameDay(with date: Date) -> Bool {
         Calendar.current.isDate(self, equalTo: date, toGranularity: .day)
     }
+        
+    func isYesterday(of comparingDate: Date) -> Bool {
+        let yesterdayOfComparingDate = comparingDate.add(days: -1)
+        
+        return self.isSameDay(with: yesterdayOfComparingDate)
+    }
+    
+    private func add(days: Int) -> Date {
+        Calendar.current.date(byAdding: .day, value: days, to: self)!
+    }
 }

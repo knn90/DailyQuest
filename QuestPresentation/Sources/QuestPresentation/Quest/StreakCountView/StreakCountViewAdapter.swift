@@ -22,6 +22,19 @@ final class StreakCountViewAdapter: StreakCountViewDelegate {
     }
     
     func getStreakCount() async {
-        await presenter.getStreakCount()
+        guard lastOpenedDate != today else {
+            return
+        }
+        
+        if lastOpenedDate.isYesterday(of: today) {
+            do {
+                let quest = try await questService.getQuest(date: lastOpenedDate)
+                
+            } catch {
+                
+            }
+        } else {
+            
+        }
     }
 }

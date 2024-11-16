@@ -7,14 +7,23 @@
 
 import Foundation
 
-final class StreakCountViewPresenter {
-    var viewModel: StreakCountViewModel?
+protocol StreakCountViewData: ObservableObject {
+    func updateStreakCount(_ count: Int) async
+}
+
+protocol Presenter {
+    associatedtype T
+    var viewData: T { get set }
+}
+
+class StreakCountViewPresenter: Presenter {
+    var viewData: any StreakCountViewData
     
-    init(viewModel: StreakCountViewModel?) {
-        self.viewModel = viewModel
+    init(viewModel: any StreakCountViewData) {
+        self.viewData = viewModel
     }
     
     func getStreakCount() async {
-        await viewModel?.updateStreakCount(Int.random(in: 1...10000))
+        await viewData.updateStreakCount(Int.random(in: 1...10000))
     }
 }
