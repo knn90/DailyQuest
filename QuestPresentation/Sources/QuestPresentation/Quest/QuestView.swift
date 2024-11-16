@@ -9,8 +9,6 @@ import SwiftUI
 
 public struct QuestView: View {
     @EnvironmentObject var coordinator: QuestCoordinator
-    @EnvironmentObject var viewFactory: ViewFactory
-    
     @State private var taskTitle: String = ""
     @StateObject private var viewModel: QuestViewModel
     let streakCountView: () -> StreakCountView
@@ -21,13 +19,13 @@ public struct QuestView: View {
     }
     
     public var body: some View {
+        let _ = Self._printChanges()
         ZStack(alignment: .bottom) {
             taskListView
             plusButton
         }
         .navigationTitle("Today Quest")
         .scrollDismissesKeyboard(.interactively)
-        
     }
     
     @ViewBuilder
@@ -51,7 +49,6 @@ public struct QuestView: View {
     
     @ViewBuilder
     private var taskListView: some View {
-        
         VStack {
             HStack {
                 addTaskView
@@ -79,11 +76,9 @@ public struct QuestView: View {
                 await viewModel.getDailyQuest()
             }
             .listStyle(.plain)
-            
             .scrollContentBackground(.hidden)
         }
         .background(Color(.primaryBackground))
-
     }
     
     @ViewBuilder

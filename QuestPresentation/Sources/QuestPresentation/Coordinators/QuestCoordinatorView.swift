@@ -44,37 +44,6 @@ public struct QuestCoordinatorView: View {
         }
         .tint(Color(.primaryButtonBackground))
         .environmentObject(coordinator)
-        .environmentObject(viewFactory)
-        .environment(\.lastOpenedDate, dependency.lastOpenedDate)
-        .environment(\.today, dependency.todayProvider())
-    }
-}
-
-@MainActor
-final class ViewFactory: ObservableObject {
-    private let dependency: QuestDependencyContainer
-    
-    init(dependency: QuestDependencyContainer) {
-        self.dependency = dependency
-    }
-    
-    func makeQuestView() -> QuestView {
-        let delegate = QuestViewAdapter(questService: dependency.questService)
-        let viewModel = QuestViewModel(delegate: delegate, lastOpenedDate: dependency.lastOpenedDate, todayProvider: dependency.todayProvider)
-        return QuestView(viewModel: viewModel, streakCountView: makeStreakCountView)
-    }
-    
-    func makeTaskDetailsView(task: PresentationTask) -> TaskDetailsView {
-        let taskDetailsViewAdapter = TaskDetailsViewAdapter(questService: dependency.questService)
-        return TaskDetailsView(viewModel: TaskDetailsViewModel(task: task, delegate: taskDetailsViewAdapter, todayProvider: dependency.todayProvider))
-    }
-    
-    func makeStreakCountView() -> StreakCountView {
-        let viewModel = StreakCountViewModel()
-        let presenter = StreakCountViewPresenter(questService: dependency.questService)
-        presenter.viewModel = viewModel
-        
-        return StreakCountView(delegate: presenter, viewModel: viewModel)
     }
 }
 

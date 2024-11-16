@@ -6,18 +6,15 @@
 //
 
 import Foundation
-import QuestServices
 
-final class StreakCountViewPresenter: StreakCountViewDelegate {
-    weak var viewModel: StreakCountViewModel?
-    let questService: QuestService
+final class StreakCountViewPresenter {
+    var viewModel: StreakCountViewModel?
     
-    init(questService: QuestService) {
-        self.questService = questService
+    init(viewModel: StreakCountViewModel?) {
+        self.viewModel = viewModel
     }
     
     func getStreakCount() async {
-//        try! await questService.getQuest(date: Date())
         await viewModel?.updateStreakCount(Int.random(in: 1...10000))
     }
 }

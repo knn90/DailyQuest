@@ -12,8 +12,6 @@ protocol StreakCountViewDelegate {
 }
 
 struct StreakCountView: View {
-    @Environment(\.today) private var today: Date
-    @Environment(\.lastOpenedDate) private var lastOpenedDate: Date
     private let delegate: StreakCountViewDelegate
     @StateObject private var viewModel: StreakCountViewModel
     
@@ -25,8 +23,7 @@ struct StreakCountView: View {
     var body: some View {
         let _ = Self._printChanges()
         HStack(spacing: 2) {
-            Image(systemName: "fireworks", variableValue: 23)
-                .contentTransition(.numericText())
+            Image(systemName: "fireworks")
                 .symbolEffect(.bounce.up.byLayer, options: .repeat(4), value: viewModel.streakDayCount)
             Text("\(viewModel.streakDayCount) day streak!")
         }
