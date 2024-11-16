@@ -10,12 +10,14 @@ import QuestServices
 
 final class StreakCountViewAdapter: StreakCountViewDelegate {
     private let questService: QuestService
+    private let streakCountService: StreakCountService
     private let lastOpenedDate: Date
     private let today: Date
     private let presenter: StreakCountViewPresenter
     
-    init(questService: QuestService, lastOpenedDate: Date, today: Date, presenter: StreakCountViewPresenter) {
+    init(questService: QuestService, streakCountService: StreakCountService, lastOpenedDate: Date, today: Date, presenter: StreakCountViewPresenter) {
         self.questService = questService
+        self.streakCountService = streakCountService
         self.presenter = presenter
         self.lastOpenedDate = lastOpenedDate
         self.today = today

@@ -34,7 +34,12 @@ struct DailyQuestApp: App {
     var body: some Scene {
         WindowGroup {
             let questService = LocalQuestService(store: store)
-            let dependencyContainer = QuestDependencyContainer(questService: questService, lastOpenedDate: LastOpenedDate.get(), todayProvider: todayProvider)
+            let streakCountService = LocalStreakCountService()
+            let dependencyContainer = QuestDependencyContainer(
+                questService: questService,
+                streakCountService: streakCountService,
+                lastOpenedDate: LastOpenedDate.get(),
+                todayProvider: todayProvider)
             QuestCoordinatorView(dependency: dependencyContainer)
                 .onChange(of: scenePhase) { _, newPhase in
                     if newPhase == .active {

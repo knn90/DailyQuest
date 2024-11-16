@@ -17,4 +17,8 @@ public struct DailyQuest: Equatable {
         self.timestamp = timestamp
         self.tasks = tasks
     }
+    
+    public var isCompleted: Bool {
+        tasks.allSatisfy { $0.isCompleted }
+    }
 }
