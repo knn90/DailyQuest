@@ -22,10 +22,12 @@ final class StreakCountViewAdapterTest: XCTestCase {
     func test_getStreakCount_SendGetQuestMessage_lastOpenedDateNotYesterday() async {
         let today = fixedDate()
         let notYesterday = today.add(days: -2)
-        let (sut, service, _, _) = makeSUT(lastOpenedDate: notYesterday, today: today)
+        let (sut, questService, streakCountService, presenter) = makeSUT(lastOpenedDate: notYesterday, today: today)
         
         await sut.getStreakCount()
-        XCTAssertTrue(service.messages.isEmpty)
+        XCTAssertTrue(questService.messages.isEmpty)
+        XCTAssertEqual(streakCountService.messages, [.resetStreakCount])
+        XCTAssertEqual(presenter.messages, [.updateStreakCount(1)])
     }
     
     func test_getStreakCount_SendGetQuestMessage_lastOpenedDateIsYesterday() async {
@@ -199,7 +201,7 @@ final class StreakCountViewPresenterMock: StreakCountViewPresenter {
     
     private(set) var messages: [Message] = []
     
-    override func updateStreakCount(_ count: Int) {
+    override func updateStreakCount(_ count: Int) async {
         messages.append(.updateStreakCount(count))
     }
 }
