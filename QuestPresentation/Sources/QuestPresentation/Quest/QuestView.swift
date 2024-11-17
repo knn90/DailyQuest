@@ -100,9 +100,9 @@ public struct QuestView: View {
     }
 }
 
-//#Preview {
-//    QuestView(viewModel: QuestViewModel(delegate: PreviewQuestViewDelegate(), lastOpenedDate: Date(), todayProvider: { Date() }), streakCountView: { StreakCountView(delegate: <#T##any StreakCountViewDelegate#>, viewModel: <#T##StreakCountViewModel#>) })
-//}
+#Preview {
+    QuestView(viewModel: QuestViewModel(delegate: PreviewQuestViewDelegate(), lastOpenedDate: Date(), todayProvider: {Date()}), streakCountView: { StreakCountView(delegate: PreviewStreakCountViewDelegate(), viewModel: StreakCountViewModel()) })
+}
 
 private final class PreviewQuestViewDelegate: QuestViewModelDelegate {    
     func getQuest(for date: Date) async throws -> PresentationQuest? {
@@ -127,6 +127,12 @@ private final class PreviewQuestViewDelegate: QuestViewModelDelegate {
     }
     
     func deleteTask(_ task: PresentationTask, from date: Date) async throws {
+        
+    }
+}
+
+private final class PreviewStreakCountViewDelegate: StreakCountViewDelegate {
+    func getStreakCount() async {
         
     }
 }
