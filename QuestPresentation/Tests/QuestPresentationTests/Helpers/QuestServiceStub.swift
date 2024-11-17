@@ -17,7 +17,7 @@ final class QuestServiceStub: QuestService {
         case delete(DailyTask, Date)
     }
     
-    private let getQuestResult: Result<DailyQuest, Error>
+    private let getQuestResult: Result<DailyQuest?, Error>
     private let createQuestResult: Result<Void, Error>
     private let addTaskResult: Result<DailyTask, Error>
     private let toggleTaskResult: Result<Void, Error>
@@ -25,7 +25,7 @@ final class QuestServiceStub: QuestService {
     private(set) var messages = [Message]()
     
     init(
-        getQuestResult: Result<DailyQuest, Error>,
+        getQuestResult: Result<DailyQuest?, Error>,
         createQuestResult: Result<Void, Error>,
         addTaskResult: Result<DailyTask, Error>,
         toggleTaskResult: Result<Void, Error>,

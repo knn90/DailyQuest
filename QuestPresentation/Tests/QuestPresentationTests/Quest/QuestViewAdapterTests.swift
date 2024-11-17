@@ -198,7 +198,7 @@ final class QuestViewAdapterTests: XCTestCase {
     }
     
     private func makeSUT(
-        getQuestResult: Result<DailyQuest, Error> = .success(uniqueQuest()),
+        getQuestResult: Result<DailyQuest?, Error> = .success(uniqueQuest()),
         createQuestResult: Result<Void, Error> = .success(()),
         addTaskResult: Result<DailyTask, Error> = .success(uniqueTask()),
         toggleTaskResult: Result<Void, Error> = .success(()),

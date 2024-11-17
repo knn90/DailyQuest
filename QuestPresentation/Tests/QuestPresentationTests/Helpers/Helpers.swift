@@ -9,13 +9,13 @@ import Foundation
 import QuestServices
 @testable import QuestPresentation
 
-func uniqueTask() -> DailyTask {
+func uniqueTask(isCompleted: Bool = false) -> DailyTask {
     DailyTask(
         id: UUID().uuidString,
         title: "unique title",
         description: "unique description",
         createdAt: Date(),
-        isCompleted: false)
+        isCompleted: isCompleted)
 }
 
 func uniquePresentationTask(createdAt: Date = Date(), isCompleted: Bool = false) -> PresentationTask {

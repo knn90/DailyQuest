@@ -8,5 +8,6 @@
 import Foundation
 
 public protocol StreakCountService {
-    func getStreakCount() async -> Int
+    func resetStreakCount() -> Int
+    func increaseStreakCount() -> Int
 }

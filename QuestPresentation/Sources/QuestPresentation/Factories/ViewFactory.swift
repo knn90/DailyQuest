@@ -31,7 +31,7 @@ final class ViewFactory: ObservableObject {
     @ViewBuilder
     func makeStreakCountView() -> StreakCountView {
         let viewModel = StreakCountViewModel()
-        let presenter = StreakCountViewPresenter(viewModel: viewModel)
+        let presenter = StreakCountViewPresenter()
         let adapter = StreakCountViewAdapter(
             questService: dependency.questService,
             streakCountService: dependency.streakCountService,
