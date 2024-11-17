@@ -34,7 +34,8 @@ struct DailyQuestApp: App {
     var body: some Scene {
         WindowGroup {
             let questService = LocalQuestService(store: store)
-            let streakCountService = LocalStreakCountService()
+            let streakCountService = LocalStreakCountService(
+                store: UserDetaultStreakCountStore(userDefault: UserDefaults.standard))
             let dependencyContainer = QuestDependencyContainer(
                 questService: questService,
                 streakCountService: streakCountService,
