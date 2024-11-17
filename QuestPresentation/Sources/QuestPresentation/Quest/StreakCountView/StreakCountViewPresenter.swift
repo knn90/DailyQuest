@@ -12,11 +12,13 @@ protocol StreakCountViewData: ObservableObject {
 }
 
 class StreakCountViewPresenter {
-    var viewData: (any StreakCountViewData)?
+    private let viewData: StreakCountViewModel
     
-    init() {}
+    init(viewData: StreakCountViewModel) {
+        self.viewData = viewData
+    }
     
     func updateStreakCount(_ count: Int) async {
-        await viewData?.updateStreakCount(count)
+        await viewData.updateStreakCount(count)
     }
 }

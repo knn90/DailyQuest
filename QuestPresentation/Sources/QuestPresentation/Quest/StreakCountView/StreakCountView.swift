@@ -13,15 +13,14 @@ protocol StreakCountViewDelegate {
 
 struct StreakCountView: View {
     private let delegate: StreakCountViewDelegate
-    @StateObject private var viewModel: StreakCountViewModel
+    @ObservedObject private var viewModel: StreakCountViewModel
     
     init(delegate: StreakCountViewDelegate, viewModel: StreakCountViewModel) {
-        _viewModel = StateObject<StreakCountViewModel>(wrappedValue: viewModel)
+        self.viewModel = viewModel
         self.delegate = delegate
     }
     
     var body: some View {
-        let _ = Self._printChanges()
         HStack(spacing: 2) {
             Image(systemName: "fireworks")
                 .symbolEffect(.bounce.up.byLayer, options: .repeat(4), value: viewModel.streakDayCount)

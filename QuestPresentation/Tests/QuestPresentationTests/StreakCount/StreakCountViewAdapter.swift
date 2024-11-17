@@ -13,16 +13,22 @@ final class StreakCountViewAdapterTest: XCTestCase {
     
     func test_getStreakCount_doesNotSendMessage_lastOpenedDateIsToday() async {
         let today = fixedDate()
-        let (sut, service, _, _) = makeSUT(lastOpenedDate: today, today: today)
+        let stubStreak = 32
+        let (sut, questService, streakCountService, presenter) = await makeSUT(
+            stubStreakCount: stubStreak,
+            lastOpenedDate: today,
+            today: today)
         
         await sut.getStreakCount()
-        XCTAssertTrue(service.messages.isEmpty)
+        XCTAssertTrue(questService.messages.isEmpty)
+        XCTAssertEqual(streakCountService.messages, [.getStreakCount])
+        XCTAssertEqual(presenter.messages, [.updateStreakCount(stubStreak)])
     }
     
     func test_getStreakCount_SendGetQuestMessage_lastOpenedDateNotYesterday() async {
         let today = fixedDate()
         let notYesterday = today.add(days: -2)
-        let (sut, questService, streakCountService, presenter) = makeSUT(lastOpenedDate: notYesterday, today: today)
+        let (sut, questService, streakCountService, presenter) = await makeSUT(lastOpenedDate: notYesterday, today: today)
         
         await sut.getStreakCount()
         XCTAssertTrue(questService.messages.isEmpty)
@@ -33,7 +39,7 @@ final class StreakCountViewAdapterTest: XCTestCase {
     func test_getStreakCount_SendGetQuestMessage_lastOpenedDateIsYesterday() async {
         let today = fixedDate()
         let yesterday = today.add(days: -1)
-        let (sut, questService, _, _) = makeSUT(
+        let (sut, questService, _, _) = await makeSUT(
             lastOpenedDate: yesterday,
             today: today)
         
@@ -45,7 +51,7 @@ final class StreakCountViewAdapterTest: XCTestCase {
     func test_getStreakCount_getQuestReturnsNil_resetStreakCount() async {
         let today = fixedDate()
         let yesterday = today.add(days: -1)
-        let (sut, questService, streakCountService, _) = makeSUT(
+        let (sut, questService, streakCountService, _) = await makeSUT(
             getQuestResult: .success(nil),
             lastOpenedDate: yesterday,
             today: today)
@@ -60,7 +66,7 @@ final class StreakCountViewAdapterTest: XCTestCase {
         let today = fixedDate()
         let yesterday = today.add(days: -1)
         let incompleteQuest = uniqueQuest(tasks: [uniqueTask(isCompleted: true), uniqueTask(isCompleted: false)])
-        let (sut, questService, streakCountService, _) = makeSUT(
+        let (sut, questService, streakCountService, _) = await makeSUT(
             getQuestResult: .success(incompleteQuest),
             lastOpenedDate: yesterday,
             today: today)
@@ -75,7 +81,7 @@ final class StreakCountViewAdapterTest: XCTestCase {
         let today = fixedDate()
         let yesterday = today.add(days: -1)
         let completedQuest = uniqueQuest(tasks: [uniqueTask(isCompleted: true), uniqueTask(isCompleted: true)])
-        let (sut, questService, streakCountService, _) = makeSUT(
+        let (sut, questService, streakCountService, _) = await makeSUT(
             getQuestResult: .success(completedQuest),
             lastOpenedDate: yesterday,
             today: today)
@@ -89,7 +95,7 @@ final class StreakCountViewAdapterTest: XCTestCase {
     func test_presenter_getQuestReturnsNil_sendsUpdateStreakCountToOne() async throws {
         let today = fixedDate()
         let yesterday = today.add(days: -1)
-        let (sut, questService, streakCountService, presenter) = makeSUT(
+        let (sut, questService, streakCountService, presenter) = await makeSUT(
             getQuestResult: .success(nil),
             lastOpenedDate: yesterday,
             today: today)
@@ -105,7 +111,7 @@ final class StreakCountViewAdapterTest: XCTestCase {
         let today = fixedDate()
         let yesterday = today.add(days: -1)
         let incompleteQuest = uniqueQuest(tasks: [uniqueTask(isCompleted: true), uniqueTask(isCompleted: false)])
-        let (sut, questService, streakCountService, presenter) = makeSUT(
+        let (sut, questService, streakCountService, presenter) = await makeSUT(
             getQuestResult: .success(incompleteQuest),
             lastOpenedDate: yesterday,
             today: today)
@@ -122,7 +128,7 @@ final class StreakCountViewAdapterTest: XCTestCase {
         let yesterday = today.add(days: -1)
         let completedQuest = uniqueQuest(tasks: [uniqueTask(isCompleted: true), uniqueTask(isCompleted: true)])
         let stubStreakCount = 44
-        let (sut, questService, streakCountService, presenter) = makeSUT(
+        let (sut, questService, streakCountService, presenter) = await makeSUT(
             getQuestResult: .success(completedQuest),
             stubStreakCount: stubStreakCount,
             lastOpenedDate: yesterday,
@@ -135,7 +141,7 @@ final class StreakCountViewAdapterTest: XCTestCase {
         XCTAssertEqual(presenter.messages, [.updateStreakCount(stubStreakCount)])
     }
     
-    private func makeSUT(
+    @MainActor private func makeSUT(
         getQuestResult: Result<DailyQuest?, Error> = .success(uniqueQuest()),
         stubStreakCount: Int = 0,
         lastOpenedDate: Date,
@@ -151,7 +157,7 @@ final class StreakCountViewAdapterTest: XCTestCase {
             deleteTaskResult: .success(())
         )
         let streakCountService = StreakCountServiceStub(stubStreakCount: stubStreakCount)
-        let presenter = StreakCountViewPresenterMock()
+        let presenter = StreakCountViewPresenterMock(viewData: StreakCountViewModel())
         let sut = StreakCountViewAdapter(
             questService: questService,
             streakCountService: streakCountService,
@@ -181,6 +187,11 @@ final class StreakCountServiceStub: StreakCountService {
     
     init(stubStreakCount: Int) {
         self.stubStreakCount = stubStreakCount
+    }
+    
+    func getStreakCount() -> Int {
+        messages.append(.getStreakCount)
+        return stubStreakCount
     }
     
     func resetStreakCount() -> Int {

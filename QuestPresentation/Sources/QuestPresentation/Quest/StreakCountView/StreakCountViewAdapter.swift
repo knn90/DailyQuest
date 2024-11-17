@@ -25,6 +25,8 @@ final class StreakCountViewAdapter: StreakCountViewDelegate {
     
     func getStreakCount() async {
         guard lastOpenedDate != today else {
+            let count = streakCountService.getStreakCount()
+            await presenter.updateStreakCount(count)
             return
         }
         

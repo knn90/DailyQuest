@@ -14,6 +14,10 @@ public final class LocalStreakCountService: StreakCountService {
         
     }
     
+    public func getStreakCount() -> Int {
+        return 1
+    }
+    
     public func resetStreakCount() -> Int {
         return 1
     }
