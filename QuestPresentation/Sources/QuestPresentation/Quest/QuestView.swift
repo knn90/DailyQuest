@@ -12,6 +12,7 @@ public struct QuestView: View {
     @State private var taskTitle: String = ""
     @StateObject private var viewModel: QuestViewModel
     let streakCountView: () -> StreakCountView
+    @State private var streakCount: Bool = false
     
     init(viewModel: QuestViewModel, @ViewBuilder streakCountView:  @escaping () -> StreakCountView) {
         _viewModel = StateObject<QuestViewModel>(wrappedValue: viewModel)
@@ -51,10 +52,24 @@ public struct QuestView: View {
         VStack {
             HStack {
                 addTaskView
-                streakCountView()
-                    .layoutPriority(1)
-            }.padding(.horizontal)
-                .frame(height: 52)
+                if streakCount {
+                    streakCountView()
+                        .layoutPriority(1)
+                        .transition(.move(edge: .trailing))
+                }
+            }
+            .padding(.horizontal)
+            .frame(height: 52)
+            .task {
+                withAnimation {
+                    streakCount = true
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+                    withAnimation {
+                        streakCount = false
+                    }
+                }
+            }
             
             List {
                 ForEach($viewModel.tasks) { task in
