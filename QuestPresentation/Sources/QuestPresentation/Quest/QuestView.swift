@@ -52,11 +52,11 @@ public struct QuestView: View {
         VStack {
             HStack {
                 addTaskView
-                if streakCount {
+                ViewAppearWithDuration(duration: 3) {
                     streakCountView()
-                        .layoutPriority(1)
                         .transition(.move(edge: .trailing))
                 }
+                .layoutPriority(1)
             }
             .padding(.horizontal)
             .frame(height: 52)
@@ -119,7 +119,7 @@ public struct QuestView: View {
     QuestView(viewModel: QuestViewModel(delegate: PreviewQuestViewDelegate(), lastOpenedDate: {Date()}, today: {Date()}), streakCountView: { StreakCountView(delegate: PreviewStreakCountViewDelegate(), viewModel: StreakCountViewModel()) })
 }
 
-private final class PreviewQuestViewDelegate: QuestViewModelDelegate {    
+private final class PreviewQuestViewDelegate: QuestViewModelDelegate {
     func getQuest(for date: Date) async throws -> PresentationQuest? {
         PresentationQuest(id: "1", timestamp: Date(), tasks:[
             PresentationTask(id: "1", title: "Short task", description: "short description", isCompleted: false),
@@ -150,4 +150,35 @@ private final class PreviewStreakCountViewDelegate: StreakCountViewDelegate {
     func getStreakCount() async {
         
     }
+}
+
+
+struct ViewAppearWithDuration<Content: View>: View {
+    @State private var isVisible: Bool = false
+    private let content: () -> Content
+    private let duration: CGFloat
+    
+    init(duration: CGFloat, @ViewBuilder content: @escaping () -> Content) {
+        self.duration = duration
+        self.content = content
+    }
+    
+    var body: some View {
+        VStack {
+            if isVisible {
+                content()
+            }
+        }
+        .task {
+            withAnimation {
+                isVisible = true
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + duration) {
+                withAnimation {
+                    isVisible = false
+                }
+            }
+        }
+    }
+    
 }
