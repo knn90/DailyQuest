@@ -64,8 +64,6 @@ public final class SwiftDataQuestStore: QuestStore {
     }
 
     public func insert(quest: DailyQuest) async throws {
-        // Should check if the quest is already exist?
-        // Will the save last opened date ever failed?
         let localTasks = quest.tasks.toLocals()
         let localQuest = LocalDailyQuest(questId: quest.id, timestamp: quest.timestamp, tasks: localTasks)
         await persistenceActor.insert(localQuest)
@@ -76,6 +74,10 @@ public final class SwiftDataQuestStore: QuestStore {
             throw Error.questNotFound
         }
         let localTask = task.toLocal()
+        // Insert first, assign later
+        // https://stackoverflow.com/questions/77498274/swiftdata-exc-breakpoint-when-setting-relationship
+        await persistenceActor.insert(localTask) 
+        localTask.quest = quest
         quest.tasks?.append(localTask)
     }
     
@@ -91,7 +93,6 @@ public final class SwiftDataQuestStore: QuestStore {
         localTask.title = task.title
         localTask.taskDescription = task.description
         localTask.isCompleted = task.isCompleted
-        localTask.createdAt = task.createdAt
     }
     
     public func deleteTask(_ task: DailyTask, from date: Date) async throws {
@@ -128,7 +129,7 @@ private extension DailyQuest {
 
 private extension DailyTask {
     func toLocal() -> LocalDailyTask {
-        LocalDailyTask(taskId: id, title: title, taskDescription: description, createdAt: createdAt, isCompleted: isCompleted)
+        LocalDailyTask(taskId: id, title: title, taskDescription: description, isCompleted: isCompleted)
     }
 }
 
@@ -146,7 +147,7 @@ private extension LocalDailyQuest {
 
 private extension LocalDailyTask {
     func toModel() -> DailyTask {
-        DailyTask(id: taskId, title: title, description: taskDescription, createdAt: createdAt, isCompleted: isCompleted)
+        DailyTask(id: taskId, title: title, description: taskDescription, isCompleted: isCompleted)
     }
 }
 

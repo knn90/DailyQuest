@@ -64,5 +64,5 @@ private final class StubDelegate: TaskDetailsViewModelDelegate {
 }
 
 func anyPresentationTask() -> PresentationTask {
-    PresentationTask(id: "any", title: "Any Title", description: "", createdAt: Date(), isCompleted: false)
+    PresentationTask(id: "any", title: "Any Title", description: "", isCompleted: false)
 }

@@ -22,6 +22,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 struct DailyQuestApp: App {
     private let store = try! SwiftDataQuestStore()
     private let todayProvider = { Date().startOfDay }
+    private let lastOpenedDateProvider = { LastOpenedDate.get() }
     
     @Environment(\.scenePhase) private var scenePhase
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
@@ -34,10 +35,16 @@ struct DailyQuestApp: App {
     var body: some Scene {
         WindowGroup {
             let questService = LocalQuestService(store: store)
-            let dependencyContainer = QuestDependencyContainer(questService: questService, lastOpenedDate: LastOpenedDate.get(), todayProvider: todayProvider)
+            let streakCountService = LocalStreakCountService(
+                store: UserDetaultStreakCountStore(userDefault: UserDefaults.standard))
+            let dependencyContainer = QuestDependencyContainer(
+                questService: questService,
+                streakCountService: streakCountService,
+                lastOpenedDate: lastOpenedDateProvider,
+                todayProvider: todayProvider)
             QuestCoordinatorView(dependency: dependencyContainer)
-                .onChange(of: scenePhase) { _, newPhase in
-                    if newPhase == .active {
+                .onChange(of: scenePhase) { oldPhase, _ in
+                    if oldPhase == .active {
                         LastOpenedDate.set(todayProvider())
                     }
                 }

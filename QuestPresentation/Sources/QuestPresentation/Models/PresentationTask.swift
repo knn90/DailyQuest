@@ -12,14 +12,12 @@ final class PresentationTask: Identifiable, Hashable {
     let id: String
     var title: String
     var description: String
-    let createdAt: Date
     var isCompleted: Bool
 
-    init(id: String, title: String, description: String, createdAt: Date, isCompleted: Bool) {
+    init(id: String, title: String, description: String, isCompleted: Bool) {
         self.id = id
         self.title = title
         self.description = description
-        self.createdAt = createdAt
         self.isCompleted = isCompleted
     }
     
@@ -27,7 +25,6 @@ final class PresentationTask: Identifiable, Hashable {
         return lhs.id == rhs.id
         && lhs.title == rhs.title
         && lhs.description == rhs.description
-        && lhs.createdAt == rhs.createdAt
         && lhs.isCompleted == rhs.isCompleted
     }
     
@@ -35,7 +32,6 @@ final class PresentationTask: Identifiable, Hashable {
         hasher.combine(id)
         hasher.combine(title)
         hasher.combine(description)
-        hasher.combine(createdAt)
         hasher.combine(isCompleted)
     }
 }

@@ -12,48 +12,59 @@ final class QuestCoordinator: ObservableObject {
     @Published var path = NavigationPath()
 }
 
-public final class QuestDependencyContainer: ObservableObject {
+public final class QuestDependencyContainer {
     let questService: QuestService
-    let lastOpenedDate: Date
+    let streakCountService: StreakCountService
+    let lastOpenedDate: () -> Date
     let todayProvider: () -> Date
     
-    public init(questService: QuestService, lastOpenedDate: Date, todayProvider: @escaping () -> Date) {
+    public init(questService: QuestService, streakCountService: StreakCountService, lastOpenedDate: @escaping () -> Date, todayProvider: @escaping () -> Date) {
         self.questService = questService
+        self.streakCountService = streakCountService
         self.lastOpenedDate = lastOpenedDate
         self.todayProvider = todayProvider
     }
 }
 
 public struct QuestCoordinatorView: View {
-   
-    @ObservedObject var dependency: QuestDependencyContainer
+    
+    let dependency: QuestDependencyContainer
     @StateObject var coordinator = QuestCoordinator()
-
+    @StateObject var viewFactory: ViewFactory
+    
     public init(dependency: QuestDependencyContainer) {
         self.dependency = dependency
+        _viewFactory = StateObject(wrappedValue: ViewFactory(dependency: dependency))
     }
     
     public var body: some View {
         NavigationStack(path: $coordinator.path) {
-            questView
+            viewFactory.makeQuestView()
                 .navigationDestination(for: PresentationTask.self) { task in
-                    taskDetailsView(task)
+                    viewFactory.makeTaskDetailsView(task: task)
                 }
         }
         .tint(Color(.primaryButtonBackground))
         .environmentObject(coordinator)
     }
-    
-    @ViewBuilder
-    private var questView: QuestView {
-        let delegate = QuestViewAdapter(questService: dependency.questService)
-        let viewModel = QuestViewModel(delegate: delegate, todayProvider: dependency.todayProvider)
-        QuestView(viewModel: viewModel, lastOpenedDate: dependency.lastOpenedDate)
+}
+
+private struct LastOpenedDateKey: EnvironmentKey {
+    static let defaultValue = Date().startOfDay
+}
+
+private struct TodayDateKey: EnvironmentKey {
+    static let defaultValue = Date().startOfDay
+}
+
+extension EnvironmentValues {
+    var lastOpenedDate: Date {
+        get { self[LastOpenedDateKey.self] }
+        set { self[LastOpenedDateKey.self] = newValue }
     }
     
-    @ViewBuilder
-    private func taskDetailsView(_ task: PresentationTask) -> TaskDetailsView {
-        let taskDetailsViewAdapter = TaskDetailsViewAdapter(questService: dependency.questService)
-        TaskDetailsView(viewModel: TaskDetailsViewModel(task: task, delegate: taskDetailsViewAdapter, todayProvider: dependency.todayProvider))
+    var today: Date {
+        get { self[TodayDateKey.self] }
+        set { self[TodayDateKey.self] = newValue }
     }
 }

@@ -13,17 +13,15 @@ final class LocalDailyTask {
     @Attribute(.unique) var taskId: String
     var title: String
     var taskDescription: String
-    var createdAt: Date
     var isCompleted: Bool
     @Relationship(deleteRule: .nullify)
     var quest: LocalDailyQuest?
 
-    init(taskId: String, title: String, taskDescription: String, createdAt: Date, isCompleted: Bool) {
+    init(taskId: String, title: String, taskDescription: String, isCompleted: Bool) {
         self.taskId = taskId
         self.title = title
         self.taskDescription = taskDescription
         self.isCompleted = isCompleted
-        self.createdAt = createdAt
     }
     
     static func fetchAll() -> FetchDescriptor<LocalDailyTask> {

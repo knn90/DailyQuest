@@ -54,8 +54,8 @@ final class TaskDetailsViewAdapterTests: XCTestCase {
         updateTaskResult: Result<Void, Error> = .success(()),
         file: StaticString = #filePath,
         line: UInt = #line
-    ) -> (TaskDetailsViewAdapter, ServiceStub) {
-        let serviceStub = ServiceStub(
+    ) -> (TaskDetailsViewAdapter, QuestServiceStub) {
+        let serviceStub = QuestServiceStub(
             getQuestResult: .success(uniqueQuest()),
             createQuestResult: .success(()),
             addTaskResult: .success(uniqueTask()),
