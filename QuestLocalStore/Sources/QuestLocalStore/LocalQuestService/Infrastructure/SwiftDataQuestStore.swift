@@ -76,6 +76,8 @@ public final class SwiftDataQuestStore: QuestStore {
             throw Error.questNotFound
         }
         let localTask = task.toLocal()
+        await persistenceActor.insert(localTask)
+        localTask.quest = quest
         quest.tasks?.append(localTask)
     }
     
@@ -91,7 +93,6 @@ public final class SwiftDataQuestStore: QuestStore {
         localTask.title = task.title
         localTask.taskDescription = task.description
         localTask.isCompleted = task.isCompleted
-        localTask.createdAt = task.createdAt
     }
     
     public func deleteTask(_ task: DailyTask, from date: Date) async throws {
@@ -128,7 +129,7 @@ private extension DailyQuest {
 
 private extension DailyTask {
     func toLocal() -> LocalDailyTask {
-        LocalDailyTask(taskId: id, title: title, taskDescription: description, createdAt: createdAt, isCompleted: isCompleted)
+        LocalDailyTask(taskId: id, title: title, taskDescription: description, isCompleted: isCompleted)
     }
 }
 
@@ -146,7 +147,7 @@ private extension LocalDailyQuest {
 
 private extension LocalDailyTask {
     func toModel() -> DailyTask {
-        DailyTask(id: taskId, title: title, description: taskDescription, createdAt: createdAt, isCompleted: isCompleted)
+        DailyTask(id: taskId, title: title, description: taskDescription, isCompleted: isCompleted)
     }
 }
 

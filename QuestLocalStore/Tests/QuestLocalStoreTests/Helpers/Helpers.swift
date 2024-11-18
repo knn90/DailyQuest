@@ -24,14 +24,12 @@ func anyTask(
     id: String = UUID().uuidString,
     title: String,
     description: String = "",
-    createdAt: Date = Date(),
     isCompleted: Bool = false
 ) -> DailyTask {
     DailyTask(
         id: id,
         title: title,
         description: description,
-        createdAt: createdAt,
         isCompleted: isCompleted)
 }
 
@@ -39,8 +37,7 @@ func uniqueTask() -> DailyTask {
     DailyTask(
         id: UUID().uuidString,
         title: "unique title",
-        description: "unique description", 
-        createdAt: Date(),
+        description: "unique description",
         isCompleted: false)
 }
 
@@ -49,7 +46,6 @@ func completedTask() -> DailyTask {
         id: UUID().uuidString,
         title: "complete title",
         description: "complete description",
-        createdAt: Date(),
         isCompleted: true)
 }
 

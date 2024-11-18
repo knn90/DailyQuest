@@ -16,7 +16,7 @@ extension DailyQuest {
 
 extension DailyTask {
     func toPresentationModel() -> PresentationTask {
-        PresentationTask(id: id, title: title, description: description, createdAt: createdAt, isCompleted: isCompleted)
+        PresentationTask(id: id, title: title, description: description, isCompleted: isCompleted)
     }
 }
 
@@ -28,7 +28,7 @@ extension PresentationQuest {
 
 extension PresentationTask {
     func toModel() -> DailyTask {
-        DailyTask(id: id, title: title, description: description, createdAt: createdAt, isCompleted: isCompleted)
+        DailyTask(id: id, title: title, description: description, isCompleted: isCompleted)
     }
 }
 

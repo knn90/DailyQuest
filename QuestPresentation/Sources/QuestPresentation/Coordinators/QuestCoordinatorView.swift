@@ -15,10 +15,10 @@ final class QuestCoordinator: ObservableObject {
 public final class QuestDependencyContainer {
     let questService: QuestService
     let streakCountService: StreakCountService
-    let lastOpenedDate: Date
+    let lastOpenedDate: () -> Date
     let todayProvider: () -> Date
     
-    public init(questService: QuestService, streakCountService: StreakCountService, lastOpenedDate: Date, todayProvider: @escaping () -> Date) {
+    public init(questService: QuestService, streakCountService: StreakCountService, lastOpenedDate: @escaping () -> Date, todayProvider: @escaping () -> Date) {
         self.questService = questService
         self.streakCountService = streakCountService
         self.lastOpenedDate = lastOpenedDate

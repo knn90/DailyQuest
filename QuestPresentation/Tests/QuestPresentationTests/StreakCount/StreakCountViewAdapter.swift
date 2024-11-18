@@ -161,8 +161,8 @@ final class StreakCountViewAdapterTest: XCTestCase {
         let sut = StreakCountViewAdapter(
             questService: questService,
             streakCountService: streakCountService,
-            lastOpenedDate: lastOpenedDate,
-            today: today,
+            lastOpenedDate: { lastOpenedDate },
+            today: { today },
             presenter: presenter
         )
         

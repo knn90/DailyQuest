@@ -148,7 +148,7 @@ final class SwiftDataQuestStoreTests: XCTestCase {
     func test_updateTask_overrideCurrentTaskWithLatestOne() async throws {
         let sut = try makeSUT()
         let task = uniqueTask()
-        let updatedTask = DailyTask(id: task.id, title: "updatedTask", description: "updatedDescription", createdAt: Date(), isCompleted: true)
+        let updatedTask = DailyTask(id: task.id, title: "updatedTask", description: "updatedDescription", isCompleted: true)
         let timestamp = Date(timeIntervalSince1970: 9348289582)
         let quest = uniqueQuest(timestamp: timestamp, tasks: [task])
         try await sut.insert(quest: quest)

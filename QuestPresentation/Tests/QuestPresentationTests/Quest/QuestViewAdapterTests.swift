@@ -92,7 +92,7 @@ final class QuestViewAdapterTests: XCTestCase {
     
     func test_addTask_returnTasksWithCorrectTitle() async throws {
         let taskTitle = "Task title"
-        let stubTask = DailyTask(id: UUID().uuidString, title: taskTitle, description: "", createdAt: fixedDate(), isCompleted: false)
+        let stubTask = DailyTask(id: UUID().uuidString, title: taskTitle, description: "", isCompleted: false)
         let (sut, _) = makeSUT(addTaskResult: .success(stubTask))
     
         let task = try await sut.addTask(title: taskTitle, to: fixedDate())

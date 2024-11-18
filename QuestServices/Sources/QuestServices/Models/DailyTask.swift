@@ -11,14 +11,12 @@ public struct DailyTask: Identifiable, Hashable {
     public let id: String
     public let title: String
     public let description: String
-    public let createdAt: Date
     public let isCompleted: Bool
 
-    public init(id: String, title: String, description: String, createdAt: Date, isCompleted: Bool) {
+    public init(id: String, title: String, description: String, isCompleted: Bool) {
         self.id = id
         self.title = title
         self.description = description
-        self.createdAt = createdAt
         self.isCompleted = isCompleted
     }
 }

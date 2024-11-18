@@ -101,21 +101,21 @@ public struct QuestView: View {
 }
 
 #Preview {
-    QuestView(viewModel: QuestViewModel(delegate: PreviewQuestViewDelegate(), lastOpenedDate: Date(), todayProvider: {Date()}), streakCountView: { StreakCountView(delegate: PreviewStreakCountViewDelegate(), viewModel: StreakCountViewModel()) })
+    QuestView(viewModel: QuestViewModel(delegate: PreviewQuestViewDelegate(), lastOpenedDate: {Date()}, today: {Date()}), streakCountView: { StreakCountView(delegate: PreviewStreakCountViewDelegate(), viewModel: StreakCountViewModel()) })
 }
 
 private final class PreviewQuestViewDelegate: QuestViewModelDelegate {    
     func getQuest(for date: Date) async throws -> PresentationQuest? {
         PresentationQuest(id: "1", timestamp: Date(), tasks:[
-            PresentationTask(id: "1", title: "Short task", description: "short description", createdAt: Date(), isCompleted: false),
-            PresentationTask(id: "2", title: "Second short task", description: "do something really long long long long time. It's not enought. It's should be longer", createdAt: Date(), isCompleted: false),
-            PresentationTask(id: "3", title: "Long task", description: "Not so long description", createdAt: Date(), isCompleted: false),
-            PresentationTask(id: "4", title: "Super long long long long long long long task", description: "do something really long long long long time. It's not enought. It's should be longer", createdAt: Date(), isCompleted: false)
+            PresentationTask(id: "1", title: "Short task", description: "short description", isCompleted: false),
+            PresentationTask(id: "2", title: "Second short task", description: "do something really long long long long time. It's not enought. It's should be longer", isCompleted: false),
+            PresentationTask(id: "3", title: "Long task", description: "Not so long description", isCompleted: false),
+            PresentationTask(id: "4", title: "Super long long long long long long long task", description: "do something really long long long long time. It's not enought. It's should be longer", isCompleted: false)
         ])
     }
     
     func addTask(title: String, to date: Date) throws -> PresentationTask {
-        PresentationTask(id: UUID().uuidString, title: "New Added Task", description: "", createdAt: Date(), isCompleted: false)
+        PresentationTask(id: UUID().uuidString, title: "New Added Task", description: "", isCompleted: false)
     }
     
     func toggleTask(_ task: PresentationTask, for date: Date) async throws {

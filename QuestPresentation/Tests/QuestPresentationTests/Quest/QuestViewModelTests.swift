@@ -97,7 +97,7 @@ final class QuestViewModelTests: XCTestCase {
     @MainActor
     func test_getDailyQuest_returnsQuestForSameDate() async {
         let today = fixedDate()
-        let stubTasks = [uniquePresentationTask(createdAt: today), uniquePresentationTask(createdAt: today, isCompleted: true), uniquePresentationTask(createdAt: today)]
+        let stubTasks = [uniquePresentationTask(), uniquePresentationTask(isCompleted: true), uniquePresentationTask()]
         let stubQuest = uniquePresentationQuest(timestamp: today, tasks: stubTasks)
         let (sut, _) = makeSUT(lastOpenedDate: today, today: today, stubResult: .success(stubQuest))
 
@@ -130,7 +130,7 @@ final class QuestViewModelTests: XCTestCase {
     @MainActor
     func test_addTask_appendsNewTaskToTasksArray_addTaskSuccessful() async {
         let title = "Any Title"
-        let task = PresentationTask(id: "any", title: title, description: "", createdAt: Date(), isCompleted: true)
+        let task = PresentationTask(id: "any", title: title, description: "", isCompleted: true)
         let (sut, _) = makeSUT(lastOpenedDate: fixedDate(), today: fixedDate(), stubAddTaskResult: .success(task))
 
         XCTAssertTrue(sut.tasks.isEmpty)
@@ -140,7 +140,7 @@ final class QuestViewModelTests: XCTestCase {
     
     @MainActor
     func test_toggleTask_updatesIsShowingErrorToTrue_updateTaskFailed() async {
-        let task = PresentationTask(id: "any", title: "Any Title", description: "", createdAt: Date(), isCompleted: false)
+        let task = PresentationTask(id: "any", title: "Any Title", description: "", isCompleted: false)
         let (sut, _) = makeSUT(lastOpenedDate: fixedDate(), today: fixedDate(), stubAddTaskResult: .failure(anyNSError()))
 
         XCTAssertFalse(sut.isShowingError)
@@ -150,7 +150,7 @@ final class QuestViewModelTests: XCTestCase {
     
     @MainActor
     func test_toggleTask_sendsUpdateTaskMessageToDelegate() async {
-        let task = PresentationTask(id: "any", title: "Any Title", description: "", createdAt: Date(), isCompleted: false)
+        let task = PresentationTask(id: "any", title: "Any Title", description: "", isCompleted: false)
         let (sut, delegate) = makeSUT(lastOpenedDate: fixedDate(), today: fixedDate())
 
         await sut.toggleTask(task)
@@ -159,7 +159,7 @@ final class QuestViewModelTests: XCTestCase {
     
     @MainActor
     func test_toggleTaskTwice_sendsUpdateTaskMessageToDelegateTwice() async {
-        let task = PresentationTask(id: "any", title: "Any Title", description: "", createdAt: Date(), isCompleted: false)
+        let task = PresentationTask(id: "any", title: "Any Title", description: "", isCompleted: false)
         let (sut, delegate) = makeSUT(lastOpenedDate: fixedDate(), today: fixedDate())
 
         await sut.toggleTask(task)
@@ -170,7 +170,7 @@ final class QuestViewModelTests: XCTestCase {
     
     @MainActor
     func test_deleteTask_sendsDeleteTaskMessageToDelegate() async {
-        let task = PresentationTask(id: "any", title: "Any Title", description: "", createdAt: Date(), isCompleted: false)
+        let task = PresentationTask(id: "any", title: "Any Title", description: "", isCompleted: false)
         let timestamp = fixedDate()
         let (sut, delegate) = makeSUT(lastOpenedDate: fixedDate(), today: fixedDate())
         sut.tasks = [task]
@@ -205,7 +205,7 @@ final class QuestViewModelTests: XCTestCase {
         line: UInt = #line
     ) -> (QuestViewModel, StubDelegate) {
         let delegate = StubDelegate(stubResult: stubResult, stubAddTaskResult: stubAddTaskResult, stubToggleTaskResult: stubToggleTaskResult)
-        let sut = QuestViewModel(delegate: delegate, lastOpenedDate: lastOpenedDate, todayProvider: { today })
+        let sut = QuestViewModel(delegate: delegate, lastOpenedDate: { lastOpenedDate }, today: { today })
 
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(delegate, file: file, line: line)
