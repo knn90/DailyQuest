@@ -38,7 +38,6 @@ struct StreakCountView: View {
                 ], startPoint: .topLeading, endPoint: .bottomTrailing))
             })
         }
-        .clipped(antialiased: true)
         .task {
             await delegate.getStreakCount()
         }

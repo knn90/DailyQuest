@@ -48,23 +48,3 @@ public struct QuestCoordinatorView: View {
         .environmentObject(coordinator)
     }
 }
-
-private struct LastOpenedDateKey: EnvironmentKey {
-    static let defaultValue = Date().startOfDay
-}
-
-private struct TodayDateKey: EnvironmentKey {
-    static let defaultValue = Date().startOfDay
-}
-
-extension EnvironmentValues {
-    var lastOpenedDate: Date {
-        get { self[LastOpenedDateKey.self] }
-        set { self[LastOpenedDateKey.self] = newValue }
-    }
-    
-    var today: Date {
-        get { self[TodayDateKey.self] }
-        set { self[TodayDateKey.self] = newValue }
-    }
-}

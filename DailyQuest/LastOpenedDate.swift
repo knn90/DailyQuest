@@ -12,7 +12,7 @@ final class LastOpenedDate {
         guard let date = UserDefaults.standard.value(forKey: key) as? Date else {
             fatalError("Unable to get LastOpened date, use \(Date().startOfDay) instead")
         }
-        
+        print("Get LastOpened date: \(date)")
         return date
     }
     

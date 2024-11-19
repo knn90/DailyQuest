@@ -29,8 +29,8 @@ struct TaskView: View {
             }
             .padding(8)
             .onTapGesture {
+                task.isCompleted.toggle()
                 Task {
-                    task.isCompleted.toggle()
                     await viewModel.toggleTask(task)
                 }
             }

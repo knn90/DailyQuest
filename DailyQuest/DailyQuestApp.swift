@@ -43,8 +43,8 @@ struct DailyQuestApp: App {
                 lastOpenedDate: lastOpenedDateProvider,
                 todayProvider: todayProvider)
             QuestCoordinatorView(dependency: dependencyContainer)
-                .onChange(of: scenePhase) { oldPhase, _ in
-                    if oldPhase == .active {
+                .onChange(of: scenePhase) { oldPhase, newPhase in
+                    if newPhase == .active {
                         LastOpenedDate.set(todayProvider())
                     }
                 }
