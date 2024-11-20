@@ -7,8 +7,8 @@
 
 import SwiftUI
 
-@MainActor
-final class ViewFactory: ObservableObject {
+@Observable
+final class ViewFactory {
     private let dependency: QuestDependencyContainer
     
     init(dependency: QuestDependencyContainer) {

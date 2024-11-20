@@ -11,9 +11,10 @@ protocol TaskDetailsViewModelDelegate: AnyObject {
     func updateTask(_ task: PresentationTask, for date: Date) async throws
 }
 
-final class TaskDetailsViewModel: ObservableObject {
-    @Published var task: PresentationTask
-    @Published var isShowingError = false
+@Observable
+final class TaskDetailsViewModel {
+    var task: PresentationTask
+    var isShowingError = false
     private let delegate: TaskDetailsViewModelDelegate?
     private let today: Date
     
