@@ -36,10 +36,7 @@ public struct QuestView: View {
             .foregroundColor(Color(.placeholderText)))
             .onSubmit {
                 guard !taskTitle.isEmpty else { return }
-                Task {
-                    await viewModel.addTask(title: taskTitle)
-                    taskTitle = ""
-                }
+                addTask()
             }
             .padding()
             .listRowSeparator(.hidden)
@@ -89,10 +86,7 @@ public struct QuestView: View {
     @ViewBuilder
     private var plusButton: some View {
         Button(action: {
-            Task {
-                await viewModel.addTask(title: taskTitle)
-                taskTitle = ""
-            }
+            addTask()
         }, label: {
             Image(systemName: "plus.circle.fill")
                 .resizable()
@@ -103,6 +97,13 @@ public struct QuestView: View {
         .frame(width: 48, height: 48)
         .padding(.bottom, 24)
         .disabled(taskTitle.isEmpty)
+    }
+    
+    private func addTask() {
+        Task {
+            await viewModel.addTask(title: taskTitle)
+            taskTitle = ""
+        }
     }
 }
 
