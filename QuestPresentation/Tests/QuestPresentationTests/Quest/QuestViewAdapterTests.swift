@@ -160,7 +160,7 @@ final class QuestViewAdapterTests: XCTestCase {
         let stubError = NSError(domain: "delete task error", code: 14)
         let (sut, _) = makeSUT(deleteTaskResult: .failure(stubError))
     
-        await XCTAssertThrowsErrorAsync(try await sut.deleteTask(anyPresentationTask(), from: fixedDate()), stubError)
+        await XCTAssertThrowsErrorAsync(try await sut.deleteTask(anyPresentationTask()), stubError)
     }
     
     func test_deleteTask_doesNotThrowErrorOnSuccess() async throws {
@@ -168,7 +168,7 @@ final class QuestViewAdapterTests: XCTestCase {
         let (sut, _) = makeSUT(deleteTaskResult: .success(()))
     
         do {
-            try await sut.deleteTask(anyPresentationTask(), from: fixedDate())
+            try await sut.deleteTask(anyPresentationTask())
         } catch {
             XCTFail("Expect success, but throw \(error) instead")
         }
@@ -177,10 +177,9 @@ final class QuestViewAdapterTests: XCTestCase {
     func test_deleteTask_sendsMessageToService() async throws {
         let (sut, service) = makeSUT()
         let task = uniquePresentationTask()
-        let timestamp = fixedDate()
-        try await sut.deleteTask(task, from: timestamp)
+        try await sut.deleteTask(task)
         
-        XCTAssertEqual(service.messages, [.delete(task.toModel(), timestamp)])
+        XCTAssertEqual(service.messages, [.delete(task.toModel())])
     }
     
     func test_deleteTaskTwice_sendsMessageToServiceTwice() async throws {
@@ -188,11 +187,10 @@ final class QuestViewAdapterTests: XCTestCase {
         
         let task1 = uniquePresentationTask()
         let task2 = uniquePresentationTask()
-        let timestamp = fixedDate()
-        try await sut.deleteTask(task1, from: timestamp)
-        try await sut.deleteTask(task2, from: timestamp)
+        try await sut.deleteTask(task1)
+        try await sut.deleteTask(task2)
         
-        XCTAssertEqual(service.messages, [.delete(task1.toModel(), timestamp), .delete(task2.toModel(), timestamp)])
+        XCTAssertEqual(service.messages, [.delete(task1.toModel()), .delete(task2.toModel())])
     }
     
     private func makeSUT(

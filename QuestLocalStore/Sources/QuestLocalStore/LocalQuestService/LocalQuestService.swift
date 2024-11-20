@@ -34,7 +34,7 @@ public final class LocalQuestService: QuestService {
         try await store.updateTask(task)
     }
     
-    public func deleteTask(_ task: DailyTask, from date: Date) async throws {
-        try await store.deleteTask(task, from: date)
+    public func deleteTask(_ task: DailyTask) async throws {
+        try await store.deleteTask(task)
     }
 }

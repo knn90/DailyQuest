@@ -144,12 +144,11 @@ final class QuestViewModelTests: XCTestCase {
     @MainActor
     func test_deleteTask_sendsDeleteTaskMessageToDelegate() async {
         let task = PresentationTask(id: "any", title: "Any Title", description: "", isCompleted: false)
-        let timestamp = fixedDate()
         let (sut, delegate) = makeSUT(today: fixedDate())
         sut.tasks = [task]
         
         await sut.deleteTask(at: [0])
-        XCTAssertEqual(delegate.messages, [.deleteTask(task, timestamp)])
+        XCTAssertEqual(delegate.messages, [.deleteTask(task)])
     }
     
     @MainActor
@@ -164,7 +163,7 @@ final class QuestViewModelTests: XCTestCase {
         await sut.deleteTask(at: [1])
         await sut.deleteTask(at: [0])
         
-        XCTAssertEqual(delegate.messages, [.deleteTask(task2, timestamp), .deleteTask(task1, timestamp)])
+        XCTAssertEqual(delegate.messages, [.deleteTask(task2), .deleteTask(task1)])
     }
 
     @MainActor
@@ -193,7 +192,7 @@ private final class StubDelegate: QuestViewModelDelegate {
         case createQuest(Date)
         case addTask(String)
         case toggleTask(PresentationTask)
-        case deleteTask(PresentationTask, Date)
+        case deleteTask(PresentationTask)
     }
     
     private(set) var stubResult: Result<PresentationQuest?, Error>
@@ -230,7 +229,7 @@ private final class StubDelegate: QuestViewModelDelegate {
         return try stubToggleTaskResult.get()
     }
     
-    func deleteTask(_ task: PresentationTask, from date: Date) async throws {
-        messages.append(.deleteTask(task, date))
+    func deleteTask(_ task: PresentationTask) async throws {
+        messages.append(.deleteTask(task))
     }
 }

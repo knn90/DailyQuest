@@ -183,7 +183,7 @@ final class SwiftDataQuestStoreTests: XCTestCase {
     func test_deleteTask_throwsQuestNotFoundErrorOnEmptyStore() async throws {
         let sut = try makeSUT()
 
-        await XCTAssertThrowsErrorAsync(try await sut.deleteTask(uniqueTask(), from: fixedDate()), SwiftDataQuestStore.Error.questNotFound)
+        await XCTAssertThrowsErrorAsync(try await sut.deleteTask(uniqueTask()), SwiftDataQuestStore.Error.questNotFound)
     }
     
     func test_deleteTask_throwsTaskNotFoundErrorOnEmptyQuest() async throws {
@@ -191,7 +191,7 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         let timestamp = Date(timeIntervalSince1970: 9348289582)
         try await sut.insert(quest: emptyQuest(timestamp: timestamp))
         
-        await XCTAssertThrowsErrorAsync(try await sut.deleteTask(uniqueTask(), from: timestamp), SwiftDataQuestStore.Error.taskNotFound)
+        await XCTAssertThrowsErrorAsync(try await sut.deleteTask(uniqueTask()), SwiftDataQuestStore.Error.taskNotFound)
     }
 
     func test_deleteTask_remoteCorrectTaskFromTheQuest() async throws {
@@ -209,16 +209,16 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         XCTAssertEqual(insertedQuest?.tasks.contains(task3), true)
         
 
-        try await sut.deleteTask(task1, from: timestamp)
+        try await sut.deleteTask(task1)
         var receivedQuest = try await sut.getLatestQuest()
         XCTAssertEqual(receivedQuest?.tasks.contains(task2), true)
         XCTAssertEqual(receivedQuest?.tasks.contains(task3), true)
         
-        try await sut.deleteTask(task3, from: timestamp)
+        try await sut.deleteTask(task3)
         receivedQuest = try await sut.getLatestQuest()
         XCTAssertEqual(receivedQuest?.tasks.contains(task2), true)
         
-        try await sut.deleteTask(task2, from: timestamp)
+        try await sut.deleteTask(task2)
         receivedQuest = try await sut.getLatestQuest()
         XCTAssertEqual(receivedQuest?.tasks, [])
     }

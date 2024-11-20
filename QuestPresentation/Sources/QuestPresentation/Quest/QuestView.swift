@@ -133,7 +133,7 @@ private final class PreviewQuestViewDelegate: QuestViewModelDelegate {
         
     }
     
-    func deleteTask(_ task: PresentationTask, from date: Date) async throws {
+    func deleteTask(_ task: PresentationTask) async throws {
         
     }
 }
