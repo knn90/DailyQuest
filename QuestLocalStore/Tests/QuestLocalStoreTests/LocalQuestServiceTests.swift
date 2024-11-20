@@ -16,7 +16,6 @@ final class LocalQuestServiceTests: XCTestCase {
         let stubError = NSError(domain: "Get quest error", code: 2)
         let (sut, _) = makeSUT(stubResult: .failure(stubError))
 
-        let date = Date(timeIntervalSince1970: 92893423)
         await XCTAssertThrowsErrorAsync(try await sut.getLatestQuest(), stubError)
     }
 

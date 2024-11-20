@@ -8,7 +8,7 @@
 import Foundation
 
 protocol QuestViewModelDelegate {
-    func getQuest(for date: Date) async throws -> PresentationQuest?
+    func getQuest() async throws -> PresentationQuest?
     func createQuest(_ quest: PresentationQuest) async throws
     func addTask(title: String, to date: Date) async throws -> PresentationTask
     func toggleTask(_ task: PresentationTask, for date: Date) async throws
@@ -21,19 +21,17 @@ final class QuestViewModel: ObservableObject {
     @Published var isShowingError = false
     @Published var isLoading = false
     private var delegate: QuestViewModelDelegate
-    private let lastOpenedDate: () -> Date
     private let today: () -> Date
     
-    init(delegate: QuestViewModelDelegate, lastOpenedDate: @escaping () -> Date, today: @escaping () -> Date) {
+    init(delegate: QuestViewModelDelegate, today: @escaping () -> Date) {
         self.delegate = delegate
         self.today = today
-        self.lastOpenedDate = lastOpenedDate
     }
 
     func getDailyQuest() async {
         isLoading = true
         do {
-            if let quest = try await delegate.getQuest(for: lastOpenedDate()) {
+            if let quest = try await delegate.getQuest() {
                 if quest.timestamp.isSameDay(with: today()) {
                     tasks = quest.tasks
                 } else {
