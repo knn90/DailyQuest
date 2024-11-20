@@ -99,20 +99,19 @@ final class LocalQuestServiceTests: XCTestCase {
         let date = fixedDate()
         let (sut, questStore) = makeSUT()
 
-        _ = try await sut.updateTask(task, for: date)
+        _ = try await sut.updateTask(task)
             
-        XCTAssertEqual(questStore.message, [.updateTask(task, date)])
+        XCTAssertEqual(questStore.message, [.updateTask(task)])
     }
 
     func test_updateTaskTwice_sendsAddTaskMessageToQuestStoreTwice() async throws {
         let task = uniqueTask()
-        let date = fixedDate()
         let (sut, questStore) = makeSUT()
 
-        _ = try await sut.updateTask(task, for: date)
-        _ = try await sut.updateTask(task, for: date)
+        _ = try await sut.updateTask(task)
+        _ = try await sut.updateTask(task)
 
-        XCTAssertEqual(questStore.message, [.updateTask(task, date), .updateTask(task, date)])
+        XCTAssertEqual(questStore.message, [.updateTask(task), .updateTask(task)])
     }
 
 
@@ -120,7 +119,7 @@ final class LocalQuestServiceTests: XCTestCase {
         let stubError = anyNSError()
         let (sut, _) = makeSUT(stubResult: .failure(stubError))
 
-        await XCTAssertThrowsErrorAsync(try await sut.updateTask(uniqueTask(), for: fixedDate()), stubError)
+        await XCTAssertThrowsErrorAsync(try await sut.updateTask(uniqueTask()), stubError)
     }
     
     func test_deleteTask_sendsRequestToStore() async throws {
@@ -162,7 +161,7 @@ private class StubQuestStore: QuestStore {
     enum Message: Equatable {
         case retrieve
         case insert(DailyQuest)
-        case updateTask(DailyTask, Date)
+        case updateTask(DailyTask)
         case addTask(String)
         case deleteTask(DailyTask, Date)
     }
@@ -181,8 +180,8 @@ private class StubQuestStore: QuestStore {
         _ = try stubResult.get()
     }
 
-    func updateTask(_ task: DailyTask, for date: Date) async throws {
-        message.append(.updateTask(task, date))
+    func updateTask(_ task: DailyTask) async throws {
+        message.append(.updateTask(task))
         _ = try stubResult.get()
     }
 

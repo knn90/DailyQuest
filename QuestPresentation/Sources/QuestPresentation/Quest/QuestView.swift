@@ -125,7 +125,7 @@ private final class PreviewQuestViewDelegate: QuestViewModelDelegate {
         PresentationTask(id: UUID().uuidString, title: "New Added Task", description: "", isCompleted: false)
     }
     
-    func toggleTask(_ task: PresentationTask, for date: Date) async throws {
+    func toggleTask(_ task: PresentationTask) async throws {
         
     }
     

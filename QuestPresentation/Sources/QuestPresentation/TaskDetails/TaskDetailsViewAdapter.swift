@@ -15,7 +15,7 @@ final class TaskDetailsViewAdapter: TaskDetailsViewModelDelegate {
         self.questService = questService
     }
     
-    func updateTask(_ task: PresentationTask, for date: Date) async throws {
-        try await questService.updateTask(task.toModel(), for: date)
+    func updateTask(_ task: PresentationTask) async throws {
+        try await questService.updateTask(task.toModel())
     }
 }

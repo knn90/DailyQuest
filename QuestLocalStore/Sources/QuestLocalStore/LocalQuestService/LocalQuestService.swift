@@ -30,8 +30,8 @@ public final class LocalQuestService: QuestService {
         return task
     }
     
-    public func updateTask(_ task: DailyTask, for date: Date) async throws {
-        try await store.updateTask(task, for: date)
+    public func updateTask(_ task: DailyTask) async throws {
+        try await store.updateTask(task)
     }
     
     public func deleteTask(_ task: DailyTask, from date: Date) async throws {

@@ -11,7 +11,7 @@ protocol QuestViewModelDelegate {
     func getQuest() async throws -> PresentationQuest?
     func createQuest(_ quest: PresentationQuest) async throws
     func addTask(title: String) async throws -> PresentationTask
-    func toggleTask(_ task: PresentationTask, for date: Date) async throws
+    func toggleTask(_ task: PresentationTask) async throws
     func deleteTask(_ task: PresentationTask, from date: Date) async throws
 }
 
@@ -61,7 +61,7 @@ final class QuestViewModel {
 
     func toggleTask(_ task: PresentationTask) async {
         do {
-            try await delegate.toggleTask(task, for: today)
+            try await delegate.toggleTask(task)
         } catch {
             isShowingError = true
         }

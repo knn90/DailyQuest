@@ -81,8 +81,8 @@ public final class SwiftDataQuestStore: QuestStore {
         quest.tasks?.append(localTask)
     }
     
-    public func updateTask(_ task: DailyTask, for date: Date) async throws {
-        guard let quest = try await persistenceActor.fetch(LocalDailyQuest.fetchDescriptor(date: date)).first else {
+    public func updateTask(_ task: DailyTask) async throws {
+        guard let quest = try await persistenceActor.fetch(LocalDailyQuest.fetchLatest()).first else {
             throw Error.questNotFound
         }
         

@@ -25,7 +25,7 @@ final class ViewFactory {
     @ViewBuilder
     func makeTaskDetailsView(task: PresentationTask) -> TaskDetailsView {
         let taskDetailsViewAdapter = TaskDetailsViewAdapter(questService: dependency.questService)
-        TaskDetailsView(viewModel: TaskDetailsViewModel(task: task, delegate: taskDetailsViewAdapter, todayProvider: dependency.todayProvider))
+        TaskDetailsView(viewModel: TaskDetailsViewModel(task: task, delegate: taskDetailsViewAdapter))
     }
     
     @ViewBuilder

@@ -123,7 +123,7 @@ final class QuestViewAdapterTests: XCTestCase {
         let stubError = NSError(domain: "toggle task error", code: 14)
         let (sut, _) = makeSUT(toggleTaskResult: .failure(stubError))
     
-        await XCTAssertThrowsErrorAsync(try await sut.toggleTask(anyPresentationTask(), for: fixedDate()), stubError)
+        await XCTAssertThrowsErrorAsync(try await sut.toggleTask(anyPresentationTask()), stubError)
     }
     
     func test_toggleTask_doesNotThrowErrorOnSuccess() async throws {
@@ -131,7 +131,7 @@ final class QuestViewAdapterTests: XCTestCase {
         let (sut, _) = makeSUT(toggleTaskResult: .success(()))
     
         do {
-            try await sut.toggleTask(anyPresentationTask(), for: fixedDate())
+            try await sut.toggleTask(anyPresentationTask())
         } catch {
             XCTFail("Expect success, but throw \(error) instead")
         }
@@ -140,10 +140,9 @@ final class QuestViewAdapterTests: XCTestCase {
     func test_toggleTask_sendsMessageToService() async throws {
         let (sut, service) = makeSUT()
         let task = uniquePresentationTask()
-        let timestamp = fixedDate()
-        try await sut.toggleTask(task, for: timestamp)
+        try await sut.toggleTask(task)
         
-        XCTAssertEqual(service.messages, [.update(task.toModel(), timestamp)])
+        XCTAssertEqual(service.messages, [.update(task.toModel())])
     }
     
     func test_toggleTaskTwice_sendsMessageToServiceTwice() async throws {
@@ -151,11 +150,10 @@ final class QuestViewAdapterTests: XCTestCase {
         
         let task1 = uniquePresentationTask()
         let task2 = uniquePresentationTask()
-        let timestamp = fixedDate()
-        try await sut.toggleTask(task1, for: timestamp)
-        try await sut.toggleTask(task2, for: timestamp)
+        try await sut.toggleTask(task1)
+        try await sut.toggleTask(task2)
         
-        XCTAssertEqual(service.messages, [.update(task1.toModel(), timestamp), .update(task2.toModel(), timestamp)])
+        XCTAssertEqual(service.messages, [.update(task1.toModel()), .update(task2.toModel())])
     }
     
     func test_deleteTask_throwsErrorOnFailure() async throws {

@@ -13,7 +13,7 @@ final class QuestServiceStub: QuestService {
         case getQuest
         case addQuest(DailyQuest)
         case addTask(String)
-        case update(DailyTask, Date)
+        case update(DailyTask)
         case delete(DailyTask, Date)
     }
     
@@ -53,8 +53,8 @@ final class QuestServiceStub: QuestService {
         return try addTaskResult.get()
     }
     
-    func updateTask(_ task: DailyTask, for date: Date) async throws {
-        messages.append(.update(task, date))
+    func updateTask(_ task: DailyTask) async throws {
+        messages.append(.update(task))
         return try toggleTaskResult.get()
     }
     
