@@ -35,7 +35,6 @@ final class ViewFactory: ObservableObject {
         let adapter = StreakCountViewAdapter(
             questService: dependency.questService,
             streakCountService: dependency.streakCountService,
-            lastOpenedDate: dependency.lastOpenedDate,
             today: dependency.todayProvider,
             presenter: presenter)
         StreakCountView(delegate: adapter, viewModel: viewModel)
