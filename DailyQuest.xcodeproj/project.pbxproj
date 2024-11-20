@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		6A73A0962CED87A8006C7B49 /* AnimatedToastView in Frameworks */ = {isa = PBXBuildFile; productRef = 6A73A0952CED87A8006C7B49 /* AnimatedToastView */; };
+		6A73A0992CED8A20006C7B49 /* AnimatedToastView in Frameworks */ = {isa = PBXBuildFile; productRef = 6A73A0982CED8A20006C7B49 /* AnimatedToastView */; };
 		6A7802592B8097E400DAA470 /* DailyQuestApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A7802582B8097E400DAA470 /* DailyQuestApp.swift */; };
 		6A78025D2B8097E600DAA470 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6A78025C2B8097E600DAA470 /* Assets.xcassets */; };
 		6A7802602B8097E600DAA470 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6A78025F2B8097E600DAA470 /* Preview Assets.xcassets */; };
@@ -55,9 +57,11 @@
 			files = (
 				6A9271382C268386002427AB /* QuestServices in Frameworks */,
 				6AC0FEE52C26BDE6001DCBCD /* QuestPresentation in Frameworks */,
+				6A73A0992CED8A20006C7B49 /* AnimatedToastView in Frameworks */,
 				6ACD7FAB2CE48C8700203ADD /* FirebaseAnalytics in Frameworks */,
 				6ACD7FA92CE48C4900203ADD /* FirebaseCrashlytics in Frameworks */,
 				6ACD7FA62CE4825E00203ADD /* FirebaseCore in Frameworks */,
+				6A73A0962CED87A8006C7B49 /* AnimatedToastView in Frameworks */,
 				6AABFDAE2C26B89200E2C977 /* QuestLocalStore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -163,6 +167,8 @@
 				6ACD7FA52CE4825E00203ADD /* FirebaseCore */,
 				6ACD7FA82CE48C4900203ADD /* FirebaseCrashlytics */,
 				6ACD7FAA2CE48C8700203ADD /* FirebaseAnalytics */,
+				6A73A0952CED87A8006C7B49 /* AnimatedToastView */,
+				6A73A0982CED8A20006C7B49 /* AnimatedToastView */,
 			);
 			productName = DailyQuest;
 			productReference = 6A7802552B8097E400DAA470 /* DailyQuest.app */;
@@ -218,6 +224,7 @@
 			mainGroup = 6A78024C2B8097E400DAA470;
 			packageReferences = (
 				6ACD7FA42CE4821700203ADD /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				6A73A0972CED8A20006C7B49 /* XCRemoteSwiftPackageReference "AnimatedToastView" */,
 			);
 			productRefGroup = 6A7802562B8097E400DAA470 /* Products */;
 			projectDirPath = "";
@@ -562,6 +569,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		6A73A0972CED8A20006C7B49 /* XCRemoteSwiftPackageReference "AnimatedToastView" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/knn90/AnimatedToastView.git";
+			requirement = {
+				branch = main;
+				kind = branch;
+			};
+		};
 		6ACD7FA42CE4821700203ADD /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
@@ -573,6 +588,15 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		6A73A0952CED87A8006C7B49 /* AnimatedToastView */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AnimatedToastView;
+		};
+		6A73A0982CED8A20006C7B49 /* AnimatedToastView */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6A73A0972CED8A20006C7B49 /* XCRemoteSwiftPackageReference "AnimatedToastView" */;
+			productName = AnimatedToastView;
+		};
 		6A9271372C268386002427AB /* QuestServices */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = QuestServices;

@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import AnimatedToastView
 
 public struct QuestView: View {
     @EnvironmentObject var coordinator: QuestCoordinator

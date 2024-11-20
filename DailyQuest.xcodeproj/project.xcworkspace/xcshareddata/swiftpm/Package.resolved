@@ -1,5 +1,5 @@
 {
-  "originHash" : "bb0189cb62a46f5cb9e9af40abcf2d78f949728bb9d3140b8cfbf1c24f66704d",
+  "originHash" : "05899af59e9b0d1b2ab229bbf95e058848fb2fb7f03217d1fac07210d22d8f3a",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "194a6706acbd25e4ef639bcaddea16e8758a3e27",
         "version" : "1.2024011602.0"
+      }
+    },
+    {
+      "identity" : "animatedtoastview",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/knn90/AnimatedToastView.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "0c4b49a540d522abfe8a137744049c052cac5bcc"
       }
     },
     {
