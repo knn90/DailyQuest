@@ -42,7 +42,6 @@ final class StreakCountViewAdapterTest: XCTestCase {
     
     func test_getStreakCount_getQuestReturnsNil_resetStreakCount() async {
         let today = fixedDate()
-        let yesterday = today.add(days: -1)
         let (sut, questService, streakCountService, _) = await makeSUT(
             getQuestResult: .success(nil),
             today: today)
@@ -83,7 +82,6 @@ final class StreakCountViewAdapterTest: XCTestCase {
     
     func test_presenter_getQuestReturnsNil_sendsUpdateStreakCountToOne() async throws {
         let today = fixedDate()
-        let yesterday = today.add(days: -1)
         let (sut, questService, streakCountService, presenter) = await makeSUT(
             getQuestResult: .success(nil),
             today: today)

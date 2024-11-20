@@ -64,13 +64,7 @@ final class NotificationService: Sendable {
     func registerNotificationPermission() {
         let center = UNUserNotificationCenter.current()
 
-        center.requestAuthorization(options: [.alert, .badge, .sound]) { (success, error) in
-            if success {
-                print("success")
-            } else {
-                print("Something wrong")
-            }
-        }
+        center.requestAuthorization(options: [.alert, .badge, .sound]) { (_, _) in }
     }
     
     func setupNotification() {

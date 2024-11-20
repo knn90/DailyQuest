@@ -65,9 +65,8 @@ public final class SwiftDataQuestStore: QuestStore {
 
     public func insert(quest: DailyQuest) async throws {
         let localTasks = quest.tasks.toLocals()
-        let localQuest = LocalDailyQuest(questId: quest.id, timestamp: quest.timestamp, tasks: [])
+        let localQuest = LocalDailyQuest(questId: quest.id, timestamp: quest.timestamp, tasks: localTasks)
         await persistenceActor.insert(localQuest)
-        localQuest.tasks?.append(contentsOf: localTasks)
     }
 
     public func addTask(_ task: DailyTask, to date: Date) async throws {

@@ -11,12 +11,12 @@ import AnimatedToastView
 public struct QuestView: View {
     @EnvironmentObject var coordinator: QuestCoordinator
     @State private var taskTitle: String = ""
-    @StateObject private var viewModel: QuestViewModel
+    @State private var viewModel: QuestViewModel
     let streakCountView: () -> StreakCountView
     @State private var streakCount: Bool = false
     
     init(viewModel: QuestViewModel, @ViewBuilder streakCountView:  @escaping () -> StreakCountView) {
-        _viewModel = StateObject<QuestViewModel>(wrappedValue: viewModel)
+        _viewModel = State<QuestViewModel>(wrappedValue: viewModel)
         self.streakCountView = streakCountView
     }
     

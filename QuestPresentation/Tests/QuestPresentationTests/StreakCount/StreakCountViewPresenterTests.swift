@@ -24,12 +24,3 @@ final class StreakCountViewPresenterTests: XCTestCase {
         XCTAssertEqual(viewData.streakDayCount, 45)
     }
 }
-
-private final class StreakCountViewDataSpy: StreakCountViewData {
-    
-    private(set) var updatedCount: Int = -1
-    
-    func updateStreakCount(_ count: Int) async {
-        updatedCount = count
-    }
-}
