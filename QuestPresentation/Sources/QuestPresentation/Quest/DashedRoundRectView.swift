@@ -26,9 +26,12 @@ struct DashedRoundRectView<DashColor: ShapeStyle>: View {
         self.cornerRadius = cornerRadius
         self.dashColor = dashColor
         
-        let average = (size.width + size.height) / 2.0
-        let edge = average - lineWidth - (cornerRadius / 2.0)
-        self.dashLength =  edge * 2.0 / CGFloat(dashCount)
+        let perimeter = DashedRoundRectView.roundedRectanglePerimeter(
+            width: size.width,
+            height: size.height,
+            cornerRadius: cornerRadius
+        )
+        self.dashLength = perimeter / CGFloat(dashCount * 2)
         self.dashPhase = dashLength * 2
     }
     
@@ -55,5 +58,32 @@ struct DashedRoundRectView<DashColor: ShapeStyle>: View {
                     phaseAnimation = false
                 }
             }
+    }
+    
+    static private func roundedRectanglePerimeter(width: CGFloat, height: CGFloat, cornerRadius: CGFloat) -> CGFloat {
+        let straightEdges = 2 * (width + height) - 8 * cornerRadius
+        let cornerArcs = 2 * .pi * cornerRadius
+        return straightEdges + cornerArcs
+    }
+}
+#Preview {
+    ZStack {
+        Color.black
+            .ignoresSafeArea()
+        DashedRoundRectView(
+            lineWidth: 3,
+            dashCount: 2,
+            size: CGSize(width: 200, height: 100),
+            cornerRadius: 20,
+            dashColor: LinearGradient(
+                gradient: Gradient(colors: [Color.cyan, Color.white, Color.green]),
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+        )
+        .background(Color.black.opacity(0.8))
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+        .shadow(color: .cyan.opacity(0.5), radius: 15, x: 0, y: 10)
+        .padding()
     }
 }

@@ -52,25 +52,16 @@ public struct QuestView: View {
         VStack {
             HStack {
                 addTaskView
-                ViewAppearWithDuration(duration: 3) {
+                AnimatedToastView(displayDuration: 3) {
                     streakCountView()
                         .transition(.move(edge: .trailing))
                 }
                 .layoutPriority(1)
+                .clipped()
             }
             .padding(.horizontal)
             .frame(height: 52)
-            .task {
-                withAnimation {
-                    streakCount = true
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
-                    withAnimation {
-                        streakCount = false
-                    }
-                }
-            }
-            
+        
             List {
                 ForEach($viewModel.tasks) { task in
                     TaskView(task: task, viewModel: viewModel)
@@ -153,32 +144,4 @@ private final class PreviewStreakCountViewDelegate: StreakCountViewDelegate {
 }
 
 
-struct ViewAppearWithDuration<Content: View>: View {
-    @State private var isVisible: Bool = false
-    private let content: () -> Content
-    private let duration: CGFloat
-    
-    init(duration: CGFloat, @ViewBuilder content: @escaping () -> Content) {
-        self.duration = duration
-        self.content = content
-    }
-    
-    var body: some View {
-        VStack {
-            if isVisible {
-                content()
-            }
-        }
-        .task {
-            withAnimation {
-                isVisible = true
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + duration) {
-                withAnimation {
-                    isVisible = false
-                }
-            }
-        }
-    }
-    
-}
+
