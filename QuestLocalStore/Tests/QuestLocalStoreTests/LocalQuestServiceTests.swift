@@ -17,7 +17,7 @@ final class LocalQuestServiceTests: XCTestCase {
         let (sut, _) = makeSUT(stubResult: .failure(stubError))
 
         let date = Date(timeIntervalSince1970: 92893423)
-        await XCTAssertThrowsErrorAsync(try await sut.getQuest(), stubError)
+        await XCTAssertThrowsErrorAsync(try await sut.getLatestQuest(), stubError)
     }
 
     func test_getTodayQuest_sendsRetrieveMessageToQuestStore_OnRetrieveWithSameDate() async throws {
@@ -27,7 +27,7 @@ final class LocalQuestServiceTests: XCTestCase {
         let stubQuest = uniqueQuest(timestamp: timestamp, tasks: stubTasks)
         let (sut, store) = makeSUT(stubResult: .success(stubQuest))
 
-        _ = try await sut.getQuest()
+        _ = try await sut.getLatestQuest()
 
         XCTAssertEqual(store.message, [.retrieve])
     }
@@ -35,7 +35,7 @@ final class LocalQuestServiceTests: XCTestCase {
     func test_getTodayQuest_deliverNilOnStoreRetrieveNil() async throws {
         let (sut, _) = makeSUT(stubResult: .success(nil))
 
-        let receivedQuest = try await sut.getQuest()
+        let receivedQuest = try await sut.getLatestQuest()
 
         XCTAssertNil(receivedQuest)
     }
@@ -47,7 +47,7 @@ final class LocalQuestServiceTests: XCTestCase {
         let stubQuest = uniqueQuest(timestamp: timestamp, tasks: stubTasks)
         let (sut, _) = makeSUT(stubResult: .success(stubQuest))
 
-        let receivedQuest = try await sut.getQuest()
+        let receivedQuest = try await sut.getLatestQuest()
 
         XCTAssertEqual(receivedQuest, stubQuest)
     }
@@ -172,7 +172,7 @@ private class StubQuestStore: QuestStore {
         self.stubResult = stubResult
     }
 
-    func retrieve() throws -> DailyQuest? {
+    func getLatestQuest() throws -> DailyQuest? {
         message.append(.retrieve)
         return try stubResult.get()
     }

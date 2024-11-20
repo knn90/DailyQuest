@@ -16,17 +16,17 @@ final class SwiftDataQuestStoreTests: XCTestCase {
     func test_retrieve_returnNilOnEmptyStore() async throws {
         let sut = try makeSUT()
 
-        let localQuest = try await sut.retrieve()
+        let localQuest = try await sut.getLatestQuest()
         XCTAssertNil(localQuest)
     }
 
     func test_retrieveTwice_OnEmptyStore_staysEmpty() async throws {
         let sut = try makeSUT()
 
-        let firstRetrieval = try await sut.retrieve()
+        let firstRetrieval = try await sut.getLatestQuest()
         XCTAssertNil(firstRetrieval)
 
-        let secondRetrieval = try await sut.retrieve()
+        let secondRetrieval = try await sut.getLatestQuest()
         XCTAssertNil(secondRetrieval)
     }
 
@@ -35,7 +35,7 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         let sut = try makeSUT()
 
         try await sut.insert(quest: insertingQuest)
-        let insertedQuest = try await sut.retrieve()
+        let insertedQuest = try await sut.getLatestQuest()
 
         XCTAssertEqual(insertedQuest, insertingQuest)
     }
@@ -50,7 +50,7 @@ final class SwiftDataQuestStoreTests: XCTestCase {
 
         try await sut.insert(quest: oldQuest)
         try await sut.insert(quest: latestQuest)
-        let retrievedQuest = try await sut.retrieve()
+        let retrievedQuest = try await sut.getLatestQuest()
 
         XCTAssertEqual(retrievedQuest, latestQuest)
     }
@@ -62,10 +62,10 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         
         try await sut.insert(quest: insertingQuest)
 
-        let firstRetrieval = try await sut.retrieve()
+        let firstRetrieval = try await sut.getLatestQuest()
         XCTAssertEqual(firstRetrieval, insertingQuest)
 
-        let secondRetrieval = try await sut.retrieve()
+        let secondRetrieval = try await sut.getLatestQuest()
         XCTAssertEqual(secondRetrieval, insertingQuest)
     }
     
@@ -76,11 +76,11 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         let insertingQuest = uniqueQuest(timestamp: timestamp, tasks: tasks)
         let sut = try makeSUT()
         
-        let beforeInsertion = try await sut.retrieve()
+        let beforeInsertion = try await sut.getLatestQuest()
         XCTAssertNil(beforeInsertion)
 
         try await sut.insert(quest: insertingQuest)
-        let afterInsertion = try await sut.retrieve()
+        let afterInsertion = try await sut.getLatestQuest()
         XCTAssertNotNil(afterInsertion)
         XCTAssertEqual(afterInsertion?.tasks.count, tasks.count)
         XCTAssertTrue(afterInsertion!.tasks.contains(tasks.first!))
@@ -125,14 +125,14 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         let task1 = anyTask(title: "Task 1")
         try await sut.addTask(task1, to: timestamp)
 
-        let updatedQuest = try await sut.retrieve()
+        let updatedQuest = try await sut.getLatestQuest()
         XCTAssertEqual(updatedQuest?.id, oldQuest.id)
         XCTAssertEqual(updatedQuest?.timestamp, oldQuest.timestamp)
         XCTAssertEqual(updatedQuest?.tasks.last, task1)
         
         let task2 = anyTask(title: "Task 2")
         try await sut.addTask(task2, to: timestamp)
-        let updatedQuest2 = try await sut.retrieve()
+        let updatedQuest2 = try await sut.getLatestQuest()
         XCTAssertEqual(updatedQuest2?.id, oldQuest.id)
         XCTAssertEqual(updatedQuest2?.timestamp, oldQuest.timestamp)
         XCTAssertEqual(updatedQuest2?.tasks.count, 2)
@@ -140,7 +140,7 @@ final class SwiftDataQuestStoreTests: XCTestCase {
 
         let task3 = anyTask(title: "Task 3")
         try await sut.addTask(task3, to: timestamp)
-        let updatedQuest3 = try await sut.retrieve()
+        let updatedQuest3 = try await sut.getLatestQuest()
         XCTAssertEqual(updatedQuest3?.id, oldQuest.id)
         XCTAssertEqual(updatedQuest3?.timestamp, oldQuest.timestamp)
         XCTAssertEqual(updatedQuest3?.tasks.count, 3)
@@ -169,12 +169,12 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         let quest = uniqueQuest(timestamp: timestamp, tasks: [task])
         try await sut.insert(quest: quest)
         
-        let insertedQuest = try await sut.retrieve()
+        let insertedQuest = try await sut.getLatestQuest()
         XCTAssertNotNil(insertedQuest)
         XCTAssertEqual(insertedQuest?.tasks.isEmpty, false)
 
         try await sut.updateTask(updatedTask, for: timestamp)
-        let receivedQuest = try await sut.retrieve()
+        let receivedQuest = try await sut.getLatestQuest()
         XCTAssertNotNil(receivedQuest?.tasks)
         XCTAssertEqual(receivedQuest?.tasks.isEmpty, false)
         XCTAssertEqual(receivedQuest?.tasks.first, updatedTask)
@@ -203,23 +203,23 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         let quest = uniqueQuest(timestamp: timestamp, tasks: [task1, task2, task3])
         try await sut.insert(quest: quest)
         
-        let insertedQuest = try await sut.retrieve()
+        let insertedQuest = try await sut.getLatestQuest()
         XCTAssertEqual(insertedQuest?.tasks.contains(task1), true)
         XCTAssertEqual(insertedQuest?.tasks.contains(task2), true)
         XCTAssertEqual(insertedQuest?.tasks.contains(task3), true)
         
 
         try await sut.deleteTask(task1, from: timestamp)
-        var receivedQuest = try await sut.retrieve()
+        var receivedQuest = try await sut.getLatestQuest()
         XCTAssertEqual(receivedQuest?.tasks.contains(task2), true)
         XCTAssertEqual(receivedQuest?.tasks.contains(task3), true)
         
         try await sut.deleteTask(task3, from: timestamp)
-        receivedQuest = try await sut.retrieve()
+        receivedQuest = try await sut.getLatestQuest()
         XCTAssertEqual(receivedQuest?.tasks.contains(task2), true)
         
         try await sut.deleteTask(task2, from: timestamp)
-        receivedQuest = try await sut.retrieve()
+        receivedQuest = try await sut.getLatestQuest()
         XCTAssertEqual(receivedQuest?.tasks, [])
     }
 
