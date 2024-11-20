@@ -65,4 +65,8 @@ extension Date {
         // Random date between now and one year from now
         return Date(timeInterval: timeInterval, since: Date())
     }
+        
+    func add(days: Int) -> Date {
+        Calendar.current.date(byAdding: .day, value: days, to: self)!
+    }
 }

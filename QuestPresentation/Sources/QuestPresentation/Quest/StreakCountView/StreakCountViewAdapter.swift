@@ -34,7 +34,7 @@ final class StreakCountViewAdapter: StreakCountViewDelegate {
         
         if lastOpenedDate.isYesterday(of: today) {
             do {
-                guard let quest = try await questService.getQuest(date: lastOpenedDate) else {
+                guard let quest = try await questService.getQuest() else {
                     await resetStreakCount()
                     return
                 }

@@ -57,8 +57,8 @@ public final class SwiftDataQuestStore: QuestStore {
         self.persistenceActor = ModelActorDatabase(modelContainer: container)
     }
 
-    public func retrieve(date: Date) async throws -> DailyQuest? {
-        let localQuest = try await persistenceActor.fetch(LocalDailyQuest.fetchDescriptor(date: date))
+    public func retrieve() async throws -> DailyQuest? {
+        let localQuest = try await persistenceActor.fetch(LocalDailyQuest.fetchLatest())
         
         return localQuest.first?.toModel()
     }

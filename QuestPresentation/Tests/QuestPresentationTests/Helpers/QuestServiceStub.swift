@@ -38,7 +38,7 @@ final class QuestServiceStub: QuestService {
         self.deleteTaskResult = deleteTaskResult
     }
     
-    func getQuest(date: Date) async throws -> DailyQuest? {
+    func getQuest() async throws -> DailyQuest? {
         messages.append(.getQuest)
         return try getQuestResult.get()
     }

@@ -9,7 +9,7 @@ import Foundation
 import QuestServices
 
 public protocol QuestStore {
-    func retrieve(date: Date) async throws -> DailyQuest?
+    func retrieve() async throws -> DailyQuest?
     func insert(quest: DailyQuest) async throws
     func addTask(_ task: DailyTask, to date: Date) async throws
     func updateTask(_ task: DailyTask, for date: Date) async throws

@@ -15,8 +15,8 @@ public final class LocalQuestService: QuestService {
         self.store = store
     }
 
-    public func getQuest(date: Date) async throws -> DailyQuest? {
-        try await store.retrieve(date: date)
+    public func getQuest() async throws -> DailyQuest? {
+        try await store.retrieve()
     }
 
     public func addQuest(quest: DailyQuest) async throws {
