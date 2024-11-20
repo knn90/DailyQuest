@@ -8,25 +8,24 @@
 import Foundation
 
 protocol TaskDetailsViewModelDelegate: AnyObject {
-    func updateTask(_ task: PresentationTask, for date: Date) async throws
+    func updateTask(_ task: PresentationTask) async throws
 }
 
-final class TaskDetailsViewModel: ObservableObject {
-    @Published var task: PresentationTask
-    @Published var isShowingError = false
+@Observable
+final class TaskDetailsViewModel {
+    var task: PresentationTask
+    var isShowingError = false
     private let delegate: TaskDetailsViewModelDelegate?
-    private let today: Date
     
     
-    init(task: PresentationTask, delegate: TaskDetailsViewModelDelegate, todayProvider: @escaping () -> Date) {
+    init(task: PresentationTask, delegate: TaskDetailsViewModelDelegate) {
         self.task = task
         self.delegate = delegate
-        self.today = todayProvider()
     }
     
     func updateTask() async {
         do {
-            try await delegate?.updateTask(task, for: today)
+            try await delegate?.updateTask(task)
         } catch {
             isShowingError = true
         }

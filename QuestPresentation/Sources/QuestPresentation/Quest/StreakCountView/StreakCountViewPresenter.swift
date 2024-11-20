@@ -7,10 +7,6 @@
 
 import Foundation
 
-protocol StreakCountViewData: ObservableObject {
-    func updateStreakCount(_ count: Int) async
-}
-
 class StreakCountViewPresenter {
     private let viewData: StreakCountViewModel
     

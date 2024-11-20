@@ -13,10 +13,10 @@ protocol StreakCountViewDelegate {
 
 struct StreakCountView: View {
     private let delegate: StreakCountViewDelegate
-    @ObservedObject private var viewModel: StreakCountViewModel
+    @State private var viewModel: StreakCountViewModel
     
     init(delegate: StreakCountViewDelegate, viewModel: StreakCountViewModel) {
-        self.viewModel = viewModel
+        self._viewModel = State(wrappedValue: viewModel)
         self.delegate = delegate
     }
     

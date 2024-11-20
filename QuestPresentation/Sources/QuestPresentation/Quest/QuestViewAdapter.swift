@@ -15,8 +15,8 @@ final class QuestViewAdapter: QuestViewModelDelegate {
         self.questService = questService
     }
 
-    func getQuest(for date: Date) async throws -> PresentationQuest? {
-        let quest = try await questService.getQuest(date: date)
+    func getQuest() async throws -> PresentationQuest? {
+        let quest = try await questService.getLatestQuest()
         return quest?.toPresentationModel()
     }
     
@@ -24,18 +24,18 @@ final class QuestViewAdapter: QuestViewModelDelegate {
         try await questService.addQuest(quest: quest.toModel())
     }
 
-    func addTask(title: String, to date: Date) async throws -> PresentationTask {
-        let task = try await questService.addTask(title: title, to: date)
+    func addTask(title: String) async throws -> PresentationTask {
+        let task = try await questService.addTask(title: title)
         
         return task.toPresentationModel()
     }
 
-    func toggleTask(_ task: PresentationTask, for date: Date) async throws {
-        try await questService.updateTask(task.toModel(), for: date)
+    func toggleTask(_ task: PresentationTask) async throws {
+        try await questService.updateTask(task.toModel())
     }
     
-    func deleteTask(_ task: PresentationTask, from date: Date) async throws {
-        try await questService.deleteTask(task.toModel(), from: date)
+    func deleteTask(_ task: PresentationTask) async throws {
+        try await questService.deleteTask(task.toModel())
     }
 }
 

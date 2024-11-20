@@ -8,11 +8,11 @@
 import SwiftUI
 
 struct TaskDetailsView: View {
-    @StateObject private var viewModel: TaskDetailsViewModel
+    @State private var viewModel: TaskDetailsViewModel
     @Environment(\.dismiss) private var dismiss
     
     init(viewModel: TaskDetailsViewModel) {
-        _viewModel = StateObject(wrappedValue: viewModel)
+        self._viewModel = State(wrappedValue: viewModel)
     }
     
     var body: some View {

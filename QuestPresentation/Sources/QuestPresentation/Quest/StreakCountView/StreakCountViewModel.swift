@@ -7,9 +7,10 @@
 
 import Foundation
 
-@MainActor
-final class StreakCountViewModel: StreakCountViewData {
-    @Published var streakDayCount: Int = 1
+@Observable 
+final class StreakCountViewModel {
+    
+    private(set) var streakDayCount: Int = 1
     
     func updateStreakCount(_ count: Int) async {
         streakDayCount = count

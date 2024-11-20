@@ -11,45 +11,37 @@ import QuestServices
 final class StreakCountViewAdapter: StreakCountViewDelegate {
     private let questService: QuestService
     private let streakCountService: StreakCountService
-    private let lastOpenedDate: () -> Date
-    private let today: () -> Date
+    private let today: Date
     private let presenter: StreakCountViewPresenter
     
-    init(questService: QuestService, streakCountService: StreakCountService, lastOpenedDate: @escaping () -> Date, today: @escaping () -> Date, presenter: StreakCountViewPresenter) {
+    init(questService: QuestService, streakCountService: StreakCountService, today: @escaping () -> Date, presenter: StreakCountViewPresenter) {
         self.questService = questService
         self.streakCountService = streakCountService
         self.presenter = presenter
-        self.lastOpenedDate = lastOpenedDate
-        self.today = today
+        self.today = today()
     }
     
     func getStreakCount() async {
-        let lastOpenedDate = lastOpenedDate()
-        let today = today()
-        guard lastOpenedDate != today else {
-            let count = streakCountService.getStreakCount()
-            await presenter.updateStreakCount(count)
-            return
-        }
-        
-        if lastOpenedDate.isYesterday(of: today) {
-            do {
-                guard let quest = try await questService.getQuest(date: lastOpenedDate) else {
-                    await resetStreakCount()
-                    return
-                }
-                
+        do {
+            guard let quest = try await questService.getLatestQuest() else {
+                await resetStreakCount()
+                return
+            }
+            if quest.timestamp.isSameDay(with: today) {
+                let count = streakCountService.getStreakCount()
+                await presenter.updateStreakCount(count)
+            } else if quest.timestamp.isYesterday(of: today) {
                 if quest.isCompleted {
                     let streakCount = streakCountService.increaseStreakCount()
                     await presenter.updateStreakCount(streakCount)
                 } else {
                     await resetStreakCount()
                 }
-            } catch {
-                
+            } else {
+                await resetStreakCount()
             }
-        } else {
-            await resetStreakCount()
+        } catch {
+            
         }
     }
     

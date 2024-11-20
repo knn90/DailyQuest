@@ -38,4 +38,12 @@ final class LocalDailyQuest {
 
         return fetchDescriptor
     }
+    
+    static func fetchLatest() -> FetchDescriptor<LocalDailyQuest> {
+        var fetchDescriptor = FetchDescriptor<LocalDailyQuest>(sortBy: [.init(\.timestamp, order: .reverse)])
+
+        fetchDescriptor.fetchLimit = 1
+
+        return fetchDescriptor
+    }
 }

@@ -57,21 +57,20 @@ public final class SwiftDataQuestStore: QuestStore {
         self.persistenceActor = ModelActorDatabase(modelContainer: container)
     }
 
-    public func retrieve(date: Date) async throws -> DailyQuest? {
-        let localQuest = try await persistenceActor.fetch(LocalDailyQuest.fetchDescriptor(date: date))
+    public func getLatestQuest() async throws -> DailyQuest? {
+        let localQuest = try await persistenceActor.fetch(LocalDailyQuest.fetchLatest())
         
         return localQuest.first?.toModel()
     }
 
     public func insert(quest: DailyQuest) async throws {
         let localTasks = quest.tasks.toLocals()
-        let localQuest = LocalDailyQuest(questId: quest.id, timestamp: quest.timestamp, tasks: [])
+        let localQuest = LocalDailyQuest(questId: quest.id, timestamp: quest.timestamp, tasks: localTasks)
         await persistenceActor.insert(localQuest)
-        localQuest.tasks?.append(contentsOf: localTasks)
     }
 
-    public func addTask(_ task: DailyTask, to date: Date) async throws {
-        guard let quest = try await persistenceActor.fetch(LocalDailyQuest.fetchDescriptor(date: date)).first else {
+    public func addTask(_ task: DailyTask) async throws {
+        guard let quest = try await persistenceActor.fetch(LocalDailyQuest.fetchLatest()).first else {
             throw Error.questNotFound
         }
         let localTask = task.toLocal()
@@ -82,8 +81,8 @@ public final class SwiftDataQuestStore: QuestStore {
         quest.tasks?.append(localTask)
     }
     
-    public func updateTask(_ task: DailyTask, for date: Date) async throws {
-        guard let quest = try await persistenceActor.fetch(LocalDailyQuest.fetchDescriptor(date: date)).first else {
+    public func updateTask(_ task: DailyTask) async throws {
+        guard let quest = try await persistenceActor.fetch(LocalDailyQuest.fetchLatest()).first else {
             throw Error.questNotFound
         }
         
@@ -96,8 +95,8 @@ public final class SwiftDataQuestStore: QuestStore {
         localTask.isCompleted = task.isCompleted
     }
     
-    public func deleteTask(_ task: DailyTask, from date: Date) async throws {
-        guard let quest = try await persistenceActor.fetch(LocalDailyQuest.fetchDescriptor(date: date)).first else {
+    public func deleteTask(_ task: DailyTask) async throws {
+        guard let quest = try await persistenceActor.fetch(LocalDailyQuest.fetchLatest()).first else {
             throw Error.questNotFound
         }
         

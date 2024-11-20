@@ -8,20 +8,19 @@
 import SwiftUI
 import QuestServices
 
-final class QuestCoordinator: ObservableObject {
-    @Published var path = NavigationPath()
+@Observable
+final class QuestCoordinator {
+    var path = NavigationPath()
 }
 
 public final class QuestDependencyContainer {
     let questService: QuestService
     let streakCountService: StreakCountService
-    let lastOpenedDate: () -> Date
     let todayProvider: () -> Date
     
-    public init(questService: QuestService, streakCountService: StreakCountService, lastOpenedDate: @escaping () -> Date, todayProvider: @escaping () -> Date) {
+    public init(questService: QuestService, streakCountService: StreakCountService, todayProvider: @escaping () -> Date) {
         self.questService = questService
         self.streakCountService = streakCountService
-        self.lastOpenedDate = lastOpenedDate
         self.todayProvider = todayProvider
     }
 }
@@ -29,12 +28,12 @@ public final class QuestDependencyContainer {
 public struct QuestCoordinatorView: View {
     
     let dependency: QuestDependencyContainer
-    @StateObject var coordinator = QuestCoordinator()
-    @StateObject var viewFactory: ViewFactory
+    @State var coordinator = QuestCoordinator()
+    @State var viewFactory: ViewFactory
     
     public init(dependency: QuestDependencyContainer) {
         self.dependency = dependency
-        _viewFactory = StateObject(wrappedValue: ViewFactory(dependency: dependency))
+        _viewFactory = State(wrappedValue: ViewFactory(dependency: dependency))
     }
     
     public var body: some View {
@@ -45,6 +44,6 @@ public struct QuestCoordinatorView: View {
                 }
         }
         .tint(Color(.primaryButtonBackground))
-        .environmentObject(coordinator)
+        .environment(coordinator)
     }
 }

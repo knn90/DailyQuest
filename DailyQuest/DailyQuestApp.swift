@@ -22,7 +22,6 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 struct DailyQuestApp: App {
     private let store = try! SwiftDataQuestStore()
     private let todayProvider = { Date().startOfDay }
-    private let lastOpenedDateProvider = { LastOpenedDate.get() }
     
     @Environment(\.scenePhase) private var scenePhase
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
@@ -40,14 +39,8 @@ struct DailyQuestApp: App {
             let dependencyContainer = QuestDependencyContainer(
                 questService: questService,
                 streakCountService: streakCountService,
-                lastOpenedDate: lastOpenedDateProvider,
                 todayProvider: todayProvider)
             QuestCoordinatorView(dependency: dependencyContainer)
-                .onChange(of: scenePhase) { oldPhase, newPhase in
-                    if newPhase == .active {
-                        LastOpenedDate.set(todayProvider())
-                    }
-                }
         }
     }
 }
@@ -71,13 +64,7 @@ final class NotificationService: Sendable {
     func registerNotificationPermission() {
         let center = UNUserNotificationCenter.current()
 
-        center.requestAuthorization(options: [.alert, .badge, .sound]) { (success, error) in
-            if success {
-                print("success")
-            } else {
-                print("Something wrong")
-            }
-        }
+        center.requestAuthorization(options: [.alert, .badge, .sound]) { (_, _) in }
     }
     
     func setupNotification() {

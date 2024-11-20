@@ -16,14 +16,14 @@ final class QuestViewAdapterTests: XCTestCase {
         let stubError = NSError(domain: "Get daily task error", code: 1)
         let (sut, _) = makeSUT(getQuestResult: .failure(stubError))
     
-        await XCTAssertThrowsErrorAsync(try await sut.getQuest(for: fixedDate()), stubError)
+        await XCTAssertThrowsErrorAsync(try await sut.getQuest(), stubError)
     }
     
     func test_getQuest_returnsEmptyTasksArrayOnEmptyQuest() async throws {
         let emptyQuest = uniqueQuest(tasks: [])
         let (sut, _) = makeSUT(getQuestResult: .success(emptyQuest))
         
-        let quest = try await sut.getQuest(for: fixedDate())
+        let quest = try await sut.getQuest()
         XCTAssertEqual(quest?.tasks.isEmpty, true)
     }
     
@@ -32,14 +32,14 @@ final class QuestViewAdapterTests: XCTestCase {
         let nonEmptyQuest = uniqueQuest(tasks: stubTasks)
         let (sut, _) = makeSUT(getQuestResult: .success(nonEmptyQuest))
         
-        let quest = try await sut.getQuest(for: fixedDate())
+        let quest = try await sut.getQuest()
         XCTAssertEqual(quest?.tasks, stubTasks.map{ $0.toPresentationModel() })
     }
     
     func test_getQuest_sendsMessageToService() async throws {
         let (sut, service) = makeSUT()
         
-        _ = try await sut.getQuest(for: fixedDate())
+        _ = try await sut.getQuest()
         
         XCTAssertEqual(service.messages, [.getQuest])
     }
@@ -47,8 +47,8 @@ final class QuestViewAdapterTests: XCTestCase {
     func test_getQuestTwice_sendsMessageToServiceTwice() async throws {
         let (sut, service) = makeSUT()
         
-        _ = try await sut.getQuest(for: fixedDate())
-        _ = try await sut.getQuest(for: fixedDate())
+        _ = try await sut.getQuest()
+        _ = try await sut.getQuest()
         
         XCTAssertEqual(service.messages, [.getQuest, .getQuest])
     }
@@ -86,7 +86,7 @@ final class QuestViewAdapterTests: XCTestCase {
         let (sut, _) = makeSUT(addTaskResult: .failure(stubError))
     
         await XCTAssertThrowsErrorAsync(
-            try await sut.addTask(title: "Any title", to: fixedDate()),
+            try await sut.addTask(title: "Any title"),
             stubError)
     }
     
@@ -95,7 +95,7 @@ final class QuestViewAdapterTests: XCTestCase {
         let stubTask = DailyTask(id: UUID().uuidString, title: taskTitle, description: "", isCompleted: false)
         let (sut, _) = makeSUT(addTaskResult: .success(stubTask))
     
-        let task = try await sut.addTask(title: taskTitle, to: fixedDate())
+        let task = try await sut.addTask(title: taskTitle)
         
         XCTAssertEqual(task.title, taskTitle)
     }
@@ -103,7 +103,7 @@ final class QuestViewAdapterTests: XCTestCase {
     func test_addTask_sendsMessageToService() async throws {
         let (sut, service) = makeSUT()
         let taskTitle = "task 1"
-        _ = try await sut.addTask(title: taskTitle, to: fixedDate())
+        _ = try await sut.addTask(title: taskTitle)
         
         XCTAssertEqual(service.messages, [.addTask(taskTitle)])
     }
@@ -113,8 +113,8 @@ final class QuestViewAdapterTests: XCTestCase {
         
         let task1 = "task 1"
         let task2 = "task 2"
-        _ = try await sut.addTask(title: task1, to: fixedDate())
-        _ = try await sut.addTask(title: task2, to: fixedDate())
+        _ = try await sut.addTask(title: task1)
+        _ = try await sut.addTask(title: task2)
         
         XCTAssertEqual(service.messages, [.addTask(task1), .addTask(task2)])
     }
@@ -123,7 +123,7 @@ final class QuestViewAdapterTests: XCTestCase {
         let stubError = NSError(domain: "toggle task error", code: 14)
         let (sut, _) = makeSUT(toggleTaskResult: .failure(stubError))
     
-        await XCTAssertThrowsErrorAsync(try await sut.toggleTask(anyPresentationTask(), for: fixedDate()), stubError)
+        await XCTAssertThrowsErrorAsync(try await sut.toggleTask(anyPresentationTask()), stubError)
     }
     
     func test_toggleTask_doesNotThrowErrorOnSuccess() async throws {
@@ -131,7 +131,7 @@ final class QuestViewAdapterTests: XCTestCase {
         let (sut, _) = makeSUT(toggleTaskResult: .success(()))
     
         do {
-            try await sut.toggleTask(anyPresentationTask(), for: fixedDate())
+            try await sut.toggleTask(anyPresentationTask())
         } catch {
             XCTFail("Expect success, but throw \(error) instead")
         }
@@ -140,10 +140,9 @@ final class QuestViewAdapterTests: XCTestCase {
     func test_toggleTask_sendsMessageToService() async throws {
         let (sut, service) = makeSUT()
         let task = uniquePresentationTask()
-        let timestamp = fixedDate()
-        try await sut.toggleTask(task, for: timestamp)
+        try await sut.toggleTask(task)
         
-        XCTAssertEqual(service.messages, [.update(task.toModel(), timestamp)])
+        XCTAssertEqual(service.messages, [.update(task.toModel())])
     }
     
     func test_toggleTaskTwice_sendsMessageToServiceTwice() async throws {
@@ -151,18 +150,17 @@ final class QuestViewAdapterTests: XCTestCase {
         
         let task1 = uniquePresentationTask()
         let task2 = uniquePresentationTask()
-        let timestamp = fixedDate()
-        try await sut.toggleTask(task1, for: timestamp)
-        try await sut.toggleTask(task2, for: timestamp)
+        try await sut.toggleTask(task1)
+        try await sut.toggleTask(task2)
         
-        XCTAssertEqual(service.messages, [.update(task1.toModel(), timestamp), .update(task2.toModel(), timestamp)])
+        XCTAssertEqual(service.messages, [.update(task1.toModel()), .update(task2.toModel())])
     }
     
     func test_deleteTask_throwsErrorOnFailure() async throws {
         let stubError = NSError(domain: "delete task error", code: 14)
         let (sut, _) = makeSUT(deleteTaskResult: .failure(stubError))
     
-        await XCTAssertThrowsErrorAsync(try await sut.deleteTask(anyPresentationTask(), from: fixedDate()), stubError)
+        await XCTAssertThrowsErrorAsync(try await sut.deleteTask(anyPresentationTask()), stubError)
     }
     
     func test_deleteTask_doesNotThrowErrorOnSuccess() async throws {
@@ -170,7 +168,7 @@ final class QuestViewAdapterTests: XCTestCase {
         let (sut, _) = makeSUT(deleteTaskResult: .success(()))
     
         do {
-            try await sut.deleteTask(anyPresentationTask(), from: fixedDate())
+            try await sut.deleteTask(anyPresentationTask())
         } catch {
             XCTFail("Expect success, but throw \(error) instead")
         }
@@ -179,10 +177,9 @@ final class QuestViewAdapterTests: XCTestCase {
     func test_deleteTask_sendsMessageToService() async throws {
         let (sut, service) = makeSUT()
         let task = uniquePresentationTask()
-        let timestamp = fixedDate()
-        try await sut.deleteTask(task, from: timestamp)
+        try await sut.deleteTask(task)
         
-        XCTAssertEqual(service.messages, [.delete(task.toModel(), timestamp)])
+        XCTAssertEqual(service.messages, [.delete(task.toModel())])
     }
     
     func test_deleteTaskTwice_sendsMessageToServiceTwice() async throws {
@@ -190,11 +187,10 @@ final class QuestViewAdapterTests: XCTestCase {
         
         let task1 = uniquePresentationTask()
         let task2 = uniquePresentationTask()
-        let timestamp = fixedDate()
-        try await sut.deleteTask(task1, from: timestamp)
-        try await sut.deleteTask(task2, from: timestamp)
+        try await sut.deleteTask(task1)
+        try await sut.deleteTask(task2)
         
-        XCTAssertEqual(service.messages, [.delete(task1.toModel(), timestamp), .delete(task2.toModel(), timestamp)])
+        XCTAssertEqual(service.messages, [.delete(task1.toModel()), .delete(task2.toModel())])
     }
     
     private func makeSUT(

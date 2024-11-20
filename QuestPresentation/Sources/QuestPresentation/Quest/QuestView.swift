@@ -9,14 +9,13 @@ import SwiftUI
 import AnimatedToastView
 
 public struct QuestView: View {
-    @EnvironmentObject var coordinator: QuestCoordinator
+    @Environment(QuestCoordinator.self) private var coordinator
     @State private var taskTitle: String = ""
-    @StateObject private var viewModel: QuestViewModel
+    @State private var viewModel: QuestViewModel
     let streakCountView: () -> StreakCountView
-    @State private var streakCount: Bool = false
     
     init(viewModel: QuestViewModel, @ViewBuilder streakCountView:  @escaping () -> StreakCountView) {
-        _viewModel = StateObject<QuestViewModel>(wrappedValue: viewModel)
+        _viewModel = State<QuestViewModel>(wrappedValue: viewModel)
         self.streakCountView = streakCountView
     }
     
@@ -37,10 +36,7 @@ public struct QuestView: View {
             .foregroundColor(Color(.placeholderText)))
             .onSubmit {
                 guard !taskTitle.isEmpty else { return }
-                Task {
-                    await viewModel.addTask(title: taskTitle)
-                    taskTitle = ""
-                }
+                addTask()
             }
             .padding()
             .listRowSeparator(.hidden)
@@ -90,10 +86,7 @@ public struct QuestView: View {
     @ViewBuilder
     private var plusButton: some View {
         Button(action: {
-            Task {
-                await viewModel.addTask(title: taskTitle)
-                taskTitle = ""
-            }
+            addTask()
         }, label: {
             Image(systemName: "plus.circle.fill")
                 .resizable()
@@ -105,14 +98,21 @@ public struct QuestView: View {
         .padding(.bottom, 24)
         .disabled(taskTitle.isEmpty)
     }
+    
+    private func addTask() {
+        Task {
+            await viewModel.addTask(title: taskTitle)
+            taskTitle = ""
+        }
+    }
 }
 
 #Preview {
-    QuestView(viewModel: QuestViewModel(delegate: PreviewQuestViewDelegate(), lastOpenedDate: {Date()}, today: {Date()}), streakCountView: { StreakCountView(delegate: PreviewStreakCountViewDelegate(), viewModel: StreakCountViewModel()) })
+    QuestView(viewModel: QuestViewModel(delegate: PreviewQuestViewDelegate(), today: {Date()}), streakCountView: { StreakCountView(delegate: PreviewStreakCountViewDelegate(), viewModel: StreakCountViewModel()) })
 }
 
 private final class PreviewQuestViewDelegate: QuestViewModelDelegate {
-    func getQuest(for date: Date) async throws -> PresentationQuest? {
+    func getQuest() async throws -> PresentationQuest? {
         PresentationQuest(id: "1", timestamp: Date(), tasks:[
             PresentationTask(id: "1", title: "Short task", description: "short description", isCompleted: false),
             PresentationTask(id: "2", title: "Second short task", description: "do something really long long long long time. It's not enought. It's should be longer", isCompleted: false),
@@ -121,11 +121,11 @@ private final class PreviewQuestViewDelegate: QuestViewModelDelegate {
         ])
     }
     
-    func addTask(title: String, to date: Date) throws -> PresentationTask {
+    func addTask(title: String) throws -> PresentationTask {
         PresentationTask(id: UUID().uuidString, title: "New Added Task", description: "", isCompleted: false)
     }
     
-    func toggleTask(_ task: PresentationTask, for date: Date) async throws {
+    func toggleTask(_ task: PresentationTask) async throws {
         
     }
     
@@ -133,7 +133,7 @@ private final class PreviewQuestViewDelegate: QuestViewModelDelegate {
         
     }
     
-    func deleteTask(_ task: PresentationTask, from date: Date) async throws {
+    func deleteTask(_ task: PresentationTask) async throws {
         
     }
 }

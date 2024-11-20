@@ -7,8 +7,8 @@
 
 import SwiftUI
 
-@MainActor
-final class ViewFactory: ObservableObject {
+@Observable
+final class ViewFactory {
     private let dependency: QuestDependencyContainer
     
     init(dependency: QuestDependencyContainer) {
@@ -18,14 +18,14 @@ final class ViewFactory: ObservableObject {
     @ViewBuilder
     func makeQuestView() -> QuestView {
         let delegate = QuestViewAdapter(questService: dependency.questService)
-        let viewModel = QuestViewModel(delegate: delegate, lastOpenedDate: dependency.lastOpenedDate, today: dependency.todayProvider)
+        let viewModel = QuestViewModel(delegate: delegate, today: dependency.todayProvider)
         QuestView(viewModel: viewModel, streakCountView: makeStreakCountView)
     }
     
     @ViewBuilder
     func makeTaskDetailsView(task: PresentationTask) -> TaskDetailsView {
         let taskDetailsViewAdapter = TaskDetailsViewAdapter(questService: dependency.questService)
-        TaskDetailsView(viewModel: TaskDetailsViewModel(task: task, delegate: taskDetailsViewAdapter, todayProvider: dependency.todayProvider))
+        TaskDetailsView(viewModel: TaskDetailsViewModel(task: task, delegate: taskDetailsViewAdapter))
     }
     
     @ViewBuilder
@@ -35,7 +35,6 @@ final class ViewFactory: ObservableObject {
         let adapter = StreakCountViewAdapter(
             questService: dependency.questService,
             streakCountService: dependency.streakCountService,
-            lastOpenedDate: dependency.lastOpenedDate,
             today: dependency.todayProvider,
             presenter: presenter)
         StreakCountView(delegate: adapter, viewModel: viewModel)

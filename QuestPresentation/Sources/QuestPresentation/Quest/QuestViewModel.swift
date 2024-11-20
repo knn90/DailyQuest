@@ -8,40 +8,38 @@
 import Foundation
 
 protocol QuestViewModelDelegate {
-    func getQuest(for date: Date) async throws -> PresentationQuest?
+    func getQuest() async throws -> PresentationQuest?
     func createQuest(_ quest: PresentationQuest) async throws
-    func addTask(title: String, to date: Date) async throws -> PresentationTask
-    func toggleTask(_ task: PresentationTask, for date: Date) async throws
-    func deleteTask(_ task: PresentationTask, from date: Date) async throws
+    func addTask(title: String) async throws -> PresentationTask
+    func toggleTask(_ task: PresentationTask) async throws
+    func deleteTask(_ task: PresentationTask) async throws
 }
 
-@MainActor
-final class QuestViewModel: ObservableObject {
-    @Published var tasks: [PresentationTask] = []
-    @Published var isShowingError = false
-    @Published var isLoading = false
+@Observable
+final class QuestViewModel {
+    var tasks: [PresentationTask] = []
+    var isShowingError = false
+    var isLoading = false
     private var delegate: QuestViewModelDelegate
-    private let lastOpenedDate: () -> Date
-    private let today: () -> Date
+    private let today: Date
     
-    init(delegate: QuestViewModelDelegate, lastOpenedDate: @escaping () -> Date, today: @escaping () -> Date) {
+    init(delegate: QuestViewModelDelegate, today: @escaping () -> Date) {
         self.delegate = delegate
-        self.today = today
-        self.lastOpenedDate = lastOpenedDate
+        self.today = today()
     }
 
     func getDailyQuest() async {
         isLoading = true
         do {
-            if let quest = try await delegate.getQuest(for: lastOpenedDate()) {
-                if quest.timestamp.isSameDay(with: today()) {
+            if let quest = try await delegate.getQuest() {
+                if quest.timestamp.isSameDay(with: today) {
                     tasks = quest.tasks
                 } else {
-                    let refreshQuest = try await duplicate(quest: quest, for: today())
+                    let refreshQuest = try await duplicate(quest: quest, for: today)
                     tasks = refreshQuest.tasks
                 }
             } else {
-                let newQuest = PresentationQuest(id: UUID().uuidString, timestamp: today(), tasks: [])
+                let newQuest = PresentationQuest(id: UUID().uuidString, timestamp: today, tasks: [])
                 try await delegate.createQuest(newQuest)
                 tasks = []
             }
@@ -54,7 +52,7 @@ final class QuestViewModel: ObservableObject {
 
     func addTask(title: String) async {
         do {
-            let task = try await delegate.addTask(title: title, to: today())
+            let task = try await delegate.addTask(title: title)
             tasks.append(task)
         } catch {
             isShowingError = true
@@ -63,7 +61,7 @@ final class QuestViewModel: ObservableObject {
 
     func toggleTask(_ task: PresentationTask) async {
         do {
-            try await delegate.toggleTask(task, for: today())
+            try await delegate.toggleTask(task)
         } catch {
             isShowingError = true
         }
@@ -72,7 +70,7 @@ final class QuestViewModel: ObservableObject {
     func deleteTask(at offsets: IndexSet) async {
         do {
             for index in offsets.sorted(by: > ) {
-                try await delegate.deleteTask(tasks[index], from: today())
+                try await delegate.deleteTask(tasks[index])
             }
             tasks.remove(atOffsets: offsets)
         } catch {

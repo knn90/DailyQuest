@@ -13,8 +13,8 @@ final class QuestServiceStub: QuestService {
         case getQuest
         case addQuest(DailyQuest)
         case addTask(String)
-        case update(DailyTask, Date)
-        case delete(DailyTask, Date)
+        case update(DailyTask)
+        case delete(DailyTask)
     }
     
     private let getQuestResult: Result<DailyQuest?, Error>
@@ -38,7 +38,7 @@ final class QuestServiceStub: QuestService {
         self.deleteTaskResult = deleteTaskResult
     }
     
-    func getQuest(date: Date) async throws -> DailyQuest? {
+    func getLatestQuest() async throws -> DailyQuest? {
         messages.append(.getQuest)
         return try getQuestResult.get()
     }
@@ -48,18 +48,18 @@ final class QuestServiceStub: QuestService {
         return try createQuestResult.get()
     }
     
-    func addTask(title: String, to date: Date) async throws -> DailyTask {
+    func addTask(title: String) async throws -> DailyTask {
         messages.append(.addTask(title))
         return try addTaskResult.get()
     }
     
-    func updateTask(_ task: DailyTask, for date: Date) async throws {
-        messages.append(.update(task, date))
+    func updateTask(_ task: DailyTask) async throws {
+        messages.append(.update(task))
         return try toggleTaskResult.get()
     }
     
-    func deleteTask(_ task: DailyTask, from date: Date) async throws {
-        messages.append(.delete(task, date))
+    func deleteTask(_ task: DailyTask) async throws {
+        messages.append(.delete(task))
         return try deleteTaskResult.get()
     }
 }

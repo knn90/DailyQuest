@@ -15,26 +15,26 @@ public final class LocalQuestService: QuestService {
         self.store = store
     }
 
-    public func getQuest(date: Date) async throws -> DailyQuest? {
-        try await store.retrieve(date: date)
+    public func getLatestQuest() async throws -> DailyQuest? {
+        try await store.getLatestQuest()
     }
 
     public func addQuest(quest: DailyQuest) async throws {
         try await store.insert(quest: quest)
     }
     
-    public func addTask(title: String, to date: Date) async throws -> DailyTask {
+    public func addTask(title: String) async throws -> DailyTask {
         let task = DailyTask(id: UUID().uuidString, title: title, description: "", isCompleted: false)
-        try await store.addTask(task, to: date)
+        try await store.addTask(task)
 
         return task
     }
     
-    public func updateTask(_ task: DailyTask, for date: Date) async throws {
-        try await store.updateTask(task, for: date)
+    public func updateTask(_ task: DailyTask) async throws {
+        try await store.updateTask(task)
     }
     
-    public func deleteTask(_ task: DailyTask, from date: Date) async throws {
-        try await store.deleteTask(task, from: date)
+    public func deleteTask(_ task: DailyTask) async throws {
+        try await store.deleteTask(task)
     }
 }
