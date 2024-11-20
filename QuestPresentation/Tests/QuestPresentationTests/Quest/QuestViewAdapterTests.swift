@@ -86,7 +86,7 @@ final class QuestViewAdapterTests: XCTestCase {
         let (sut, _) = makeSUT(addTaskResult: .failure(stubError))
     
         await XCTAssertThrowsErrorAsync(
-            try await sut.addTask(title: "Any title", to: fixedDate()),
+            try await sut.addTask(title: "Any title"),
             stubError)
     }
     
@@ -95,7 +95,7 @@ final class QuestViewAdapterTests: XCTestCase {
         let stubTask = DailyTask(id: UUID().uuidString, title: taskTitle, description: "", isCompleted: false)
         let (sut, _) = makeSUT(addTaskResult: .success(stubTask))
     
-        let task = try await sut.addTask(title: taskTitle, to: fixedDate())
+        let task = try await sut.addTask(title: taskTitle)
         
         XCTAssertEqual(task.title, taskTitle)
     }
@@ -103,7 +103,7 @@ final class QuestViewAdapterTests: XCTestCase {
     func test_addTask_sendsMessageToService() async throws {
         let (sut, service) = makeSUT()
         let taskTitle = "task 1"
-        _ = try await sut.addTask(title: taskTitle, to: fixedDate())
+        _ = try await sut.addTask(title: taskTitle)
         
         XCTAssertEqual(service.messages, [.addTask(taskTitle)])
     }
@@ -113,8 +113,8 @@ final class QuestViewAdapterTests: XCTestCase {
         
         let task1 = "task 1"
         let task2 = "task 2"
-        _ = try await sut.addTask(title: task1, to: fixedDate())
-        _ = try await sut.addTask(title: task2, to: fixedDate())
+        _ = try await sut.addTask(title: task1)
+        _ = try await sut.addTask(title: task2)
         
         XCTAssertEqual(service.messages, [.addTask(task1), .addTask(task2)])
     }

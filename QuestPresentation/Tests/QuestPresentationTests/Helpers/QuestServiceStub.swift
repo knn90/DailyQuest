@@ -48,7 +48,7 @@ final class QuestServiceStub: QuestService {
         return try createQuestResult.get()
     }
     
-    func addTask(title: String, to date: Date) async throws -> DailyTask {
+    func addTask(title: String) async throws -> DailyTask {
         messages.append(.addTask(title))
         return try addTaskResult.get()
     }

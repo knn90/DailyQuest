@@ -111,7 +111,7 @@ final class SwiftDataQuestStoreTests: XCTestCase {
     func test_addTask_throwsQuestNotFoundErrorOnEmptyStore() async throws {
         let sut = try makeSUT()
 
-        await XCTAssertThrowsErrorAsync(try await sut.addTask(uniqueTask(), to: fixedDate()), SwiftDataQuestStore.Error.questNotFound)
+        await XCTAssertThrowsErrorAsync(try await sut.addTask(uniqueTask()), SwiftDataQuestStore.Error.questNotFound)
     }
     
     func test_addTask_appendTaskToTaskArray() async throws {
@@ -123,7 +123,7 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         try await sut.insert(quest: oldQuest)
 
         let task1 = anyTask(title: "Task 1")
-        try await sut.addTask(task1, to: timestamp)
+        try await sut.addTask(task1)
 
         let updatedQuest = try await sut.getLatestQuest()
         XCTAssertEqual(updatedQuest?.id, oldQuest.id)
@@ -131,7 +131,7 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         XCTAssertEqual(updatedQuest?.tasks.last, task1)
         
         let task2 = anyTask(title: "Task 2")
-        try await sut.addTask(task2, to: timestamp)
+        try await sut.addTask(task2)
         let updatedQuest2 = try await sut.getLatestQuest()
         XCTAssertEqual(updatedQuest2?.id, oldQuest.id)
         XCTAssertEqual(updatedQuest2?.timestamp, oldQuest.timestamp)
@@ -139,7 +139,7 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         XCTAssertEqual(Set(updatedQuest2?.tasks ?? []), [task1, task2])
 
         let task3 = anyTask(title: "Task 3")
-        try await sut.addTask(task3, to: timestamp)
+        try await sut.addTask(task3)
         let updatedQuest3 = try await sut.getLatestQuest()
         XCTAssertEqual(updatedQuest3?.id, oldQuest.id)
         XCTAssertEqual(updatedQuest3?.timestamp, oldQuest.timestamp)

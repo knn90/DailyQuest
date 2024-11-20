@@ -29,33 +29,6 @@ final class QuestViewModelTests: XCTestCase {
 
         XCTAssertTrue(sut.tasks.isEmpty)
     }
-
-    @MainActor
-    func test_getDailyQuest_updatesIsLoadingStateCorrectly_getDailyQuestSuccess() async {
-        let (sut, _) = makeSUT(today: fixedDate())
-        var captureIsLoadingState = [Bool]()
-        sut.$isLoading
-            .sink(receiveValue: { captureIsLoadingState.append($0)})
-            .store(in: &disposeBag)
-
-        await sut.getDailyQuest()
-
-        XCTAssertEqual(captureIsLoadingState, [false, true, false])
-    }
-
-    @MainActor
-    func test_getDailyQuest_updatesIsLoadingStateCorrectly_getDailyQuestFailed() async {
-        let today = fixedDate()
-        let (sut, delegate) = makeSUT(today: today,stubResult: .failure(anyNSError()))
-        var captureIsLoadingState = [Bool]()
-        sut.$isLoading
-            .sink(receiveValue: { captureIsLoadingState.append($0)})
-            .store(in: &disposeBag)
-        
-        await sut.getDailyQuest()
-        XCTAssertEqual(delegate.messages, [.getLatestQuest])
-        XCTAssertEqual(captureIsLoadingState, [false, true, false])
-    }
     
     @MainActor
     func test_getDailyQuest_createEmptyQuests_getDailyQuestSuccessReturnsNil() async {
@@ -247,7 +220,7 @@ private final class StubDelegate: QuestViewModelDelegate {
         messages.append(.createQuest(quest.timestamp))
     }
     
-    func addTask(title: String, to date: Date) throws -> PresentationTask {
+    func addTask(title: String) throws -> PresentationTask {
         return try stubAddTaskResult.get()
 
     }

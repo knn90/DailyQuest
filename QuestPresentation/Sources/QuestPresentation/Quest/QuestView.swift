@@ -121,7 +121,7 @@ private final class PreviewQuestViewDelegate: QuestViewModelDelegate {
         ])
     }
     
-    func addTask(title: String, to date: Date) throws -> PresentationTask {
+    func addTask(title: String) throws -> PresentationTask {
         PresentationTask(id: UUID().uuidString, title: "New Added Task", description: "", isCompleted: false)
     }
     
