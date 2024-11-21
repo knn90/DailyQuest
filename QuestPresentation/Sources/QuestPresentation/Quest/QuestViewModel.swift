@@ -33,10 +33,10 @@ final class QuestViewModel {
         do {
             if let quest = try await delegate.getQuest() {
                 if quest.timestamp.isSameDay(with: today) {
-                    tasks = quest.tasks
+                    tasks = quest.tasks.sorted(using: SortDescriptor(\.title))
                 } else {
                     let refreshQuest = try await duplicate(quest: quest, for: today)
-                    tasks = refreshQuest.tasks
+                    tasks = refreshQuest.tasks.sorted(using: SortDescriptor(\.title))
                 }
             } else {
                 let newQuest = PresentationQuest(id: UUID().uuidString, timestamp: today, tasks: [])
@@ -54,6 +54,8 @@ final class QuestViewModel {
         do {
             let task = try await delegate.addTask(title: title)
             tasks.append(task)
+            tasks.sort(using: SortDescriptor(\.title))
+                
         } catch {
             isShowingError = true
         }
