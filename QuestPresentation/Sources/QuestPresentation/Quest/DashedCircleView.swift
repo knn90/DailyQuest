@@ -7,35 +7,84 @@
 
 import SwiftUI
 
-struct DashedCircleView: View {
+struct DashedCircleView<DashColor: ShapeStyle>: View {
     
     let lineWidth: CGFloat
     let dashCount: Int
-    let size: CGFloat
+    let radius: CGFloat
+    let dashPhase: CGFloat
+    let dashLength: CGFloat
+    let duration: CGFloat
+    let dashColor: DashColor
     
-    @State private var phaseAnimation: Bool = Bool()
+    @State private var phaseAnimation: Bool = false
     
-    var body: some View {
+    init(
+        lineWidth: CGFloat,
+        dashCount: Int,
+        radius: CGFloat,
+        duration: CGFloat,
+        dashColor: DashColor
+    ) {
+        self.lineWidth = lineWidth
+        self.dashCount = dashCount
+        self.radius = radius
+        self.duration = duration
+        self.dashColor = dashColor
         
-        VStack {
-            
-            Spacer()
-
-            Circle()
-                .strokeBorder(Color.red, style: StrokeStyle(lineWidth: lineWidth,
-                                                            dash: [(size - lineWidth) * CGFloat.pi / (CGFloat(dashCount)*2.0)],
-                                                            dashPhase: phaseAnimation ? (size - lineWidth) * CGFloat.pi / CGFloat(dashCount) : .zero))
-                .frame(width: size, height: size)
-                .animation(phaseAnimation ? Animation.linear(duration: 1).repeatForever(autoreverses: false) : Animation.interactiveSpring, value: phaseAnimation)
-            
-            Spacer()
-            
-            Button(phaseAnimation ? "Pause Animation" : "Run Animation") {
-                phaseAnimation.toggle()
-            }
-            
-        }
-        .padding()
+        let perimeter = 2 * .pi * (radius - lineWidth)
+        self.dashLength =  perimeter / (CGFloat(dashCount) * 4)
+        self.dashPhase = dashLength * 2
         
     }
+    
+    var body: some View {
+        Circle()
+            .strokeBorder(dashColor,
+                          style: StrokeStyle(
+                            lineWidth: lineWidth,
+                            dash: [dashLength],
+                            dashPhase: phaseAnimation ? dashPhase : 0)
+            )
+            .frame(width: radius, height: radius)
+            .animation(phaseAnimation
+                       ? Animation.linear(duration: duration).repeatForever(autoreverses: false)
+                       : Animation.interactiveSpring, value: phaseAnimation)
+            .onAppear {
+                phaseAnimation = true
+            }
+            .onDisappear {
+                phaseAnimation = false
+            }
+            .padding()
+    }
+}
+
+#Preview {
+    ZStack {
+        Color.black
+            .ignoresSafeArea()
+        Text("Content")
+            .font(.title2)
+            .foregroundStyle(Color.white)
+            .overlay {
+                DashedCircleView(
+                    lineWidth: 4,
+                    dashCount: 4,
+                    radius: 300,
+                    duration: 2,
+                    dashColor: LinearGradient(
+                        gradient: Gradient(colors: [Color.cyan, Color.purple, Color.green]),
+                        startPoint: .leading,
+                        endPoint: .trailing)
+                )
+            }
+            .frame(width: 300, height: 300)
+            .background(Color.black.opacity(0.8))
+            .clipShape(Circle())
+            .shadow(color: .indigo.opacity(0.5), radius: 20, x: 0, y: 0)
+            .padding()
+    }
+    
+    
 }

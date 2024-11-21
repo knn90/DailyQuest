@@ -12,9 +12,10 @@ struct DashedRoundRectView<DashColor: ShapeStyle>: View {
     let dashCount: Int
     let size: CGSize
     let cornerRadius: CGFloat
+    let duration: CGFloat
+    let dashColor: DashColor
     let dashPhase: CGFloat
     let dashLength: CGFloat
-    let dashColor: DashColor
     
     @State private var phaseAnimation: Bool = false
     
@@ -23,12 +24,14 @@ struct DashedRoundRectView<DashColor: ShapeStyle>: View {
         dashCount: Int,
         size: CGSize,
         cornerRadius: CGFloat,
+        duration: CGFloat,
         dashColor: DashColor
     ) {
         self.lineWidth = lineWidth
         self.dashCount = dashCount
         self.size = size
         self.cornerRadius = cornerRadius
+        self.duration = duration
         self.dashColor = dashColor
         
         let perimeter = 2 * (size.width + size.height)
@@ -50,7 +53,7 @@ struct DashedRoundRectView<DashColor: ShapeStyle>: View {
                             dashPhase: phaseAnimation ? dashPhase : 0))
             .frame(width: size.width, height: size.height)
             .animation(phaseAnimation 
-                       ? Animation.linear(duration: 2).repeatForever(autoreverses: false)
+                       ? Animation.linear(duration: duration).repeatForever(autoreverses: false)
                        : Animation.default, value: phaseAnimation)
             .onAppear {
                     phaseAnimation = true
@@ -73,7 +76,8 @@ struct DashedRoundRectView<DashColor: ShapeStyle>: View {
                     lineWidth: 3,
                     dashCount: 4,
                     size: CGSize(width: 200, height: 300),
-                    cornerRadius: 20,
+                    cornerRadius: 20, 
+                    duration: 2,
                     dashColor: LinearGradient(
                         gradient: Gradient(colors: [Color.cyan, Color.purple, Color.green]),
                         startPoint: .leading,
