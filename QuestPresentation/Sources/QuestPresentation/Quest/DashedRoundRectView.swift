@@ -8,7 +8,6 @@
 import SwiftUI
 
 struct DashedRoundRectView<DashColor: ShapeStyle>: View {
-    
     let lineWidth: CGFloat
     let dashCount: Int
     let size: CGSize
@@ -19,20 +18,25 @@ struct DashedRoundRectView<DashColor: ShapeStyle>: View {
     
     @State private var phaseAnimation: Bool = false
     
-    init(lineWidth: CGFloat, dashCount: Int, size: CGSize, cornerRadius: CGFloat, dashColor: DashColor) {
+    init(
+        lineWidth: CGFloat,
+        dashCount: Int,
+        size: CGSize,
+        cornerRadius: CGFloat,
+        dashColor: DashColor
+    ) {
         self.lineWidth = lineWidth
         self.dashCount = dashCount
         self.size = size
         self.cornerRadius = cornerRadius
         self.dashColor = dashColor
         
-        let perimeter = DashedRoundRectView.roundedRectanglePerimeter(
-            width: size.width,
-            height: size.height,
-            cornerRadius: cornerRadius
-        )
+        let perimeter = 2 * (size.width + size.height)
+        - (lineWidth * 4)
+        - (8 * cornerRadius)
+        + (2 * .pi * cornerRadius)
         self.dashLength = perimeter / CGFloat(dashCount * 2)
-        self.dashPhase = dashLength * 2
+        self.dashPhase = dashLength * 2.0
     }
     
     var body: some View {
@@ -46,44 +50,40 @@ struct DashedRoundRectView<DashColor: ShapeStyle>: View {
                             dashPhase: phaseAnimation ? dashPhase : 0))
             .frame(width: size.width, height: size.height)
             .animation(phaseAnimation 
-                       ? Animation.linear(duration: 1).repeatForever(autoreverses: false)
+                       ? Animation.linear(duration: 2).repeatForever(autoreverses: false)
                        : Animation.default, value: phaseAnimation)
             .onAppear {
-                withAnimation {
                     phaseAnimation = true
-                }
             }
             .onDisappear {
-                withAnimation {
                     phaseAnimation = false
-                }
             }
-    }
-    
-    static private func roundedRectanglePerimeter(width: CGFloat, height: CGFloat, cornerRadius: CGFloat) -> CGFloat {
-        let straightEdges = 2 * (width + height) - 8 * cornerRadius
-        let cornerArcs = 2 * .pi * cornerRadius
-        return straightEdges + cornerArcs
     }
 }
 #Preview {
     ZStack {
         Color.black
             .ignoresSafeArea()
-        DashedRoundRectView(
-            lineWidth: 3,
-            dashCount: 2,
-            size: CGSize(width: 200, height: 100),
-            cornerRadius: 20,
-            dashColor: LinearGradient(
-                gradient: Gradient(colors: [Color.cyan, Color.white, Color.green]),
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-        )
-        .background(Color.black.opacity(0.8))
-        .clipShape(RoundedRectangle(cornerRadius: 20))
-        .shadow(color: .cyan.opacity(0.5), radius: 15, x: 0, y: 10)
-        .padding()
+        Text("Content")
+            .font(.title2)
+            .foregroundStyle(Color.white)
+            .frame(width: 200, height: 300)
+            .overlay {
+                DashedRoundRectView(
+                    lineWidth: 3,
+                    dashCount: 4,
+                    size: CGSize(width: 200, height: 300),
+                    cornerRadius: 20,
+                    dashColor: LinearGradient(
+                        gradient: Gradient(colors: [Color.cyan, Color.purple, Color.green]),
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+            }
+            .background(Color.black.opacity(0.8))
+            .clipShape(RoundedRectangle(cornerRadius: 20))
+            .shadow(color: .indigo.opacity(0.5), radius: 20, x: 0, y: 10)
+            .padding()
     }
 }
