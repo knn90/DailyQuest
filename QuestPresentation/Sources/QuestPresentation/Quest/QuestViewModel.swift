@@ -21,14 +21,14 @@ final class QuestViewModel {
     var isShowingError = false
     var isLoading = false
     private var delegate: QuestViewModelDelegate
-    private let today: Date
-    
+    private let todayProvider: () -> Date
     init(delegate: QuestViewModelDelegate, today: @escaping () -> Date) {
         self.delegate = delegate
-        self.today = today()
+        self.todayProvider = today
     }
 
     func getDailyQuest() async {
+        let today = todayProvider()
         isLoading = true
         do {
             if let quest = try await delegate.getQuest() {
