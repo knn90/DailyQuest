@@ -108,7 +108,7 @@ public struct QuestView: View {
 }
 
 #Preview {
-    QuestView(viewModel: QuestViewModel(delegate: PreviewQuestViewDelegate(), today: {Date()}), streakCountView: { StreakCountView(delegate: PreviewStreakCountViewDelegate(), viewModel: StreakCountViewModel()) })
+    QuestView(viewModel: QuestViewModel(delegate: PreviewQuestViewDelegate(), today: Date()), streakCountView: { StreakCountView(delegate: PreviewStreakCountViewDelegate(), viewModel: StreakCountViewModel()) })
 }
 
 private final class PreviewQuestViewDelegate: QuestViewModelDelegate {

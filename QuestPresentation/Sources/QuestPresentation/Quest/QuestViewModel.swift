@@ -20,15 +20,15 @@ final class QuestViewModel {
     var tasks: [PresentationTask] = []
     var isShowingError = false
     var isLoading = false
+    private let today: Date
     private var delegate: QuestViewModelDelegate
-    private let todayProvider: () -> Date
-    init(delegate: QuestViewModelDelegate, today: @escaping () -> Date) {
+    
+    init(delegate: QuestViewModelDelegate, today: Date) {
         self.delegate = delegate
-        self.todayProvider = today
+        self.today = today
     }
 
     func getDailyQuest() async {
-        let today = todayProvider()
         isLoading = true
         do {
             if let quest = try await delegate.getQuest() {

@@ -16,9 +16,9 @@ final class QuestCoordinator {
 public final class QuestDependencyContainer {
     let questService: QuestService
     let streakCountService: StreakCountService
-    let todayProvider: () -> Date
+    let todayProvider: Date
     
-    public init(questService: QuestService, streakCountService: StreakCountService, todayProvider: @escaping () -> Date) {
+    public init(questService: QuestService, streakCountService: StreakCountService, todayProvider: Date) {
         self.questService = questService
         self.streakCountService = streakCountService
         self.todayProvider = todayProvider
