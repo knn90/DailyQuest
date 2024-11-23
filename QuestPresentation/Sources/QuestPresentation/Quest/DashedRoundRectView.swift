@@ -17,7 +17,7 @@ struct DashedRoundRectView<DashColor: ShapeStyle>: View {
     let dashPhase: CGFloat
     let dashLength: CGFloat
     
-    @State private var phaseAnimation: Bool = false
+    @Binding var phaseAnimation: Bool
     
     init(
         lineWidth: CGFloat,
@@ -25,7 +25,8 @@ struct DashedRoundRectView<DashColor: ShapeStyle>: View {
         size: CGSize,
         cornerRadius: CGFloat,
         duration: CGFloat,
-        dashColor: DashColor
+        dashColor: DashColor,
+        phaseAnimation: Binding<Bool>
     ) {
         self.lineWidth = lineWidth
         self.dashCount = dashCount
@@ -33,11 +34,13 @@ struct DashedRoundRectView<DashColor: ShapeStyle>: View {
         self.cornerRadius = cornerRadius
         self.duration = duration
         self.dashColor = dashColor
+        self._phaseAnimation = phaseAnimation
         
         let perimeter = 2 * (size.width + size.height)
-        - (lineWidth * 4)
-        - (8 * cornerRadius)
-        + (2 * .pi * cornerRadius)
+        - (lineWidth * 4) // subtracted to remove the overlaps at the corners.
+        - (8 * cornerRadius) // subtracted to remove the lenght of rounded corner part
+        + (2 * .pi * cornerRadius) // added 4 rounded corder which is a whole circle
+        
         self.dashLength = perimeter / CGFloat(dashCount * 2)
         self.dashPhase = dashLength * 2.0
     }
@@ -55,39 +58,50 @@ struct DashedRoundRectView<DashColor: ShapeStyle>: View {
             .animation(phaseAnimation 
                        ? Animation.linear(duration: duration).repeatForever(autoreverses: false)
                        : Animation.default, value: phaseAnimation)
-            .onAppear {
-                    phaseAnimation = true
-            }
-            .onDisappear {
-                    phaseAnimation = false
-            }
     }
 }
-#Preview {
-    ZStack {
-        Color.black
-            .ignoresSafeArea()
-        Text("Content")
-            .font(.title2)
-            .foregroundStyle(Color.white)
+
+struct ContentPreviewView: View {
+    @State private var isAnimating = false
+    
+    var body: some View {
+        ZStack {
+            Color.black
+                .ignoresSafeArea()
+            Button(action: {
+                isAnimating.toggle()
+            }, label: {
+                Text("Start \n Animation")
+                    .font(.title2)
+                    .foregroundStyle(Color.white)
+            })
             .frame(width: 200, height: 300)
             .overlay {
                 DashedRoundRectView(
                     lineWidth: 3,
                     dashCount: 4,
                     size: CGSize(width: 200, height: 300),
-                    cornerRadius: 20, 
+                    cornerRadius: 20,
                     duration: 2,
                     dashColor: LinearGradient(
                         gradient: Gradient(colors: [Color.cyan, Color.purple, Color.green]),
                         startPoint: .leading,
                         endPoint: .trailing
-                    )
+                    ),
+                    phaseAnimation: $isAnimating
                 )
+            }
+            .onAppear {
+                isAnimating = true
             }
             .background(Color.black.opacity(0.8))
             .clipShape(RoundedRectangle(cornerRadius: 20))
             .shadow(color: .indigo.opacity(0.5), radius: 20, x: 0, y: 10)
             .padding()
+        }
     }
+}
+
+#Preview {
+    ContentPreviewView()
 }

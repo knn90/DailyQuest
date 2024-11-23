@@ -14,6 +14,7 @@ protocol StreakCountViewDelegate {
 struct StreakCountView: View {
     private let delegate: StreakCountViewDelegate
     @State private var viewModel: StreakCountViewModel
+    @State private var isAnimating: Bool = false
     
     init(delegate: StreakCountViewDelegate, viewModel: StreakCountViewModel) {
         self._viewModel = State(wrappedValue: viewModel)
@@ -35,10 +36,11 @@ struct StreakCountView: View {
                     Color(.primaryButtonBackground).opacity(0.3),
                     Color(.primaryButtonBackground),
                     Color(.primaryButtonBackground).opacity(0.3)
-                ], startPoint: .topLeading, endPoint: .bottomTrailing))
+                ], startPoint: .topLeading, endPoint: .bottomTrailing), phaseAnimation: $isAnimating)
             })
         }
         .task {
+            isAnimating = true
             await delegate.getStreakCount()
         }
     }
