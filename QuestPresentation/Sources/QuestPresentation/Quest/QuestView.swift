@@ -109,6 +109,8 @@ public struct QuestView: View {
 
 #Preview {
     QuestView(viewModel: QuestViewModel(delegate: PreviewQuestViewDelegate(), today: Date()), streakCountView: { StreakCountView(delegate: PreviewStreakCountViewDelegate(), viewModel: StreakCountViewModel()) })
+        .environment(QuestCoordinator())
+    
 }
 
 private final class PreviewQuestViewDelegate: QuestViewModelDelegate {
