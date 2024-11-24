@@ -32,11 +32,18 @@ struct StreakCountView: View {
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay {
             GeometryReader(content: { geometry in
-                DashedRoundRectView(lineWidth: 1, dashCount: 2, size: CGSize(width: geometry.size.width, height: geometry.size.height), cornerRadius: 8, duration: 1, dashColor: LinearGradient(colors: [
-                    Color(.primaryButtonBackground).opacity(0.3),
-                    Color(.primaryButtonBackground),
-                    Color(.primaryButtonBackground).opacity(0.3)
-                ], startPoint: .topLeading, endPoint: .bottomTrailing), phaseAnimation: $isAnimating)
+                DashedRoundRectView(
+                    lineWidth: 1,
+                    dashCount: 2,
+                    size: CGSize(width: geometry.size.width, height: geometry.size.height),
+                    cornerRadius: 8,
+                    duration: 1,
+                    dashColor: LinearGradient(colors: [
+                        Color(.primaryButtonBackground).opacity(0.3),
+                        Color(.primaryButtonBackground).opacity(0.7),
+                        Color(.primaryButtonBackground)
+                    ], startPoint: .topLeading, endPoint: .bottomTrailing),
+                    phaseAnimation: $isAnimating)
             })
         }
         .task {
