@@ -38,11 +38,7 @@ struct StreakCountView: View {
                     size: CGSize(width: geometry.size.width, height: geometry.size.height),
                     cornerRadius: 8,
                     duration: 1,
-                    dashColor: LinearGradient(colors: [
-                        Color(.primaryButtonBackground).opacity(0.3),
-                        Color(.primaryButtonBackground).opacity(0.7),
-                        Color(.primaryButtonBackground)
-                    ], startPoint: .topLeading, endPoint: .bottomTrailing),
+                    dashColor: Color(.primaryButtonBackground),
                     phaseAnimation: $isAnimating)
             })
         }

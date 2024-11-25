@@ -61,7 +61,7 @@ struct DashedRoundRectView<DashColor: ShapeStyle>: View {
     }
 }
 
-struct ContentPreviewView: View {
+private struct ContentPreviewView: View {
     @State private var isAnimating = false
     
     var body: some View {
@@ -71,25 +71,27 @@ struct ContentPreviewView: View {
             Button(action: {
                 isAnimating.toggle()
             }, label: {
-                Text("Start \n Animation")
+                Text(isAnimating ? "Stop" : "Start")
                     .font(.title2)
                     .foregroundStyle(Color.white)
             })
             .frame(width: 200, height: 300)
             .overlay {
-                DashedRoundRectView(
-                    lineWidth: 3,
-                    dashCount: 4,
-                    size: CGSize(width: 200, height: 300),
-                    cornerRadius: 20,
-                    duration: 2,
-                    dashColor: LinearGradient(
-                        gradient: Gradient(colors: [Color.cyan, Color.purple, Color.green]),
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    ),
-                    phaseAnimation: $isAnimating
-                )
+                GeometryReader(content: { geometry in
+                    DashedRoundRectView(
+                        lineWidth: 3,
+                        dashCount: 4,
+                        size: geometry.size,
+                        cornerRadius: 20,
+                        duration: 2,
+                        dashColor: LinearGradient(
+                            gradient: Gradient(colors: [Color.cyan, Color.purple, Color.green]),
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        ),
+                        phaseAnimation: $isAnimating
+                    )
+                })
             }
             .onAppear {
                 isAnimating = true
