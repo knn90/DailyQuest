@@ -19,6 +19,7 @@
 		6ACD7FA62CE4825E00203ADD /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 6ACD7FA52CE4825E00203ADD /* FirebaseCore */; };
 		6ACD7FA92CE48C4900203ADD /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 6ACD7FA82CE48C4900203ADD /* FirebaseCrashlytics */; };
 		6ACD7FAB2CE48C8700203ADD /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 6ACD7FAA2CE48C8700203ADD /* FirebaseAnalytics */; };
+		6AF104382CF56D320032A017 /* AnimatedBorderView in Frameworks */ = {isa = PBXBuildFile; productRef = 6AF104372CF56D320032A017 /* AnimatedBorderView */; };
 		6AF2E46A2BEB408A00430FC1 /* XCTestCase+TrackForMemoryLeaks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AF2E4692BEB408A00430FC1 /* XCTestCase+TrackForMemoryLeaks.swift */; };
 		6AF2E46C2BEB40AB00430FC1 /* Helpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AF2E46B2BEB40AB00430FC1 /* Helpers.swift */; };
 /* End PBXBuildFile section */
@@ -53,6 +54,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6AF104382CF56D320032A017 /* AnimatedBorderView in Frameworks */,
 				6A9271382C268386002427AB /* QuestServices in Frameworks */,
 				6AC0FEE52C26BDE6001DCBCD /* QuestPresentation in Frameworks */,
 				6A73A0992CED8A20006C7B49 /* AnimatedToastView in Frameworks */,
@@ -166,6 +168,7 @@
 				6ACD7FAA2CE48C8700203ADD /* FirebaseAnalytics */,
 				6A73A0952CED87A8006C7B49 /* AnimatedToastView */,
 				6A73A0982CED8A20006C7B49 /* AnimatedToastView */,
+				6AF104372CF56D320032A017 /* AnimatedBorderView */,
 			);
 			productName = DailyQuest;
 			productReference = 6A7802552B8097E400DAA470 /* DailyQuest.app */;
@@ -222,6 +225,7 @@
 			packageReferences = (
 				6ACD7FA42CE4821700203ADD /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 				6A73A0972CED8A20006C7B49 /* XCRemoteSwiftPackageReference "AnimatedToastView" */,
+				6AF104362CF56D320032A017 /* XCRemoteSwiftPackageReference "AnimatedBorderView" */,
 			);
 			productRefGroup = 6A7802562B8097E400DAA470 /* Products */;
 			projectDirPath = "";
@@ -581,6 +585,14 @@
 				minimumVersion = 11.5.0;
 			};
 		};
+		6AF104362CF56D320032A017 /* XCRemoteSwiftPackageReference "AnimatedBorderView" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/knn90/AnimatedBorderView.git";
+			requirement = {
+				branch = main;
+				kind = branch;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -619,6 +631,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 6ACD7FA42CE4821700203ADD /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseAnalytics;
+		};
+		6AF104372CF56D320032A017 /* AnimatedBorderView */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6AF104362CF56D320032A017 /* XCRemoteSwiftPackageReference "AnimatedBorderView" */;
+			productName = AnimatedBorderView;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -1,5 +1,5 @@
 {
-  "originHash" : "05899af59e9b0d1b2ab229bbf95e058848fb2fb7f03217d1fac07210d22d8f3a",
+  "originHash" : "d6263b0d27122b3b40b1c29bd6b112e44ac4ef060f79ab8ca79b644751b826c8",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "194a6706acbd25e4ef639bcaddea16e8758a3e27",
         "version" : "1.2024011602.0"
+      }
+    },
+    {
+      "identity" : "animatedborderview",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/knn90/AnimatedBorderView.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "da1dd4051e9abef118057071a003ba8c8eda585a"
       }
     },
     {

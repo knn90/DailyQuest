@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import AnimatedBorderView
 
 protocol StreakCountViewDelegate {
     func getStreakCount() async
