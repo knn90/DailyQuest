@@ -8,7 +8,7 @@
 import SwiftUI
 import AnimatedToastView
 
-public struct QuestView: View {
+struct QuestView: View {
     @Environment(QuestCoordinator.self) private var coordinator
     @State private var taskTitle: String = ""
     @State private var viewModel: QuestViewModel
@@ -19,7 +19,7 @@ public struct QuestView: View {
         self.streakCountView = streakCountView
     }
     
-    public var body: some View {
+    var body: some View {
         ZStack(alignment: .bottom) {
             taskListView
             plusButton
