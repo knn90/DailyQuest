@@ -40,7 +40,21 @@ struct DailyQuestApp: App {
                 questService: questService,
                 streakCountService: streakCountService,
                 todayProvider: todayProvider)
-            QuestCoordinatorView(dependency: dependencyContainer)
+            
+            
+            TabView {
+                QuestCoordinatorView(dependency: dependencyContainer)
+                .tabItem {
+                    Label("Today", systemImage: "list.dash")
+                }
+                
+                HistoryCoordinatorView(dependency: dependencyContainer)
+                    .tabItem {
+                        Label("History", systemImage: "calendar.badge.clock")
+                    }
+                    
+            }
+            .tint(Color(.primaryButtonBackground))
         }
     }
 }

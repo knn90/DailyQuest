@@ -37,24 +37,13 @@ public struct QuestCoordinatorView: View {
     }
     
     public var body: some View {
-        
-        TabView {
-            NavigationStack(path: $coordinator.path) {
-                viewFactory.makeQuestView()
-                    .navigationDestination(for: PresentationTask.self) { task in
-                        viewFactory.makeTaskDetailsView(task: task)
-                    }
-            }
-            .environment(coordinator)
-            .tabItem {
-                Label("Today", systemImage: "list.dash")
-            }
-            
-            HistoryView()
-                .tabItem {
-                    Label("History", systemImage: "calendar.badge.clock")
+        NavigationStack(path: $coordinator.path) {
+            viewFactory.makeQuestView()
+                .navigationDestination(for: PresentationTask.self) { task in
+                    viewFactory.makeTaskDetailsView(task: task)
                 }
         }
         .tint(Color(.primaryButtonBackground))
+        .environment(coordinator)
     }
 }
