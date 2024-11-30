@@ -29,6 +29,8 @@ struct HistoryView: View {
             }.task {
 //                await viewModel.getDailyQuest()
             }
+            
+            
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
         
