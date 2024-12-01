@@ -17,20 +17,11 @@ struct HistoryView: View {
             datePicker
             List {
                 ForEach(tasks) { task in
-                    Text(task.title)
-//                    TaskView(task: task, viewModel: viewModel)
-                    .contentShape(.rect) // Make tap area bigger
-//                    .onTapGesture {
-//                        coordinator.path.append(task.wrappedValue)
-//                    }
-                    .listRowBackground(Color(.clear))
-                    .listRowSeparator(.hidden)
+                    NonEditTaskView(task: task)
+                        .listRowBackground(Color(.clear))
+                        .listRowSeparator(.hidden)
                 }
-            }.task {
-//                await viewModel.getDailyQuest()
             }
-            
-            
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
         

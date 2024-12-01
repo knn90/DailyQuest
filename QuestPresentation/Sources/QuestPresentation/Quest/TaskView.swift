@@ -59,10 +59,3 @@ struct TaskView: View {
     }
 }
 
-//#Preview {
-//    VStack {
-//        TaskView(task: .constant(PresentationTask(id: "1", title: "title", description: "description", createdAt: Date(), isCompleted: true)), viewModel: Quest)
-//        TaskView(task: .constant(PresentationTask(id: "2", title: "Long long long long long long long long long long long long title", description: "description", createdAt: Date(), isCompleted: true)), taskToggle: {})
-//    }
-//}
-
