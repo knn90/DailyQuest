@@ -42,6 +42,6 @@ final class ViewFactory {
     
     @ViewBuilder
     func makeHistoryView() -> HistoryView {
-        HistoryView()
+        HistoryView(delegate: HistoryViewAdapter(), viewModel: HistoryViewModel())
     }
 }

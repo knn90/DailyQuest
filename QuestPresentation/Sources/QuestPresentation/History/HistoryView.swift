@@ -7,42 +7,55 @@
 
 import SwiftUI
     
+protocol HistoryViewDelegate {
+    func onSelectedDateChange(_ date: Date)
+}
+
 struct HistoryView: View {
-    @State private var date = Date()
-    @State private var shouldShowCalendar = false
-    @State private var tasks = [PresentationTask(id: "1", title: "title abc", description: "description", isCompleted: false)]
+    private let delegate: HistoryViewDelegate
+    @State private var viewModel: HistoryViewModel
+    
+    init(delegate: HistoryViewDelegate, viewModel: HistoryViewModel) {
+        self.delegate = delegate
+        self._viewModel = State(wrappedValue: viewModel)
+    }
     
     var body: some View {
         VStack {
             datePicker
-            List {
-                ForEach(tasks) { task in
-                    NonEditTaskView(task: task)
-                        .listRowBackground(Color(.clear))
-                        .listRowSeparator(.hidden)
-                }
-            }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-        
+            taskList
         }
         .navigationTitle("History")
-        .padding()
-        
     }
     
     @ViewBuilder
     private var datePicker: some View {
         DatePicker(
             "Start Date",
-            selection: $date,
+            selection: $viewModel.date,
             displayedComponents: [.date]
         )
-        .datePickerStyle(.automatic)
-        .padding()
+        .datePickerStyle(.compact)
+        .padding(.horizontal)
+        .onChange(of: viewModel.date) { _, newValue in
+            delegate.onSelectedDateChange(newValue)
+        }
+    }
+    
+    @ViewBuilder
+    private var taskList: some View {
+        List {
+            ForEach(viewModel.tasks) { task in
+                NonEditTaskView(task: task)
+                    .listRowBackground(Color(.clear))
+                    .listRowSeparator(.hidden)
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
     }
 }
 
 #Preview {
-    HistoryView()
+    HistoryView(delegate: HistoryViewAdapter(), viewModel: HistoryViewModel())
 }
