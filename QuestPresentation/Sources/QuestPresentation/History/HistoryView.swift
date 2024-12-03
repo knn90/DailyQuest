@@ -8,7 +8,7 @@
 import SwiftUI
     
 protocol HistoryViewDelegate {
-    func onSelectedDateChange(_ date: Date)
+    func onSelectedDateChange(_ date: Date) async
 }
 
 struct HistoryView: View {
@@ -38,7 +38,9 @@ struct HistoryView: View {
         .datePickerStyle(.compact)
         .padding(.horizontal)
         .onChange(of: viewModel.date) { _, newValue in
-            delegate.onSelectedDateChange(newValue)
+            Task {
+                await delegate.onSelectedDateChange(newValue)
+            }
         }
     }
     
@@ -57,5 +59,10 @@ struct HistoryView: View {
 }
 
 #Preview {
-    HistoryView(delegate: HistoryViewAdapter(), viewModel: HistoryViewModel())
+    HistoryView(delegate: PreviewHistoryViewDelegate(), viewModel: HistoryViewModel())
+}
+
+private class PreviewHistoryViewDelegate: HistoryViewDelegate {
+    func onSelectedDateChange(_ date: Date) async {
+    }
 }

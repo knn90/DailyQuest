@@ -10,7 +10,8 @@ import QuestServices
 
 final class QuestServiceStub: QuestService {
     enum Message: Equatable {
-        case getQuest
+        case getLatestQuest
+        case getQuest(Date)
         case addQuest(DailyQuest)
         case addTask(String)
         case update(DailyTask)
@@ -39,7 +40,12 @@ final class QuestServiceStub: QuestService {
     }
     
     func getLatestQuest() async throws -> DailyQuest? {
-        messages.append(.getQuest)
+        messages.append(.getLatestQuest)
+        return try getQuestResult.get()
+    }
+    
+    func getQuest(by date: Date) async throws -> DailyQuest? {
+        messages.append(.getQuest(date))
         return try getQuestResult.get()
     }
     

@@ -6,9 +6,27 @@
 //
 
 import Foundation
+import QuestServices
 
 final class HistoryViewAdapter: HistoryViewDelegate {
-    func onSelectedDateChange(_ date: Date) {
-        print(date)
+    private let questService: QuestService
+    private let presenter: HistoryPresenterProtocol
+    
+    init(presenter: HistoryPresenterProtocol, questService: QuestService) {
+        self.questService = questService
+        self.presenter = presenter
+    }
+    
+    func onSelectedDateChange(_ date: Date) async {
+        do {
+            if let quest = try await questService.getLatestQuest() {
+                presenter.showQuest(quest.toPresentationModel())
+            } else {
+                presenter.showEmptyQuest()
+            }
+            
+        } catch {
+            presenter.showErrorMessage()
+        }
     }
 }

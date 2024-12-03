@@ -41,7 +41,7 @@ final class QuestViewAdapterTests: XCTestCase {
         
         _ = try await sut.getQuest()
         
-        XCTAssertEqual(service.messages, [.getQuest])
+        XCTAssertEqual(service.messages, [.getLatestQuest])
     }
     
     func test_getQuestTwice_sendsMessageToServiceTwice() async throws {
@@ -50,7 +50,7 @@ final class QuestViewAdapterTests: XCTestCase {
         _ = try await sut.getQuest()
         _ = try await sut.getQuest()
         
-        XCTAssertEqual(service.messages, [.getQuest, .getQuest])
+        XCTAssertEqual(service.messages, [.getLatestQuest, .getLatestQuest])
     }
     
     func test_createQuest_sendAddQuestMessageToService() async throws {
