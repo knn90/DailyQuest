@@ -64,7 +64,10 @@ public final class SwiftDataQuestStore: QuestStore {
     }
     
     public func getQuest(by date: Date) async throws -> DailyQuest? {
-        return nil
+        let localQuest = try await persistenceActor.fetch(
+            LocalDailyQuest.fetch(by: date))
+        
+        return localQuest.first?.toModel()
     }
 
     public func insert(quest: DailyQuest) async throws {

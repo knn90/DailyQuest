@@ -28,7 +28,7 @@ final class LocalDailyQuest {
         return FetchDescriptor<LocalDailyQuest>()
     }
     
-    static func fetchDescriptor(date: Date) -> FetchDescriptor<LocalDailyQuest> {
+    static func fetch(by date: Date) -> FetchDescriptor<LocalDailyQuest> {
         var fetchDescriptor = FetchDescriptor<LocalDailyQuest>(
             predicate: #Predicate { quest in
                 quest.timestamp == date

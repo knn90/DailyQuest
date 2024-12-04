@@ -68,7 +68,6 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         let secondRetrieval = try await sut.getLatestQuest()
         XCTAssertEqual(secondRetrieval, insertingQuest)
     }
-    
 
     func test_insertToEmptyStore_savesQuestSuccessful() async throws {
         let timestamp = Date(timeIntervalSince1970: 947239357230)
@@ -221,6 +220,66 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         try await sut.deleteTask(task2)
         receivedQuest = try await sut.getLatestQuest()
         XCTAssertEqual(receivedQuest?.tasks, [])
+    }
+    
+    func test_getQuestByDate_returnNilOnEmptyStore() async throws {
+        let sut = try makeSUT()
+
+        let localQuest = try await sut.getQuest(by: fixedDate())
+        XCTAssertNil(localQuest)
+    }
+
+    func test_getQuestByDateTwice_OnEmptyStore_staysEmpty() async throws {
+        let sut = try makeSUT()
+
+        let firstRetrieval = try await sut.getQuest(by: fixedDate())
+        XCTAssertNil(firstRetrieval)
+
+        let secondRetrieval = try await sut.getQuest(by: fixedDate())
+        XCTAssertNil(secondRetrieval)
+    }
+
+    func test_getQuestByDate_returnInsertedQuestOnNonEmptyStore() async throws {
+        let timestamp = Date(timeIntervalSince1970: 9383456362)
+        let insertingQuest = uniqueQuest(timestamp: timestamp)
+        let sut = try makeSUT()
+
+        try await sut.insert(quest: insertingQuest)
+        let insertedQuest = try await sut.getQuest(by: timestamp)
+
+        XCTAssertEqual(insertedQuest, insertingQuest)
+    }
+    
+    func test_getQuestByDate_returnsQuestWithCorrectTimestamp() async throws {
+        let oldTimestamp = fixedDate()
+        let oldQuest = uniqueQuest(timestamp: oldTimestamp)
+        let latesTimestamp = oldTimestamp.add(days: 1)
+        let latestQuest = uniqueQuest(timestamp: latesTimestamp)
+        
+        let sut = try makeSUT()
+
+        try await sut.insert(quest: latestQuest)
+        try await sut.insert(quest: oldQuest)
+        
+        var retrievedQuest = try await sut.getQuest(by: oldTimestamp)
+        XCTAssertEqual(retrievedQuest, oldQuest)
+        
+        retrievedQuest = try await sut.getQuest(by: latesTimestamp)
+        XCTAssertEqual(retrievedQuest, latestQuest)
+    }
+
+    func test_getQuestByDateTwice_OnNonEmptyStore_doesNotHaveAnySideEffect() async throws {
+        let timestamp = Date(timeIntervalSince1970: 9383202462)
+        let insertingQuest = uniqueQuest(timestamp: timestamp)
+        let sut = try makeSUT()
+        
+        try await sut.insert(quest: insertingQuest)
+
+        let firstRetrieval = try await sut.getQuest(by: timestamp)
+        XCTAssertEqual(firstRetrieval, insertingQuest)
+
+        let secondRetrieval = try await sut.getQuest(by: timestamp)
+        XCTAssertEqual(secondRetrieval, insertingQuest)
     }
 
     private func makeSUT(
