@@ -47,7 +47,7 @@ extension Date {
         return self.isSameDay(with: yesterdayOfComparingDate)
     }
     
-    private func add(days: Int) -> Date {
+    func add(days: Int) -> Date {
         Calendar.current.date(byAdding: .day, value: days, to: self)!
     }
 }

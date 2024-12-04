@@ -10,6 +10,7 @@ import QuestServices
 
 public protocol QuestStore {
     func getLatestQuest() async throws -> DailyQuest?
+    func getQuest(by date: Date) async throws -> DailyQuest?
     func insert(quest: DailyQuest) async throws
     func addTask(_ task: DailyTask) async throws
     func updateTask(_ task: DailyTask) async throws

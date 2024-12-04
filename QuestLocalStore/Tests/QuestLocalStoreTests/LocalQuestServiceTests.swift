@@ -12,14 +12,14 @@ import QuestServices
 @testable import QuestLocalStore
 
 final class LocalQuestServiceTests: XCTestCase {
-    func test_getTodayQuest_throwsErrorOnRetrieveFailed() async throws {
+    func test_getLatestQuest_throwsErrorOnRetrieveFailed() async throws {
         let stubError = NSError(domain: "Get quest error", code: 2)
         let (sut, _) = makeSUT(stubResult: .failure(stubError))
 
         await XCTAssertThrowsErrorAsync(try await sut.getLatestQuest(), stubError)
     }
 
-    func test_getTodayQuest_sendsRetrieveMessageToQuestStore_OnRetrieveWithSameDate() async throws {
+    func test_getLatestQuest_sendsGetLatestQuestMessageToQuestStore() async throws {
         let stubTasks = [uniqueTask(), uniqueTask(), completedTask()]
 
         let timestamp = Date(timeIntervalSince1970: 92893423)
@@ -28,10 +28,10 @@ final class LocalQuestServiceTests: XCTestCase {
 
         _ = try await sut.getLatestQuest()
 
-        XCTAssertEqual(store.message, [.retrieve])
+        XCTAssertEqual(store.message, [.getLatestQuest])
     }
 
-    func test_getTodayQuest_deliverNilOnStoreRetrieveNil() async throws {
+    func test_getLatestQuest_deliverNilOnStoreRetrieveNil() async throws {
         let (sut, _) = makeSUT(stubResult: .success(nil))
 
         let receivedQuest = try await sut.getLatestQuest()
@@ -39,7 +39,7 @@ final class LocalQuestServiceTests: XCTestCase {
         XCTAssertNil(receivedQuest)
     }
     
-    func test_getTodayQuest_deliverExistingDailyQuestOnRetrieveSuccessWithSameDate() async throws {
+    func test_getLatestQuest_deliverFoundQuestOnRetrieveSuccess() async throws {
         let stubTasks = [uniqueTask(), uniqueTask(), completedTask()]
 
         let timestamp = Date(timeIntervalSince1970: 92893423)
@@ -138,6 +138,42 @@ final class LocalQuestServiceTests: XCTestCase {
 
         await XCTAssertThrowsErrorAsync(try await sut.deleteTask(uniqueTask()), stubError)
     }
+    
+    func test_getQuestByDate_throwsErrorOnRetrieveFailed() async throws {
+        let stubError = NSError(domain: "Get quest error", code: 2)
+        let (sut, _) = makeSUT(stubResult: .failure(stubError))
+
+        await XCTAssertThrowsErrorAsync(try await sut.getQuest(by: fixedDate()), stubError)
+    }
+
+    func test_getQuestByDate_sendsGetQuestMessageToQuestStore() async throws {
+        let timestamp = Date(timeIntervalSince1970: 92893423)
+        let (sut, store) = makeSUT(stubResult: .success(uniqueQuest()))
+
+        _ = try await sut.getQuest(by: timestamp)
+
+        XCTAssertEqual(store.message, [.getQuestByDate(timestamp)])
+    }
+
+    func test_getQuestByDate_deliverNilOnStoreRetrieveNil() async throws {
+        let (sut, _) = makeSUT(stubResult: .success(nil))
+
+        let receivedQuest = try await sut.getQuest(by: fixedDate())
+
+        XCTAssertNil(receivedQuest)
+    }
+    
+    func test_getQuestByDate_deliversFoundQuest() async throws {
+        let stubTasks = [uniqueTask(), uniqueTask(), completedTask()]
+
+        let timestamp = Date(timeIntervalSince1970: 92893423)
+        let stubQuest = uniqueQuest(timestamp: timestamp, tasks: stubTasks)
+        let (sut, _) = makeSUT(stubResult: .success(stubQuest))
+
+        let receivedQuest = try await sut.getQuest(by: timestamp)
+
+        XCTAssertEqual(receivedQuest, stubQuest)
+    }
 
     private func makeSUT(
         stubResult: Result<DailyQuest?, Error> = .success(nil),
@@ -159,7 +195,8 @@ private class StubQuestStore: QuestStore {
     private(set) var message: [Message] = []
 
     enum Message: Equatable {
-        case retrieve
+        case getLatestQuest
+        case getQuestByDate(Date)
         case insert(DailyQuest)
         case updateTask(DailyTask)
         case addTask(String)
@@ -171,7 +208,12 @@ private class StubQuestStore: QuestStore {
     }
 
     func getLatestQuest() throws -> DailyQuest? {
-        message.append(.retrieve)
+        message.append(.getLatestQuest)
+        return try stubResult.get()
+    }
+    
+    func getQuest(by date: Date) async throws -> DailyQuest? {
+        message.append(.getQuestByDate(date))
         return try stubResult.get()
     }
 

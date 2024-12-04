@@ -39,4 +39,12 @@ final class ViewFactory {
             presenter: presenter)
         StreakCountView(delegate: adapter, viewModel: viewModel)
     }
+    
+    @ViewBuilder
+    func makeHistoryView() -> HistoryView {
+        let viewModel = HistoryViewModel()
+        let presenter = HistoryViewPresenter(viewData: viewModel)
+        let adapter = HistoryViewAdapter(presenter: presenter, questService: dependency.questService)
+        HistoryView(delegate: adapter, date: dependency.todayProvider.add(days: -1), viewModel: viewModel)
+    }
 }

@@ -21,7 +21,7 @@ final class StreakCountViewAdapterTest: XCTestCase {
         
         await sut.getStreakCount()
         
-        XCTAssertEqual(questService.messages, [.getQuest])
+        XCTAssertEqual(questService.messages, [.getLatestQuest])
         XCTAssertEqual(streakCountService.messages, [.getStreakCount])
         XCTAssertEqual(presenter.messages, [.updateStreakCount(stubStreak)])
     }
@@ -35,7 +35,7 @@ final class StreakCountViewAdapterTest: XCTestCase {
         
         await sut.getStreakCount()
         
-        XCTAssertEqual(questService.messages, [.getQuest])
+        XCTAssertEqual(questService.messages, [.getLatestQuest])
         XCTAssertEqual(streakCountService.messages, [.resetStreakCount])
         XCTAssertEqual(presenter.messages, [.updateStreakCount(1)])
     }
@@ -48,7 +48,7 @@ final class StreakCountViewAdapterTest: XCTestCase {
         
         await sut.getStreakCount()
         
-        XCTAssertEqual(questService.messages, [.getQuest])
+        XCTAssertEqual(questService.messages, [.getLatestQuest])
         XCTAssertEqual(streakCountService.messages, [.resetStreakCount])
     }
 
@@ -62,7 +62,7 @@ final class StreakCountViewAdapterTest: XCTestCase {
         
         await sut.getStreakCount()
         
-        XCTAssertEqual(questService.messages, [.getQuest])
+        XCTAssertEqual(questService.messages, [.getLatestQuest])
         XCTAssertEqual(streakCountService.messages, [.resetStreakCount])
     }
     
@@ -76,7 +76,7 @@ final class StreakCountViewAdapterTest: XCTestCase {
         
         await sut.getStreakCount()
         
-        XCTAssertEqual(questService.messages, [.getQuest])
+        XCTAssertEqual(questService.messages, [.getLatestQuest])
         XCTAssertEqual(streakCountService.messages, [.increaseStreakCount])
     }
     
@@ -88,7 +88,7 @@ final class StreakCountViewAdapterTest: XCTestCase {
         
         await sut.getStreakCount()
         
-        XCTAssertEqual(questService.messages, [.getQuest])
+        XCTAssertEqual(questService.messages, [.getLatestQuest])
         XCTAssertEqual(streakCountService.messages, [.resetStreakCount])
         XCTAssertEqual(presenter.messages, [.updateStreakCount(1)])
     }
@@ -103,7 +103,7 @@ final class StreakCountViewAdapterTest: XCTestCase {
         
         await sut.getStreakCount()
         
-        XCTAssertEqual(questService.messages, [.getQuest])
+        XCTAssertEqual(questService.messages, [.getLatestQuest])
         XCTAssertEqual(streakCountService.messages, [.resetStreakCount])
         XCTAssertEqual(presenter.messages, [.updateStreakCount(1)])
     }
@@ -120,7 +120,7 @@ final class StreakCountViewAdapterTest: XCTestCase {
         
         await sut.getStreakCount()
         
-        XCTAssertEqual(questService.messages, [.getQuest])
+        XCTAssertEqual(questService.messages, [.getLatestQuest])
         XCTAssertEqual(streakCountService.messages, [.increaseStreakCount])
         XCTAssertEqual(presenter.messages, [.updateStreakCount(stubStreakCount)])
     }
