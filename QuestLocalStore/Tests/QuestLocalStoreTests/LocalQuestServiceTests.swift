@@ -12,14 +12,14 @@ import QuestServices
 @testable import QuestLocalStore
 
 final class LocalQuestServiceTests: XCTestCase {
-    func test_getTodayQuest_throwsErrorOnRetrieveFailed() async throws {
+    func test_getLatestQuest_throwsErrorOnRetrieveFailed() async throws {
         let stubError = NSError(domain: "Get quest error", code: 2)
         let (sut, _) = makeSUT(stubResult: .failure(stubError))
 
         await XCTAssertThrowsErrorAsync(try await sut.getLatestQuest(), stubError)
     }
 
-    func test_getTodayQuest_sendsRetrieveMessageToQuestStore_OnRetrieveWithSameDate() async throws {
+    func test_getLatestQuest_sendsGetLatestQuestMessageToQuestStore() async throws {
         let stubTasks = [uniqueTask(), uniqueTask(), completedTask()]
 
         let timestamp = Date(timeIntervalSince1970: 92893423)
@@ -31,7 +31,7 @@ final class LocalQuestServiceTests: XCTestCase {
         XCTAssertEqual(store.message, [.getLatestQuest])
     }
 
-    func test_getTodayQuest_deliverNilOnStoreRetrieveNil() async throws {
+    func test_getLatestQuest_deliverNilOnStoreRetrieveNil() async throws {
         let (sut, _) = makeSUT(stubResult: .success(nil))
 
         let receivedQuest = try await sut.getLatestQuest()
@@ -39,7 +39,7 @@ final class LocalQuestServiceTests: XCTestCase {
         XCTAssertNil(receivedQuest)
     }
     
-    func test_getTodayQuest_deliverExistingDailyQuestOnRetrieveSuccessWithSameDate() async throws {
+    func test_getLatestQuest_deliverFoundQuestOnRetrieveSuccess() async throws {
         let stubTasks = [uniqueTask(), uniqueTask(), completedTask()]
 
         let timestamp = Date(timeIntervalSince1970: 92893423)
