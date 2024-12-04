@@ -14,9 +14,11 @@ protocol HistoryViewDelegate {
 struct HistoryView: View {
     private let delegate: HistoryViewDelegate
     @State private var viewModel: HistoryViewModel
+    @State private var date: Date
     
-    init(delegate: HistoryViewDelegate, viewModel: HistoryViewModel) {
+    init(delegate: HistoryViewDelegate, date: Date, viewModel: HistoryViewModel) {
         self.delegate = delegate
+        self._date = State(wrappedValue: date)
         self._viewModel = State(wrappedValue: viewModel)
     }
     
@@ -26,18 +28,21 @@ struct HistoryView: View {
             taskList
         }
         .navigationTitle("History")
+        .task {
+            await delegate.onSelectedDateChange(date)
+        }
     }
     
     @ViewBuilder
     private var datePicker: some View {
         DatePicker(
-            "Start Date",
-            selection: $viewModel.date,
+            "Date",
+            selection: $date,
             displayedComponents: [.date]
         )
         .datePickerStyle(.compact)
         .padding(.horizontal)
-        .onChange(of: viewModel.date) { _, newValue in
+        .onChange(of: date) { _, newValue in
             Task {
                 await delegate.onSelectedDateChange(newValue)
             }
@@ -55,11 +60,16 @@ struct HistoryView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .overlay {
+            if viewModel.showEmptyTask {
+                ContentUnavailableView("Oops! No task found", systemImage: "exclamationmark.magnifyingglass")
+            }
+        }
     }
 }
 
 #Preview {
-    HistoryView(delegate: PreviewHistoryViewDelegate(), viewModel: HistoryViewModel())
+    HistoryView(delegate: PreviewHistoryViewDelegate(), date: Date(), viewModel: HistoryViewModel())
 }
 
 private class PreviewHistoryViewDelegate: HistoryViewDelegate {

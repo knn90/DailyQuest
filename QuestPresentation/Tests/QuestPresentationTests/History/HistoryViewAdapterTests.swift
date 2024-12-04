@@ -18,7 +18,7 @@ final class HistoryViewAdapterTests: XCTestCase {
         
         await sut.onSelectedDateChange(date)
         
-        XCTAssertEqual(service.messages, [.getLatestQuest])
+        XCTAssertEqual(service.messages, [.getQuest(date)])
     }
     
     func test_getQuestByDate_showErrorsOnFailed() async {

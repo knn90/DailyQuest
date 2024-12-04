@@ -9,6 +9,13 @@ import Foundation
 
 @Observable
 final class HistoryViewModel {
-    var tasks: [PresentationTask] = []
-    var date = Date()
+    private(set) var tasks: [PresentationTask] = []
+    
+    var showEmptyTask: Bool {
+        return tasks.isEmpty
+    }
+    
+    func updateTasks(_ tasks: [PresentationTask]) {
+        self.tasks = tasks.sorted(using: SortDescriptor(\.title))
+    }
 }

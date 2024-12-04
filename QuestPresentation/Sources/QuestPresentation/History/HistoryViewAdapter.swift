@@ -19,7 +19,7 @@ final class HistoryViewAdapter: HistoryViewDelegate {
     
     func onSelectedDateChange(_ date: Date) async {
         do {
-            if let quest = try await questService.getLatestQuest() {
+            if let quest = try await questService.getQuest(by: date) {
                 presenter.showQuest(quest.toPresentationModel())
             } else {
                 presenter.showEmptyQuest()
