@@ -62,6 +62,10 @@ public final class SwiftDataQuestStore: QuestStore {
         
         return localQuest.first?.toModel()
     }
+    
+    public func getQuest(by date: Date) async throws -> DailyQuest? {
+        return nil
+    }
 
     public func insert(quest: DailyQuest) async throws {
         let localTasks = quest.tasks.toLocals()
