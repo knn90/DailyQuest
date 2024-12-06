@@ -18,7 +18,7 @@ final class ViewFactory {
     @ViewBuilder
     func makeQuestView() -> QuestView {
         let delegate = QuestViewAdapter(questService: dependency.questService)
-        let viewModel = QuestViewModel(delegate: delegate, today: dependency.todayProvider)
+        let viewModel = QuestViewModel(delegate: delegate, todayProvider: dependency.todayProvider)
         QuestView(viewModel: viewModel, streakCountView: makeStreakCountView)
     }
     
@@ -35,7 +35,7 @@ final class ViewFactory {
         let adapter = StreakCountViewAdapter(
             questService: dependency.questService,
             streakCountService: dependency.streakCountService,
-            today: dependency.todayProvider,
+            todayProvider: dependency.todayProvider,
             presenter: presenter)
         StreakCountView(delegate: adapter, viewModel: viewModel)
     }
@@ -45,6 +45,6 @@ final class ViewFactory {
         let viewModel = HistoryViewModel()
         let presenter = HistoryViewPresenter(viewData: viewModel)
         let adapter = HistoryViewAdapter(presenter: presenter, questService: dependency.questService)
-        HistoryView(delegate: adapter, date: dependency.todayProvider.add(days: -1), viewModel: viewModel)
+        HistoryView(delegate: adapter, date: dependency.todayProvider().add(days: -1), viewModel: viewModel)
     }
 }

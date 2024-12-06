@@ -24,6 +24,9 @@ struct QuestView: View {
             taskListView
             plusButton
         }
+        .task {
+            await viewModel.getDailyQuest()
+        }
         .navigationTitle("Today Quest")
         .scrollDismissesKeyboard(.interactively)
     }
@@ -74,8 +77,6 @@ struct QuestView: View {
                         await viewModel.deleteTask(at: indexSet)
                     }
                 })
-            }.task {
-                await viewModel.getDailyQuest()
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
@@ -108,7 +109,7 @@ struct QuestView: View {
 }
 
 #Preview {
-    QuestView(viewModel: QuestViewModel(delegate: PreviewQuestViewDelegate(), today: Date()), streakCountView: { StreakCountView(delegate: PreviewStreakCountViewDelegate(), viewModel: StreakCountViewModel()) })
+    QuestView(viewModel: QuestViewModel(delegate: PreviewQuestViewDelegate(), todayProvider: { Date() }), streakCountView: { StreakCountView(delegate: PreviewStreakCountViewDelegate(), viewModel: StreakCountViewModel()) })
         .environment(QuestCoordinator())
     
 }

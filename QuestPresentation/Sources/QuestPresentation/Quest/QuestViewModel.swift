@@ -20,17 +20,21 @@ final class QuestViewModel {
     var tasks: [PresentationTask] = []
     var isShowingError = false
     var isLoading = false
-    private let today: Date
+    var today: Date
+    
+    private let todayProvider: () -> Date
     private var delegate: QuestViewModelDelegate
     
-    init(delegate: QuestViewModelDelegate, today: Date) {
+    init(delegate: QuestViewModelDelegate, todayProvider: @escaping () -> Date) {
         self.delegate = delegate
-        self.today = today
+        self.todayProvider = todayProvider
+        self.today = todayProvider()
     }
 
     func getDailyQuest() async {
         isLoading = true
         do {
+            today = todayProvider()
             if let quest = try await delegate.getQuest() {
                 if quest.timestamp.isSameDay(with: today) {
                     tasks = quest.tasks.sorted(using: SortDescriptor(\.title))

@@ -11,14 +11,14 @@ import QuestServices
 final class StreakCountViewAdapter: StreakCountViewDelegate {
     private let questService: QuestService
     private let streakCountService: StreakCountService
-    private let todayProvider: Date
+    private let todayProvider: () -> Date
     private let presenter: StreakCountViewPresenter
     
-    init(questService: QuestService, streakCountService: StreakCountService, today: Date, presenter: StreakCountViewPresenter) {
+    init(questService: QuestService, streakCountService: StreakCountService, todayProvider: @escaping () -> Date, presenter: StreakCountViewPresenter) {
         self.questService = questService
         self.streakCountService = streakCountService
         self.presenter = presenter
-        self.todayProvider = today
+        self.todayProvider = todayProvider
     }
     
     func getStreakCount() async {
@@ -27,7 +27,7 @@ final class StreakCountViewAdapter: StreakCountViewDelegate {
                 await resetStreakCount()
                 return
             }
-            let today = todayProvider
+            let today = todayProvider()
             if quest.timestamp.isSameDay(with: today) {
                 let count = streakCountService.getStreakCount()
                 await presenter.updateStreakCount(count)

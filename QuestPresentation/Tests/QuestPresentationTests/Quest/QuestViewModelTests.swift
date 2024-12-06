@@ -176,7 +176,7 @@ final class QuestViewModelTests: XCTestCase {
         line: UInt = #line
     ) -> (QuestViewModel, StubDelegate) {
         let delegate = StubDelegate(stubResult: stubResult, stubAddTaskResult: stubAddTaskResult, stubToggleTaskResult: stubToggleTaskResult)
-        let sut = QuestViewModel(delegate: delegate, today: today)
+        let sut = QuestViewModel(delegate: delegate, todayProvider: { today })
 
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(delegate, file: file, line: line)
