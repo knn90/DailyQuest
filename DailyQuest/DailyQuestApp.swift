@@ -21,7 +21,6 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 @main
 struct DailyQuestApp: App {
     private let store = try! SwiftDataQuestStore()
-    @State var todayProvider = Date().startOfDay
     
     @Environment(\.scenePhase) private var scenePhase
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
