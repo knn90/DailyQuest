@@ -45,6 +45,8 @@ struct QuestView: View {
             .listRowSeparator(.hidden)
             .background(Color(.rowBackground))
             .clipShape(RoundedRectangle(cornerRadius: 8))
+            .frame(height: 50)
+            .background(Color.blue)
     }
     
     @ViewBuilder
@@ -61,6 +63,7 @@ struct QuestView: View {
             }
             .padding(.horizontal)
             .frame(height: 52)
+        
         
             List {
                 ForEach($viewModel.tasks) { task in
@@ -80,6 +83,7 @@ struct QuestView: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            .frame(minHeight: 300, maxHeight: .infinity)
         }
         .background(Color(.primaryBackground))
     }
