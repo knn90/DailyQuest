@@ -18,8 +18,7 @@ struct HistoryView: View {
     
     init(delegate: HistoryViewDelegate, date: Date, viewModel: HistoryViewModel) {
         self.delegate = delegate
-        let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: Date())!
-        self._date = State(wrappedValue: yesterday)
+        self._date = State(wrappedValue: date)
         self._viewModel = State(wrappedValue: viewModel)
     }
     
