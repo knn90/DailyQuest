@@ -16,6 +16,8 @@ struct HistoryView: View {
     @State private var viewModel: HistoryViewModel
     @State private var date: Date
     
+    private var limitDay = Calendar.current.date(byAdding: .day, value: -1, to: Date())!
+    
     init(delegate: HistoryViewDelegate, date: Date, viewModel: HistoryViewModel) {
         self.delegate = delegate
         self._date = State(wrappedValue: date)
@@ -38,7 +40,7 @@ struct HistoryView: View {
         DatePicker(
             "Date",
             selection: $date,
-            in: ...Calendar.current.date(byAdding: .day, value: -1, to: Date())!,
+            in: ...limitDay,
             displayedComponents: [.date]
         )
         .datePickerStyle(.compact)
