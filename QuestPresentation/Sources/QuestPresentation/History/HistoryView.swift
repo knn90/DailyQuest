@@ -6,7 +6,7 @@
 //
 
 import SwiftUI
-    
+
 protocol HistoryViewDelegate {
     func onSelectedDateChange(_ date: Date) async
 }
@@ -42,6 +42,7 @@ struct HistoryView: View {
         )
         .datePickerStyle(.compact)
         .padding(.horizontal)
+        .frame(height: 52)
         .onChange(of: date) { _, newValue in
             Task {
                 await delegate.onSelectedDateChange(newValue)
