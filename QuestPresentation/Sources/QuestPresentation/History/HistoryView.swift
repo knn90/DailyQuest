@@ -22,7 +22,7 @@ struct HistoryView: View {
         self.delegate = delegate
         self._date = State(wrappedValue: date)
         self._viewModel = State(wrappedValue: viewModel)
-        self.limitDate = Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()
+        self.limitDate = date
     }
     
     var body: some View {
