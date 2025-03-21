@@ -25,7 +25,7 @@ struct StreakCountView: View {
     var body: some View {
         HStack(spacing: 2) {
             Image(systemName: "fireworks")
-                .symbolEffect(.bounce.up.byLayer, options: .repeat(4), value: viewModel.streakDayCount)
+                .symbolEffect(.bounce.up.byLayer, options: .speed(2), value: viewModel.streakDayCount)
             Text("\(viewModel.streakDayCount) day streak!")
         }
         .padding()

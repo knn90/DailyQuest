@@ -16,7 +16,7 @@ struct HistoryView: View {
     @State private var viewModel: HistoryViewModel
     @State private var date: Date
     
-    private var limitDay = Calendar.current.date(byAdding: .day, value: -1, to: Date())!
+    private let limitDay = Calendar.current.date(byAdding: .day, value: -1, to: Date())!
     
     init(delegate: HistoryViewDelegate, date: Date, viewModel: HistoryViewModel) {
         self.delegate = delegate
