@@ -6,7 +6,7 @@
 //
 
 import SwiftUI
-    
+
 protocol HistoryViewDelegate {
     func onSelectedDateChange(_ date: Date) async
 }
@@ -42,9 +42,8 @@ struct HistoryView: View {
         )
         .datePickerStyle(.compact)
         .padding(.horizontal)
-    
         .frame(height: 52)
-                .onChange(of: date) { _, newValue in
+        .onChange(of: date) { _, newValue in
             Task {
                 await delegate.onSelectedDateChange(newValue)
             }
@@ -53,7 +52,7 @@ struct HistoryView: View {
     
     @ViewBuilder
     private var taskList: some View {
-                List {
+        List {
             ForEach(viewModel.tasks) { task in
                 NonEditTaskView(task: task)
                     .listRowBackground(Color(.clear))
@@ -62,7 +61,6 @@ struct HistoryView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .frame(minHeight: 300, maxHeight: .infinity)
         .overlay {
             if viewModel.showEmptyTask {
                 ContentUnavailableView("Oops! No task found", systemImage: "exclamationmark.magnifyingglass")

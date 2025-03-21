@@ -33,20 +33,19 @@ struct QuestView: View {
     
     @ViewBuilder
     private var addTaskView: some View {
-        TextField("", 
+        TextField("",
                   text: $taskTitle,
                   prompt: Text("Add task")
             .foregroundColor(Color(.placeholderText)))
-            .onSubmit {
-                guard !taskTitle.isEmpty else { return }
-                addTask()
-            }
-            .padding()
-            .listRowSeparator(.hidden)
-            .background(Color(.rowBackground))
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-            .frame(height: 50)
-            .background(Color.blue)
+        .onSubmit {
+            guard !taskTitle.isEmpty else { return }
+            addTask()
+        }
+        .padding()
+        .listRowSeparator(.hidden)
+        .background(Color(.rowBackground))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .frame(height: 52)
     }
     
     @ViewBuilder
@@ -63,17 +62,16 @@ struct QuestView: View {
             }
             .padding(.horizontal)
             .frame(height: 52)
-        
-        
+            
             List {
                 ForEach($viewModel.tasks) { task in
                     TaskView(task: task, viewModel: viewModel)
-                    .contentShape(.rect) // Make tap area bigger
-                    .onTapGesture {
-                        coordinator.path.append(task.wrappedValue)
-                    }
-                    .listRowBackground(Color(.clear))
-                    .listRowSeparator(.hidden)
+                        .contentShape(.rect) // Make tap area bigger
+                        .onTapGesture {
+                            coordinator.path.append(task.wrappedValue)
+                        }
+                        .listRowBackground(Color(.clear))
+                        .listRowSeparator(.hidden)
                 }
                 .onDelete(perform: { indexSet in
                     Task {
@@ -83,7 +81,7 @@ struct QuestView: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .frame(minHeight: 300, maxHeight: .infinity)
+            
         }
         .background(Color(.primaryBackground))
     }
