@@ -1,6 +1,6 @@
 //
 //  TaskDetailsView.swift
-//  
+//
 //
 //  Created by Khoi Nguyen on 26/6/24.
 //
@@ -41,7 +41,7 @@ struct TaskDetailsView: View {
             .scrollContentBackground(.hidden)
             .background(Color(.primaryBackground))
             .scrollDismissesKeyboard(.interactively)
-
+            
             Button(action: {
                 Task {
                     await viewModel.updateTask()
