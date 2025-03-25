@@ -1,3 +1,10 @@
+//
+//  TaskDetailsView.swift
+//
+//
+//  Created by Khoi Nguyen on 26/6/24.
+//
+
 import SwiftUI
 
 struct TaskDetailsView: View {
@@ -77,8 +84,12 @@ struct TaskDetailsView: View {
                 }
             }
         }
-        .confirmationDialog("", isPresented: $showConfirmationDialog) {
-            VStack {
+        
+        if showConfirmationDialog {
+            Color.black.opacity(0.4)
+                .edgesIgnoringSafeArea(.all)
+            
+            VStack(spacing: 16) {
                 HStack {
                     Spacer()
                     Button(action: {
@@ -86,43 +97,53 @@ struct TaskDetailsView: View {
                     }) {
                         Image(systemName: "xmark")
                             .foregroundColor(.gray)
-                            .font(.system(size: 18, weight: .bold))
+                            .font(.title2)
                     }
                 }
-                .padding(.horizontal)
+                .padding(.trailing)
                 
                 Text("Unsaved Changes")
                     .font(.headline)
-                    .padding(.top, 10)
+                    .bold()
                 
                 Text("If you leave this page, any changes you have made will be lost.")
                     .font(.subheadline)
                     .multilineTextAlignment(.center)
-                    .padding()
+                    .padding(.horizontal)
                 
                 HStack {
-                    Button("Save") {
+                    
+                    Button("Discard Changes") {
+                        dismiss()
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(Color.gray.opacity(0.4))
+                    .foregroundColor(.black)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .bold()
+                    
+                    Button("Save Changes") {
                         Task {
                             await viewModel.updateTask()
                             dismiss()
                         }
                     }
                     .frame(maxWidth: .infinity)
-                    
-                    Button("Discard", role: .destructive) {
-                        dismiss()
-                    }
-                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(Color.orange.opacity(1.2))
+                    .foregroundColor(.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .bold()
                 }
-                .padding()
+                .padding(.horizontal)
             }
             .frame(width: 300)
-            .background(Color(.systemBackground))
-            .cornerRadius(12)
+            .padding()
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
             .shadow(radius: 10)
         }
-        
-        
     }
     
     private func checkIfEdited() -> Bool {
