@@ -13,6 +13,9 @@ protocol TaskDetailsViewModelDelegate: AnyObject {
 
 @Observable
 final class TaskDetailsViewModel {
+    let initialTitle: String
+    let initialDescription: String
+    
     var task: PresentationTask
     var isShowingError = false
     private let delegate: TaskDetailsViewModelDelegate?
@@ -21,6 +24,9 @@ final class TaskDetailsViewModel {
     init(task: PresentationTask, delegate: TaskDetailsViewModelDelegate) {
         self.task = task
         self.delegate = delegate
+        self.initialTitle = task.title
+        self.initialDescription = task.description
+        
     }
     
     func updateTask() async {

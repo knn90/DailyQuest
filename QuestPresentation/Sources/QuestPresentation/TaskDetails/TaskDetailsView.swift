@@ -12,17 +12,17 @@ struct TaskDetailsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showConfirmationDialog = false
     
-    @State private var originalTitle: String
-    @State private var originalDescription: String
+    let originalTitle: String
+    let originalDescription: String
     
     private var isEdited: Bool {
-        viewModel.task.title != originalTitle || viewModel.task.description != originalDescription
+        viewModel.task.title != originalTitle || viewModel.task.description != viewModel.initialDescription
     }
     
     init(viewModel: TaskDetailsViewModel) {
         self._viewModel = State(wrappedValue: viewModel)
-        _originalTitle = State(initialValue: viewModel.task.title)
-        _originalDescription = State(initialValue: viewModel.task.description)
+        originalTitle = viewModel.initialTitle
+        originalDescription =  viewModel.initialDescription
     }
     
     var body: some View {
