@@ -17,56 +17,55 @@ struct TaskDetailsView: View {
     }
     
     var body: some View {
-        ZStack {
-            Form {
-                Section("Title") {
-                    TextField("Title", text: $viewModel.task.title)
-                        .font(DesignSystem.primaryTextFont)
-                        .padding()
-                        .background(Color(.rowBackground))
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
+            ZStack {
+                Form {
+                    Section("Title") {
+                        TextField("Title", text: $viewModel.task.title)
+                            .font(DesignSystem.primaryTextFont)
+                            .padding()
+                            .background(Color(.rowBackground))
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                    }
+                    .listRowInsets(EdgeInsets())
+                    
+                    Section("Description") {
+                        TextEditor(text: $viewModel.task.description)
+                            .font(DesignSystem.secondaryTextFont)
+                            .padding()
+                            .frame(minHeight: 250)
+                            .background(Color(.rowBackground))
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                    }
+                    .listRowInsets(EdgeInsets())
                 }
-                .listRowInsets(EdgeInsets())
+                .formStyle(.grouped)
+                .scrollContentBackground(.hidden)
+                .background(Color(.primaryBackground))
+                .scrollDismissesKeyboard(.interactively)
                 
-                Section("Description") {
-                    TextEditor(text: $viewModel.task.description)
-                        .font(DesignSystem.secondaryTextFont)
-                        .padding()
-                        .frame(minHeight: 250)
-                        .background(Color(.rowBackground))
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                FloatingActionButton {
+                    Task {
+                        await viewModel.updateTask()
+                        dismiss()
+                    }
                 }
-                .listRowInsets(EdgeInsets())
-            }
-            .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
-            .background(Color(.primaryBackground))
-            .scrollDismissesKeyboard(.interactively)
-            
-            FloatingActionButton {
-                Task {
-                    await viewModel.updateTask()
-                    dismiss()
+                .disabled(viewModel.task.title.isEmpty)
+                
+                if showConfirmationDialog {
+                        UnsavedChangesAlert(
+                            onDiscard: { dismiss() },
+                            onSave: { Task { await viewModel.updateTask(); dismiss() } },
+                            onClose: { showConfirmationDialog = false }
+                        )
+                    }
                 }
-            }
-            .disabled(viewModel.task.title.isEmpty)
-            
-            if showConfirmationDialog {
-                UnsavedChangesAlert(
-                    onDiscard: { dismiss() },
-                    onSave: { Task { await viewModel.updateTask(); dismiss() } },
-                    onClose: { showConfirmationDialog = false },
-                    isSaveDisabled: viewModel.task.title.isEmpty
-                )
+            .navigationBarBackButtonHidden(true)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    backButton
+                }
             }
         }
-        .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                backButton
-            }
-        }
-    }
     
     private var backButton: some View {
         Button {
@@ -79,6 +78,7 @@ struct TaskDetailsView: View {
             Image(systemName: "chevron.left")
                 .font(.system(size: 18, weight: .bold))
         }
+        .disabled(viewModel.task.title.isEmpty)
     }
 }
 
@@ -98,3 +98,4 @@ struct FloatingActionButton: View {
         }
     }
 }
+

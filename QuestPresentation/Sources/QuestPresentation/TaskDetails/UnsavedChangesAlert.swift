@@ -11,13 +11,11 @@ struct UnsavedChangesAlert: View {
     private let  onDiscard: () -> Void
     private let onSave: () -> Void
     private let onClose: () -> Void
-    private let isSaveDisabled: Bool
     
-    init(onDiscard: @escaping () -> Void, onSave: @escaping () -> Void, onClose: @escaping () -> Void, isSaveDisabled: Bool) {
+    init(onDiscard: @escaping () -> Void, onSave: @escaping () -> Void, onClose: @escaping () -> Void) {
         self.onDiscard = onDiscard
         self.onSave = onSave
         self.onClose = onClose
-        self.isSaveDisabled = isSaveDisabled
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -41,7 +39,6 @@ struct UnsavedChangesAlert: View {
             HStack(spacing: 12) {
                 AlertButton(title: "Discard", color: .gray.opacity(0.4), textColor: .black, action: onDiscard)
                 AlertButton(title: "Save", color: .orange, textColor: .white, action: onSave)
-                    .disabled(isSaveDisabled)
             }
             .padding()
         }
