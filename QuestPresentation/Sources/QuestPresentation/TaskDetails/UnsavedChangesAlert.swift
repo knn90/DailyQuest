@@ -31,7 +31,7 @@ struct UnsavedChangesAlert: View {
                 .font(.subheadline)
                 .padding(.horizontal)
             
-            HStack {
+            HStack(spacing: 12) {  // Tạo khoảng cách giữa hai nút
                 AlertButton(title: "Discard", color: .gray.opacity(0.4), textColor: .black, action: onDiscard)
                 AlertButton(title: "Save", color: .orange, textColor: .white, action: onSave)
             }
@@ -52,12 +52,14 @@ struct AlertButton: View {
     var action: () -> Void
     
     var body: some View {
-        Button(title, action: action)
-            .frame(maxWidth: .infinity)
-            .padding()
-            .background(color)
-            .foregroundColor(textColor)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-            .bold()
+        Button(action: action) {
+            Text(title)
+                .frame(maxWidth: .infinity)
+                .padding()
+                .background(color)
+                .foregroundColor(textColor)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .bold()
+        }
     }
 }

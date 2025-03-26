@@ -20,13 +20,15 @@ final class TaskDetailsViewModel {
     var isShowingError = false
     private let delegate: TaskDetailsViewModelDelegate?
     
+    var isEdited: Bool {
+        task.title != initialTitle || task.description != initialDescription
+    }
     
     init(task: PresentationTask, delegate: TaskDetailsViewModelDelegate) {
         self.task = task
         self.delegate = delegate
         self.initialTitle = task.title
         self.initialDescription = task.description
-        
     }
     
     func updateTask() async {

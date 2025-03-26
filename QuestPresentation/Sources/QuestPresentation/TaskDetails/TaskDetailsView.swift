@@ -11,18 +11,10 @@ struct TaskDetailsView: View {
     @State private var viewModel: TaskDetailsViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var showConfirmationDialog = false
-    
-    let originalTitle: String
-    let originalDescription: String
-    
-    private var isEdited: Bool {
-        viewModel.task.title != originalTitle || viewModel.task.description != viewModel.initialDescription
-    }
+    @State private var isEdited = false
     
     init(viewModel: TaskDetailsViewModel) {
         self._viewModel = State(wrappedValue: viewModel)
-        originalTitle = viewModel.initialTitle
-        originalDescription =  viewModel.initialDescription
     }
     
     var body: some View {
@@ -34,6 +26,9 @@ struct TaskDetailsView: View {
                         .padding()
                         .background(Color(.rowBackground))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .onChange(of: viewModel.task.title) { _, _ in
+                            isEdited = true
+                        }
                 }
                 .listRowInsets(EdgeInsets())
                 
@@ -44,6 +39,9 @@ struct TaskDetailsView: View {
                         .frame(minHeight: 250)
                         .background(Color(.rowBackground))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .onChange(of: viewModel.task.description) { _, _ in
+                            isEdited = true
+                        }
                 }
                 .listRowInsets(EdgeInsets())
             }
@@ -52,9 +50,10 @@ struct TaskDetailsView: View {
             .background(Color(.primaryBackground))
             .scrollDismissesKeyboard(.interactively)
             
-            FloatingActionButton(isDisabled: viewModel.task.title.isEmpty) {
+            FloatingActionButton {
                 Task {
                     await viewModel.updateTask()
+                    isEdited = false
                     dismiss()
                 }
             }
@@ -77,7 +76,11 @@ struct TaskDetailsView: View {
     
     private var BackButton: some View {
         Button {
-            showConfirmationDialog = isEdited
+            if isEdited {
+                showConfirmationDialog = true
+            } else {
+                dismiss()
+            }
         } label: {
             Image(systemName: "chevron.left")
                 .font(.system(size: 18, weight: .bold))
@@ -86,7 +89,6 @@ struct TaskDetailsView: View {
 }
 
 struct FloatingActionButton: View {
-    var isDisabled: Bool
     var action: () -> Void
     
     var body: some View {
@@ -99,7 +101,6 @@ struct FloatingActionButton: View {
                     .foregroundColor(Color.orange)
             }
             .padding(.bottom, 24)
-            .disabled(isDisabled)
         }
     }
 }
