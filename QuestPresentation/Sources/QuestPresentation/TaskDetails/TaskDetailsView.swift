@@ -49,12 +49,14 @@ struct TaskDetailsView: View {
                     dismiss()
                 }
             }
+            .disabled(viewModel.task.title.isEmpty)
             
             if showConfirmationDialog {
                 UnsavedChangesAlert(
                     onDiscard: { dismiss() },
                     onSave: { Task { await viewModel.updateTask(); dismiss() } },
-                    onClose: { showConfirmationDialog = false }
+                    onClose: { showConfirmationDialog = false },
+                    isSaveDisabled: viewModel.task.title.isEmpty
                 )
             }
         }
