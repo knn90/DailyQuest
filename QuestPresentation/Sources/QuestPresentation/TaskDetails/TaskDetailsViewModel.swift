@@ -13,8 +13,8 @@ protocol TaskDetailsViewModelDelegate: AnyObject {
 
 @Observable
 final class TaskDetailsViewModel {
-    let initialTitle: String
-    let initialDescription: String
+    private let initialTitle: String
+    private let initialDescription: String
     
     var task: PresentationTask
     var isShowingError = false

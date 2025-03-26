@@ -8,10 +8,15 @@
 import SwiftUI
 
 struct UnsavedChangesAlert: View {
-    var onDiscard: () -> Void
-    var onSave: () -> Void
-    var onClose: () -> Void
+    private let  onDiscard: () -> Void
+    private let onSave: () -> Void
+    private let onClose: () -> Void
     
+    init(onDiscard: @escaping () -> Void, onSave: @escaping () -> Void, onClose: @escaping () -> Void) {
+          self.onDiscard = onDiscard
+          self.onSave = onSave
+          self.onClose = onClose
+      }
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {

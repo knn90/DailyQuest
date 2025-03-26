@@ -11,7 +11,6 @@ struct TaskDetailsView: View {
     @State private var viewModel: TaskDetailsViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var showConfirmationDialog = false
-    @State private var isEdited = false
     
     init(viewModel: TaskDetailsViewModel) {
         self._viewModel = State(wrappedValue: viewModel)
@@ -26,9 +25,6 @@ struct TaskDetailsView: View {
                         .padding()
                         .background(Color(.rowBackground))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
-                        .onChange(of: viewModel.task.title) { _, _ in
-                            isEdited = true
-                        }
                 }
                 .listRowInsets(EdgeInsets())
                 
@@ -39,9 +35,6 @@ struct TaskDetailsView: View {
                         .frame(minHeight: 250)
                         .background(Color(.rowBackground))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
-                        .onChange(of: viewModel.task.description) { _, _ in
-                            isEdited = true
-                        }
                 }
                 .listRowInsets(EdgeInsets())
             }
@@ -53,7 +46,6 @@ struct TaskDetailsView: View {
             FloatingActionButton {
                 Task {
                     await viewModel.updateTask()
-                    isEdited = false
                     dismiss()
                 }
             }
@@ -69,14 +61,14 @@ struct TaskDetailsView: View {
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
-                BackButton
+                backButton
             }
         }
     }
     
-    private var BackButton: some View {
+    private var backButton: some View {
         Button {
-            if isEdited {
+            if viewModel.isEdited {
                 showConfirmationDialog = true
             } else {
                 dismiss()
