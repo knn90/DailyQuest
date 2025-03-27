@@ -1,6 +1,6 @@
 //
 //  TaskDetailsView.swift
-//  
+//
 //
 //  Created by Khoi Nguyen on 26/6/24.
 //
@@ -10,13 +10,15 @@ import SwiftUI
 struct TaskDetailsView: View {
     @State private var viewModel: TaskDetailsViewModel
     @Environment(\.dismiss) private var dismiss
+    @State private var showConfirmationDialog = false
+    @State private var showEmptyTitleAlert: Bool = false
     
     init(viewModel: TaskDetailsViewModel) {
         self._viewModel = State(wrappedValue: viewModel)
     }
     
     var body: some View {
-        ZStack(alignment: .bottom) {
+        ZStack {
             Form {
                 Section("Title") {
                     TextField("Title", text: $viewModel.task.title)
@@ -25,7 +27,7 @@ struct TaskDetailsView: View {
                         .background(Color(.rowBackground))
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
-                .listRowInsets(EdgeInsets()) // Remove default padding of Form
+                .listRowInsets(EdgeInsets())
                 
                 Section("Description") {
                     TextEditor(text: $viewModel.task.description)
@@ -41,26 +43,62 @@ struct TaskDetailsView: View {
             .scrollContentBackground(.hidden)
             .background(Color(.primaryBackground))
             .scrollDismissesKeyboard(.interactively)
-
-            Button(action: {
+            
+            FloatingActionButton {
                 Task {
                     await viewModel.updateTask()
                     dismiss()
                 }
-                
-            }, label: {
-                Image(systemName: "pencil.circle")
-                    .resizable()
-            })
-            .buttonStyle(.plain)
-            .foregroundColor(Color(.primaryButtonBackground))
-            .font(.system(size: 20, weight: .regular))
-            .frame(width: 48, height: 48)
-            .padding(.bottom, 24)
-            .disabled(viewModel.task.title.isEmpty)
+            }
+            
+            if showConfirmationDialog {
+                UnsavedChangesAlert(
+                    onDiscard: { dismiss() },
+                    onSave: { Task { await viewModel.updateTask(); dismiss() } },
+                    onClose: { showConfirmationDialog = false }
+                )
+            }
         }
-        
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                backButton
+            }
+        }
+        .alert("Title cannot be empty", isPresented: $showEmptyTitleAlert) {
+            Button("OK", role: .cancel) { }
+        }
+    }
+    
+    private var backButton: some View {
+        Button {
+            if viewModel.task.title.isEmpty {
+                showEmptyTitleAlert = true
+            } else if viewModel.isEdited {
+                showConfirmationDialog = true
+            } else {
+                dismiss()
+            }
+        } label: {
+            Image(systemName: "chevron.left")
+                .font(.system(size: 18, weight: .bold))
+        }
     }
 }
 
+struct FloatingActionButton: View {
+    var action: () -> Void
+    
+    var body: some View {
+        VStack {
+            Spacer()
+            Button(action: action) {
+                Image(systemName: "pencil.circle")
+                    .resizable()
+                    .frame(width: 48, height: 48)
+                    .foregroundColor(Color.orange)
+            }
+            .padding(.bottom, 24)
+        }
+    }
+}
