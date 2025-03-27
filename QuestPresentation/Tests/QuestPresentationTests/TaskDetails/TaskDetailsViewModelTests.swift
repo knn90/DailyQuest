@@ -30,6 +30,30 @@ final class TaskDetailsViewModelTests: XCTestCase {
         XCTAssertTrue(sut.isShowingError)
     }
     
+    func testIsEditIsFalse_taskTitleAndDescriptionUnChanged() {
+        let task = PresentationTask(id: "id", title: "initial title", description: "initial descrip", isCompleted: false)
+        
+        let (sut, _) = makeSUT(task: task)
+        
+        XCTAssertEqual(sut.isEdited, false)
+    }
+    
+    func testIsEditedTrue_taskTitleChanged()
+    {
+        let task = PresentationTask(id: "id", title: "initial title", description: "initial descrip", isCompleted: false)
+        let (sut, _) = makeSUT(task: task)
+        task.title = "new title"
+        XCTAssertEqual(sut.isEdited, true)
+    }
+    
+    func testIsEditedTrue_taskDescriptionChanged()
+    {
+        let task = PresentationTask(id: "id", title: "initial title", description: "initial descrip", isCompleted: false)
+        let (sut, _) = makeSUT(task: task)
+        task.description = "new descrip"
+        XCTAssertEqual(sut.isEdited, true)
+    }
+    
     private func makeSUT(
         task: PresentationTask,
         updateTaskResult: Result<Void, Error> = .success(()),
