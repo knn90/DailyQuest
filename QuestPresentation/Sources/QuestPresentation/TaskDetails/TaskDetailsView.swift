@@ -11,65 +11,70 @@ struct TaskDetailsView: View {
     @State private var viewModel: TaskDetailsViewModel
     @Environment(\.dismiss) private var dismiss
     @State private var showConfirmationDialog = false
+    @State private var showEmptyTitleAlert: Bool = false
     
     init(viewModel: TaskDetailsViewModel) {
         self._viewModel = State(wrappedValue: viewModel)
     }
     
     var body: some View {
-            ZStack {
-                Form {
-                    Section("Title") {
-                        TextField("Title", text: $viewModel.task.title)
-                            .font(DesignSystem.primaryTextFont)
-                            .padding()
-                            .background(Color(.rowBackground))
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                    }
-                    .listRowInsets(EdgeInsets())
-                    
-                    Section("Description") {
-                        TextEditor(text: $viewModel.task.description)
-                            .font(DesignSystem.secondaryTextFont)
-                            .padding()
-                            .frame(minHeight: 250)
-                            .background(Color(.rowBackground))
-                            .clipShape(RoundedRectangle(cornerRadius: 8))
-                    }
-                    .listRowInsets(EdgeInsets())
+        ZStack {
+            Form {
+                Section("Title") {
+                    TextField("Title", text: $viewModel.task.title)
+                        .font(DesignSystem.primaryTextFont)
+                        .padding()
+                        .background(Color(.rowBackground))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
-                .formStyle(.grouped)
-                .scrollContentBackground(.hidden)
-                .background(Color(.primaryBackground))
-                .scrollDismissesKeyboard(.interactively)
+                .listRowInsets(EdgeInsets())
                 
-                FloatingActionButton {
-                    Task {
-                        await viewModel.updateTask()
-                        dismiss()
-                    }
+                Section("Description") {
+                    TextEditor(text: $viewModel.task.description)
+                        .font(DesignSystem.secondaryTextFont)
+                        .padding()
+                        .frame(minHeight: 250)
+                        .background(Color(.rowBackground))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
-                .disabled(viewModel.task.title.isEmpty)
-                
-                if showConfirmationDialog {
-                        UnsavedChangesAlert(
-                            onDiscard: { dismiss() },
-                            onSave: { Task { await viewModel.updateTask(); dismiss() } },
-                            onClose: { showConfirmationDialog = false }
-                        )
-                    }
-                }
-            .navigationBarBackButtonHidden(true)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    backButton
+                .listRowInsets(EdgeInsets())
+            }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .background(Color(.primaryBackground))
+            .scrollDismissesKeyboard(.interactively)
+            
+            FloatingActionButton {
+                Task {
+                    await viewModel.updateTask()
+                    dismiss()
                 }
             }
+            
+            if showConfirmationDialog {
+                UnsavedChangesAlert(
+                    onDiscard: { dismiss() },
+                    onSave: { Task { await viewModel.updateTask(); dismiss() } },
+                    onClose: { showConfirmationDialog = false }
+                )
+            }
         }
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                backButton
+            }
+        }
+        .alert("Title cannot be empty", isPresented: $showEmptyTitleAlert) {
+            Button("OK", role: .cancel) { }
+        }
+    }
     
     private var backButton: some View {
         Button {
-            if viewModel.isEdited {
+            if viewModel.task.title.isEmpty {
+                showEmptyTitleAlert = true
+            } else if viewModel.isEdited {
                 showConfirmationDialog = true
             } else {
                 dismiss()
@@ -78,7 +83,6 @@ struct TaskDetailsView: View {
             Image(systemName: "chevron.left")
                 .font(.system(size: 18, weight: .bold))
         }
-        .disabled(viewModel.task.title.isEmpty)
     }
 }
 
@@ -98,4 +102,3 @@ struct FloatingActionButton: View {
         }
     }
 }
-
