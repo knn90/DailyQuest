@@ -31,6 +31,14 @@ struct HistoryView: View {
             taskList
         }
         .navigationTitle("History")
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                NavigationLink(destination: SettingsView()) {
+                    Image(systemName: "gearshape")
+                        .imageScale(.large)
+                }
+            }
+        }
         .task {
             await delegate.onSelectedDateChange(date)
         }

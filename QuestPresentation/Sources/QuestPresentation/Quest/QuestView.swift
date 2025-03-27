@@ -28,6 +28,14 @@ struct QuestView: View {
             await viewModel.getDailyQuest()
         }
         .navigationTitle("Today Quest")
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                NavigationLink(destination: SettingsView()) {
+                    Image(systemName: "gearshape")
+                        .imageScale(.large)
+                }
+            }
+        }
         .scrollDismissesKeyboard(.interactively)
     }
     
