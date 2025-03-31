@@ -9,34 +9,32 @@ import SwiftUI
 
 final class HistoryCoordinator: ObservableObject {
     @Published var path = NavigationPath()
+
+    func navigateToSettings() {
+        path.append("settings")
+    }
 }
 
 public struct HistoryCoordinatorView: View {
     let dependency: QuestDependencyContainer
-    @StateObject private var coordinator = QuestCoordinator()
-    @State private var viewFactory: ViewFactory?
-    
+    @StateObject private var coordinator = HistoryCoordinator()
+    private let viewFactory: ViewFactory
+
     public init(dependency: QuestDependencyContainer) {
         self.dependency = dependency
+        self.viewFactory = ViewFactory(dependency: dependency)
     }
-    
+
     public var body: some View {
         NavigationStack(path: $coordinator.path) {
-            if let viewFactory = viewFactory {
-                viewFactory.makeHistoryView()
-                    .navigationDestination(for: String.self) { destination in
-                                            if destination == "settings" {
-                                                SettingsView()
-                                            }
-                                        }
-                    .tint(Color(.primaryButtonBackground))
-                    .environmentObject(coordinator)
-            } else {
-                ProgressView() 
-                    .onAppear {
-                        self.viewFactory = ViewFactory(dependency: dependency, coordinator: coordinator)
+            viewFactory.makeHistoryView()
+                .navigationDestination(for: String.self) { destination in
+                    if destination == "settings" {
+                        SettingsView()
                     }
-            }
+                }
+                .tint(Color(.primaryButtonBackground))
+                .environmentObject(coordinator)
         }
         .tint(Color(.primaryButtonBackground))
         .environmentObject(coordinator)

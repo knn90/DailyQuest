@@ -10,13 +10,12 @@ import QuestLocalStore
 import QuestPresentation
 import FirebaseCore
 
-
 class AppDelegate: NSObject, UIApplicationDelegate {
-  func application(_ application: UIApplication,
-                   didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
-    FirebaseApp.configure()
-    return true
-  }
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey : Any]? = nil) -> Bool {
+        FirebaseApp.configure()
+        return true
+    }
 }
 
 @main
@@ -28,7 +27,7 @@ struct DailyQuestApp: App {
     
     init() {
         NotificationService.shared.registerNotificationPermission()
-        NotificationService.shared.setupNotification()   
+        NotificationService.shared.setupNotification()
     }
     
     var body: some Scene {
@@ -40,20 +39,19 @@ struct DailyQuestApp: App {
                 questService: questService,
                 streakCountService: streakCountService,
                 todayProvider: { Date().startOfDay })
-            
-            
+        
             
             TabView {
                 QuestCoordinatorView(dependency: dependencyContainer)
-                .tabItem {
-                    Label("Today", systemImage: "list.dash")
-                }
+                    .tabItem {
+                        Label("Today", systemImage: "list.dash")
+                    }
                 
                 HistoryCoordinatorView(dependency: dependencyContainer)
                     .tabItem {
                         Label("History", systemImage: "calendar.badge.clock")
                     }
-                    
+                
             }
             .tint(Color(.primaryButtonBackground))
         }
@@ -78,7 +76,7 @@ final class NotificationService: Sendable {
     
     func registerNotificationPermission() {
         let center = UNUserNotificationCenter.current()
-
+        
         center.requestAuthorization(options: [.alert, .badge, .sound]) { (_, _) in }
     }
     
@@ -206,5 +204,5 @@ final class NotificationService: Sendable {
         "\"To live is the rarest thing in the world. Most people exist, that is all.\" – Oscar Wilde",
         "\"The meaning of life is to find your gift. The purpose of life is to give it away.\" – Pablo Picasso",
     ]
-
+    
 }
