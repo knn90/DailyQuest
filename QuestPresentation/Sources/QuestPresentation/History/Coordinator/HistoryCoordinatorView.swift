@@ -7,11 +7,15 @@
 
 import SwiftUI
 
+enum HistoryDestination: Hashable {
+    case settings
+}
+
 final class HistoryCoordinator: ObservableObject {
     @Published var path = NavigationPath()
 
     func navigateToSettings() {
-        path.append("settings")
+        path.append(HistoryDestination.settings)
     }
 }
 
@@ -28,8 +32,8 @@ public struct HistoryCoordinatorView: View {
     public var body: some View {
         NavigationStack(path: $coordinator.path) {
             viewFactory.makeHistoryView()
-                .navigationDestination(for: String.self) { destination in
-                    if destination == "settings" {
+                .navigationDestination(for: HistoryDestination.self) { destination in
+                    if destination == .settings {
                         SettingsView()
                     }
                 }

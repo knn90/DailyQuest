@@ -8,8 +8,6 @@
 import SwiftUI
 
 struct SettingsView: View {
-    @EnvironmentObject private var coordinator: QuestCoordinator
-
     var body: some View {
         VStack {
             Text("Settings Page")
@@ -21,5 +19,4 @@ struct SettingsView: View {
 
 #Preview {
     SettingsView()
-        .environmentObject(QuestCoordinator())
 }

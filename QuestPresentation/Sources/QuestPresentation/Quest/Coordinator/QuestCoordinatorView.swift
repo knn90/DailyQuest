@@ -6,11 +6,15 @@
 import SwiftUI
 import QuestServices
 
+enum QuestDestination: Hashable {
+    case settings
+}
+
 final class QuestCoordinator: ObservableObject {
     @Published var path = NavigationPath()
     
     func navigateToSettings() {
-        path.append("settings")
+        path.append(QuestDestination.settings)
     }
     
     func navigateBack() {
@@ -47,8 +51,9 @@ public struct QuestCoordinatorView: View {
                 .navigationDestination(for: PresentationTask.self) { task in
                     viewFactory.makeTaskDetailsView(task: task)
                 }
-                .navigationDestination(for: String.self) { destination in
-                    if destination == "settings" {
+                .navigationDestination(for: QuestDestination.self) { destination in
+                    switch destination {
+                    case .settings:
                         SettingsView()
                     }
                 }
