@@ -8,13 +8,18 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @EnvironmentObject private var coordinator: QuestCoordinator
+
     var body: some View {
-        Text("Settings Page Ne")
-            .font(.largeTitle)
-            .navigationTitle("Settings")
+        VStack {
+            Text("Settings Page")
+                .font(.largeTitle)
+                .navigationTitle("Settings")
+        }
     }
 }
 
 #Preview {
     SettingsView()
+        .environmentObject(QuestCoordinator())
 }

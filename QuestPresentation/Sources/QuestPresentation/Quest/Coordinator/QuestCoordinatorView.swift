@@ -1,18 +1,21 @@
 //
 //  QuestCoordinatorView.swift
-//
-//
 //  Created by Khoi Nguyen on 22/10/24.
 //
 
 import SwiftUI
 import QuestServices
 
-@Observable
-final class QuestCoordinator {
-    var path = NavigationPath()
+final class QuestCoordinator: ObservableObject {
+    @Published var path = NavigationPath()
+    
+    func navigateToSettings() {
+        path.append("settings")
+    }
+    func navigateBack() {
+        path.removeLast()
+    }
 }
-
 public final class QuestDependencyContainer {
     let questService: QuestService
     let streakCountService: StreakCountService
@@ -28,22 +31,34 @@ public final class QuestDependencyContainer {
 public struct QuestCoordinatorView: View {
     
     let dependency: QuestDependencyContainer
-    @State var coordinator = QuestCoordinator()
-    @State var viewFactory: ViewFactory
-    
+    @StateObject private var coordinator = QuestCoordinator()
+    @State private var viewFactory: ViewFactory?
     public init(dependency: QuestDependencyContainer) {
         self.dependency = dependency
-        _viewFactory = State(wrappedValue: ViewFactory(dependency: dependency))
-    }
+        _coordinator = StateObject(wrappedValue: QuestCoordinator())
+        _viewFactory = State(initialValue: nil)    }
     
     public var body: some View {
         NavigationStack(path: $coordinator.path) {
-            viewFactory.makeQuestView()
-                .navigationDestination(for: PresentationTask.self) { task in
-                    viewFactory.makeTaskDetailsView(task: task)
-                }
+            if let viewFactory = viewFactory {
+                viewFactory.makeQuestView()
+                    .navigationDestination(for: PresentationTask.self) { task in
+                        viewFactory.makeTaskDetailsView(task: task)
+                    }
+                    .navigationDestination(for: String.self) { destination in
+                                            if destination == "settings" {
+                                                SettingsView()
+                                            }
+                                        }
+                    .tint(Color(.primaryButtonBackground))
+                    .environmentObject(coordinator)
+            } else {
+                ProgressView()
+                    .onAppear {
+                        self.viewFactory = ViewFactory(dependency: dependency, coordinator: coordinator)
+                    }
+            }
         }
-        .tint(Color(.primaryButtonBackground))
-        .environment(coordinator)
     }
 }
+

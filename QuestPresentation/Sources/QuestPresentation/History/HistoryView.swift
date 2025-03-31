@@ -15,14 +15,15 @@ struct HistoryView: View {
     private let delegate: HistoryViewDelegate
     @State private var viewModel: HistoryViewModel
     @State private var date: Date
-    
     private let limitDate : Date
+    let coordinator: QuestCoordinator
     
-    init(delegate: HistoryViewDelegate, date: Date, viewModel: HistoryViewModel) {
+    init(delegate: HistoryViewDelegate, date: Date, viewModel: HistoryViewModel, coordinator: QuestCoordinator) {
         self.delegate = delegate
         self._date = State(wrappedValue: date)
         self._viewModel = State(wrappedValue: viewModel)
         self.limitDate = date
+        self.coordinator = coordinator
     }
     
     var body: some View {
@@ -32,13 +33,15 @@ struct HistoryView: View {
         }
         .navigationTitle("History")
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                NavigationLink(destination: SettingsView()) {
-                    Image(systemName: "gearshape")
-                        .imageScale(.large)
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        Button(action: {
+                            coordinator.navigateToSettings()
+                        }) {
+                            Image(systemName: "gear")
+                                .imageScale(.large)
+                        }
+                    }
                 }
-            }
-        }
         .task {
             await delegate.onSelectedDateChange(date)
         }
@@ -82,7 +85,7 @@ struct HistoryView: View {
 }
 
 #Preview {
-    HistoryView(delegate: PreviewHistoryViewDelegate(), date: Date(), viewModel: HistoryViewModel())
+    HistoryView(delegate: PreviewHistoryViewDelegate(), date: Date(), viewModel: HistoryViewModel(),coordinator: QuestCoordinator())
 }
 
 private class PreviewHistoryViewDelegate: HistoryViewDelegate {
