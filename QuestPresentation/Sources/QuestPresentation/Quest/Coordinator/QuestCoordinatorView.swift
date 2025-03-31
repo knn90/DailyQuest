@@ -16,10 +16,6 @@ final class QuestCoordinator: ObservableObject {
     func navigateToSettings() {
         path.append(QuestDestination.settings)
     }
-    
-    func navigateBack() {
-        path.removeLast()
-    }
 }
 
 public final class QuestDependencyContainer {
@@ -35,7 +31,6 @@ public final class QuestDependencyContainer {
 }
 
 public struct QuestCoordinatorView: View {
-    
     let dependency: QuestDependencyContainer
     @StateObject private var coordinator = QuestCoordinator()
     private let viewFactory: ViewFactory
@@ -54,7 +49,7 @@ public struct QuestCoordinatorView: View {
                 .navigationDestination(for: QuestDestination.self) { destination in
                     switch destination {
                     case .settings:
-                        SettingsView()
+                        viewFactory.makeSettingsView()
                     }
                 }
                 .tint(Color(.primaryButtonBackground))

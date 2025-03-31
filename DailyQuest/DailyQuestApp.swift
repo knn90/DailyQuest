@@ -39,8 +39,7 @@ struct DailyQuestApp: App {
                 questService: questService,
                 streakCountService: streakCountService,
                 todayProvider: { Date().startOfDay })
-            
-            
+                        
             TabView {
                 QuestCoordinatorView(dependency: dependencyContainer)
                     .tabItem {

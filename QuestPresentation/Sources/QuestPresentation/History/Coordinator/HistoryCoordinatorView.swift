@@ -33,8 +33,9 @@ public struct HistoryCoordinatorView: View {
         NavigationStack(path: $coordinator.path) {
             viewFactory.makeHistoryView()
                 .navigationDestination(for: HistoryDestination.self) { destination in
-                    if destination == .settings {
-                        SettingsView()
+                    switch destination {
+                    case .settings:
+                        viewFactory.makeSettingsView()
                     }
                 }
                 .tint(Color(.primaryButtonBackground))
