@@ -13,6 +13,7 @@ struct SettingsView: View {
             Text("Settings Page")
                 .font(.largeTitle)
                 .navigationTitle("Settings")
+                .toolbar(.hidden, for: .tabBar)
         }
     }
 }

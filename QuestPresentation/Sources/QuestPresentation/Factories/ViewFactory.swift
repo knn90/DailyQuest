@@ -23,9 +23,9 @@ final class ViewFactory {
     }
 
     @ViewBuilder
-    func makeSettingsView() -> SettingsView {
-        SettingsView()
-    }
+       func makeSettingsView() -> some View {
+           SettingsView() 
+       }
 
     @ViewBuilder
     func makeTaskDetailsView(task: PresentationTask) -> TaskDetailsView {
