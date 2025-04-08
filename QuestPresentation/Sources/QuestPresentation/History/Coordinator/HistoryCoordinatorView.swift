@@ -42,6 +42,5 @@ public struct HistoryCoordinatorView: View {
                 .environmentObject(coordinator)
         }
         .tint(Color(.primaryButtonBackground))
-        .environmentObject(coordinator)
     }
 }
