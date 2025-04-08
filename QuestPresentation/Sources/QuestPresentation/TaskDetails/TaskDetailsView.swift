@@ -45,17 +45,17 @@ struct TaskDetailsView: View {
             .scrollDismissesKeyboard(.interactively)
             
             FloatingActionButton {
-                           if viewModel.task.title.isEmpty {
-                               showEmptyTitleAlert = true
-                           } else if viewModel.isEdited {
-                               Task {
-                                   await viewModel.updateTask()
-                                   dismiss()
-                               }
-                           } else {
-                               dismiss()
-                           }
-                       }
+                if viewModel.task.title.isEmpty {
+                    showEmptyTitleAlert = true
+                } else if viewModel.isEdited {
+                    Task {
+                        await viewModel.updateTask()
+                        dismiss()
+                    }
+                } else {
+                    dismiss()
+                }
+            }
             
             if showConfirmationDialog {
                 UnsavedChangesAlert(
