@@ -15,27 +15,37 @@ struct HistoryView: View {
     private let delegate: HistoryViewDelegate
     @State private var viewModel: HistoryViewModel
     @State private var date: Date
-    
-    private let limitDate : Date
-    
+    private let limitDate: Date
+    @EnvironmentObject private var coordinator: HistoryCoordinator
+
     init(delegate: HistoryViewDelegate, date: Date, viewModel: HistoryViewModel) {
         self.delegate = delegate
         self._date = State(wrappedValue: date)
         self._viewModel = State(wrappedValue: viewModel)
         self.limitDate = date
     }
-    
+
     var body: some View {
         VStack {
             datePicker
             taskList
         }
         .navigationTitle("History")
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button(action: {
+                    coordinator.navigateToSettings()
+                }) {
+                    Image(systemName: "gear")
+                        .imageScale(.large)
+                }
+            }
+        }
         .task {
             await delegate.onSelectedDateChange(date)
         }
     }
-    
+
     @ViewBuilder
     private var datePicker: some View {
         DatePicker(
@@ -53,7 +63,7 @@ struct HistoryView: View {
             }
         }
     }
-    
+
     @ViewBuilder
     private var taskList: some View {
         List {
@@ -74,10 +84,14 @@ struct HistoryView: View {
 }
 
 #Preview {
-    HistoryView(delegate: PreviewHistoryViewDelegate(), date: Date(), viewModel: HistoryViewModel())
+    HistoryView(
+        delegate: PreviewHistoryViewDelegate(),
+        date: Calendar.current.date(byAdding: .day, value: -1, to: Date())!,
+        viewModel: HistoryViewModel()
+    )
+    .environmentObject(HistoryCoordinator())
 }
 
 private class PreviewHistoryViewDelegate: HistoryViewDelegate {
-    func onSelectedDateChange(_ date: Date) async {
-    }
+    func onSelectedDateChange(_ date: Date) async { }
 }

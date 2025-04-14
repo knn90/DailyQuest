@@ -1,16 +1,21 @@
 //
 //  QuestCoordinatorView.swift
-//
-//
 //  Created by Khoi Nguyen on 22/10/24.
 //
 
 import SwiftUI
 import QuestServices
 
-@Observable
-final class QuestCoordinator {
-    var path = NavigationPath()
+enum QuestDestination: Hashable {
+    case settings
+}
+
+final class QuestCoordinator: ObservableObject {
+    @Published var path = NavigationPath()
+    
+    func navigateToSettings() {
+        path.append(QuestDestination.settings)
+    }
 }
 
 public final class QuestDependencyContainer {
@@ -26,14 +31,13 @@ public final class QuestDependencyContainer {
 }
 
 public struct QuestCoordinatorView: View {
-    
     let dependency: QuestDependencyContainer
-    @State var coordinator = QuestCoordinator()
-    @State var viewFactory: ViewFactory
-    
+    @StateObject private var coordinator = QuestCoordinator()
+    private let viewFactory: ViewFactory
+
     public init(dependency: QuestDependencyContainer) {
         self.dependency = dependency
-        _viewFactory = State(wrappedValue: ViewFactory(dependency: dependency))
+        self.viewFactory = ViewFactory(dependency: dependency)
     }
     
     public var body: some View {
@@ -42,8 +46,14 @@ public struct QuestCoordinatorView: View {
                 .navigationDestination(for: PresentationTask.self) { task in
                     viewFactory.makeTaskDetailsView(task: task)
                 }
+                .navigationDestination(for: QuestDestination.self) { destination in
+                    switch destination {
+                    case .settings:
+                        viewFactory.makeSettingsView()
+                    }
+                }
+                .tint(Color(.primaryButtonBackground))
+                .environmentObject(coordinator)
         }
-        .tint(Color(.primaryButtonBackground))
-        .environment(coordinator)
     }
 }

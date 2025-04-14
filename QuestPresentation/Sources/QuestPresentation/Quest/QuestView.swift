@@ -9,7 +9,7 @@ import SwiftUI
 import AnimatedToastView
 
 struct QuestView: View {
-    @Environment(QuestCoordinator.self) private var coordinator
+    @EnvironmentObject var coordinator: QuestCoordinator
     @State private var taskTitle: String = ""
     @State private var viewModel: QuestViewModel
     let streakCountView: () -> StreakCountView
@@ -28,6 +28,16 @@ struct QuestView: View {
             await viewModel.getDailyQuest()
         }
         .navigationTitle("Today Quest")
+        .toolbar {
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button(action: {
+                    coordinator.navigateToSettings()
+                }) {
+                    Image(systemName: "gear")
+                        .imageScale(.large)
+                }
+            }
+        }
         .scrollDismissesKeyboard(.interactively)
     }
     
@@ -112,7 +122,7 @@ struct QuestView: View {
 
 #Preview {
     QuestView(viewModel: QuestViewModel(delegate: PreviewQuestViewDelegate(), todayProvider: { Date() }), streakCountView: { StreakCountView(delegate: PreviewStreakCountViewDelegate(), viewModel: StreakCountViewModel()) })
-        .environment(QuestCoordinator())
+        .environmentObject(QuestCoordinator())
     
 }
 
@@ -148,6 +158,3 @@ private final class PreviewStreakCountViewDelegate: StreakCountViewDelegate {
         
     }
 }
-
-
-
