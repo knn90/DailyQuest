@@ -44,7 +44,7 @@ struct UnsavedChangesAlert: View {
         }
         .frame(width: 340)
         .padding()
-        .background(Color.white)
+        .background(Color(.systemBackground))
         .clipShape(RoundedRectangle(cornerRadius: 20))
         .shadow(radius: 10)
     }
