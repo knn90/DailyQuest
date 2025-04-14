@@ -14,8 +14,7 @@ struct TaskDetailsView: View {
     @State private var showEmptyTitleAlert: Bool = false
     @State private var showEmptyDescriptionAlert: Bool = false
     
-    @AppStorage("StrictMode") private var strictModeEnabled: Bool = false
-
+    
     init(viewModel: TaskDetailsViewModel) {
         self._viewModel = State(wrappedValue: viewModel)
     }
@@ -50,7 +49,7 @@ struct TaskDetailsView: View {
             FloatingActionButton {
                 if viewModel.task.title.isEmpty {
                     showEmptyTitleAlert = true
-                } else if strictModeEnabled && viewModel.task.description.isEmpty {
+                } else if viewModel.task.description.isEmpty {
                     showEmptyDescriptionAlert = true
                 } else if viewModel.isEdited {
                     Task {
@@ -88,7 +87,7 @@ struct TaskDetailsView: View {
         Button {
             if viewModel.task.title.isEmpty {
                 showEmptyTitleAlert = true
-            } else if strictModeEnabled && viewModel.task.description.isEmpty {
+            } else if viewModel.task.description.isEmpty {
                 showEmptyDescriptionAlert = true
             } else if viewModel.isEdited {
                 showConfirmationDialog = true

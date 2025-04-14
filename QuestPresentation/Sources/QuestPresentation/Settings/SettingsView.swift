@@ -8,18 +8,13 @@
 import SwiftUI
 
 struct SettingsView: View {
-    @State private var strictModeEnabled: Bool = UserDefaults.standard.bool(forKey: "StrictMode")
+    @StateObject private var viewModel = SettingsViewModel()
 
     var body: some View {
         Form {
-            Section(header: Text("Strict Mode")) {
-                Toggle(isOn: $strictModeEnabled) {
-                    Text("Strict mode")
-                }
-                .onChange(of: strictModeEnabled) { oldValue, newValue in
-                    UserDefaults.standard.set(newValue, forKey: "StrictMode")
-                }
-                
+            Section() {
+                Toggle("Strict mode", isOn: $viewModel.strictModeEnabled)
+
                 Text("When strict mode is enabled, a task description is required before completing.")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
