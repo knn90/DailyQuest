@@ -21,6 +21,7 @@ struct SettingsView: View {
             }
         }
         .navigationTitle("Settings")
+        .toolbar(.hidden, for: .tabBar)
     }
 }
 
