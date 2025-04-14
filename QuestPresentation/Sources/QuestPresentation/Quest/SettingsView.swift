@@ -8,16 +8,29 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @State private var strictModeEnabled: Bool = UserDefaults.standard.bool(forKey: "StrictMode")
+
     var body: some View {
-        VStack {
-            Text("Settings Page")
-                .font(.largeTitle)
-                .navigationTitle("Settings")
-                .toolbar(.hidden, for: .tabBar)
+        Form {
+            Section(header: Text("Strict Mode")) {
+                Toggle(isOn: $strictModeEnabled) {
+                    Text("Strict mode")
+                }
+                .onChange(of: strictModeEnabled) { oldValue, newValue in
+                    UserDefaults.standard.set(newValue, forKey: "StrictMode")
+                }
+                
+                Text("When strict mode is enabled, a task description is required before completing.")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+            }
         }
+        .navigationTitle("Settings")
     }
 }
 
-#Preview {
-    SettingsView()
+struct SettingsView_Previews: PreviewProvider {
+    static var previews: some View {
+        SettingsView()
+    }
 }
