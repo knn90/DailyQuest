@@ -10,6 +10,7 @@ enum QuestDestination: Hashable {
     case settings
 }
 
+@MainActor
 final class QuestCoordinator: ObservableObject {
     @Published var path = NavigationPath()
     
