@@ -15,6 +15,7 @@ protocol TaskDetailsViewModelDelegate: AnyObject {
 final class TaskDetailsViewModel {
     private let initialTitle: String
     private let initialDescription: String
+    let strictModeEnabled: Bool
     
     var task: PresentationTask
     var isShowingError = false
@@ -29,9 +30,29 @@ final class TaskDetailsViewModel {
         self.delegate = delegate
         self.initialTitle = task.title
         self.initialDescription = task.description
+        self.strictModeEnabled = UserDefaults.standard.bool(forKey: "StrictMode")
     }
     
     func updateTask() async {
+        do {
+            try await delegate?.updateTask(task)
+        } catch {
+            isShowingError = true
+        }
+    }
+       
+    func completeTask() async {
+        guard task.isCompleted == false else {
+            do {
+                try await delegate?.updateTask(task)
+            } catch {
+                isShowingError = true
+            }
+            return
+        }
+        
+        task.isCompleted = true
+
         do {
             try await delegate?.updateTask(task)
         } catch {

@@ -12,13 +12,14 @@ struct TaskDetailsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showConfirmationDialog = false
     @State private var showEmptyTitleAlert: Bool = false
+    @State private var showEmptyDescriptionAlert: Bool = false
     
     init(viewModel: TaskDetailsViewModel) {
         self._viewModel = State(wrappedValue: viewModel)
     }
     
     var body: some View {
-        ZStack {
+        ZStack(alignment: .bottom) {
             Form {
                 Section("Title") {
                     TextField("Title", text: $viewModel.task.title)
@@ -44,18 +45,55 @@ struct TaskDetailsView: View {
             .background(Color(.primaryBackground))
             .scrollDismissesKeyboard(.interactively)
             
-            FloatingActionButton {
-                if viewModel.task.title.isEmpty {
-                    showEmptyTitleAlert = true
-                } else if viewModel.isEdited {
-                    Task {
-                        await viewModel.updateTask()
+            HStack {
+                Button(action: {
+                    if viewModel.task.title.isEmpty {
+                        showEmptyTitleAlert = true
+                    } else if viewModel.strictModeEnabled && viewModel.task.description.isEmpty {
+                        showEmptyDescriptionAlert = true
+                    } else if viewModel.isEdited {
+                        Task {
+                            await viewModel.updateTask()
+                            dismiss()
+                        }
+                    } else {
                         dismiss()
                     }
-                } else {
-                    dismiss()
+                }) {
+                    Text("Edit")
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Color.orange)
+                        .cornerRadius(12)
+                }
+                
+                Spacer()
+                
+                Button(action: {
+                    if viewModel.task.title.isEmpty {
+                        showEmptyTitleAlert = true
+                    } else if viewModel.strictModeEnabled && viewModel.task.description.isEmpty {
+                        showEmptyDescriptionAlert = true
+                    } else {
+                        Task {
+                            await viewModel.completeTask()
+                            dismiss()
+                        }
+                    }
+                }) {
+                    Text("Done")
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Color.green)
+                        .cornerRadius(12)
                 }
             }
+            .padding([.leading, .trailing], 20)
+            .padding(.bottom, 24)
             
             if showConfirmationDialog {
                 UnsavedChangesAlert(
@@ -65,14 +103,18 @@ struct TaskDetailsView: View {
                 )
             }
         }
+        .alert("Title cannot be empty", isPresented: $showEmptyTitleAlert) {
+            Button("OK", role: .cancel) { }
+        }
+        .alert("Description cannot be empty when strict mode is enabled", isPresented: $showEmptyDescriptionAlert) {
+            Button("OK", role: .cancel) { }
+        }
+        .toolbar(.hidden, for: .tabBar)
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
                 backButton
             }
-        }
-        .alert("Title cannot be empty", isPresented: $showEmptyTitleAlert) {
-            Button("OK", role: .cancel) { }
         }
     }
     
@@ -80,31 +122,17 @@ struct TaskDetailsView: View {
         Button {
             if viewModel.task.title.isEmpty {
                 showEmptyTitleAlert = true
+            } else if viewModel.strictModeEnabled && viewModel.task.description.isEmpty {
+                showEmptyDescriptionAlert = true
             } else if viewModel.isEdited {
                 showConfirmationDialog = true
-            } else {
+            }
+            else {
                 dismiss()
             }
         } label: {
             Image(systemName: "chevron.left")
                 .font(.system(size: 18, weight: .bold))
-        }
-    }
-}
-
-struct FloatingActionButton: View {
-    var action: () -> Void
-    
-    var body: some View {
-        VStack {
-            Spacer()
-            Button(action: action) {
-                Image(systemName: "pencil.circle")
-                    .resizable()
-                    .frame(width: 48, height: 48)
-                    .foregroundColor(Color.orange)
-            }
-            .padding(.bottom, 24)
         }
     }
 }
