@@ -9,7 +9,6 @@ import Foundation
 
 protocol TaskDetailsViewModelDelegate: AnyObject {
     func updateTask(_ task: PresentationTask) async throws
-    func toggleTask(_ task: PresentationTask) async throws
 }
 
 @Observable
@@ -41,15 +40,7 @@ final class TaskDetailsViewModel {
             isShowingError = true
         }
     }
-    
-    func toggleTask(_ task: PresentationTask) async {
-        do {
-            try await delegate?.toggleTask(task)
-        } catch {
-            isShowingError = true
-        }
-    }
-    
+       
     func completeTask() async {
         guard task.isCompleted == false else {
             do {
