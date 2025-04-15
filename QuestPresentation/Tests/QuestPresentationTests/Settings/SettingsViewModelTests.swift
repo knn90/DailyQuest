@@ -8,7 +8,7 @@
 import XCTest
 @testable import QuestPresentation
 
-class SettingsViewModelTests: XCTestCase {
+final class SettingsViewModelTests: XCTestCase {
     
     var viewModel: SettingsViewModel!
     var mockUserDefaults: MockUserDefaults!

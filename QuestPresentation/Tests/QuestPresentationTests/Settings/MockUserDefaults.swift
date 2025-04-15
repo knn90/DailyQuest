@@ -7,7 +7,7 @@
 
 import Foundation
 
-class MockUserDefaults: UserDefaults {
+final class MockUserDefaults: UserDefaults {
     private var storage: [String: Any] = [:]
     
     override func bool(forKey defaultName: String) -> Bool {

@@ -7,7 +7,7 @@
 
 import Foundation
 
-class SettingsViewModel: ObservableObject {
+final class SettingsViewModel: ObservableObject {
     @Published var strictModeEnabled: Bool {
         didSet {
             saveStrictMode()
