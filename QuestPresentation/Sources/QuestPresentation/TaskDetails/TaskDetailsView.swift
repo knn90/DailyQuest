@@ -92,7 +92,7 @@ struct TaskDetailsView: View {
                         .cornerRadius(12)
                 }
             }
-            .padding([.bottom, .trailing], 20)
+            .padding([.leading, .trailing], 20)
             .padding(.bottom, 24)
             
             if showConfirmationDialog {
