@@ -13,11 +13,11 @@ struct TaskDetailsView: View {
     @State private var showConfirmationDialog = false
     @State private var showEmptyTitleAlert: Bool = false
     @State private var showEmptyDescriptionAlert: Bool = false
-
+    
     init(viewModel: TaskDetailsViewModel) {
         self._viewModel = State(wrappedValue: viewModel)
     }
-
+    
     var body: some View {
         ZStack(alignment: .bottom) {
             Form {
@@ -29,7 +29,7 @@ struct TaskDetailsView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
                 .listRowInsets(EdgeInsets())
-
+                
                 Section("Description") {
                     TextEditor(text: $viewModel.task.description)
                         .font(DesignSystem.secondaryTextFont)
@@ -44,22 +44,12 @@ struct TaskDetailsView: View {
             .scrollContentBackground(.hidden)
             .background(Color(.primaryBackground))
             .scrollDismissesKeyboard(.interactively)
-
+            
             HStack {
-                Button(action: {}) {
-                    Image(systemName: "pencil.circle")
-                        .resizable()
-                        .frame(width: 48, height: 48)
-                        .foregroundColor(Color.orange)
-                }
-                .padding(.leading, 24)
-
-                Spacer()
-
                 Button(action: {
                     if viewModel.task.title.isEmpty {
                         showEmptyTitleAlert = true
-                    } else if viewModel.task.description.isEmpty {
+                    } else if viewModel.strictModeEnabled && viewModel.task.description.isEmpty {
                         showEmptyDescriptionAlert = true
                     } else if viewModel.isEdited {
                         Task {
@@ -69,16 +59,44 @@ struct TaskDetailsView: View {
                     } else {
                         dismiss()
                     }
+                    
                 }) {
-                    Image(systemName: "checkmark.circle")
-                        .resizable()
-                        .frame(width: 48, height: 48)
-                        .foregroundColor(Color.green)
+                    Text("Edit")
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Color.orange)
+                        .cornerRadius(12)
+                }
+                .padding(.leading, 24)
+                
+                Spacer()
+                
+                Button(action: {
+                    if viewModel.task.title.isEmpty {
+                        showEmptyTitleAlert = true
+                    } else if viewModel.strictModeEnabled && viewModel.task.description.isEmpty {
+                        showEmptyDescriptionAlert = true
+                    } else {
+                        Task {
+                            await viewModel.completeTask()
+                            dismiss()
+                        }
+                    }
+                }) {
+                    Text("Done")
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(Color.green)
+                        .cornerRadius(12)
                 }
                 .padding(.trailing, 24)
             }
             .padding(.bottom, 24)
-
+            
             if showConfirmationDialog {
                 UnsavedChangesAlert(
                     onDiscard: { dismiss() },
@@ -94,5 +112,28 @@ struct TaskDetailsView: View {
             Button("OK", role: .cancel) { }
         }
         .toolbar(.hidden, for: .tabBar)
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                backButton
+            }
+        }
+    }
+    
+    private var backButton: some View {
+        Button {
+            if viewModel.task.title.isEmpty {
+                showEmptyTitleAlert = true
+            } else if  viewModel.strictModeEnabled && viewModel.task.description.isEmpty {
+                showEmptyDescriptionAlert = true
+            } else if viewModel.isEdited {
+                showConfirmationDialog = true
+            } else {
+                dismiss()
+            }
+        } label: {
+            Image(systemName: "chevron.left")
+                .font(.system(size: 18, weight: .bold))
+        }
     }
 }

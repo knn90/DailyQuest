@@ -18,4 +18,8 @@ final class TaskDetailsViewAdapter: TaskDetailsViewModelDelegate {
     func updateTask(_ task: PresentationTask) async throws {
         try await questService.updateTask(task.toModel())
     }
+    
+    func toggleTask(_ task: PresentationTask) async throws {
+//        try await questService.updateTask(task.toModel())
+    }
 }
