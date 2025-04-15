@@ -59,7 +59,6 @@ struct TaskDetailsView: View {
                     } else {
                         dismiss()
                     }
-                    
                 }) {
                     Text("Edit")
                         .font(.system(size: 20, weight: .bold))
@@ -69,8 +68,7 @@ struct TaskDetailsView: View {
                         .background(Color.orange)
                         .cornerRadius(12)
                 }
-                .padding(.leading, 24)
-                
+
                 Spacer()
                 
                 Button(action: {
@@ -93,8 +91,9 @@ struct TaskDetailsView: View {
                         .background(Color.green)
                         .cornerRadius(12)
                 }
-                .padding(.trailing, 24)
             }
+            .padding(.leading, 24)
+            .padding(.trailing, 24)
             .padding(.bottom, 24)
             
             if showConfirmationDialog {
@@ -124,9 +123,8 @@ struct TaskDetailsView: View {
         Button {
             if viewModel.task.title.isEmpty {
                 showEmptyTitleAlert = true
-            } else if  viewModel.strictModeEnabled && viewModel.task.description.isEmpty {
-                showEmptyDescriptionAlert = true
-            } else if viewModel.isEdited {
+            }
+            else if viewModel.isEdited {
                 showConfirmationDialog = true
             } else {
                 dismiss()

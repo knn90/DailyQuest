@@ -14,15 +14,14 @@ class SettingsViewModel: ObservableObject {
         }
     }
 
-    init() {
-        self.strictModeEnabled = UserDefaults.standard.bool(forKey: "StrictMode")
+    private let userDefaults: UserDefaults
+
+    init(userDefaults: UserDefaults = .standard) {
+        self.userDefaults = userDefaults
+        self.strictModeEnabled = userDefaults.bool(forKey: "StrictMode")
     }
 
     private func saveStrictMode() {
-        UserDefaults.standard.set(strictModeEnabled, forKey: "StrictMode")
-    }
-
-    func toggleStrictMode() {
-        strictModeEnabled.toggle()
+        userDefaults.set(strictModeEnabled, forKey: "StrictMode")
     }
 }
