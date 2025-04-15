@@ -68,7 +68,7 @@ struct TaskDetailsView: View {
                         .background(Color.orange)
                         .cornerRadius(12)
                 }
-
+                
                 Spacer()
                 
                 Button(action: {
@@ -92,8 +92,7 @@ struct TaskDetailsView: View {
                         .cornerRadius(12)
                 }
             }
-            .padding(.leading, 24)
-            .padding(.trailing, 24)
+            .padding([.bottom, .trailing], 20)
             .padding(.bottom, 24)
             
             if showConfirmationDialog {
@@ -123,10 +122,12 @@ struct TaskDetailsView: View {
         Button {
             if viewModel.task.title.isEmpty {
                 showEmptyTitleAlert = true
-            }
-            else if viewModel.isEdited {
+            } else if viewModel.strictModeEnabled && viewModel.task.description.isEmpty {
+                showEmptyDescriptionAlert = true
+            } else if viewModel.isEdited {
                 showConfirmationDialog = true
-            } else {
+            }
+            else {
                 dismiss()
             }
         } label: {
