@@ -41,7 +41,7 @@ struct HistoryView: View {
                 }
                 
                 Button(action: {
-                    coordinator.presentChart()
+                    coordinator.navigateToChart()
                 }) {
                     Image(systemName: "chart.bar")
                         .imageScale(.large)

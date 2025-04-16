@@ -9,18 +9,18 @@ import SwiftUI
 
 enum HistoryDestination: Hashable {
     case settings
+    case chart
 }
 
 final class HistoryCoordinator: ObservableObject {
     @Published var path = NavigationPath()
-    @Published var showChartFullScreen = false
+    
     
     func navigateToSettings() {
         path.append(HistoryDestination.settings)
     }
-    
-    func presentChart() {
-        showChartFullScreen = true
+    func navigateToChart() {
+        path.append(HistoryDestination.chart)
     }
 }
 
@@ -41,14 +41,14 @@ public struct HistoryCoordinatorView: View {
                     switch destination {
                     case .settings:
                         viewFactory.makeSettingsView()
+                    case .chart:
+                        viewFactory.makeChartView()
                     }
                 }
                 .tint(Color(.primaryButtonBackground))
                 .environmentObject(coordinator)
         }
         .tint(Color(.primaryButtonBackground))
-        .fullScreenCover(isPresented: $coordinator.showChartFullScreen) {
-            ChartView()
-        }
     }
 }
+

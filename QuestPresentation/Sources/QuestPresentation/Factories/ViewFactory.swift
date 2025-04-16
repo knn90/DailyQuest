@@ -56,7 +56,6 @@ final class ViewFactory {
     
     @ViewBuilder
     func makeChartView() -> some View {
-        ChartView()
+        ChartContainerView(dependency: dependency)
     }
-
 }
