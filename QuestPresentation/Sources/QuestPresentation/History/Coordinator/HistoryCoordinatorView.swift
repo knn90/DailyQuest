@@ -13,9 +13,14 @@ enum HistoryDestination: Hashable {
 
 final class HistoryCoordinator: ObservableObject {
     @Published var path = NavigationPath()
-
+    @Published var showChartFullScreen = false
+    
     func navigateToSettings() {
         path.append(HistoryDestination.settings)
+    }
+    
+    func presentChart() {
+        showChartFullScreen = true
     }
 }
 
@@ -23,12 +28,12 @@ public struct HistoryCoordinatorView: View {
     let dependency: QuestDependencyContainer
     @StateObject private var coordinator = HistoryCoordinator()
     private let viewFactory: ViewFactory
-
+    
     public init(dependency: QuestDependencyContainer) {
         self.dependency = dependency
         self.viewFactory = ViewFactory(dependency: dependency)
     }
-
+    
     public var body: some View {
         NavigationStack(path: $coordinator.path) {
             viewFactory.makeHistoryView()
@@ -42,5 +47,8 @@ public struct HistoryCoordinatorView: View {
                 .environmentObject(coordinator)
         }
         .tint(Color(.primaryButtonBackground))
+        .fullScreenCover(isPresented: $coordinator.showChartFullScreen) {
+            ChartView()
+        }
     }
 }
