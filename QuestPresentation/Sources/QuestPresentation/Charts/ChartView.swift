@@ -10,54 +10,66 @@ import Charts
 
 struct ChartView: View {
     let quests: [PresentationQuest]
-    
+
     var body: some View {
-        let allTasks = quests.flatMap { $0.tasks }
         let calendar = Calendar.current
-        let today = Date()
-        let startOfDayToday = calendar.startOfDay(for: today)
-        let groupedByDate = Dictionary(grouping: allTasks) { task -> Date in
-            return calendar.startOfDay(for: task.timestamp)
+        let today = calendar.startOfDay(for: Date())
+        let pastWeekDates = (0..<7).map { offset in
+            calendar.date(byAdding: .day, value: -offset, to: today)!
         }
-        
+
+        let allDatedTasks: [(task: PresentationTask, date: Date)] = quests.flatMap { quest in
+            quest.tasks.map { task in
+                (task: task, date: calendar.startOfDay(for: quest.timestamp))
+            }
+        }
+
+        let groupedByDate = Dictionary(grouping: allDatedTasks, by: { $0.date })
+
         VStack(alignment: .leading) {
-            Text("Task Completion Summary (Last Week)")
+            Text("Task Completion Summary")
                 .font(.title2)
                 .padding(.leading)
-            
+
             Chart {
-                ForEach(0..<7, id: \.self) { offset in
-                    let date = calendar.date(byAdding: .day, value: -offset, to: startOfDayToday)!
+                ForEach(pastWeekDates.reversed(), id: \.self) { date in
                     let tasksForDate = groupedByDate[date] ?? []
-                    let completedCount = Double(tasksForDate.filter { $0.isCompleted }.count)
-                    let incompleteCount = Double(tasksForDate.filter { !$0.isCompleted }.count)
-                    
-                    BarMark(
-                        x: .value("Date", formattedDate(date)),
-                        y: .value("Completed", completedCount)
-                    )
-                    .foregroundStyle(.green)
-                    
-                    BarMark(
-                        x: .value("Date", formattedDate(date)),
-                        y: .value("Incomplete", incompleteCount)
-                    )
-                    .foregroundStyle(.gray)
+                    let completedCount = Double(tasksForDate.filter { $0.task.isCompleted }.count)
+                    let incompleteCount = Double(tasksForDate.filter { !$0.task.isCompleted }.count)
+
+                    if completedCount > 0 {
+                        BarMark(
+                            x: .value("Date", formattedDate(date)),
+                            y: .value("Completed", completedCount)
+                        )
+                        .foregroundStyle(.green)
+                    }
+
+                    if incompleteCount > 0 {
+                        BarMark(
+                            x: .value("Date", formattedDate(date)),
+                            y: .value("Incomplete", incompleteCount)
+                        )
+                        .foregroundStyle(.gray)
+                    }
+
+                    if completedCount == 0 && incompleteCount == 0 {
+                        BarMark(
+                            x: .value("Date", formattedDate(date)),
+                            y: .value("Empty", 0.1)
+                        )
+                        .opacity(0)
+                    }
                 }
             }
             .frame(height: 300)
             .padding()
-            .chartForegroundStyleScale([
-                "Completed": .green,
-                "Incomplete": .gray
-            ])
-            .chartLegend(.visible)
         }
     }
-    
+
     func formattedDate(_ date: Date) -> String {
-        let dateFormatter = DateFormatter()
-        dateFormatter.dateFormat = "MM-dd"
-        return dateFormatter.string(from: date)
+        let formatter = DateFormatter()
+        formatter.dateFormat = "MM-dd"
+        return formatter.string(from: date)
     }
 }
