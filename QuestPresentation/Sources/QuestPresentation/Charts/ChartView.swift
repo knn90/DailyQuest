@@ -10,36 +10,36 @@ import Charts
 
 struct ChartView: View {
     let quests: [PresentationQuest]
-
+    
     var body: some View {
         let allTasks = quests.flatMap { $0.tasks }
-
-        let groupedByWeekday = Dictionary(grouping: allTasks) { task -> String in
-            let questTimestamp = quests.first { $0.tasks.contains(where: { $0.id == task.id }) }?.timestamp ?? Date()
-            let calendar = Calendar.current
-            let weekday = calendar.component(.weekday, from: questTimestamp)
-            return calendar.weekdaySymbols[weekday - 1]
+        let calendar = Calendar.current
+        let today = Date()
+        let startOfDayToday = calendar.startOfDay(for: today)
+        let groupedByDate = Dictionary(grouping: allTasks) { task -> Date in
+            return calendar.startOfDay(for: task.timestamp)
         }
-
+        
         VStack(alignment: .leading) {
-            Text("Task Completion Summary")
+            Text("Task Completion Summary (Last Week)")
                 .font(.title2)
                 .padding(.leading)
-
+            
             Chart {
-                ForEach(groupedByWeekday.keys.sorted(), id: \.self) { weekday in
-                    let tasksForWeekday = groupedByWeekday[weekday] ?? []
-                    let completedCount = Double(tasksForWeekday.filter { $0.isCompleted }.count)
-                    let incompleteCount = Double(tasksForWeekday.filter { !$0.isCompleted }.count)
-
+                ForEach(0..<7, id: \.self) { offset in
+                    let date = calendar.date(byAdding: .day, value: -offset, to: startOfDayToday)!
+                    let tasksForDate = groupedByDate[date] ?? []
+                    let completedCount = Double(tasksForDate.filter { $0.isCompleted }.count)
+                    let incompleteCount = Double(tasksForDate.filter { !$0.isCompleted }.count)
+                    
                     BarMark(
-                        x: .value("Weekday", weekday),
+                        x: .value("Date", formattedDate(date)),
                         y: .value("Completed", completedCount)
                     )
                     .foregroundStyle(.green)
-
+                    
                     BarMark(
-                        x: .value("Weekday", weekday),
+                        x: .value("Date", formattedDate(date)),
                         y: .value("Incomplete", incompleteCount)
                     )
                     .foregroundStyle(.gray)
@@ -53,5 +53,11 @@ struct ChartView: View {
             ])
             .chartLegend(.visible)
         }
+    }
+    
+    func formattedDate(_ date: Date) -> String {
+        let dateFormatter = DateFormatter()
+        dateFormatter.dateFormat = "MM-dd"
+        return dateFormatter.string(from: date)
     }
 }

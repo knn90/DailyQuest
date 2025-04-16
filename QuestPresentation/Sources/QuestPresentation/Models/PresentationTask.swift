@@ -13,12 +13,14 @@ final class PresentationTask: Identifiable, Hashable {
     var title: String
     var description: String
     var isCompleted: Bool
+    var timestamp: Date
 
     init(id: String, title: String, description: String, isCompleted: Bool) {
         self.id = id
         self.title = title
         self.description = description
         self.isCompleted = isCompleted
+        self.timestamp = Date()
     }
     
     static func == (lhs: PresentationTask, rhs: PresentationTask) -> Bool {
@@ -26,6 +28,7 @@ final class PresentationTask: Identifiable, Hashable {
         && lhs.title == rhs.title
         && lhs.description == rhs.description
         && lhs.isCompleted == rhs.isCompleted
+        && lhs.timestamp == rhs.timestamp
     }
     
     func hash(into hasher: inout Hasher) {
@@ -33,5 +36,6 @@ final class PresentationTask: Identifiable, Hashable {
         hasher.combine(title)
         hasher.combine(description)
         hasher.combine(isCompleted)
+        hasher.combine(timestamp)
     }
 }
