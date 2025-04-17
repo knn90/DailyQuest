@@ -7,9 +7,12 @@
 
 import SwiftUI
 import Charts
+import QuestServices
 
 struct ChartView: View {
     @Bindable var viewModel: ChartViewModel
+    let todayProvider: () -> Date
+    let questService: QuestService
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -46,6 +49,9 @@ struct ChartView: View {
             }
             .frame(height: 300)
             .padding()
+        }
+        .task {
+            await viewModel.loadData(todayProvider: todayProvider, questService: questService)
         }
     }
 }

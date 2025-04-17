@@ -5,14 +5,30 @@
 //  Created by Đinh Trần Việt Anh on 16/4/25.
 //
 
-
 import Foundation
+import QuestServices
 
 @Observable
 final class ChartViewModel {
     var quests: [PresentationQuest] = []
 
-    func loadData(from quests: [PresentationQuest]) {
+    func loadData(todayProvider: @escaping () -> Date, questService: QuestService) async {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: todayProvider())
+        var quests: [PresentationQuest] = []
+
+        for offset in 0..<7 {
+            if let quest = try? await questService.getQuest(by: today.addingTimeInterval(Double(-offset * 86400))) {
+                let presentationQuest = quest.toPresentationModel()
+                let normalizedQuest = PresentationQuest(
+                    id: presentationQuest.id,
+                    timestamp: calendar.startOfDay(for: presentationQuest.timestamp),
+                    tasks: presentationQuest.tasks
+                )
+                quests.append(normalizedQuest)
+            }
+        }
+
         self.quests = quests
     }
 
