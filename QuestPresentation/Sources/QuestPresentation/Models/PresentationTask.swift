@@ -1,6 +1,6 @@
 //
 //  PresentationTask.swift
-//  
+//
 //
 //  Created by Khoi Nguyen on 24/6/24.
 //
@@ -14,13 +14,13 @@ final class PresentationTask: Identifiable, Hashable {
     var description: String
     var isCompleted: Bool
     var timestamp: Date
-
-    init(id: String, title: String, description: String, isCompleted: Bool) {
+    
+    init(id: String, title: String, description: String, isCompleted: Bool, timestamp: Date = Date()) {
         self.id = id
         self.title = title
         self.description = description
         self.isCompleted = isCompleted
-        self.timestamp = Date()
+        self.timestamp = timestamp
     }
     
     static func == (lhs: PresentationTask, rhs: PresentationTask) -> Bool {

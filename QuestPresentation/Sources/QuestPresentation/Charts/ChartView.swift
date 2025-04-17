@@ -13,13 +13,13 @@ struct ChartView: View {
     @Bindable var viewModel: ChartViewModel
     let todayProvider: () -> Date
     let questService: QuestService
-
+    
     var body: some View {
         VStack(alignment: .leading) {
             Text("Task Completion Summary")
                 .font(.title2)
                 .padding(.leading)
-
+            
             Chart {
                 ForEach(viewModel.groupedTasks, id: \.date) { data in
                     if data.completed > 0 {
@@ -29,7 +29,7 @@ struct ChartView: View {
                         )
                         .foregroundStyle(.green)
                     }
-
+                    
                     if data.incomplete > 0 {
                         BarMark(
                             x: .value("Date", viewModel.formattedDate(data.date)),
@@ -37,7 +37,7 @@ struct ChartView: View {
                         )
                         .foregroundStyle(.gray)
                     }
-
+                    
                     if data.completed == 0 && data.incomplete == 0 {
                         BarMark(
                             x: .value("Date", viewModel.formattedDate(data.date)),
