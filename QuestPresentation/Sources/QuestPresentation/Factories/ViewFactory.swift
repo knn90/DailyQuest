@@ -56,6 +56,8 @@ final class ViewFactory {
     
     @ViewBuilder
     func makeChartView() -> some View {
-        ChartContainerView(dependency: dependency)
+        let viewModel = ChartViewModel()
+        viewModel.loadData(from: dependency.questService.quests) 
+        ChartView(viewModel: viewModel)
     }
 }
