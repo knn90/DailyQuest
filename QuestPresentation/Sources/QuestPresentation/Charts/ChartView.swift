@@ -11,17 +11,38 @@ import QuestServices
 
 struct ChartView: View {
     @Bindable var viewModel: ChartViewModel
-    let todayProvider: () -> Date
     let questService: QuestService
-    
+
+    @State private var startDate: Date = Calendar.current.date(byAdding: .day, value: -6, to: Date())!
+    @State private var endDate: Date = Date()
+
+    var dateRange: [Date] {
+        let calendar = Calendar.current
+        guard startDate <= endDate else { return [] }
+        var dates: [Date] = []
+        var currentDate = calendar.startOfDay(for: startDate)
+        let finalDate = calendar.startOfDay(for: endDate)
+        while currentDate <= finalDate {
+            dates.append(currentDate)
+            currentDate = calendar.date(byAdding: .day, value: 1, to: currentDate)!
+        }
+        return dates
+    }
+
     var body: some View {
         VStack(alignment: .leading) {
             Text("Task Completion Summary")
                 .font(.title2)
                 .padding(.leading)
-            
+
+            HStack {
+                DatePicker("From", selection: $startDate, displayedComponents: .date)
+                DatePicker("To", selection: $endDate, displayedComponents: .date)
+            }
+            .padding(.horizontal)
+
             Chart {
-                ForEach(viewModel.groupedTasks, id: \.date) { data in
+                ForEach(viewModel.groupedTasks(in: dateRange), id: \.date) { data in
                     if data.completed > 0 {
                         BarMark(
                             x: .value("Date", viewModel.formattedDate(data.date)),
@@ -29,7 +50,7 @@ struct ChartView: View {
                         )
                         .foregroundStyle(.green)
                     }
-                    
+
                     if data.incomplete > 0 {
                         BarMark(
                             x: .value("Date", viewModel.formattedDate(data.date)),
@@ -37,7 +58,7 @@ struct ChartView: View {
                         )
                         .foregroundStyle(.gray)
                     }
-                    
+
                     if data.completed == 0 && data.incomplete == 0 {
                         BarMark(
                             x: .value("Date", viewModel.formattedDate(data.date)),
@@ -50,8 +71,18 @@ struct ChartView: View {
             .frame(height: 300)
             .padding()
         }
+        .onChange(of: startDate) { _, _ in
+            Task {
+                await viewModel.loadData(dateRange: dateRange, questService: questService)
+            }
+        }
+        .onChange(of: endDate) { _, _ in
+            Task {
+                await viewModel.loadData(dateRange: dateRange, questService: questService)
+            }
+        }
         .task {
-            await viewModel.loadData(todayProvider: todayProvider, questService: questService)
+            await viewModel.loadData(dateRange: dateRange, questService: questService)
         }
     }
 }
