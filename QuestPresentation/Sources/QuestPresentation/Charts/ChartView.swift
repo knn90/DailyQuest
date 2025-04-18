@@ -13,8 +13,10 @@ struct ChartView: View {
     @Bindable var viewModel: ChartViewModel
     let questService: QuestService
 
-    @State private var startDate: Date = Calendar.current.date(byAdding: .day, value: -6, to: Date())!
-    @State private var endDate: Date = Date()
+    private let maxSelectableDate = Calendar.current.date(byAdding: .day, value: -1, to: Date())!
+
+    @State private var startDate: Date = Calendar.current.date(byAdding: .day, value: -6, to: Calendar.current.date(byAdding: .day, value: -1, to: Date())!)!
+    @State private var endDate: Date = Calendar.current.date(byAdding: .day, value: -1, to: Date())!
 
     var dateRange: [Date] {
         let calendar = Calendar.current
@@ -36,8 +38,8 @@ struct ChartView: View {
                 .padding(.leading)
 
             HStack {
-                DatePicker("From", selection: $startDate, displayedComponents: .date)
-                DatePicker("To", selection: $endDate, displayedComponents: .date)
+                DatePicker("From", selection: $startDate, in: ...maxSelectableDate, displayedComponents: .date)
+                DatePicker("To", selection: $endDate, in: ...maxSelectableDate, displayedComponents: .date)
             }
             .padding(.horizontal)
 
