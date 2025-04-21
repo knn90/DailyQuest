@@ -28,7 +28,7 @@ public final class LocalQuestService: QuestService {
     }
     
     public func addTask(title: String) async throws -> DailyTask {
-        let task = DailyTask(id: UUID().uuidString, title: title, description: "", isCompleted: false)
+        let task = DailyTask(id: UUID().uuidString, title: title, description: "", isCompleted: false, timestamp: Date())
         try await store.addTask(task)
         
         return task

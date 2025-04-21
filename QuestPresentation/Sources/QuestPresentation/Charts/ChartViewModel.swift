@@ -12,7 +12,7 @@ protocol ChartViewModelDelegate {
 }
 
 final class ChartViewModel: ObservableObject {
-    @Published var data: [TaskGroup] = []
+    @Published var data: [BarChartItem] = []
     @Published var isLoading = false
     @Published var isShowingError = false
 
@@ -34,7 +34,7 @@ final class ChartViewModel: ObservableObject {
         isLoading = false
     }
 
-    func groupedTasks(in range: [Date]) -> [TaskGroup] {
+    func groupedTasks(in range: [Date]) -> [BarChartItem] {
         return data
     }
 
@@ -44,19 +44,19 @@ final class ChartViewModel: ObservableObject {
         return formatter.string(from: date)
     }
 
-    private func groupTasks(quests: [PresentationQuest], dateRange: [Date]) -> [TaskGroup] {
-        var grouped: [TaskGroup] = []
+    private func groupTasks(quests: [PresentationQuest], dateRange: [Date]) -> [BarChartItem] {
+        var grouped: [BarChartItem] = []
         for date in dateRange {
             let quest = quests.first(where: { $0.timestamp.isSameDay(with: date) })
             let completed = quest?.tasks.filter { $0.isCompleted }.count ?? 0
             let incomplete = quest?.tasks.filter { !$0.isCompleted }.count ?? 0
-            grouped.append(TaskGroup(date: date, completed: completed, incomplete: incomplete))
+            grouped.append(BarChartItem(date: date, completed: completed, incomplete: incomplete))
         }
         return grouped
     }
 }
 
-struct TaskGroup {
+struct BarChartItem {
     let date: Date
     let completed: Int
     let incomplete: Int

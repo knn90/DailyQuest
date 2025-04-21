@@ -23,8 +23,10 @@ func uniqueTask() -> DailyTask {
     DailyTask(
         id: UUID().uuidString,
         title: "unique title",
-        description: "unique description", 
-        isCompleted: false)
+        description: "unique description",
+        isCompleted: false,
+        timestamp: Date()
+    )
 }
 
 func fixedDate() -> Date {

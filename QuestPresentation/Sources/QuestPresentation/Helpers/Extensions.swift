@@ -16,9 +16,10 @@ extension DailyQuest {
 
 extension DailyTask {
     func toPresentationModel() -> PresentationTask {
-        PresentationTask(id: id, title: title, description: description, isCompleted: isCompleted)
+        PresentationTask(id: id, title: title, description: description, isCompleted: isCompleted, timestamp: timestamp)
     }
 }
+
 
 extension PresentationQuest {
     func toModel() -> DailyQuest {
@@ -28,7 +29,7 @@ extension PresentationQuest {
 
 extension PresentationTask {
     func toModel() -> DailyTask {
-        DailyTask(id: id, title: title, description: description, isCompleted: isCompleted)
+        DailyTask(id: id, title: title, description: description, isCompleted: isCompleted, timestamp: Date())
     }
 }
 
@@ -40,7 +41,7 @@ extension Date {
     func isSameDay(with date: Date) -> Bool {
         Calendar.current.isDate(self, equalTo: date, toGranularity: .day)
     }
-        
+    
     func isYesterday(of comparingDate: Date) -> Bool {
         let yesterdayOfComparingDate = comparingDate.add(days: -1)
         
