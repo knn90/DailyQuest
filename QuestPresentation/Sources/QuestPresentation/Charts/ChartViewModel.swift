@@ -6,54 +6,58 @@
 //
 
 import Foundation
-import QuestServices
 
-@Observable
-final class ChartViewModel {
-    private var quests: [PresentationQuest] = []
-    
-    func loadData(dateRange: [Date], questService: QuestService) async {
-        let calendar = Calendar.current
-        var fetchedQuests: [PresentationQuest] = []
+protocol ChartViewModelDelegate {
+    func getAllQuests(from startDate: Date, to endDate: Date) async throws -> [PresentationQuest]
+}
 
-        for date in dateRange {
-            let startOfDay = calendar.startOfDay(for: date)
-            if let quest = try? await questService.getQuest(by: startOfDay) {
-                let presentationQuest = quest.toPresentationModel()
-                let normalizedQuest = PresentationQuest(
-                    id: presentationQuest.id,
-                    timestamp: startOfDay,
-                    tasks: presentationQuest.tasks
-                )
-                fetchedQuests.append(normalizedQuest)
-            }
-        }
-        
-        self.quests = fetchedQuests
+final class ChartViewModel: ObservableObject {
+    @Published var data: [TaskGroup] = []
+    @Published var isLoading = false
+    @Published var isShowingError = false
+
+    private let delegate: ChartViewModelDelegate
+
+    init(delegate: ChartViewModelDelegate) {
+        self.delegate = delegate
     }
 
-    func groupedTasks(in dateRange: [Date]) -> [(date: Date, completed: Int, incomplete: Int)] {
-        let calendar = Calendar.current
-        let allDatedTasks: [(task: PresentationTask, date: Date)] = quests.flatMap { quest in
-            quest.tasks.map { task in
-                (task: task, date: calendar.startOfDay(for: quest.timestamp))
-            }
+    func loadData(dateRange: [Date]) async {
+        guard let start = dateRange.first, let end = dateRange.last else { return }
+        isLoading = true
+        do {
+            let quests = try await delegate.getAllQuests(from: start, to: end)
+            data = groupTasks(quests: quests, dateRange: dateRange)
+        } catch {
+            isShowingError = true
         }
+        isLoading = false
+    }
 
-        let groupedByDate = Dictionary(grouping: allDatedTasks, by: { $0.date })
-
-        return dateRange.map { date in
-            let day = calendar.startOfDay(for: date)
-            let tasks = groupedByDate[day] ?? []
-            let completed = tasks.filter { $0.task.isCompleted }.count
-            let incomplete = tasks.filter { !$0.task.isCompleted }.count
-            return (date: day, completed: completed, incomplete: incomplete)
-        }
+    func groupedTasks(in range: [Date]) -> [TaskGroup] {
+        return data
     }
 
     func formattedDate(_ date: Date) -> String {
         let formatter = DateFormatter()
-        formatter.dateFormat = "MM-dd"
+        formatter.dateFormat = "MMM dd"
         return formatter.string(from: date)
     }
+
+    private func groupTasks(quests: [PresentationQuest], dateRange: [Date]) -> [TaskGroup] {
+        var grouped: [TaskGroup] = []
+        for date in dateRange {
+            let quest = quests.first(where: { $0.timestamp.isSameDay(with: date) })
+            let completed = quest?.tasks.filter { $0.isCompleted }.count ?? 0
+            let incomplete = quest?.tasks.filter { !$0.isCompleted }.count ?? 0
+            grouped.append(TaskGroup(date: date, completed: completed, incomplete: incomplete))
+        }
+        return grouped
+    }
+}
+
+struct TaskGroup {
+    let date: Date
+    let completed: Int
+    let incomplete: Int
 }

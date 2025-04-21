@@ -39,6 +39,14 @@ final class LocalDailyQuest {
         return fetchDescriptor
     }
     
+    static func fetch(from startDate: Date, to endDate: Date) -> FetchDescriptor<LocalDailyQuest> {
+           var descriptor = FetchDescriptor<LocalDailyQuest>(
+               predicate: #Predicate { $0.timestamp >= startDate && $0.timestamp <= endDate }
+           )
+           descriptor.sortBy = [.init(\.timestamp)]
+           return descriptor
+       }
+    
     static func fetchLatest() -> FetchDescriptor<LocalDailyQuest> {
         var fetchDescriptor = FetchDescriptor<LocalDailyQuest>(sortBy: [.init(\.timestamp, order: .reverse)])
 

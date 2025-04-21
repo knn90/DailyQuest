@@ -57,6 +57,5 @@ struct NonEditTaskView: View {
         id: "id",
         title: "Reading book",
         description: "100 pages",
-        isCompleted: true
-    ))
+        isCompleted: true))
 }

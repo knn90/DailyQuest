@@ -10,17 +10,17 @@ import QuestServices
 
 public final class LocalQuestService: QuestService {
     private let store: QuestStore
-
+    
     public init(store: QuestStore) {
         self.store = store
     }
-
+    
     public func getLatestQuest() async throws -> DailyQuest? {
-        try await store.getLatestQuest()
+        return try await store.getLatestQuest()
     }
-
-    public func getQuest(by date: Date) async throws -> QuestServices.DailyQuest? {
-        try await store.getQuest(by: date)
+    
+    public func getQuest(by date: Date) async throws -> DailyQuest? {
+        return try await store.getQuest(by: date)
     }
     
     public func addQuest(quest: DailyQuest) async throws {
@@ -30,7 +30,7 @@ public final class LocalQuestService: QuestService {
     public func addTask(title: String) async throws -> DailyTask {
         let task = DailyTask(id: UUID().uuidString, title: title, description: "", isCompleted: false)
         try await store.addTask(task)
-
+        
         return task
     }
     
@@ -40,5 +40,9 @@ public final class LocalQuestService: QuestService {
     
     public func deleteTask(_ task: DailyTask) async throws {
         try await store.deleteTask(task)
+    }
+    
+    public func getAllQuests(from startDate: Date, to endDate: Date) async throws -> [DailyQuest]? {
+        return try await store.getAllQuests(from: startDate, to: endDate)
     }
 }
