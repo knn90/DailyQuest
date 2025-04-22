@@ -159,7 +159,7 @@ private extension LocalDailyQuest {
 
 private extension LocalDailyTask {
     func toModel() -> DailyTask {
-        DailyTask(id: taskId, title: title, description: taskDescription, isCompleted: isCompleted,timestamp: Date())
+        DailyTask(id: taskId, title: title, description: taskDescription, isCompleted: isCompleted)
     }
 }
 

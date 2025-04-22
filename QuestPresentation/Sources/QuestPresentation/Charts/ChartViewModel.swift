@@ -22,20 +22,15 @@ final class ChartViewModel: ObservableObject {
         self.delegate = delegate
     }
 
-    func loadData(dateRange: [Date]) async {
-        guard let start = dateRange.first, let end = dateRange.last else { return }
+    func loadData(startDate: Date, endDate: Date) async {
         isLoading = true
         do {
-            let quests = try await delegate.getAllQuests(from: start, to: end)
-            data = groupTasks(quests: quests, dateRange: dateRange)
+            let quests = try await delegate.getAllQuests(from: startDate, to: endDate)
+            data = groupTasks(quests: quests, startDate: startDate, endDate: endDate)
         } catch {
             isShowingError = true
         }
         isLoading = false
-    }
-
-    func groupedTasks(in range: [Date]) -> [BarChartItem] {
-        return data
     }
 
     func formattedDate(_ date: Date) -> String {
@@ -44,15 +39,25 @@ final class ChartViewModel: ObservableObject {
         return formatter.string(from: date)
     }
 
-    private func groupTasks(quests: [PresentationQuest], dateRange: [Date]) -> [BarChartItem] {
-        var grouped: [BarChartItem] = []
-        for date in dateRange {
-            let quest = quests.first(where: { $0.timestamp.isSameDay(with: date) })
-            let completed = quest?.tasks.filter { $0.isCompleted }.count ?? 0
-            let incomplete = quest?.tasks.filter { !$0.isCompleted }.count ?? 0
-            grouped.append(BarChartItem(date: date, completed: completed, incomplete: incomplete))
+    private func groupTasks(quests: [PresentationQuest], startDate: Date, endDate: Date) -> [BarChartItem] {
+        let filteredQuests = quests.filter {
+            $0.timestamp >= Calendar.current.startOfDay(for: startDate) &&
+            $0.timestamp <= Calendar.current.startOfDay(for: endDate)
         }
-        return grouped
+
+        let groupedByDay = Dictionary(grouping: filteredQuests, by: { Calendar.current.startOfDay(for: $0.timestamp) })
+
+        let sortedDates = groupedByDay.keys.sorted()
+
+        return sortedDates.map { date in
+            let questsForDay = groupedByDay[date] ?? []
+            let allTasks = questsForDay.flatMap { $0.tasks }
+
+            let completed = allTasks.filter { $0.isCompleted }.count
+            let incomplete = allTasks.filter { !$0.isCompleted }.count
+
+            return BarChartItem(date: date, completed: completed, incomplete: incomplete)
+        }
     }
 }
 
