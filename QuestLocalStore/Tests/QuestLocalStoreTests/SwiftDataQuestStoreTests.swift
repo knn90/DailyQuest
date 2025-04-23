@@ -163,7 +163,7 @@ final class SwiftDataQuestStoreTests: XCTestCase {
     func test_updateTask_overrideCurrentTaskWithLatestOne() async throws {
         let sut = try makeSUT()
         let task = uniqueTask()
-        let updatedTask = DailyTask(id: task.id, title: "updatedTask", description: "updatedDescription", isCompleted: true, timestamp: Date())
+        let updatedTask = DailyTask(id: task.id, title: "updatedTask", description: "updatedDescription", isCompleted: true)
         let timestamp = Date(timeIntervalSince1970: 9348289582)
         let quest = uniqueQuest(timestamp: timestamp, tasks: [task])
         try await sut.insert(quest: quest)
@@ -284,20 +284,20 @@ final class SwiftDataQuestStoreTests: XCTestCase {
     
     func test_getAllQuests_returnsQuestsInDateRange() async throws {
         let startDate = Date(timeIntervalSince1970: 9383202462)
-        let endDate = startDate.addingTimeInterval(86400 * 2)
-        
+        let endDate = startDate.add(days: 2)
+
         let quest1 = uniqueQuest(timestamp: startDate)
-        let quest2 = uniqueQuest(timestamp: startDate.addingTimeInterval(86400))
-        let quest3 = uniqueQuest(timestamp: endDate.addingTimeInterval(1))
-        
+        let quest2 = uniqueQuest(timestamp: startDate.add(days: 1))
+        let quest3 = uniqueQuest(timestamp: endDate.add(days: 1))
+
         let sut = try makeSUT()
-        
+
         try await sut.insert(quest: quest1)
         try await sut.insert(quest: quest2)
         try await sut.insert(quest: quest3)
-        
+
         let quests = try await sut.getAllQuests(from: startDate, to: endDate)
-        
+
         XCTAssertEqual(quests?.count, 2)
         XCTAssertTrue(quests?.contains(where: { $0.timestamp == quest1.timestamp }) ?? false)
         XCTAssertTrue(quests?.contains(where: { $0.timestamp == quest2.timestamp }) ?? false)
@@ -306,7 +306,7 @@ final class SwiftDataQuestStoreTests: XCTestCase {
     
     func test_getAllQuests_returnsNilIfNoQuestsInRange() async throws {
         let startDate = Date(timeIntervalSince1970: 9383202462)
-        let endDate = startDate.addingTimeInterval(86400 * 2)
+        let endDate = startDate.add(days: 2)
         
         let sut = try makeSUT()
         
@@ -314,7 +314,7 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         
         XCTAssertNil(quests)
     }
-    
+
     private func makeSUT(
         file: StaticString = #filePath,
         line: UInt = #line

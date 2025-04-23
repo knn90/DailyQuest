@@ -58,6 +58,5 @@ struct NonEditTaskView: View {
         title: "Reading book",
         description: "100 pages",
         isCompleted: true,
-        timestamp: Date()
     ))
 }

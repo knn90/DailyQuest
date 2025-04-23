@@ -24,8 +24,7 @@ func uniqueTask() -> DailyTask {
         id: UUID().uuidString,
         title: "unique title",
         description: "unique description",
-        isCompleted: false,
-        timestamp: Date()
+        isCompleted: false
     )
 }
 

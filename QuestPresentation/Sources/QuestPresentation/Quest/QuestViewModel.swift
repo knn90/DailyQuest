@@ -90,7 +90,6 @@ final class QuestViewModel {
                 title: $0.title,
                 description: "",
                 isCompleted: false,
-                timestamp: date
             )
         }
         

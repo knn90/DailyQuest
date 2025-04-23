@@ -129,15 +129,15 @@ struct QuestView: View {
 private final class PreviewQuestViewDelegate: QuestViewModelDelegate {
     func getQuest() async throws -> PresentationQuest? {
         PresentationQuest(id: "1", timestamp: Date(), tasks:[
-            PresentationTask(id: "1", title: "Short task", description: "short description", isCompleted: false, timestamp: Date()),
-            PresentationTask(id: "2", title: "Second short task", description: "do something really long long long long time. It's not enought. It's should be longer", isCompleted: false, timestamp: Date()),
-            PresentationTask(id: "3", title: "Long task", description: "Not so long description", isCompleted: false, timestamp: Date()),
-            PresentationTask(id: "4", title: "Super long long long long long long long task", description: "do something really long long long long time. It's not enought. It's should be longer", isCompleted: false, timestamp: Date())
+            PresentationTask(id: "1", title: "Short task", description: "short description", isCompleted: false),
+            PresentationTask(id: "2", title: "Second short task", description: "do something really long long long long time. It's not enought. It's should be longer", isCompleted: false),
+            PresentationTask(id: "3", title: "Long task", description: "Not so long description", isCompleted: false),
+            PresentationTask(id: "4", title: "Super long long long long long long long task", description: "do something really long long long long time. It's not enought. It's should be longer", isCompleted: false)
         ])
     }
     
     func addTask(title: String) throws -> PresentationTask {
-        PresentationTask(id: UUID().uuidString, title: "New Added Task", description: "", isCompleted: false, timestamp: Date())
+        PresentationTask(id: UUID().uuidString, title: "New Added Task", description: "", isCompleted: false)
     }
     
     func toggleTask(_ task: PresentationTask) async throws {

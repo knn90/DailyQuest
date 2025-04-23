@@ -26,7 +26,7 @@ final class ChartViewModel: ObservableObject {
         isLoading = true
         do {
             let quests = try await delegate.getAllQuests(from: startDate, to: endDate)
-            data = groupTasks(quests: quests, startDate: startDate, endDate: endDate)
+            data = groupTasks(quests: quests)
         } catch {
             isShowingError = true
         }
@@ -39,13 +39,8 @@ final class ChartViewModel: ObservableObject {
         return formatter.string(from: date)
     }
 
-    private func groupTasks(quests: [PresentationQuest], startDate: Date, endDate: Date) -> [BarChartItem] {
-        let filteredQuests = quests.filter {
-            $0.timestamp >= Calendar.current.startOfDay(for: startDate) &&
-            $0.timestamp <= Calendar.current.startOfDay(for: endDate)
-        }
-
-        let groupedByDay = Dictionary(grouping: filteredQuests, by: { Calendar.current.startOfDay(for: $0.timestamp) })
+    private func groupTasks(quests: [PresentationQuest]) -> [BarChartItem] {
+        let groupedByDay = Dictionary(grouping: quests, by: { Calendar.current.startOfDay(for: $0.timestamp) })
 
         let sortedDates = groupedByDay.keys.sorted()
 
