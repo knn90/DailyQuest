@@ -207,17 +207,17 @@ private class StubQuestStore: QuestStore {
         self.stubResult = stubResult
     }
 
-    func getLatestQuest() throws -> DailyQuest? {
+    func getLatestQuest() async throws -> DailyQuest? {
         message.append(.getLatestQuest)
         return try stubResult.get()
     }
-    
+
     func getQuest(by date: Date) async throws -> DailyQuest? {
         message.append(.getQuestByDate(date))
         return try stubResult.get()
     }
 
-    func insert(quest: DailyQuest) throws {
+    func insert(quest: DailyQuest) async throws {
         message.append(.insert(quest))
         _ = try stubResult.get()
     }
@@ -227,13 +227,17 @@ private class StubQuestStore: QuestStore {
         _ = try stubResult.get()
     }
 
-    func addTask(_ task: DailyTask) throws {
+    func addTask(_ task: DailyTask) async throws {
         message.append(.addTask(task.title))
         _ = try stubResult.get()
     }
-    
+
     func deleteTask(_ task: DailyTask) async throws {
         message.append(.deleteTask(task))
         _ = try stubResult.get()
+    }
+
+    func getAllQuests(from startDate: Date, to endDate: Date) async throws -> [DailyQuest]? {
+        return nil
     }
 }

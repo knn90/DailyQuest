@@ -16,6 +16,7 @@ final class QuestServiceStub: QuestService {
         case addTask(String)
         case update(DailyTask)
         case delete(DailyTask)
+        case getAllQuests(Date, Date)
     }
     
     private let getQuestResult: Result<DailyQuest?, Error>
@@ -23,6 +24,8 @@ final class QuestServiceStub: QuestService {
     private let addTaskResult: Result<DailyTask, Error>
     private let toggleTaskResult: Result<Void, Error>
     private let deleteTaskResult: Result<Void, Error>
+    private let getAllQuestsResult: Result<[DailyQuest]?, Error>
+    
     private(set) var messages = [Message]()
     
     init(
@@ -30,13 +33,15 @@ final class QuestServiceStub: QuestService {
         createQuestResult: Result<Void, Error>,
         addTaskResult: Result<DailyTask, Error>,
         toggleTaskResult: Result<Void, Error>,
-        deleteTaskResult: Result<Void, Error>
+        deleteTaskResult: Result<Void, Error>,
+        getAllQuestsResult: Result<[DailyQuest]?, Error>
     ) {
         self.getQuestResult = getQuestResult
         self.createQuestResult = createQuestResult
         self.addTaskResult = addTaskResult
         self.toggleTaskResult = toggleTaskResult
         self.deleteTaskResult = deleteTaskResult
+        self.getAllQuestsResult = getAllQuestsResult
     }
     
     func getLatestQuest() async throws -> DailyQuest? {
@@ -67,5 +72,10 @@ final class QuestServiceStub: QuestService {
     func deleteTask(_ task: DailyTask) async throws {
         messages.append(.delete(task))
         return try deleteTaskResult.get()
+    }
+    
+    func getAllQuests(from startDate: Date, to endDate: Date) async throws -> [DailyQuest]? {
+        messages.append(.getAllQuests(startDate, endDate))
+        return try getAllQuestsResult.get()
     }
 }

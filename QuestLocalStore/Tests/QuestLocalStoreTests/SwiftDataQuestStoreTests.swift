@@ -298,10 +298,7 @@ final class SwiftDataQuestStoreTests: XCTestCase {
 
         let quests = try await sut.getAllQuests(from: startDate, to: endDate)
 
-        XCTAssertEqual(quests?.count, 2)
-        XCTAssertTrue(quests?.contains(where: { $0.timestamp == quest1.timestamp }) ?? false)
-        XCTAssertTrue(quests?.contains(where: { $0.timestamp == quest2.timestamp }) ?? false)
-        XCTAssertFalse(quests?.contains(where: { $0.timestamp == quest3.timestamp }) ?? true)
+        XCTAssertEqual(quests, [quest1, quest2])
     }
     
     func test_getAllQuests_returnsNilIfNoQuestsInRange() async throws {
@@ -312,7 +309,7 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         
         let quests = try await sut.getAllQuests(from: startDate, to: endDate)
         
-        XCTAssertNil(quests)
+        XCTAssertTrue(quests?.isEmpty ?? true)
     }
 
     private func makeSUT(

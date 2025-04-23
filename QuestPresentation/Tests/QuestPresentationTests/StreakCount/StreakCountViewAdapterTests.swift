@@ -137,7 +137,8 @@ final class StreakCountViewAdapterTest: XCTestCase {
             createQuestResult:.success(()),
             addTaskResult: .success(uniqueTask()),
             toggleTaskResult:.success(()),
-            deleteTaskResult: .success(())
+            deleteTaskResult: .success(()),
+            getAllQuestsResult: .success([uniqueQuest()])
         )
         let streakCountService = StreakCountServiceStub(stubStreakCount: stubStreakCount)
         let presenter = StreakCountViewPresenterMock(viewData: StreakCountViewModel())

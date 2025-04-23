@@ -15,7 +15,7 @@ func uniqueTask(isCompleted: Bool = false) -> DailyTask {
         title: "unique title",
         description: "unique description",
         isCompleted: isCompleted,
-        timestamp: Date())
+    )
 }
 
 func uniquePresentationTask(isCompleted: Bool = false) -> PresentationTask {
@@ -24,7 +24,7 @@ func uniquePresentationTask(isCompleted: Bool = false) -> PresentationTask {
         title: "unique title",
         description: "unique description",
         isCompleted: isCompleted,
-        timestamp: Date())
+    )
 }
 
 func uniqueQuest(timestamp: Date = fixedDate(), tasks: [DailyTask] = []) -> DailyQuest {

@@ -207,7 +207,8 @@ final class QuestViewAdapterTests: XCTestCase {
             createQuestResult: createQuestResult,
             addTaskResult: addTaskResult,
             toggleTaskResult: toggleTaskResult,
-            deleteTaskResult: deleteTaskResult
+            deleteTaskResult: deleteTaskResult,
+            getAllQuestsResult: .success([])
         )
         let sut = QuestViewAdapter(questService: serviceStub)
         
