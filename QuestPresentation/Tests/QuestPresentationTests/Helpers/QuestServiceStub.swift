@@ -29,12 +29,12 @@ final class QuestServiceStub: QuestService {
     private(set) var messages = [Message]()
     
     init(
-        getQuestResult: Result<DailyQuest?, Error>,
-        createQuestResult: Result<Void, Error>,
-        addTaskResult: Result<DailyTask, Error>,
-        toggleTaskResult: Result<Void, Error>,
-        deleteTaskResult: Result<Void, Error>,
-        getAllQuestsResult: Result<[DailyQuest]?, Error>
+        getQuestResult: Result<DailyQuest?, Error> = .success(nil),
+        createQuestResult: Result<Void, Error> = .success(()),
+        addTaskResult: Result<DailyTask, Error> = .success(uniqueTask()),
+        toggleTaskResult: Result<Void, Error> = .success(()),
+        deleteTaskResult: Result<Void, Error> = .success(()),
+        getAllQuestsResult: Result<[DailyQuest]?, Error> = .success(nil)
     ) {
         self.getQuestResult = getQuestResult
         self.createQuestResult = createQuestResult

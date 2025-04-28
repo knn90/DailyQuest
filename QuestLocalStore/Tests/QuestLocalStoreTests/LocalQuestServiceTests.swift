@@ -15,39 +15,39 @@ final class LocalQuestServiceTests: XCTestCase {
     func test_getLatestQuest_throwsErrorOnRetrieveFailed() async throws {
         let stubError = NSError(domain: "Get quest error", code: 2)
         let (sut, _) = makeSUT(stubResult: .failure(stubError))
-
+        
         await XCTAssertThrowsErrorAsync(try await sut.getLatestQuest(), stubError)
     }
-
+    
     func test_getLatestQuest_sendsGetLatestQuestMessageToQuestStore() async throws {
         let stubTasks = [uniqueTask(), uniqueTask(), completedTask()]
-
+        
         let timestamp = Date(timeIntervalSince1970: 92893423)
         let stubQuest = uniqueQuest(timestamp: timestamp, tasks: stubTasks)
         let (sut, store) = makeSUT(stubResult: .success(stubQuest))
-
+        
         _ = try await sut.getLatestQuest()
-
+        
         XCTAssertEqual(store.message, [.getLatestQuest])
     }
-
+    
     func test_getLatestQuest_deliverNilOnStoreRetrieveNil() async throws {
         let (sut, _) = makeSUT(stubResult: .success(nil))
-
+        
         let receivedQuest = try await sut.getLatestQuest()
-
+        
         XCTAssertNil(receivedQuest)
     }
     
     func test_getLatestQuest_deliverFoundQuestOnRetrieveSuccess() async throws {
         let stubTasks = [uniqueTask(), uniqueTask(), completedTask()]
-
+        
         let timestamp = Date(timeIntervalSince1970: 92893423)
         let stubQuest = uniqueQuest(timestamp: timestamp, tasks: stubTasks)
         let (sut, _) = makeSUT(stubResult: .success(stubQuest))
-
+        
         let receivedQuest = try await sut.getLatestQuest()
-
+        
         XCTAssertEqual(receivedQuest, stubQuest)
     }
     
@@ -63,34 +63,34 @@ final class LocalQuestServiceTests: XCTestCase {
     func test_addQuest_throwsErrorWhenStoreAddingQuestFailed() async {
         let stubError = anyNSError()
         let (sut, _) = makeSUT(stubResult: .failure(stubError))
-
+        
         await XCTAssertThrowsErrorAsync(try await sut.addQuest(quest: uniqueQuest()), stubError)
     }
-
+    
     func test_addTask_sendsAddTaskMessageToQuestStore() async throws {
         let title = "any title"
         let (sut, questStore) = makeSUT()
-
+        
         _ = try await sut.addTask(title: title)
-            
+        
         XCTAssertEqual(questStore.message, [.addTask(title)])
     }
-
+    
     func test_addTaskTwice_sendsAddTaskMessageToQuestStoreTwice() async throws {
         let title = "any title"
         let (sut, questStore) = makeSUT()
-
+        
         _ = try await sut.addTask(title: title)
         _ = try await sut.addTask(title: title)
-
+        
         XCTAssertEqual(questStore.message, [.addTask(title), .addTask(title)])
     }
-
-
+    
+    
     func test_addTasks_throwsErrorWhenStoreAddingTaskFailed() async {
         let stubError = anyNSError()
         let (sut, _) = makeSUT(stubResult: .failure(stubError))
-
+        
         await XCTAssertThrowsErrorAsync(try await sut.addTask(title: "any title"), stubError)
     }
     
@@ -98,27 +98,27 @@ final class LocalQuestServiceTests: XCTestCase {
         let task = uniqueTask()
         let date = fixedDate()
         let (sut, questStore) = makeSUT()
-
+        
         _ = try await sut.updateTask(task)
-            
+        
         XCTAssertEqual(questStore.message, [.updateTask(task)])
     }
-
+    
     func test_updateTaskTwice_sendsAddTaskMessageToQuestStoreTwice() async throws {
         let task = uniqueTask()
         let (sut, questStore) = makeSUT()
-
+        
         _ = try await sut.updateTask(task)
         _ = try await sut.updateTask(task)
-
+        
         XCTAssertEqual(questStore.message, [.updateTask(task), .updateTask(task)])
     }
-
-
+    
+    
     func test_updateTasks_throwsErrorWhenStoreAddingTaskFailed() async {
         let stubError = anyNSError()
         let (sut, _) = makeSUT(stubResult: .failure(stubError))
-
+        
         await XCTAssertThrowsErrorAsync(try await sut.updateTask(uniqueTask()), stubError)
     }
     
@@ -126,55 +126,94 @@ final class LocalQuestServiceTests: XCTestCase {
         let timestamp = fixedDate()
         let task = uniqueTask()
         let (sut, store) = makeSUT()
-
+        
         try await sut.deleteTask(task)
-
+        
         XCTAssertEqual(store.message, [.deleteTask(task)])
     }
-
+    
     func test_deleteTask_throwsErrorWhenStoreUpdatesFailed() async {
         let stubError = anyNSError()
         let (sut, _) = makeSUT(stubResult: .failure(stubError))
-
+        
         await XCTAssertThrowsErrorAsync(try await sut.deleteTask(uniqueTask()), stubError)
     }
     
     func test_getQuestByDate_throwsErrorOnRetrieveFailed() async throws {
         let stubError = NSError(domain: "Get quest error", code: 2)
         let (sut, _) = makeSUT(stubResult: .failure(stubError))
-
+        
         await XCTAssertThrowsErrorAsync(try await sut.getQuest(by: fixedDate()), stubError)
     }
-
+    
     func test_getQuestByDate_sendsGetQuestMessageToQuestStore() async throws {
         let timestamp = Date(timeIntervalSince1970: 92893423)
         let (sut, store) = makeSUT(stubResult: .success(uniqueQuest()))
-
+        
         _ = try await sut.getQuest(by: timestamp)
-
+        
         XCTAssertEqual(store.message, [.getQuestByDate(timestamp)])
     }
-
+    
     func test_getQuestByDate_deliverNilOnStoreRetrieveNil() async throws {
         let (sut, _) = makeSUT(stubResult: .success(nil))
-
+        
         let receivedQuest = try await sut.getQuest(by: fixedDate())
-
+        
         XCTAssertNil(receivedQuest)
     }
     
     func test_getQuestByDate_deliversFoundQuest() async throws {
         let stubTasks = [uniqueTask(), uniqueTask(), completedTask()]
-
+        
         let timestamp = Date(timeIntervalSince1970: 92893423)
         let stubQuest = uniqueQuest(timestamp: timestamp, tasks: stubTasks)
         let (sut, _) = makeSUT(stubResult: .success(stubQuest))
-
+        
         let receivedQuest = try await sut.getQuest(by: timestamp)
-
+        
         XCTAssertEqual(receivedQuest, stubQuest)
     }
-
+    
+    func test_getAllQuests_throwsErrorOnRetrieveFailed() async throws {
+        let stubError = anyNSError()
+        let (sut, store) = makeSUT()
+        store.stubAllQuestsResult = .failure(stubError)
+        
+        await XCTAssertThrowsErrorAsync(try await sut.getAllQuests(from: fixedDate(), to: fixedDate()), stubError)
+    }
+    
+    func test_getAllQuests_sendsGetAllQuestsMessageToQuestStore() async throws {
+        let startDate = fixedDate()
+        let endDate = fixedDate()
+        let (sut, store) = makeSUT()
+        store.stubAllQuestsResult = .success([])
+        
+        _ = try await sut.getAllQuests(from: startDate, to: endDate)
+        
+        XCTAssertEqual(store.message, [.getAllQuests(startDate, endDate)])
+    }
+    
+    func test_getAllQuests_deliverEmptyArrayOnStoreRetrieveEmpty() async throws {
+        let (sut, store) = makeSUT()
+        store.stubAllQuestsResult = .success([])
+        
+        let receivedQuests = try await sut.getAllQuests(from: fixedDate(), to: fixedDate())
+        
+        XCTAssertEqual(receivedQuests, [])
+    }
+    
+    func test_getAllQuests_deliverQuestsOnRetrieveSuccess() async throws {
+        let quest1 = uniqueQuest()
+        let quest2 = uniqueQuest()
+        let (sut, store) = makeSUT()
+        store.stubAllQuestsResult = .success([quest1, quest2])
+        
+        let receivedQuests = try await sut.getAllQuests(from: fixedDate(), to: fixedDate())
+        
+        XCTAssertEqual(receivedQuests, [quest1, quest2])
+    }
+        
     private func makeSUT(
         stubResult: Result<DailyQuest?, Error> = .success(nil),
         file: StaticString = #filePath,
@@ -182,18 +221,19 @@ final class LocalQuestServiceTests: XCTestCase {
     ) -> (LocalQuestService, StubQuestStore) {
         let questStore = StubQuestStore(stubResult: stubResult)
         let sut = LocalQuestService(store: questStore)
-
+        
         trackForMemoryLeaks(sut, file: file, line: line)
         trackForMemoryLeaks(questStore, file: file, line: line)
-
+        
         return (sut, questStore)
     }
 }
 
 private class StubQuestStore: QuestStore {
     private(set) var stubResult: Result<DailyQuest?, Error>
+    var stubAllQuestsResult: Result<[DailyQuest]?, Error> = .success(nil)
     private(set) var message: [Message] = []
-
+    
     enum Message: Equatable {
         case getLatestQuest
         case getQuestByDate(Date)
@@ -201,43 +241,45 @@ private class StubQuestStore: QuestStore {
         case updateTask(DailyTask)
         case addTask(String)
         case deleteTask(DailyTask)
+        case getAllQuests(Date, Date)
     }
-
+    
     init(stubResult: Result<DailyQuest?, Error>) {
         self.stubResult = stubResult
     }
-
-    func getLatestQuest() async throws -> DailyQuest? {
+    
+    func getLatestQuest() throws -> DailyQuest? {
         message.append(.getLatestQuest)
         return try stubResult.get()
     }
-
+    
     func getQuest(by date: Date) async throws -> DailyQuest? {
         message.append(.getQuestByDate(date))
         return try stubResult.get()
     }
-
-    func insert(quest: DailyQuest) async throws {
+    
+    func insert(quest: DailyQuest) throws {
         message.append(.insert(quest))
         _ = try stubResult.get()
     }
-
+    
     func updateTask(_ task: DailyTask) async throws {
         message.append(.updateTask(task))
         _ = try stubResult.get()
     }
-
+    
     func addTask(_ task: DailyTask) async throws {
         message.append(.addTask(task.title))
         _ = try stubResult.get()
     }
-
-    func deleteTask(_ task: DailyTask) async throws {
+    
+    func deleteTask(_ task: DailyTask) throws {
         message.append(.deleteTask(task))
         _ = try stubResult.get()
     }
-
+    
     func getAllQuests(from startDate: Date, to endDate: Date) async throws -> [DailyQuest]? {
-        return nil
+        message.append(.getAllQuests(startDate, endDate))
+        return try stubAllQuestsResult.get()
     }
 }
