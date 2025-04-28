@@ -15,8 +15,8 @@ final class ChartViewAdapter: ChartViewModelDelegate {
         self.questService = questService
     }
 
-    func getAllQuests(from startDate: Date, to endDate: Date) async throws -> [PresentationQuest] {
-        let quests = try await questService.getAllQuests(from: startDate, to: endDate) ?? []
+    func fetchQuestsInRange(from startDate: Date, to endDate: Date) async throws -> [PresentationQuest] {
+        let quests = try await questService.fetchQuestsInRange(from: startDate, to: endDate) ?? []
         return quests.map { $0.toPresentationModel() }
     }
 }

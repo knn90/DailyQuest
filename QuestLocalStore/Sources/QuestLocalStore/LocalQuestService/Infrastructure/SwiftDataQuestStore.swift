@@ -114,7 +114,7 @@ public final class SwiftDataQuestStore: QuestStore {
         quest.tasks?.remove(at: deletingIndex)
     }
     
-    public func getAllQuests(from startDate: Date, to endDate: Date) async throws -> [DailyQuest]? {
+    public func fetchQuestsInRange(from startDate: Date, to endDate: Date) async throws -> [DailyQuest]? {
         let localQuests = try await persistenceActor.fetch(LocalDailyQuest.fetch(from: startDate, to: endDate))
         return localQuests.map { $0.toModel() }
     }

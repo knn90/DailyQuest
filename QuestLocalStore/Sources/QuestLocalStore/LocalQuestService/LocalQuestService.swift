@@ -42,7 +42,7 @@ public final class LocalQuestService: QuestService {
         try await store.deleteTask(task)
     }
     
-    public func getAllQuests(from startDate: Date, to endDate: Date) async throws -> [DailyQuest]? {
-        return try await store.getAllQuests(from: startDate, to: endDate)
+    public func fetchQuestsInRange(from startDate: Date, to endDate: Date) async throws -> [DailyQuest]? {
+        return try await store.fetchQuestsInRange(from: startDate, to: endDate)
     }
 }

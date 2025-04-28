@@ -8,7 +8,7 @@
 import Foundation
 
 protocol ChartViewModelDelegate {
-    func getAllQuests(from startDate: Date, to endDate: Date) async throws -> [PresentationQuest]
+    func fetchQuestsInRange(from startDate: Date, to endDate: Date) async throws -> [PresentationQuest]
 }
 
 final class ChartViewModel: ObservableObject {
@@ -23,14 +23,11 @@ final class ChartViewModel: ObservableObject {
     }
 
     func loadData(startDate: Date, endDate: Date) async {
-        isLoading = true
         do {
-            let quests = try await delegate.getAllQuests(from: startDate, to: endDate)
+            let quests = try await delegate.fetchQuestsInRange(from: startDate, to: endDate)
             data = groupTasks(quests: quests, startDate: startDate, endDate: endDate)
         } catch {
-            isShowingError = true
         }
-        isLoading = false
     }
 
     func formattedDate(_ date: Date) -> String {

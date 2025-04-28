@@ -175,41 +175,41 @@ final class LocalQuestServiceTests: XCTestCase {
         XCTAssertEqual(receivedQuest, stubQuest)
     }
     
-    func test_getAllQuests_throwsErrorOnRetrieveFailed() async throws {
+    func test_fetchQuestsInRange_throwsErrorOnRetrieveFailed() async throws {
         let stubError = anyNSError()
         let (sut, store) = makeSUT()
-        store.stubAllQuestsResult = .failure(stubError)
+        store.stubQuestsInRangeResult = .failure(stubError)
         
-        await XCTAssertThrowsErrorAsync(try await sut.getAllQuests(from: fixedDate(), to: fixedDate()), stubError)
+        await XCTAssertThrowsErrorAsync(try await sut.fetchQuestsInRange(from: fixedDate(), to: fixedDate()), stubError)
     }
     
-    func test_getAllQuests_sendsGetAllQuestsMessageToQuestStore() async throws {
+    func test_fetchQuestsInRange_sendsfetchQuestsInRangeMessageToQuestStore() async throws {
         let startDate = fixedDate()
         let endDate = fixedDate()
         let (sut, store) = makeSUT()
-        store.stubAllQuestsResult = .success([])
+        store.stubQuestsInRangeResult = .success([])
         
-        _ = try await sut.getAllQuests(from: startDate, to: endDate)
+        _ = try await sut.fetchQuestsInRange(from: startDate, to: endDate)
         
-        XCTAssertEqual(store.message, [.getAllQuests(startDate, endDate)])
+        XCTAssertEqual(store.message, [.fetchQuestsInRange(startDate, endDate)])
     }
     
-    func test_getAllQuests_deliverEmptyArrayOnStoreRetrieveEmpty() async throws {
+    func test_fetchQuestsInRange_deliverEmptyArrayOnStoreRetrieveEmpty() async throws {
         let (sut, store) = makeSUT()
-        store.stubAllQuestsResult = .success([])
+        store.stubQuestsInRangeResult = .success([])
         
-        let receivedQuests = try await sut.getAllQuests(from: fixedDate(), to: fixedDate())
+        let receivedQuests = try await sut.fetchQuestsInRange(from: fixedDate(), to: fixedDate())
         
         XCTAssertEqual(receivedQuests, [])
     }
     
-    func test_getAllQuests_deliverQuestsOnRetrieveSuccess() async throws {
+    func test_fetchQuestsInRange_deliverQuestsOnRetrieveSuccess() async throws {
         let quest1 = uniqueQuest()
         let quest2 = uniqueQuest()
         let (sut, store) = makeSUT()
-        store.stubAllQuestsResult = .success([quest1, quest2])
+        store.stubQuestsInRangeResult = .success([quest1, quest2])
         
-        let receivedQuests = try await sut.getAllQuests(from: fixedDate(), to: fixedDate())
+        let receivedQuests = try await sut.fetchQuestsInRange(from: fixedDate(), to: fixedDate())
         
         XCTAssertEqual(receivedQuests, [quest1, quest2])
     }
@@ -231,7 +231,7 @@ final class LocalQuestServiceTests: XCTestCase {
 
 private class StubQuestStore: QuestStore {
     private(set) var stubResult: Result<DailyQuest?, Error>
-    var stubAllQuestsResult: Result<[DailyQuest]?, Error> = .success(nil)
+    var stubQuestsInRangeResult: Result<[DailyQuest]?, Error> = .success(nil)
     private(set) var message: [Message] = []
     
     enum Message: Equatable {
@@ -241,7 +241,7 @@ private class StubQuestStore: QuestStore {
         case updateTask(DailyTask)
         case addTask(String)
         case deleteTask(DailyTask)
-        case getAllQuests(Date, Date)
+        case fetchQuestsInRange(Date, Date)
     }
     
     init(stubResult: Result<DailyQuest?, Error>) {
@@ -278,8 +278,8 @@ private class StubQuestStore: QuestStore {
         _ = try stubResult.get()
     }
     
-    func getAllQuests(from startDate: Date, to endDate: Date) async throws -> [DailyQuest]? {
-        message.append(.getAllQuests(startDate, endDate))
-        return try stubAllQuestsResult.get()
+    func fetchQuestsInRange(from startDate: Date, to endDate: Date) async throws -> [DailyQuest]? {
+        message.append(.fetchQuestsInRange(startDate, endDate))
+        return try stubQuestsInRangeResult.get()
     }
 }

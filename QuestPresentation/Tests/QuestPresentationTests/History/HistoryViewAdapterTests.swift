@@ -60,7 +60,7 @@ final class HistoryViewAdapterTests: XCTestCase {
             addTaskResult: .success(uniqueTask()),
             toggleTaskResult:.success(()),
             deleteTaskResult: .success(()),
-            getAllQuestsResult: .success([uniqueQuest()])
+            fetchQuestsInRangeResult: .success([uniqueQuest()])
         )
         let presenter = HistoryPresenterSpy()
         let sut = HistoryViewAdapter(
