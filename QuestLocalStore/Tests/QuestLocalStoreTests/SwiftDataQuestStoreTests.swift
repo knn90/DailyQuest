@@ -207,7 +207,6 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         XCTAssertEqual(insertedQuest?.tasks.contains(task2), true)
         XCTAssertEqual(insertedQuest?.tasks.contains(task3), true)
         
-        
         try await sut.deleteTask(task1)
         var receivedQuest = try await sut.getLatestQuest()
         XCTAssertEqual(receivedQuest?.tasks.contains(task2), true)
@@ -243,7 +242,6 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         let timestamp = Date(timeIntervalSince1970: 9383456362)
         let insertingQuest = uniqueQuest(timestamp: timestamp)
         let sut = try makeSUT()
-        
         try await sut.insert(quest: insertingQuest)
         let insertedQuest = try await sut.getQuest(by: timestamp)
         
@@ -255,7 +253,6 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         let oldQuest = uniqueQuest(timestamp: oldTimestamp)
         let latesTimestamp = oldTimestamp.add(days: 1)
         let latestQuest = uniqueQuest(timestamp: latesTimestamp)
-        
         let sut = try makeSUT()
         
         try await sut.insert(quest: latestQuest)
@@ -285,41 +282,35 @@ final class SwiftDataQuestStoreTests: XCTestCase {
     func test_getAllQuests_returnsQuestsInDateRange() async throws {
         let startDate = Date(timeIntervalSince1970: 9383202462)
         let endDate = startDate.add(days: 2)
-
         let quest1 = uniqueQuest(timestamp: startDate)
         let quest2 = uniqueQuest(timestamp: startDate.add(days: 1))
         let quest3 = uniqueQuest(timestamp: endDate.add(days: 1))
-
         let sut = try makeSUT()
-
+        
         try await sut.insert(quest: quest1)
         try await sut.insert(quest: quest2)
         try await sut.insert(quest: quest3)
-
+        
         let quests = try await sut.getAllQuests(from: startDate, to: endDate)
-
+        
         XCTAssertEqual(quests, [quest1, quest2])
     }
     
     func test_getAllQuests_returnsNilIfNoQuestsInRange() async throws {
         let startDate = Date(timeIntervalSince1970: 9383202462)
         let endDate = startDate.add(days: 2)
-        
         let sut = try makeSUT()
-        
         let quests = try await sut.getAllQuests(from: startDate, to: endDate)
         
         XCTAssertTrue(quests?.isEmpty ?? true)
     }
-
+    
     private func makeSUT(
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws -> SwiftDataQuestStore {
         let sut = try SwiftDataQuestStore(inMemoryOnly: true)
-        
         trackForMemoryLeaks(sut, file: file, line: line)
-        
         return sut
     }
 }
