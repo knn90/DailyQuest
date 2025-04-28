@@ -13,8 +13,6 @@ protocol ChartViewModelDelegate {
 
 final class ChartViewModel: ObservableObject {
     @Published var data: [BarChartItem] = []
-    @Published var isLoading = false
-    @Published var isShowingError = false
 
     private let delegate: ChartViewModelDelegate
 
@@ -25,7 +23,9 @@ final class ChartViewModel: ObservableObject {
     func loadData(startDate: Date, endDate: Date) async {
         do {
             let quests = try await delegate.fetchQuestsInRange(from: startDate, to: endDate)
-            data = groupTasks(quests: quests, startDate: startDate, endDate: endDate)
+            DispatchQueue.main.async {
+                self.data = self.groupTasks(quests: quests, startDate: startDate, endDate: endDate)
+            }
         } catch {
         }
     }
