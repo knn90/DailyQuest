@@ -26,7 +26,7 @@ final class ChartViewModel: ObservableObject {
         isLoading = true
         do {
             let quests = try await delegate.getAllQuests(from: startDate, to: endDate)
-            data = groupTasks(quests: quests)
+            data = groupTasks(quests: quests, startDate: startDate, endDate: endDate)
         } catch {
             isShowingError = true
         }
@@ -39,20 +39,24 @@ final class ChartViewModel: ObservableObject {
         return formatter.string(from: date)
     }
 
-    private func groupTasks(quests: [PresentationQuest]) -> [BarChartItem] {
+    private func groupTasks(quests: [PresentationQuest], startDate: Date, endDate: Date) -> [BarChartItem] {
         let groupedByDay = Dictionary(grouping: quests, by: { Calendar.current.startOfDay(for: $0.timestamp) })
 
-        let sortedDates = groupedByDay.keys.sorted()
+        var items: [BarChartItem] = []
+        var currentDate = Calendar.current.startOfDay(for: startDate)
+        let finalDate = Calendar.current.startOfDay(for: endDate)
 
-        return sortedDates.map { date in
-            let questsForDay = groupedByDay[date] ?? []
+        while currentDate <= finalDate {
+            let questsForDay = groupedByDay[currentDate] ?? []
             let allTasks = questsForDay.flatMap { $0.tasks }
-
             let completed = allTasks.filter { $0.isCompleted }.count
             let incomplete = allTasks.filter { !$0.isCompleted }.count
 
-            return BarChartItem(date: date, completed: completed, incomplete: incomplete)
+            items.append(BarChartItem(date: currentDate, completed: completed, incomplete: incomplete))
+
+            currentDate = Calendar.current.date(byAdding: .day, value: 1, to: currentDate)!
         }
+        return items
     }
 }
 
