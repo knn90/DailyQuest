@@ -1,6 +1,6 @@
 //
 //  PresentationTask.swift
-//  
+//
 //
 //  Created by Khoi Nguyen on 24/6/24.
 //
@@ -20,14 +20,14 @@ final class PresentationTask: Identifiable, Hashable {
         self.description = description
         self.isCompleted = isCompleted
     }
-    
+
     static func == (lhs: PresentationTask, rhs: PresentationTask) -> Bool {
-        return lhs.id == rhs.id
-        && lhs.title == rhs.title
-        && lhs.description == rhs.description
-        && lhs.isCompleted == rhs.isCompleted
+        return lhs.id == rhs.id &&
+               lhs.title == rhs.title &&
+               lhs.description == rhs.description &&
+               lhs.isCompleted == rhs.isCompleted
     }
-    
+
     func hash(into hasher: inout Hasher) {
         hasher.combine(id)
         hasher.combine(title)

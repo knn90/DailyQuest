@@ -60,7 +60,8 @@ final class TaskDetailsViewAdapterTests: XCTestCase {
             createQuestResult: .success(()),
             addTaskResult: .success(uniqueTask()),
             toggleTaskResult: updateTaskResult,
-            deleteTaskResult: .success(())
+            deleteTaskResult: .success(()),
+            fetchQuestsInRangeResult: .success([uniqueQuest()]),
         )
         let sut = TaskDetailsViewAdapter(questService: serviceStub)
         

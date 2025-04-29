@@ -14,7 +14,8 @@ func uniqueTask(isCompleted: Bool = false) -> DailyTask {
         id: UUID().uuidString,
         title: "unique title",
         description: "unique description",
-        isCompleted: isCompleted)
+        isCompleted: isCompleted,
+    )
 }
 
 func uniquePresentationTask(isCompleted: Bool = false) -> PresentationTask {
@@ -22,7 +23,8 @@ func uniquePresentationTask(isCompleted: Bool = false) -> PresentationTask {
         id: UUID().uuidString,
         title: "unique title",
         description: "unique description",
-        isCompleted: isCompleted)
+        isCompleted: isCompleted,
+    )
 }
 
 func uniqueQuest(timestamp: Date = fixedDate(), tasks: [DailyTask] = []) -> DailyQuest {

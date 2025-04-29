@@ -14,5 +14,6 @@ public protocol QuestService {
     func addTask(title: String) async throws -> DailyTask
     func updateTask(_ task: DailyTask) async throws
     func deleteTask(_ task: DailyTask) async throws
+    func fetchQuestsInRange(from startDate: Date, to endDate: Date) async throws -> [DailyQuest]?
 }
 

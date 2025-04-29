@@ -49,14 +49,14 @@ public final class SwiftDataQuestStore: QuestStore {
         case questNotFound
         case taskNotFound
     }
-
+    
     public init(inMemoryOnly: Bool = false) throws {
         let schema = Schema([LocalDailyQuest.self, LocalDailyTask.self])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: inMemoryOnly)
         let container = try ModelContainer(for: schema, configurations: config)
         self.persistenceActor = ModelActorDatabase(modelContainer: container)
     }
-
+    
     public func getLatestQuest() async throws -> DailyQuest? {
         let localQuest = try await persistenceActor.fetch(LocalDailyQuest.fetchLatest())
         
@@ -69,13 +69,13 @@ public final class SwiftDataQuestStore: QuestStore {
         
         return localQuest.first?.toModel()
     }
-
+    
     public func insert(quest: DailyQuest) async throws {
         let localTasks = quest.tasks.toLocals()
         let localQuest = LocalDailyQuest(questId: quest.id, timestamp: quest.timestamp, tasks: localTasks)
         await persistenceActor.insert(localQuest)
     }
-
+    
     public func addTask(_ task: DailyTask) async throws {
         guard let quest = try await persistenceActor.fetch(LocalDailyQuest.fetchLatest()).first else {
             throw Error.questNotFound
@@ -83,7 +83,7 @@ public final class SwiftDataQuestStore: QuestStore {
         let localTask = task.toLocal()
         // Insert first, assign later
         // https://stackoverflow.com/questions/77498274/swiftdata-exc-breakpoint-when-setting-relationship
-        await persistenceActor.insert(localTask) 
+        await persistenceActor.insert(localTask)
         localTask.quest = quest
         quest.tasks?.append(localTask)
     }
@@ -112,6 +112,11 @@ public final class SwiftDataQuestStore: QuestStore {
         }
         
         quest.tasks?.remove(at: deletingIndex)
+    }
+    
+    public func fetchQuestsInRange(from startDate: Date, to endDate: Date) async throws -> [DailyQuest]? {
+        let localQuests = try await persistenceActor.fetch(LocalDailyQuest.fetch(from: startDate, to: endDate))
+        return localQuests.map { $0.toModel() }
     }
 }
 

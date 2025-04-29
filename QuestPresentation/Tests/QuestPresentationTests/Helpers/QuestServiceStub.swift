@@ -16,6 +16,7 @@ final class QuestServiceStub: QuestService {
         case addTask(String)
         case update(DailyTask)
         case delete(DailyTask)
+        case fetchQuestsInRange(Date, Date)
     }
     
     private let getQuestResult: Result<DailyQuest?, Error>
@@ -23,20 +24,23 @@ final class QuestServiceStub: QuestService {
     private let addTaskResult: Result<DailyTask, Error>
     private let toggleTaskResult: Result<Void, Error>
     private let deleteTaskResult: Result<Void, Error>
+    private let fetchQuestsInRangeResult: Result<[DailyQuest]?, Error>
     private(set) var messages = [Message]()
     
     init(
-        getQuestResult: Result<DailyQuest?, Error>,
-        createQuestResult: Result<Void, Error>,
-        addTaskResult: Result<DailyTask, Error>,
-        toggleTaskResult: Result<Void, Error>,
-        deleteTaskResult: Result<Void, Error>
+        getQuestResult: Result<DailyQuest?, Error> = .success(nil),
+        createQuestResult: Result<Void, Error> = .success(()),
+        addTaskResult: Result<DailyTask, Error> = .success(uniqueTask()),
+        toggleTaskResult: Result<Void, Error> = .success(()),
+        deleteTaskResult: Result<Void, Error> = .success(()),
+        fetchQuestsInRangeResult: Result<[DailyQuest]?, Error> = .success(nil)
     ) {
         self.getQuestResult = getQuestResult
         self.createQuestResult = createQuestResult
         self.addTaskResult = addTaskResult
         self.toggleTaskResult = toggleTaskResult
         self.deleteTaskResult = deleteTaskResult
+        self.fetchQuestsInRangeResult = fetchQuestsInRangeResult
     }
     
     func getLatestQuest() async throws -> DailyQuest? {
@@ -67,5 +71,10 @@ final class QuestServiceStub: QuestService {
     func deleteTask(_ task: DailyTask) async throws {
         messages.append(.delete(task))
         return try deleteTaskResult.get()
+    }
+    
+    func fetchQuestsInRange(from startDate: Date, to endDate: Date) async throws -> [DailyQuest]? {
+        messages.append(.fetchQuestsInRange(startDate, endDate))
+        return try fetchQuestsInRangeResult.get()
     }
 }

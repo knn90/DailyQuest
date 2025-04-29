@@ -53,4 +53,11 @@ final class ViewFactory {
         let adapter = HistoryViewAdapter(presenter: presenter, questService: dependency.questService)
         HistoryView(delegate: adapter, date: dependency.todayProvider().add(days: -1), viewModel: viewModel)
     }
+    
+    @ViewBuilder
+    func makeChartView() -> ChartView {
+        let delegate = ChartViewAdapter(questService: dependency.questService)
+        let viewModel = ChartViewModel(delegate: delegate)
+        ChartView(viewModel: viewModel)
+    }
 }

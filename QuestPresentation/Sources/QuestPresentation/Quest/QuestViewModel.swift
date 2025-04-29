@@ -59,7 +59,6 @@ final class QuestViewModel {
             let task = try await delegate.addTask(title: title)
             tasks.append(task)
             tasks.sort(using: SortDescriptor(\.title))
-                
         } catch {
             isShowingError = true
         }
@@ -85,12 +84,21 @@ final class QuestViewModel {
     }
     
     private func duplicate(quest: PresentationQuest, for date: Date) async throws -> PresentationQuest {
-        let newTasks = quest.tasks.map { PresentationTask(id: UUID().uuidString, title: $0.title, description: "", isCompleted: false) }
+        let newTasks = quest.tasks.map {
+            PresentationTask(
+                id: UUID().uuidString,
+                title: $0.title,
+                description: "",
+                isCompleted: false,
+            )
+        }
+        
         let newQuest = PresentationQuest(
             id: UUID().uuidString,
             timestamp: date,
             tasks: newTasks
         )
+        
         try await delegate.createQuest(newQuest)
         return newQuest
     }
