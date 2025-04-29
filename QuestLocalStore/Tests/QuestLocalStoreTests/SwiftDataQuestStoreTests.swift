@@ -309,7 +309,7 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         
         let quests = try await sut.fetchQuestsInRange(from: startDate, to: endDate)
         
-        XCTAssertTrue(quests?.isEmpty ?? true)
+        XCTAssertEqual(quests?.isEmpty, true)
     }
     
     private func makeSUT(
