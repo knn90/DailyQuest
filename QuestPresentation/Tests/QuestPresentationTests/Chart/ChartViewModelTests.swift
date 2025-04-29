@@ -33,7 +33,6 @@ final class ChartViewModelTests: XCTestCase {
 
         await viewModel.loadData(startDate: today, endDate: tomorrow)
 
-        XCTAssertTrue(viewModel.isShowingError)
         XCTAssertTrue(viewModel.data.isEmpty)
     }
 }

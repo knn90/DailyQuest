@@ -296,10 +296,17 @@ final class SwiftDataQuestStoreTests: XCTestCase {
         XCTAssertEqual(quests, [quest1, quest2])
     }
     
-    func test_fetchQuestsInRange_returnsNilIfNoQuestsInRange() async throws {
-        let startDate = Date(timeIntervalSince1970: 9383202462)
-        let endDate = startDate.add(days: 2)
+    func test_fetchQuestsInRange_returnsEmptyIfNoQuestsInRange() async throws {
+        let startDate = Date(timeIntervalSince1970: 1682654400)
+        let endDate = Date(timeIntervalSince1970: 1682740800)
         let sut = try makeSUT()
+        
+        let outOfRangeQuestAfter = uniqueQuest(timestamp: endDate.add(days: 1))
+        try await sut.insert(quest: outOfRangeQuestAfter)
+        
+        let outOfRangeQuestBefore = uniqueQuest(timestamp: startDate.add(days: -1))
+        try await sut.insert(quest: outOfRangeQuestBefore)
+        
         let quests = try await sut.fetchQuestsInRange(from: startDate, to: endDate)
         
         XCTAssertTrue(quests?.isEmpty ?? true)

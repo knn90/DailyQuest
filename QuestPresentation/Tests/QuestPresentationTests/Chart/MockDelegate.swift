@@ -11,7 +11,7 @@ import Foundation
 final class MockDelegate: ChartViewModelDelegate {
     var shouldFail = false
 
-    func fetchQuests(from startDate: Date, to endDate: Date) async throws -> [PresentationQuest] {
+    func fetchQuestsInRange(from startDate: Date, to endDate: Date) async throws -> [PresentationQuest] {
         if shouldFail { throw URLError(.badServerResponse) }
         
         let task1 = PresentationTask(id: "1", title: "", description: "", isCompleted: true)
