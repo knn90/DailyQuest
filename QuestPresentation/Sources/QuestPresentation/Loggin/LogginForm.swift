@@ -1,0 +1,114 @@
+//
+//  LogginForm.swift
+//  QuestPresentation
+//
+//  Created by Đinh Trần Việt Anh on 16/5/25.
+//
+
+import SwiftUI
+
+struct LogginForm: View {
+    @Binding var email: String
+    @Binding var password: String
+    var onSignIn: () -> Void
+    var onGoogleSignIn: () -> Void
+
+    var body: some View {
+        VStack(spacing: 16) {
+            VStack(spacing: 8) {
+                Image(systemName: "globe")
+                    .imageScale(.large)
+                    .foregroundStyle(.tint)
+                Text("Welcome")
+                    .font(.headline)
+                    .bold()
+                Text("Enter your account here")
+                    .font(.subheadline)
+                    .foregroundColor(.gray)
+            }
+            .padding(.top)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Email").font(.caption)
+                HStack {
+                    Image(systemName: "envelope").foregroundColor(.gray.opacity(0.3))
+                    TextField("Email", text: $email)
+                        .textInputAutocapitalization(.never)
+                        .disableAutocorrection(true)
+                }
+                .padding()
+                .background(Color.white)
+                .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.gray.opacity(0.3), lineWidth: 1))
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Password").font(.caption)
+                HStack {
+                    Image(systemName: "lock").foregroundColor(.gray.opacity(0.3))
+                    SecureField("Password", text: $password)
+                }
+                .padding()
+                .background(Color.white)
+                .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.gray.opacity(0.3), lineWidth: 1))
+            }
+
+            HStack {
+                Spacer()
+                Button("Forgot password?") {}
+                    .font(.footnote)
+                    .foregroundColor(.red)
+                    .bold()
+            }
+
+            Button("SIGN IN", action: onSignIn)
+                .font(.caption2)
+                .bold()
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity, maxHeight: 40)
+                .background(Color.red.opacity(0.3))
+                .cornerRadius(5)
+
+            HStack {
+                Rectangle().fill(Color.gray.opacity(0.3)).frame(height: 1)
+                Text("Or Sign In With")
+                    .font(.footnote)
+                    .foregroundColor(.gray)
+                    .padding(.horizontal, 8)
+                Rectangle().fill(Color.gray.opacity(0.3)).frame(height: 1)
+            }
+
+            HStack(spacing: 16) {
+                Button(action: onGoogleSignIn) {
+                    Image(systemName: "g.circle.fill")
+                        .resizable().scaledToFit()
+                        .frame(width: 24, height: 24)
+                        .foregroundColor(.black)
+                        .frame(width: 50, height: 50)
+                        .background(Color.white)
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.gray.opacity(0.3), lineWidth: 1))
+                }
+
+                Button(action: {}) {
+                    Image(systemName: "f.circle.fill")
+                        .resizable().scaledToFit()
+                        .frame(width: 24, height: 24)
+                        .foregroundColor(.blue)
+                        .frame(width: 50, height: 50)
+                        .background(Color.white)
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.gray.opacity(0.3), lineWidth: 1))
+                }
+            }
+
+            HStack(spacing: 4) {
+                Text("Don't have an account?")
+                    .font(.footnote)
+                    .foregroundColor(.gray)
+                Button("Sign up") {}.font(.footnote).foregroundColor(.red).bold()
+            }
+            .padding(.top, 8)
+
+            Spacer()
+        }
+        .padding(.horizontal)
+    }
+}
