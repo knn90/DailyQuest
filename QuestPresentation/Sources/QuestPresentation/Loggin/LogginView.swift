@@ -7,12 +7,12 @@ struct LogginView: View {
         LogginForm(
             email: $viewModel.email,
             password: $viewModel.password,
-            onSignIn: viewModel.signInWithEmail,
-            onGoogleSignIn: viewModel.signInWithGoogle
+            onSignIn: {
+                Task { await viewModel.signInWithEmail() }
+            },
+            onGoogleSignIn: {
+                Task { await viewModel.signInWithGoogle() }
+            }
         )
     }
-}
-
-#Preview {
-    LogginView()
 }

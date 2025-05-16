@@ -1,29 +1,32 @@
-//
-//  LogginViewModel.swift
-//  QuestPresentation
-//
-//  Created by Đinh Trần Việt Anh on 16/5/25.
-//
-
 import Foundation
 import FirebaseAuth
-import GoogleSignIn
 
+@MainActor
 class LogginViewModel: ObservableObject {
     @Published var email: String = ""
     @Published var password: String = ""
 
-    func signInWithEmail() {
-        Auth.auth().signIn(withEmail: email, password: password) { result, error in
-            if let error = error {
-                print("Email Sign-In Error: \(error.localizedDescription)")
-            } else {
-                print("Signed in as \(result?.user.email ?? "Unknown")")
-            }
+    private let googleAuth: GoogleAuthDelegate
+
+    init(googleAuth: GoogleAuthDelegate = GoogleAuthAdapter()) {
+        self.googleAuth = googleAuth
+    }
+
+    func signInWithEmail() async {
+        do {
+            let result = try await Auth.auth().signIn(withEmail: email, password: password)
+            print("Signed in as \(result.user.email ?? "Unknown")")
+        } catch {
+            print("Email Sign-In Error: \(error.localizedDescription)")
         }
     }
 
-    func signInWithGoogle() {
-        GoogleAuthAdapter.signInWithGoogle()
+    func signInWithGoogle() async {
+        do {
+            let user = try await googleAuth.signInWithGoogle()
+            print("Signed in as \(user.email ?? "Unknown")")
+        } catch {
+            print("Google Sign-In Error: \(error.localizedDescription)")
+        }
     }
 }

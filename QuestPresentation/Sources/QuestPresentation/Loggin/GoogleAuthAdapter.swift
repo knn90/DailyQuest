@@ -1,49 +1,51 @@
-//
-//  GoogleAuthAdapter.swift
-//  QuestPresentation
-//
-//  Created by Đinh Trần Việt Anh on 16/5/25.
-//
-
 import Foundation
 import FirebaseAuth
 import FirebaseCore
 import GoogleSignIn
 import UIKit
 
-struct GoogleAuthAdapter {
-    static func signInWithGoogle() {
-        guard let clientID = FirebaseApp.app()?.options.clientID else { return }
+protocol GoogleAuthDelegate {
+    func signInWithGoogle() async throws -> Firebase.User
+}
+
+final class GoogleAuthAdapter: GoogleAuthDelegate {
+    func signInWithGoogle() async throws -> Firebase.User {
+        guard let clientID = FirebaseApp.app()?.options.clientID else {
+            throw AuthError.clientIDNotFound
+        }
 
         let config = GIDConfiguration(clientID: clientID)
         GIDSignIn.sharedInstance.configuration = config
 
-        guard let presentingVC = UIApplication.shared.topViewController() else { return }
+        guard let presentingVC = UIApplication.shared.topViewController() else {
+            throw AuthError.presentingViewControllerNotFound
+        }
 
-        GIDSignIn.sharedInstance.signIn(withPresenting: presentingVC) { result, error in
-            if let error = error {
-                print("Google Sign-In Error: \(error.localizedDescription)")
-                return
-            }
+        let result = try await GIDSignIn.sharedInstance.signIn(withPresenting: presentingVC)
+        guard let idToken = result.user.idToken?.tokenString else {
+            throw AuthError.missingIDToken
+        }
 
-            guard let user = result?.user,
-                  let idToken = user.idToken?.tokenString else {
-                print("Missing ID token")
-                return
-            }
+        let credential = GoogleAuthProvider.credential(
+            withIDToken: idToken,
+            accessToken: result.user.accessToken.tokenString
+        )
 
-            let credential = GoogleAuthProvider.credential(
-                withIDToken: idToken,
-                accessToken: user.accessToken.tokenString
-            )
+        let authResult = try await Auth.auth().signIn(with: credential)
+        return authResult.user
+    }
+}
 
-            Auth.auth().signIn(with: credential) { authResult, error in
-                if let error = error {
-                    print("Firebase Sign-In Error: \(error.localizedDescription)")
-                } else {
-                    print("Signed in as \(authResult?.user.email ?? "Unknown")")
-                }
-            }
+enum AuthError: LocalizedError {
+    case clientIDNotFound
+    case presentingViewControllerNotFound
+    case missingIDToken
+
+    var errorDescription: String? {
+        switch self {
+        case .clientIDNotFound: return "Missing Firebase Client ID."
+        case .presentingViewControllerNotFound: return "No view controller to present sign-in."
+        case .missingIDToken: return "Missing ID token."
         }
     }
 }
