@@ -19,14 +19,10 @@
 		6AF104382CF56D320032A017 /* AnimatedBorderView in Frameworks */ = {isa = PBXBuildFile; productRef = 6AF104372CF56D320032A017 /* AnimatedBorderView */; };
 		6AF2E46A2BEB408A00430FC1 /* XCTestCase+TrackForMemoryLeaks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AF2E4692BEB408A00430FC1 /* XCTestCase+TrackForMemoryLeaks.swift */; };
 		6AF2E46C2BEB40AB00430FC1 /* Helpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AF2E46B2BEB40AB00430FC1 /* Helpers.swift */; };
-		6E67994B2DD7224D00C55A32 /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 6E67994A2DD7224D00C55A32 /* GoogleSignInSwift */; };
-		6E67994F2DD7260000C55A32 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 6E67994E2DD7260000C55A32 /* GoogleSignIn */; };
-		6E6799512DD7260000C55A32 /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 6E6799502DD7260000C55A32 /* GoogleSignInSwift */; };
-		6E6799722DD7348200C55A32 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 6E67994C2DD7253700C55A32 /* GoogleSignIn */; };
-		6E6799752DD7374400C55A32 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 6E6799742DD7374400C55A32 /* FirebaseAnalytics */; };
-		6E6799772DD7374400C55A32 /* FirebaseAnalyticsOnDeviceConversion in Frameworks */ = {isa = PBXBuildFile; productRef = 6E6799762DD7374400C55A32 /* FirebaseAnalyticsOnDeviceConversion */; };
-		6E6799812DD7394100C55A32 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 6E6799802DD7394100C55A32 /* FirebaseAuth */; };
-		6E6799832DD7394600C55A32 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 6E6799822DD7394600C55A32 /* FirebaseCore */; };
+		6E67999F2DD73EB700C55A32 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 6E67999E2DD73EB700C55A32 /* GoogleSignIn */; };
+		6E6799A12DD73EB700C55A32 /* GoogleSignInSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 6E6799A02DD73EB700C55A32 /* GoogleSignInSwift */; };
+		6E6799A42DD73EE100C55A32 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 6E6799A32DD73EE100C55A32 /* FirebaseAuth */; };
+		6E6799A62DD73EE100C55A32 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 6E6799A52DD73EE100C55A32 /* FirebaseCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -60,18 +56,16 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				6E6799722DD7348200C55A32 /* GoogleSignIn in Frameworks */,
-				6E67994B2DD7224D00C55A32 /* GoogleSignInSwift in Frameworks */,
 				6AF104382CF56D320032A017 /* AnimatedBorderView in Frameworks */,
 				6A9271382C268386002427AB /* QuestServices in Frameworks */,
 				6AC0FEE52C26BDE6001DCBCD /* QuestPresentation in Frameworks */,
+				6E6799A12DD73EB700C55A32 /* GoogleSignInSwift in Frameworks */,
+				6E6799A42DD73EE100C55A32 /* FirebaseAuth in Frameworks */,
 				6A73A0992CED8A20006C7B49 /* AnimatedToastView in Frameworks */,
+				6E6799A62DD73EE100C55A32 /* FirebaseCore in Frameworks */,
 				6A73A0962CED87A8006C7B49 /* AnimatedToastView in Frameworks */,
-				6E6799812DD7394100C55A32 /* FirebaseAuth in Frameworks */,
-				6E6799772DD7374400C55A32 /* FirebaseAnalyticsOnDeviceConversion in Frameworks */,
 				6AABFDAE2C26B89200E2C977 /* QuestLocalStore in Frameworks */,
-				6E6799832DD7394600C55A32 /* FirebaseCore in Frameworks */,
-				6E6799752DD7374400C55A32 /* FirebaseAnalytics in Frameworks */,
+				6E67999F2DD73EB700C55A32 /* GoogleSignIn in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -79,8 +73,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				6E67994F2DD7260000C55A32 /* GoogleSignIn in Frameworks */,
-				6E6799512DD7260000C55A32 /* GoogleSignInSwift in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -178,12 +170,10 @@
 				6A73A0952CED87A8006C7B49 /* AnimatedToastView */,
 				6A73A0982CED8A20006C7B49 /* AnimatedToastView */,
 				6AF104372CF56D320032A017 /* AnimatedBorderView */,
-				6E67994A2DD7224D00C55A32 /* GoogleSignInSwift */,
-				6E67994C2DD7253700C55A32 /* GoogleSignIn */,
-				6E6799742DD7374400C55A32 /* FirebaseAnalytics */,
-				6E6799762DD7374400C55A32 /* FirebaseAnalyticsOnDeviceConversion */,
-				6E6799802DD7394100C55A32 /* FirebaseAuth */,
-				6E6799822DD7394600C55A32 /* FirebaseCore */,
+				6E67999E2DD73EB700C55A32 /* GoogleSignIn */,
+				6E6799A02DD73EB700C55A32 /* GoogleSignInSwift */,
+				6E6799A32DD73EE100C55A32 /* FirebaseAuth */,
+				6E6799A52DD73EE100C55A32 /* FirebaseCore */,
 			);
 			productName = DailyQuest;
 			productReference = 6A7802552B8097E400DAA470 /* DailyQuest.app */;
@@ -204,8 +194,6 @@
 			);
 			name = DailyQuestTests;
 			packageProductDependencies = (
-				6E67994E2DD7260000C55A32 /* GoogleSignIn */,
-				6E6799502DD7260000C55A32 /* GoogleSignInSwift */,
 			);
 			productName = DailyQuestTests;
 			productReference = 6A7802652B8097E700DAA470 /* DailyQuestTests.xctest */;
@@ -242,8 +230,8 @@
 			packageReferences = (
 				6A73A0972CED8A20006C7B49 /* XCRemoteSwiftPackageReference "AnimatedToastView" */,
 				6AF104362CF56D320032A017 /* XCRemoteSwiftPackageReference "AnimatedBorderView" */,
-				6E6799472DD7224D00C55A32 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
-				6E6799732DD7374400C55A32 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				6E67999D2DD73EB700C55A32 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
+				6E6799A22DD73EE100C55A32 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 			);
 			productRefGroup = 6A7802562B8097E400DAA470 /* Products */;
 			projectDirPath = "";
@@ -605,7 +593,7 @@
 				kind = branch;
 			};
 		};
-		6E6799472DD7224D00C55A32 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
+		6E67999D2DD73EB700C55A32 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/google/GoogleSignIn-iOS.git";
 			requirement = {
@@ -613,7 +601,7 @@
 				minimumVersion = 8.0.0;
 			};
 		};
-		6E6799732DD7374400C55A32 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+		6E6799A22DD73EE100C55A32 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
 			requirement = {
@@ -650,44 +638,24 @@
 			package = 6AF104362CF56D320032A017 /* XCRemoteSwiftPackageReference "AnimatedBorderView" */;
 			productName = AnimatedBorderView;
 		};
-		6E67994A2DD7224D00C55A32 /* GoogleSignInSwift */ = {
+		6E67999E2DD73EB700C55A32 /* GoogleSignIn */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 6E6799472DD7224D00C55A32 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
-			productName = GoogleSignInSwift;
-		};
-		6E67994C2DD7253700C55A32 /* GoogleSignIn */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 6E6799472DD7224D00C55A32 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			package = 6E67999D2DD73EB700C55A32 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
 			productName = GoogleSignIn;
 		};
-		6E67994E2DD7260000C55A32 /* GoogleSignIn */ = {
+		6E6799A02DD73EB700C55A32 /* GoogleSignInSwift */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 6E6799472DD7224D00C55A32 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
-			productName = GoogleSignIn;
-		};
-		6E6799502DD7260000C55A32 /* GoogleSignInSwift */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 6E6799472DD7224D00C55A32 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			package = 6E67999D2DD73EB700C55A32 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
 			productName = GoogleSignInSwift;
 		};
-		6E6799742DD7374400C55A32 /* FirebaseAnalytics */ = {
+		6E6799A32DD73EE100C55A32 /* FirebaseAuth */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 6E6799732DD7374400C55A32 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseAnalytics;
-		};
-		6E6799762DD7374400C55A32 /* FirebaseAnalyticsOnDeviceConversion */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 6E6799732DD7374400C55A32 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseAnalyticsOnDeviceConversion;
-		};
-		6E6799802DD7394100C55A32 /* FirebaseAuth */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 6E6799732DD7374400C55A32 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			package = 6E6799A22DD73EE100C55A32 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseAuth;
 		};
-		6E6799822DD7394600C55A32 /* FirebaseCore */ = {
+		6E6799A52DD73EE100C55A32 /* FirebaseCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 6E6799732DD7374400C55A32 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			package = 6E6799A22DD73EE100C55A32 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseCore;
 		};
 /* End XCSwiftPackageProductDependency section */

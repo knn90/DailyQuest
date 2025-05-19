@@ -18,14 +18,28 @@ let package = Package(
     dependencies: [
         .package(path: "../QuestServices"),
         .package(url: "https://github.com/knn90/AnimatedToastView.git", branch: "main"),
-        .package(url: "https://github.com/knn90/AnimatedBorderView.git", branch: "main")
+        .package(url: "https://github.com/knn90/AnimatedBorderView.git", branch: "main"),
+        .package(url:"https://github.com/firebase/firebase-ios-sdk", from: "11.12.0"),
+        .package(url:"https://github.com/google/GoogleSignIn-iOS.git", from: "8.0.0" )
     ],
     targets: [
         // Targets are the basic building blocks of a package, defining a module or a test suite.
         // Targets can depend on other targets in this package and products from dependencies.
         .target(
             name: "QuestPresentation",
-            dependencies: ["QuestServices", "AnimatedToastView", "AnimatedBorderView"]),
+            dependencies: [
+                "QuestServices",
+                "AnimatedToastView",
+                "AnimatedBorderView",
+                .product(name: "FirebaseAuth", package: "firebase-ios-sdk"),
+                .product(name: "FirebaseCore", package: "firebase-ios-sdk"),
+                .product(name: "GoogleSignIn", package: "GoogleSignIn-iOS")
+            ],
+            resources: [
+                // Nếu bạn có assets, fonts,... hãy để ở đây
+                .process("Resources")
+            ]
+        ),
         .testTarget(
             name: "QuestPresentationTests",
             dependencies: ["QuestPresentation"]),
