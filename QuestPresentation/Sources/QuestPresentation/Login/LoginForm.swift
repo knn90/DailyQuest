@@ -1,12 +1,24 @@
 import SwiftUI
 
-struct LogginForm: View {
-    @Binding var email: String
-    @Binding var password: String
-    var onSignIn: () -> Void
-    var onGoogleSignIn: () -> Void
-    
-    var body: some View {
+public struct LoginForm: View {
+    @Binding public var email: String
+    @Binding public var password: String
+    public var onSignIn: () -> Void
+    public var onGoogleSignIn: () -> Void
+
+    public init(
+        email: Binding<String>,
+        password: Binding<String>,
+        onSignIn: @escaping () -> Void,
+        onGoogleSignIn: @escaping () -> Void
+    ) {
+        self._email = email
+        self._password = password
+        self.onSignIn = onSignIn
+        self.onGoogleSignIn = onGoogleSignIn
+    }
+
+    public var body: some View {
         VStack(spacing: 16) {
             VStack(spacing: 8) {
                 Image(systemName: "globe")
@@ -20,7 +32,7 @@ struct LogginForm: View {
                     .foregroundColor(.gray)
             }
             .padding(.top)
-            
+
             VStack(alignment: .leading, spacing: 4) {
                 Text("Email").font(.caption)
                 HStack {
@@ -33,7 +45,7 @@ struct LogginForm: View {
                 .background(Color.white)
                 .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.gray.opacity(0.3), lineWidth: 1))
             }
-            
+
             VStack(alignment: .leading, spacing: 4) {
                 Text("Password").font(.caption)
                 HStack {
@@ -44,7 +56,7 @@ struct LogginForm: View {
                 .background(Color.white)
                 .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.gray.opacity(0.3), lineWidth: 1))
             }
-            
+
             HStack {
                 Spacer()
                 Button("Forgot password?") {}
@@ -52,7 +64,7 @@ struct LogginForm: View {
                     .foregroundColor(.red)
                     .bold()
             }
-            
+
             Button("SIGN IN", action: onSignIn)
                 .font(.caption2)
                 .bold()
@@ -60,7 +72,7 @@ struct LogginForm: View {
                 .frame(maxWidth: .infinity, maxHeight: 40)
                 .background(Color.red.opacity(0.3))
                 .cornerRadius(5)
-            
+
             HStack {
                 Rectangle().fill(Color.gray.opacity(0.3)).frame(height: 1)
                 Text("Or Sign In With")
@@ -69,7 +81,7 @@ struct LogginForm: View {
                     .padding(.horizontal, 8)
                 Rectangle().fill(Color.gray.opacity(0.3)).frame(height: 1)
             }
-            
+
             HStack(spacing: 16) {
                 Button(action: onGoogleSignIn) {
                     Image(systemName: "g.circle.fill")
@@ -80,7 +92,7 @@ struct LogginForm: View {
                         .background(Color.white)
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.gray.opacity(0.3), lineWidth: 1))
                 }
-                
+
                 Button(action: {}) {
                     Image(systemName: "f.circle.fill")
                         .resizable().scaledToFit()
@@ -91,7 +103,7 @@ struct LogginForm: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.gray.opacity(0.3), lineWidth: 1))
                 }
             }
-            
+
             HStack(spacing: 4) {
                 Text("Don't have an account?")
                     .font(.footnote)
@@ -99,7 +111,7 @@ struct LogginForm: View {
                 Button("Sign up") {}.font(.footnote).foregroundColor(.red).bold()
             }
             .padding(.top, 8)
-            
+
             Spacer()
         }
         .padding(.horizontal)

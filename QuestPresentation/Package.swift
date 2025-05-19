@@ -36,7 +36,6 @@ let package = Package(
                 .product(name: "GoogleSignIn", package: "GoogleSignIn-iOS")
             ],
             resources: [
-                // Nếu bạn có assets, fonts,... hãy để ở đây
                 .process("Resources")
             ]
         ),

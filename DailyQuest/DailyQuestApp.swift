@@ -24,6 +24,7 @@ struct DailyQuestApp: App {
     
     @Environment(\.scenePhase) private var scenePhase
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
+    @StateObject private var loginViewModel = LoginViewModel()
     
     init() {
         NotificationService.shared.registerNotificationPermission()
@@ -32,30 +33,35 @@ struct DailyQuestApp: App {
     
     var body: some Scene {
         WindowGroup {
-            let questService = LocalQuestService(store: store)
-            let streakCountService = LocalStreakCountService(
-                store: UserDetaultStreakCountStore(userDefault: UserDefaults.standard))
-            let dependencyContainer = QuestDependencyContainer(
-                questService: questService,
-                streakCountService: streakCountService,
-                todayProvider: { Date().startOfDay })
-                        
-            TabView {
-                QuestCoordinatorView(dependency: dependencyContainer)
-                    .tabItem {
-                        Label("Today", systemImage: "list.dash")
-                    }
+            if loginViewModel.isLoggedIn {
+                let questService = LocalQuestService(store: store)
+                let streakCountService = LocalStreakCountService(
+                    store: UserDetaultStreakCountStore(userDefault: UserDefaults.standard))
+                let dependencyContainer = QuestDependencyContainer(
+                    questService: questService,
+                    streakCountService: streakCountService,
+                    todayProvider: { Date().startOfDay })
                 
-                HistoryCoordinatorView(dependency: dependencyContainer)
-                    .tabItem {
-                        Label("History", systemImage: "calendar.badge.clock")
-                    }
-                
+                TabView {
+                    QuestCoordinatorView(dependency: dependencyContainer)
+                        .tabItem {
+                            Label("Today", systemImage: "list.dash")
+                        }
+                    
+                    HistoryCoordinatorView(dependency: dependencyContainer)
+                        .tabItem {
+                            Label("History", systemImage: "calendar.badge.clock")
+                        }
+                }
+                .tint(Color(.primaryButtonBackground))
+            } else {
+                LoginView(viewModel: loginViewModel) {
+                }
             }
-            .tint(Color(.primaryButtonBackground))
         }
     }
 }
+
 
 extension Date {
     var startOfDay: Date {
