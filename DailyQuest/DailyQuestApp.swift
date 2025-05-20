@@ -55,13 +55,14 @@ struct DailyQuestApp: App {
                 }
                 .tint(Color(.primaryButtonBackground))
             } else {
-                LoginView(viewModel: loginViewModel) {
+                NavigationStack {
+                    LoginView(viewModel: loginViewModel){
+                    }
                 }
             }
         }
     }
 }
-
 
 extension Date {
     var startOfDay: Date {

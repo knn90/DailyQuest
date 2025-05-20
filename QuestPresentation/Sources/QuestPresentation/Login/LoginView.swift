@@ -3,7 +3,9 @@ import SwiftUI
 public struct LoginView: View {
     @ObservedObject public var viewModel: LoginViewModel
     public var onLoginSuccess: () -> Void
-    
+
+    @State private var showSignUp = false
+
     public init(
         viewModel: LoginViewModel,
         onLoginSuccess: @escaping () -> Void
@@ -11,32 +13,40 @@ public struct LoginView: View {
         self.viewModel = viewModel
         self.onLoginSuccess = onLoginSuccess
     }
+
     public var body: some View {
-        LoginForm(
-            email: $viewModel.email,
-            password: $viewModel.password,
-            onSignIn: {
-                Task {
-                    await viewModel.signInWithEmail()
-                    if viewModel.isLoggedIn {
-                        onLoginSuccess()
+        ZStack {
+            LoginForm(
+                email: $viewModel.email,
+                password: $viewModel.password,
+                onSignIn: {
+                    Task {
+                        await viewModel.signInWithEmail()
+                        if viewModel.isLoggedIn {
+                            onLoginSuccess()
+                        }
+                    }
+                },
+                onSignUp: {
+                    showSignUp = true 
+                },
+                onGoogleSignIn: {
+                    Task {
+                        await viewModel.signInWithGoogle()
+                        if viewModel.isLoggedIn {
+                            onLoginSuccess()
+                        }
                     }
                 }
-            },
-            onSignUp: {
-                Task {
-                    await viewModel.signUpWithEmail()
-                }
-            },
-            onGoogleSignIn: {
-                Task {
-                    await viewModel.signInWithGoogle()
-                    if viewModel.isLoggedIn {
-                        onLoginSuccess()
-                    }
-                }
+            )
+
+            NavigationLink(
+                destination: SignUpView(viewModel: viewModel, onSignupSuccess: onLoginSuccess),
+                isActive: $showSignUp
+            ) {
+                EmptyView()
             }
-        )
+        }
         .alert(item: Binding(
             get: {
                 viewModel.errorMessage.map { ErrorMessageWrapper(message: $0) }
@@ -46,6 +56,7 @@ public struct LoginView: View {
             Alert(title: Text("Error"), message: Text(wrapper.message), dismissButton: .default(Text("OK")))
         }
     }
+
     private struct ErrorMessageWrapper: Identifiable {
         var id: String { message }
         let message: String
