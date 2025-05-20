@@ -5,16 +5,19 @@ public struct LoginForm: View {
     @Binding public var password: String
     public var onSignIn: () -> Void
     public var onGoogleSignIn: () -> Void
+    public var onSignUp: () -> Void
 
     public init(
         email: Binding<String>,
         password: Binding<String>,
         onSignIn: @escaping () -> Void,
+        onSignUp: @escaping () -> Void,
         onGoogleSignIn: @escaping () -> Void
     ) {
         self._email = email
         self._password = password
         self.onSignIn = onSignIn
+        self.onSignUp = onSignUp
         self.onGoogleSignIn = onGoogleSignIn
     }
 
@@ -38,6 +41,7 @@ public struct LoginForm: View {
                 HStack {
                     Image(systemName: "envelope").foregroundColor(.gray.opacity(0.3))
                     TextField("Email", text: $email)
+                        .foregroundColor(.black)
                         .textInputAutocapitalization(.never)
                         .disableAutocorrection(true)
                 }
@@ -51,6 +55,7 @@ public struct LoginForm: View {
                 HStack {
                     Image(systemName: "lock").foregroundColor(.gray.opacity(0.3))
                     SecureField("Password", text: $password)
+                        .foregroundColor(.black)
                 }
                 .padding()
                 .background(Color.white)
@@ -108,10 +113,12 @@ public struct LoginForm: View {
                 Text("Don't have an account?")
                     .font(.footnote)
                     .foregroundColor(.gray)
-                Button("Sign up") {}.font(.footnote).foregroundColor(.red).bold()
+                Button("Sign Up", action: onSignUp)
+                    .font(.footnote)
+                    .foregroundColor(.red)
+                    .bold()
             }
             .padding(.top, 8)
-
             Spacer()
         }
         .padding(.horizontal)
