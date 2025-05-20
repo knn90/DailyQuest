@@ -54,12 +54,18 @@ enum AuthError: LocalizedError {
     case clientIDNotFound
     case presentingViewControllerNotFound
     case missingIDToken
+    case facebookLoginCancelled
+    case facebookAccessTokenMissing
 
     var errorDescription: String? {
         switch self {
         case .clientIDNotFound: return "Missing Firebase Client ID."
         case .presentingViewControllerNotFound: return "No view controller to present sign-in."
         case .missingIDToken: return "Missing ID token."
+        case .facebookLoginCancelled:
+            return "Facebook login was cancelled."
+        case .facebookAccessTokenMissing:
+            return "Facebook access token is missing."
         }
     }
 }

@@ -6,19 +6,22 @@ public struct LoginForm: View {
     public var onSignIn: () -> Void
     public var onGoogleSignIn: () -> Void
     public var onSignUp: () -> Void
+    public var onFacebookSignIn: () -> Void
 
     public init(
         email: Binding<String>,
         password: Binding<String>,
         onSignIn: @escaping () -> Void,
         onSignUp: @escaping () -> Void,
-        onGoogleSignIn: @escaping () -> Void
+        onGoogleSignIn: @escaping () -> Void,
+        onFacebookSignIn: @escaping () -> Void
     ) {
         self._email = email
         self._password = password
         self.onSignIn = onSignIn
         self.onSignUp = onSignUp
         self.onGoogleSignIn = onGoogleSignIn
+        self.onFacebookSignIn = onFacebookSignIn
     }
 
     public var body: some View {
@@ -98,7 +101,7 @@ public struct LoginForm: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.gray.opacity(0.3), lineWidth: 1))
                 }
 
-                Button(action: {}) {
+                Button(action: onFacebookSignIn) {
                     Image(systemName: "f.circle.fill")
                         .resizable().scaledToFit()
                         .frame(width: 24, height: 24)

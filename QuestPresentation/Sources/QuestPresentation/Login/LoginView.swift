@@ -37,6 +37,14 @@ public struct LoginView: View {
                             onLoginSuccess()
                         }
                     }
+                },
+                onFacebookSignIn: {
+                    Task {
+                        await viewModel.signInWithFacebook()
+                        if viewModel.isLoggedIn {
+                            onLoginSuccess()
+                        }
+                    }
                 }
             )
 

@@ -10,9 +10,11 @@ import SwiftUI
 @Observable
 final class ViewFactory {
     private let dependency: QuestDependencyContainer
+    private let loginViewModel: LoginViewModel
 
-    init(dependency: QuestDependencyContainer) {
+    init(dependency: QuestDependencyContainer, loginViewModel: LoginViewModel) {
         self.dependency = dependency
+        self.loginViewModel = loginViewModel
     }
 
     @ViewBuilder
@@ -24,7 +26,7 @@ final class ViewFactory {
 
     @ViewBuilder
     func makeSettingsView() -> some View  {
-        SettingsView()
+        SettingsView(loginViewModel: loginViewModel)
     }
 
     @ViewBuilder
