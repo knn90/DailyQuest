@@ -16,7 +16,7 @@ protocol FacebookAuthDelegate {
 final class FacebookAuthAdapter: FacebookAuthDelegate {
     func signInWithFacebook(from viewController: UIViewController) async throws -> FirebaseAuth.User {
         let loginManager = LoginManager()
-        let result = try await withCheckedThrowingContinuation { continuation in
+        let result = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<LoginManagerLoginResult, Error>) in
             loginManager.logIn(permissions: ["email", "public_profile"], from: viewController) { result, error in
                 if let error = error {
                     continuation.resume(throwing: error)
@@ -27,7 +27,6 @@ final class FacebookAuthAdapter: FacebookAuthDelegate {
                 }
             }
         }
-
         guard let accessToken = AccessToken.current?.tokenString else {
             throw AuthError.facebookAccessTokenMissing
         }

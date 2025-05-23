@@ -5,6 +5,8 @@ import GoogleSignInSwift
 
 @MainActor
 public class LoginViewModel: ObservableObject {
+    private let facebookAuth: FacebookAuthDelegate = FacebookAuthAdapter()
+
     @Published public var email: String = ""
     @Published public var password: String = ""
     @Published public var isLoggedIn = false
@@ -81,13 +83,30 @@ public class LoginViewModel: ObservableObject {
         }
     }
     
-//    public func logout() {
-//        do {
-//            try Auth.auth().signOut()
-//            GIDSignIn.sharedInstance.signOut()
-//            isLoggedIn = false
-//        } catch {
-//            errorMessage = "Logout failed: \(error.localizedDescription)"
-//        }
-//    }
+    public func logout() {
+        do {
+            try Auth.auth().signOut()
+            GIDSignIn.sharedInstance.signOut()
+            isLoggedIn = false
+        } catch {
+            errorMessage = "Logout failed: \(error.localizedDescription)"
+        }
+    }
+
+    public func signInWithFacebook() async {
+        do {
+            guard let rootViewController = await UIApplication.shared.connectedScenes
+                .compactMap({ $0 as? UIWindowScene }).first?.windows.first?.rootViewController else {
+                errorMessage = "No root view controller found."
+                isLoggedIn = false
+                return
+            }
+
+            _ = try await facebookAuth.signInWithFacebook(from: rootViewController)
+            isLoggedIn = true
+        } catch {
+            errorMessage = "Facebook sign-in failed: \(error.localizedDescription)"
+            isLoggedIn = false
+        }
+    }
 }
