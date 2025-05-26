@@ -8,7 +8,8 @@ public struct LoginForm: View {
     public var onSignUp: () -> Void
     public var onFacebookSignIn: () -> Void
     public var onForgotPassword: () -> Void
-
+    @State private var isPasswordVisible = false
+    
     public init(
         email: Binding<String>,
         password: Binding<String>,
@@ -26,7 +27,7 @@ public struct LoginForm: View {
         self.onFacebookSignIn = onFacebookSignIn
         self.onForgotPassword = onForgotPassword
     }
-
+    
     public var body: some View {
         VStack(spacing: 16) {
             VStack(spacing: 8) {
@@ -41,7 +42,7 @@ public struct LoginForm: View {
                     .foregroundColor(.gray)
             }
             .padding(.top)
-
+            
             VStack(alignment: .leading, spacing: 4) {
                 Text("Email").font(.caption)
                 HStack {
@@ -55,19 +56,33 @@ public struct LoginForm: View {
                 .background(Color.white)
                 .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.gray.opacity(0.3), lineWidth: 1))
             }
-
+            
             VStack(alignment: .leading, spacing: 4) {
                 Text("Password").font(.caption)
                 HStack {
                     Image(systemName: "lock").foregroundColor(.gray.opacity(0.3))
-                    SecureField("Password", text: $password)
-                        .foregroundColor(.black)
+                    Group {
+                        if isPasswordVisible {
+                            TextField("Password", text: $password)
+                        } else {
+                            SecureField("Password", text: $password)
+                        }
+                    }
+                    .foregroundColor(.black)
+                    if !password.isEmpty {
+                        Button(action: {
+                            isPasswordVisible.toggle()
+                        }) {
+                            Image(systemName: isPasswordVisible ? "eye" : "eye.slash")
+                                .foregroundColor(.gray)
+                        }
+                    }
                 }
                 .padding()
                 .background(Color.white)
                 .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.gray.opacity(0.3), lineWidth: 1))
             }
-
+            
             HStack {
                 Spacer()
                 Button("Forgot password?", action: onForgotPassword)
@@ -75,7 +90,7 @@ public struct LoginForm: View {
                     .foregroundColor(.red)
                     .bold()
             }
-
+            
             Button("SIGN IN", action: onSignIn)
                 .font(.caption2)
                 .bold()
@@ -83,7 +98,7 @@ public struct LoginForm: View {
                 .frame(maxWidth: .infinity, maxHeight: 40)
                 .background(Color.red.opacity(0.3))
                 .cornerRadius(5)
-
+            
             HStack {
                 Rectangle().fill(Color.gray.opacity(0.3)).frame(height: 1)
                 Text("Or Sign In With")
@@ -92,29 +107,26 @@ public struct LoginForm: View {
                     .padding(.horizontal, 8)
                 Rectangle().fill(Color.gray.opacity(0.3)).frame(height: 1)
             }
-
+            
             HStack(spacing: 16) {
                 Button(action: onGoogleSignIn) {
-                    Image(systemName: "g.circle.fill")
+                    Image("google_logo")
                         .resizable().scaledToFit()
-                        .frame(width: 24, height: 24)
-                        .foregroundColor(.black)
+                        .frame(width: 25, height: 25)
                         .frame(width: 50, height: 50)
                         .background(Color.white)
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.gray.opacity(0.3), lineWidth: 1))
                 }
-
+                
                 Button(action: onFacebookSignIn) {
-                    Image(systemName: "f.circle.fill")
+                    Image("facebook_logo")
                         .resizable().scaledToFit()
-                        .frame(width: 24, height: 24)
-                        .foregroundColor(.blue)
+                        .frame(width: 25, height: 25)
                         .frame(width: 50, height: 50)
-                        .background(Color.white)
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.gray.opacity(0.3), lineWidth: 1))
                 }
             }
-
+            
             HStack(spacing: 4) {
                 Text("Don't have an account?")
                     .font(.footnote)

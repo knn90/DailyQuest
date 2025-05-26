@@ -11,6 +11,7 @@ public struct SignUpForm: View {
     @Binding public var email: String
     @Binding public var password: String
     public var onSignUp: () -> Void
+    @State private var isPasswordVisible = false
 
     public init(
         email: Binding<String>,
@@ -55,8 +56,22 @@ public struct SignUpForm: View {
                 Text("Password").font(.caption)
                 HStack {
                     Image(systemName: "lock").foregroundColor(.gray.opacity(0.3))
-                    SecureField("Password", text: $password)
-                        .foregroundColor(.black)
+                    Group {
+                        if isPasswordVisible {
+                            TextField("Password", text: $password)
+                        } else {
+                            SecureField("Password", text: $password)
+                        }
+                    }
+                    .foregroundColor(.black)
+                    if !password.isEmpty {
+                        Button(action: {
+                            isPasswordVisible.toggle()
+                        }) {
+                            Image(systemName: isPasswordVisible ? "eye" : "eye.slash")
+                                .foregroundColor(.gray)
+                        }
+                    }
                 }
                 .padding()
                 .background(Color.white)
