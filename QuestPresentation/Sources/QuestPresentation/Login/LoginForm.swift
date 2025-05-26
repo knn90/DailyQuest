@@ -77,6 +77,11 @@ public struct LoginForm: View {
                                 .foregroundColor(.gray)
                         }
                     }
+                    if password.count > 0 && password.count < 6 {
+                        Text("Password must be at least 6 characters")
+                            .font(.caption2)
+                            .foregroundColor(.red)
+                    }
                 }
                 .padding()
                 .background(Color.white)
@@ -91,14 +96,17 @@ public struct LoginForm: View {
                     .bold()
             }
             
-            Button("SIGN IN", action: onSignIn)
-                .font(.caption2)
-                .bold()
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity, maxHeight: 40)
-                .background(Color.red.opacity(0.3))
-                .cornerRadius(5)
-            
+            Button(action: onSignIn) {
+                Text("SIGN IN")
+                    .font(.caption2)
+                    .bold()
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity, maxHeight: 40)
+            }
+            .background(password.count >= 6 ? Color.red : Color.red.opacity(0.3))
+            .cornerRadius(5)
+            .disabled(password.count < 6)
+
             HStack {
                 Rectangle().fill(Color.gray.opacity(0.3)).frame(height: 1)
                 Text("Or Sign In With")
