@@ -7,6 +7,7 @@ public struct LoginForm: View {
     public var onGoogleSignIn: () -> Void
     public var onSignUp: () -> Void
     public var onFacebookSignIn: () -> Void
+    public var onForgotPassword: () -> Void
 
     public init(
         email: Binding<String>,
@@ -14,7 +15,8 @@ public struct LoginForm: View {
         onSignIn: @escaping () -> Void,
         onSignUp: @escaping () -> Void,
         onGoogleSignIn: @escaping () -> Void,
-        onFacebookSignIn: @escaping () -> Void
+        onFacebookSignIn: @escaping () -> Void,
+        onForgotPassword: @escaping () -> Void
     ) {
         self._email = email
         self._password = password
@@ -22,6 +24,7 @@ public struct LoginForm: View {
         self.onSignUp = onSignUp
         self.onGoogleSignIn = onGoogleSignIn
         self.onFacebookSignIn = onFacebookSignIn
+        self.onForgotPassword = onForgotPassword
     }
 
     public var body: some View {
@@ -67,7 +70,7 @@ public struct LoginForm: View {
 
             HStack {
                 Spacer()
-                Button("Forgot password?") {}
+                Button("Forgot password?", action: onForgotPassword)
                     .font(.footnote)
                     .foregroundColor(.red)
                     .bold()

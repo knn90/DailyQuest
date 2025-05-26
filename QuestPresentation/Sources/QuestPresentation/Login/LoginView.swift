@@ -5,6 +5,7 @@ public struct LoginView: View {
     public var onLoginSuccess: () -> Void
 
     @State private var showSignUp = false
+    @State private var isShowingResetPassword = false
 
     public init(
         viewModel: LoginViewModel,
@@ -45,8 +46,14 @@ public struct LoginView: View {
                             onLoginSuccess()
                         }
                     }
+                },
+                onForgotPassword: {
+                    isShowingResetPassword = true
                 }
             )
+            .navigationDestination(isPresented: $isShowingResetPassword) {
+                ResetPasswordView()
+            }
 
             NavigationLink(
                 destination: SignUpView(viewModel: viewModel, onSignupSuccess: onLoginSuccess),
