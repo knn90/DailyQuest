@@ -56,6 +56,7 @@ struct DailyQuestApp: App {
                         }
                 }
                 .tint(Color(.primaryButtonBackground))
+                .environmentObject(loginViewModel)
             } else {
                 NavigationStack {
                     LoginView(viewModel: loginViewModel){
