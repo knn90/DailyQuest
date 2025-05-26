@@ -8,8 +8,10 @@ public struct LoginForm: View {
     public var onSignUp: () -> Void
     public var onFacebookSignIn: () -> Void
     public var onForgotPassword: () -> Void
+
     @State private var isPasswordVisible = false
-    
+    @State private var isCapsLockOn = false
+
     public init(
         email: Binding<String>,
         password: Binding<String>,
@@ -27,7 +29,7 @@ public struct LoginForm: View {
         self.onFacebookSignIn = onFacebookSignIn
         self.onForgotPassword = onForgotPassword
     }
-    
+
     public var body: some View {
         VStack(spacing: 16) {
             VStack(spacing: 8) {
@@ -42,7 +44,7 @@ public struct LoginForm: View {
                     .foregroundColor(.gray)
             }
             .padding(.top)
-            
+
             VStack(alignment: .leading, spacing: 4) {
                 Text("Email").font(.caption)
                 HStack {
@@ -56,19 +58,29 @@ public struct LoginForm: View {
                 .background(Color.white)
                 .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.gray.opacity(0.3), lineWidth: 1))
             }
-            
+
             VStack(alignment: .leading, spacing: 4) {
                 Text("Password").font(.caption)
                 HStack {
-                    Image(systemName: "lock").foregroundColor(.gray.opacity(0.3))
+                    Image(systemName: "lock")
+                        .foregroundColor(.gray.opacity(0.3))
+                    
                     Group {
                         if isPasswordVisible {
                             TextField("Password", text: $password)
                         } else {
-                            SecureField("Password", text: $password)
+                            CapsLockAwareSecureField(
+                                text: $password,
+                                placeholder: "Password",
+                                onCapsLockChange: { isOn in
+                                    self.isCapsLockOn = isOn
+                                }
+                            )
+                            .frame(height: 20)
                         }
                     }
                     .foregroundColor(.black)
+
                     if !password.isEmpty {
                         Button(action: {
                             isPasswordVisible.toggle()
@@ -77,17 +89,18 @@ public struct LoginForm: View {
                                 .foregroundColor(.gray)
                         }
                     }
-                    if password.count > 0 && password.count < 6 {
-                        Text("Password must be at least 6 characters")
-                            .font(.caption2)
-                            .foregroundColor(.red)
-                    }
                 }
                 .padding()
                 .background(Color.white)
                 .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.gray.opacity(0.3), lineWidth: 1))
+
+                if isCapsLockOn {
+                    Text("Caps Lock is ON")
+                        .font(.caption2)
+                        .foregroundColor(.red)
+                }
             }
-            
+
             HStack {
                 Spacer()
                 Button("Forgot password?", action: onForgotPassword)
@@ -95,7 +108,7 @@ public struct LoginForm: View {
                     .foregroundColor(.red)
                     .bold()
             }
-            
+
             Button(action: onSignIn) {
                 Text("SIGN IN")
                     .font(.caption2)
@@ -103,9 +116,8 @@ public struct LoginForm: View {
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity, maxHeight: 40)
             }
-            .background(password.count >= 6 ? Color.red : Color.red.opacity(0.3))
+            .background(Color.red.opacity(0.3))
             .cornerRadius(5)
-            .disabled(password.count < 6)
 
             HStack {
                 Rectangle().fill(Color.gray.opacity(0.3)).frame(height: 1)
@@ -115,7 +127,7 @@ public struct LoginForm: View {
                     .padding(.horizontal, 8)
                 Rectangle().fill(Color.gray.opacity(0.3)).frame(height: 1)
             }
-            
+
             HStack(spacing: 16) {
                 Button(action: onGoogleSignIn) {
                     Image("google_logo")
@@ -125,7 +137,7 @@ public struct LoginForm: View {
                         .background(Color.white)
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.gray.opacity(0.3), lineWidth: 1))
                 }
-                
+
                 Button(action: onFacebookSignIn) {
                     Image("facebook_logo")
                         .resizable().scaledToFit()
@@ -134,7 +146,7 @@ public struct LoginForm: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.gray.opacity(0.3), lineWidth: 1))
                 }
             }
-            
+
             HStack(spacing: 4) {
                 Text("Don't have an account?")
                     .font(.footnote)
@@ -145,6 +157,7 @@ public struct LoginForm: View {
                     .bold()
             }
             .padding(.top, 8)
+
             Spacer()
         }
         .padding(.horizontal)
