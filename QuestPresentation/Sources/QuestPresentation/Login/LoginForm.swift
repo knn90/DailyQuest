@@ -8,10 +8,11 @@ public struct LoginForm: View {
     public var onSignUp: () -> Void
     public var onFacebookSignIn: () -> Void
     public var onForgotPassword: () -> Void
-
+    
     @State private var isPasswordVisible = false
     @State private var isCapsLockOn = false
-
+    @State private var showPasswordTooShortAlert = false
+    
     public init(
         email: Binding<String>,
         password: Binding<String>,
@@ -29,7 +30,7 @@ public struct LoginForm: View {
         self.onFacebookSignIn = onFacebookSignIn
         self.onForgotPassword = onForgotPassword
     }
-
+    
     public var body: some View {
         VStack(spacing: 16) {
             VStack(spacing: 8) {
@@ -44,7 +45,7 @@ public struct LoginForm: View {
                     .foregroundColor(.gray)
             }
             .padding(.top)
-
+            
             VStack(alignment: .leading, spacing: 4) {
                 Text("Email").font(.caption)
                 HStack {
@@ -58,7 +59,7 @@ public struct LoginForm: View {
                 .background(Color.white)
                 .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.gray.opacity(0.3), lineWidth: 1))
             }
-
+            
             VStack(alignment: .leading, spacing: 4) {
                 Text("Password").font(.caption)
                 HStack {
@@ -80,7 +81,7 @@ public struct LoginForm: View {
                         }
                     }
                     .foregroundColor(.black)
-
+                    
                     if !password.isEmpty {
                         Button(action: {
                             isPasswordVisible.toggle()
@@ -93,14 +94,14 @@ public struct LoginForm: View {
                 .padding()
                 .background(Color.white)
                 .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.gray.opacity(0.3), lineWidth: 1))
-
+                
                 if isCapsLockOn {
                     Text("Caps Lock is ON")
                         .font(.caption2)
                         .foregroundColor(.red)
                 }
             }
-
+            
             HStack {
                 Spacer()
                 Button("Forgot password?", action: onForgotPassword)
@@ -108,8 +109,14 @@ public struct LoginForm: View {
                     .foregroundColor(.red)
                     .bold()
             }
-
-            Button(action: onSignIn) {
+            
+            Button {
+                if password.count < 6 {
+                    showPasswordTooShortAlert = true
+                } else {
+                    onSignIn()
+                }
+            } label: {
                 Text("SIGN IN")
                     .font(.caption2)
                     .bold()
@@ -118,7 +125,12 @@ public struct LoginForm: View {
             }
             .background(Color.red.opacity(0.3))
             .cornerRadius(5)
-
+            .alert("Password Too Short", isPresented: $showPasswordTooShortAlert) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Password must be at least 6 characters long.")
+            }
+            
             HStack {
                 Rectangle().fill(Color.gray.opacity(0.3)).frame(height: 1)
                 Text("Or Sign In With")
@@ -127,7 +139,7 @@ public struct LoginForm: View {
                     .padding(.horizontal, 8)
                 Rectangle().fill(Color.gray.opacity(0.3)).frame(height: 1)
             }
-
+            
             HStack(spacing: 16) {
                 Button(action: onGoogleSignIn) {
                     Image("google_logo")
@@ -137,7 +149,7 @@ public struct LoginForm: View {
                         .background(Color.white)
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.gray.opacity(0.3), lineWidth: 1))
                 }
-
+                
                 Button(action: onFacebookSignIn) {
                     Image("facebook_logo")
                         .resizable().scaledToFit()
@@ -146,7 +158,7 @@ public struct LoginForm: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.gray.opacity(0.3), lineWidth: 1))
                 }
             }
-
+            
             HStack(spacing: 4) {
                 Text("Don't have an account?")
                     .font(.footnote)
@@ -157,7 +169,7 @@ public struct LoginForm: View {
                     .bold()
             }
             .padding(.top, 8)
-
+            
             Spacer()
         }
         .padding(.horizontal)

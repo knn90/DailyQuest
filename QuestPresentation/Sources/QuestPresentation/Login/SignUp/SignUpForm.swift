@@ -12,6 +12,7 @@ public struct SignUpForm: View {
     @Binding public var password: String
     public var onSignUp: () -> Void
     @State private var isPasswordVisible = false
+    @State private var showPasswordTooShortAlert = false
 
     public init(
         email: Binding<String>,
@@ -78,14 +79,26 @@ public struct SignUpForm: View {
                 .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.gray.opacity(0.3), lineWidth: 1))
             }
 
-            Button("SIGN UP", action: onSignUp)
-                .font(.caption2)
-                .bold()
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity, maxHeight: 40)
-                .background(Color.green.opacity(0.6))
-                .cornerRadius(5)
-
+            Button {
+                if password.count < 6 {
+                    showPasswordTooShortAlert = true
+                } else {
+                    onSignUp()
+                }
+            } label: {
+                Text("SIGN UP")
+                    .font(.caption2)
+                    .bold()
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity, maxHeight: 40)
+                    .background(Color.green.opacity(0.6))
+                    .cornerRadius(5)
+                    .alert("Password Too Short", isPresented: $showPasswordTooShortAlert) {
+                        Button("OK", role: .cancel) {}
+                    } message: {
+                        Text("Password must be at least 6 characters long.")
+                    }
+            }
             Spacer()
         }
         .padding(.horizontal)
