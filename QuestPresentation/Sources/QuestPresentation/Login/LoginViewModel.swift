@@ -87,6 +87,8 @@ public class LoginViewModel: ObservableObject {
         do {
             try Auth.auth().signOut()
             GIDSignIn.sharedInstance.signOut()
+            email = ""
+            password = ""
             isLoggedIn = false
         } catch {
             errorMessage = "Logout failed: \(error.localizedDescription)"
