@@ -69,6 +69,10 @@ public struct LoginForm: View {
                     Group {
                         if isPasswordVisible {
                             TextField("Password", text: $password)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                                .textContentType(.password)
+                                .frame(maxHeight: 20)
                         } else {
                             CapsLockAwareSecureField(
                                 text: $password,
@@ -77,7 +81,7 @@ public struct LoginForm: View {
                                     self.isCapsLockOn = isOn
                                 }
                             )
-                            .frame(height: 20)
+                            .frame(maxHeight: 20)
                         }
                     }
                     .foregroundColor(.black)
