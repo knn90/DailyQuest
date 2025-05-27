@@ -42,13 +42,18 @@ struct CapsLockAwareSecureField: UIViewRepresentable {
         }
 
         func textField(_ textField: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String) -> Bool {
-            guard let firstChar = string.first else { return true }
-            let isUppercase = string == string.uppercased()
-            let isLowercase = string == string.lowercased()
-            let shiftActive = isUppercase != isLowercase
+            guard !string.isEmpty else {
+                parent.onCapsLockChange?(false)
+                return true
+            }
 
-            let capsLockOn = isUppercase && !shiftActive
-            parent.onCapsLockChange?(capsLockOn)
+            let currentText = textField.text ?? ""
+            let updatedText = (currentText as NSString).replacingCharacters(in: range, with: string)
+
+            let uppercaseSuffixCount = updatedText.reversed().prefix(while: { $0.isUppercase }).count
+            let capsLockLikely = uppercaseSuffixCount >= 2
+
+            parent.onCapsLockChange?(capsLockLikely)
             return true
         }
     }

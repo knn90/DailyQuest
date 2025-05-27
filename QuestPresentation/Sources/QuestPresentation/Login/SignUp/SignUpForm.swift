@@ -11,8 +11,10 @@ public struct SignUpForm: View {
     @Binding public var email: String
     @Binding public var password: String
     public var onSignUp: () -> Void
+
     @State private var isPasswordVisible = false
-    @State private var showPasswordTooShortAlert = false
+    @State private var showPasswordErrorAlert = false
+    @State private var isCapsLockOn = false
 
     public init(
         email: Binding<String>,
@@ -57,14 +59,23 @@ public struct SignUpForm: View {
                 Text("Password").font(.caption)
                 HStack {
                     Image(systemName: "lock").foregroundColor(.gray.opacity(0.3))
+
                     Group {
                         if isPasswordVisible {
                             TextField("Password", text: $password)
                         } else {
-                            SecureField("Password", text: $password)
+                            CapsLockAwareSecureField(
+                                text: $password,
+                                placeholder: "Password",
+                                onCapsLockChange: { isOn in
+                                    self.isCapsLockOn = isOn
+                                }
+                            )
+                            .frame(height: 20)
                         }
                     }
                     .foregroundColor(.black)
+
                     if !password.isEmpty {
                         Button(action: {
                             isPasswordVisible.toggle()
@@ -77,13 +88,19 @@ public struct SignUpForm: View {
                 .padding()
                 .background(Color.white)
                 .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.gray.opacity(0.3), lineWidth: 1))
+
+                if isCapsLockOn {
+                    Text("Caps Lock is ON")
+                        .font(.caption2)
+                        .foregroundColor(.red)
+                }
             }
 
             Button {
-                if password.count < 6 {
-                    showPasswordTooShortAlert = true
-                } else {
+                if isPasswordValid(password) {
                     onSignUp()
+                } else {
+                    showPasswordErrorAlert = true
                 }
             } label: {
                 Text("SIGN UP")
@@ -93,14 +110,23 @@ public struct SignUpForm: View {
                     .frame(maxWidth: .infinity, maxHeight: 40)
                     .background(Color.green.opacity(0.6))
                     .cornerRadius(5)
-                    .alert("Password Too Short", isPresented: $showPasswordTooShortAlert) {
-                        Button("OK", role: .cancel) {}
-                    } message: {
-                        Text("Password must be at least 6 characters long.")
-                    }
             }
+            .alert("Invalid Password", isPresented: $showPasswordErrorAlert) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Password must be at least 6 characters long, contain 1 uppercase letter, 1 digit, and 1 special character.")
+            }
+
             Spacer()
         }
         .padding(.horizontal)
+    }
+
+    private func isPasswordValid(_ password: String) -> Bool {
+        let lengthCheck = password.count >= 6
+        let uppercaseCheck = password.range(of: "[A-Z]", options: .regularExpression) != nil
+        let digitCheck = password.range(of: "[0-9]", options: .regularExpression) != nil
+        let specialCharCheck = password.range(of: "[^A-Za-z0-9]", options: .regularExpression) != nil
+        return lengthCheck && uppercaseCheck && digitCheck && specialCharCheck
     }
 }
