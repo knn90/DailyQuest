@@ -124,6 +124,6 @@ public class LoginViewModel: ObservableObject {
     private func resetFields() {
         email = ""
         password = ""
-        isLoggedIn = falsel
+        isLoggedIn = false
     }
 }
