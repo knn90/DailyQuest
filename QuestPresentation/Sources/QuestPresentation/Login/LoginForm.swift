@@ -51,12 +51,12 @@ public struct LoginForm: View {
                 HStack {
                     Image(systemName: "envelope").foregroundColor(.gray.opacity(0.3))
                     TextField("Email", text: $email)
-                        .foregroundColor(.black)
+                        .foregroundColor(.primary)
                         .textInputAutocapitalization(.never)
                         .disableAutocorrection(true)
                 }
                 .padding()
-                .background(Color.white)
+                .background(Color(UIColor.systemBackground))
                 .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.gray.opacity(0.3), lineWidth: 1))
             }
             
@@ -96,8 +96,8 @@ public struct LoginForm: View {
                     }
                 }
                 .padding()
-                .background(Color.white)
-                .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.gray.opacity(0.3), lineWidth: 1))
+                .background(Color(UIColor.systemBackground))
+                .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.gray.opacity(0.2), lineWidth: 1))
                 
                 if isCapsLockOn {
                     Text("Caps Lock is ON")
