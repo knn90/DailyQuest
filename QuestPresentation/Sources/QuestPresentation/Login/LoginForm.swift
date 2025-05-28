@@ -84,7 +84,7 @@ public struct LoginForm: View {
                             .frame(maxHeight: 20)
                         }
                     }
-                    .foregroundColor(.black)
+                    .foregroundColor(.primary)
                     
                     if !password.isEmpty {
                         Button(action: {
