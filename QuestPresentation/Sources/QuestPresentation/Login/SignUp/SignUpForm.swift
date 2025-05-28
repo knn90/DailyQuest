@@ -31,7 +31,7 @@ public struct SignUpForm: View {
             VStack(spacing: 8) {
                 Image(systemName: "person.badge.plus")
                     .imageScale(.large)
-                    .foregroundStyle(.tint)
+                    .foregroundColor(.green)
                 Text("Create Account")
                     .font(.headline)
                     .bold()
@@ -46,12 +46,12 @@ public struct SignUpForm: View {
                 HStack {
                     Image(systemName: "envelope").foregroundColor(.gray.opacity(0.3))
                     TextField("Email", text: $email)
-                        .foregroundColor(.black)
+                        .foregroundColor(.primary)
                         .textInputAutocapitalization(.never)
                         .disableAutocorrection(true)
                 }
                 .padding()
-                .background(Color.white)
+                .background(Color(UIColor.systemBackground))
                 .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.gray.opacity(0.3), lineWidth: 1))
             }
 
@@ -78,7 +78,7 @@ public struct SignUpForm: View {
                             .frame(maxHeight: 20)
                         }
                     }
-                    .foregroundColor(.black)
+                    .foregroundColor(.primary)
 
                     if !password.isEmpty {
                         Button(action: {
@@ -90,7 +90,7 @@ public struct SignUpForm: View {
                     }
                 }
                 .padding()
-                .background(Color.white)
+                .background(Color(UIColor.systemBackground))
                 .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.gray.opacity(0.3), lineWidth: 1))
 
                 if isCapsLockOn {

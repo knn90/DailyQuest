@@ -34,9 +34,10 @@ public struct LoginForm: View {
     public var body: some View {
         VStack(spacing: 16) {
             VStack(spacing: 8) {
-                Image(systemName: "globe")
-                    .imageScale(.large)
-                    .foregroundStyle(.tint)
+                Image("app_logo")
+                    .resizable().scaledToFit()
+                    .frame(width: 50, height: 50)
+                    .cornerRadius(5)
                 Text("Welcome")
                     .font(.headline)
                     .bold()
