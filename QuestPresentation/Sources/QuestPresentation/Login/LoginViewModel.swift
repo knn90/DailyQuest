@@ -15,32 +15,50 @@ public class LoginViewModel: ObservableObject {
     
     public init() {}
     
+    private var rootViewController: UIViewController? {
+        get async {
+            await UIApplication.shared.connectedScenes
+                .compactMap({ $0 as? UIWindowScene })
+                .first?.windows.first?.rootViewController
+        }
+    }
+    
+    private func handleSignInResult(_ success: Bool, _ error: String? = nil) {
+        isLoggedIn = success
+        if let error = error {
+            errorMessage = error
+        }
+    }
+    
     public func signInWithEmail() async {
         do {
             let result = try await Auth.auth().signIn(withEmail: email, password: password)
             try await result.user.reload()
+            
             if result.user.isEmailVerified {
                 print("Signed in: \(result.user.email ?? "")")
-                isLoggedIn = true
+                handleSignInResult(true)
             } else {
-                errorMessage = "Please verify your email first."
-                isLoggedIn = false
+                handleSignInResult(false, "Please verify your email first.")
             }
         } catch let error as NSError {
-            isLoggedIn = false
-
-            if let errorCode = AuthErrorCode(_bridgedNSError: error) {
-                switch errorCode.code {
-                case .userNotFound, .wrongPassword:
-                    errorMessage = "Invalid email or password.\nPlease input correct email or password."
-                case .invalidEmail:
-                    errorMessage = "The email format is invalid."
-                default:
-                    errorMessage = "Sign-in failed: \(error.localizedDescription)"
-                }
-            } else {
-                errorMessage = "Sign-in failed: \(error.localizedDescription)"
-            }
+            let message = getAuthErrorMessage(error)
+            handleSignInResult(false, message)
+        }
+    }
+    
+    private func getAuthErrorMessage(_ error: NSError) -> String {
+        guard let errorCode = AuthErrorCode(_bridgedNSError: error) else {
+            return "Sign-in failed: \(error.localizedDescription)"
+        }
+        
+        switch errorCode.code {
+        case .userNotFound, .wrongPassword:
+            return "Invalid email or password.\nPlease input correct email or password."
+        case .invalidEmail:
+            return "The email format is invalid."
+        default:
+            return "Sign-in failed: \(error.localizedDescription)"
         }
     }
     
@@ -56,18 +74,15 @@ public class LoginViewModel: ObservableObject {
     }
     
     public func signInWithGoogle() async {
-        guard let rootViewController = await UIApplication.shared.connectedScenes
-            .compactMap({ $0 as? UIWindowScene }).first?.windows.first?.rootViewController else {
-            errorMessage = "No root view controller found."
-            isLoggedIn = false
+        guard let rootViewController = await rootViewController else {
+            handleSignInResult(false, "No root view controller found.")
             return
         }
         
         do {
             let signInResult = try await GIDSignIn.sharedInstance.signIn(withPresenting: rootViewController)
             guard let idToken = signInResult.user.idToken?.tokenString else {
-                errorMessage = "Google token missing"
-                isLoggedIn = false
+                handleSignInResult(false, "Google token missing")
                 return
             }
             
@@ -75,11 +90,24 @@ public class LoginViewModel: ObservableObject {
                 withIDToken: idToken,
                 accessToken: signInResult.user.accessToken.tokenString
             )
-            let result = try await Auth.auth().signIn(with: credential)
-            isLoggedIn = true
+            _ = try await Auth.auth().signIn(with: credential)
+            handleSignInResult(true)
         } catch {
-            errorMessage = "Google sign-in failed: \(error.localizedDescription)"
-            isLoggedIn = false
+            handleSignInResult(false, "Google sign-in failed: \(error.localizedDescription)")
+        }
+    }
+    
+    public func signInWithFacebook() async {
+        guard let rootViewController = await rootViewController else {
+            handleSignInResult(false, "No root view controller found.")
+            return
+        }
+
+        do {
+            _ = try await facebookAuth.signInWithFacebook(from: rootViewController)
+            handleSignInResult(true)
+        } catch {
+            handleSignInResult(false, "Facebook sign-in failed: \(error.localizedDescription)")
         }
     }
     
@@ -87,28 +115,15 @@ public class LoginViewModel: ObservableObject {
         do {
             try Auth.auth().signOut()
             GIDSignIn.sharedInstance.signOut()
-            email = ""
-            password = ""
-            isLoggedIn = false
+            resetFields()
         } catch {
             errorMessage = "Logout failed: \(error.localizedDescription)"
         }
     }
-
-    public func signInWithFacebook() async {
-        do {
-            guard let rootViewController = await UIApplication.shared.connectedScenes
-                .compactMap({ $0 as? UIWindowScene }).first?.windows.first?.rootViewController else {
-                errorMessage = "No root view controller found."
-                isLoggedIn = false
-                return
-            }
-
-            _ = try await facebookAuth.signInWithFacebook(from: rootViewController)
-            isLoggedIn = true
-        } catch {
-            errorMessage = "Facebook sign-in failed: \(error.localizedDescription)"
-            isLoggedIn = false
-        }
+    
+    private func resetFields() {
+        email = ""
+        password = ""
+        isLoggedIn = falsel
     }
 }
