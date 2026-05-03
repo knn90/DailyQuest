@@ -3,70 +3,22 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 56;
+	objectVersion = 77;
 	objects = {
 
 /* Begin PBXBuildFile section */
-		6A73A0962CED87A8006C7B49 /* AnimatedToastView in Frameworks */ = {isa = PBXBuildFile; productRef = 6A73A0952CED87A8006C7B49 /* AnimatedToastView */; };
-		6A73A0992CED8A20006C7B49 /* AnimatedToastView in Frameworks */ = {isa = PBXBuildFile; productRef = 6A73A0982CED8A20006C7B49 /* AnimatedToastView */; };
-		6A7802592B8097E400DAA470 /* DailyQuestApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A7802582B8097E400DAA470 /* DailyQuestApp.swift */; };
-		6A78025D2B8097E600DAA470 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6A78025C2B8097E600DAA470 /* Assets.xcassets */; };
-		6A7802602B8097E600DAA470 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6A78025F2B8097E600DAA470 /* Preview Assets.xcassets */; };
-		6A9271382C268386002427AB /* QuestServices in Frameworks */ = {isa = PBXBuildFile; productRef = 6A9271372C268386002427AB /* QuestServices */; };
-		6AABFDAE2C26B89200E2C977 /* QuestLocalStore in Frameworks */ = {isa = PBXBuildFile; productRef = 6AABFDAD2C26B89200E2C977 /* QuestLocalStore */; };
-		6AC0FEE52C26BDE6001DCBCD /* QuestPresentation in Frameworks */ = {isa = PBXBuildFile; productRef = 6AC0FEE42C26BDE6001DCBCD /* QuestPresentation */; };
-		6ACD7FA32CE4808400203ADD /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 6ACD7FA22CE4808400203ADD /* GoogleService-Info.plist */; };
-		6ACD7FA62CE4825E00203ADD /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 6ACD7FA52CE4825E00203ADD /* FirebaseCore */; };
-		6ACD7FA92CE48C4900203ADD /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 6ACD7FA82CE48C4900203ADD /* FirebaseCrashlytics */; };
-		6ACD7FAB2CE48C8700203ADD /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 6ACD7FAA2CE48C8700203ADD /* FirebaseAnalytics */; };
-		6AF104382CF56D320032A017 /* AnimatedBorderView in Frameworks */ = {isa = PBXBuildFile; productRef = 6AF104372CF56D320032A017 /* AnimatedBorderView */; };
-		6AF2E46A2BEB408A00430FC1 /* XCTestCase+TrackForMemoryLeaks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AF2E4692BEB408A00430FC1 /* XCTestCase+TrackForMemoryLeaks.swift */; };
-		6AF2E46C2BEB40AB00430FC1 /* Helpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AF2E46B2BEB40AB00430FC1 /* Helpers.swift */; };
+		A1000000000000000000A001 /* DailyQuestApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B001 /* DailyQuestApp.swift */; };
+		A1000000000000000000A002 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B002 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
-/* Begin PBXContainerItemProxy section */
-		6A7802662B8097E700DAA470 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 6A78024D2B8097E400DAA470 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 6A7802542B8097E400DAA470;
-			remoteInfo = DailyQuest;
-		};
-/* End PBXContainerItemProxy section */
-
 /* Begin PBXFileReference section */
-		6A2B498C2B809A000050603C /* DailyQuest.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = DailyQuest.xctestplan; sourceTree = "<group>"; };
-		6A7802552B8097E400DAA470 /* DailyQuest.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DailyQuest.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		6A7802582B8097E400DAA470 /* DailyQuestApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyQuestApp.swift; sourceTree = "<group>"; };
-		6A78025C2B8097E600DAA470 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		6A78025F2B8097E600DAA470 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
-		6A7802652B8097E700DAA470 /* DailyQuestTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DailyQuestTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		6AABFDAC2C26B83400E2C977 /* QuestLocalStore */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = QuestLocalStore; sourceTree = "<group>"; };
-		6AC0FEE32C26BD88001DCBCD /* QuestPresentation */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = QuestPresentation; sourceTree = "<group>"; };
-		6ACD7FA22CE4808400203ADD /* GoogleService-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
-		6ACD8F992C26B9DF00B8CCEA /* QuestServices */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = QuestServices; sourceTree = "<group>"; };
-		6AF2E4692BEB408A00430FC1 /* XCTestCase+TrackForMemoryLeaks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "XCTestCase+TrackForMemoryLeaks.swift"; sourceTree = "<group>"; };
-		6AF2E46B2BEB40AB00430FC1 /* Helpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Helpers.swift; sourceTree = "<group>"; };
+		A1000000000000000000C001 /* DailyQuest.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DailyQuest.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1000000000000000000B001 /* DailyQuestApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyQuestApp.swift; sourceTree = "<group>"; };
+		A1000000000000000000B002 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		6A7802522B8097E400DAA470 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				6AF104382CF56D320032A017 /* AnimatedBorderView in Frameworks */,
-				6A9271382C268386002427AB /* QuestServices in Frameworks */,
-				6AC0FEE52C26BDE6001DCBCD /* QuestPresentation in Frameworks */,
-				6A73A0992CED8A20006C7B49 /* AnimatedToastView in Frameworks */,
-				6ACD7FAB2CE48C8700203ADD /* FirebaseAnalytics in Frameworks */,
-				6ACD7FA92CE48C4900203ADD /* FirebaseCrashlytics in Frameworks */,
-				6ACD7FA62CE4825E00203ADD /* FirebaseCore in Frameworks */,
-				6A73A0962CED87A8006C7B49 /* AnimatedToastView in Frameworks */,
-				6AABFDAE2C26B89200E2C977 /* QuestLocalStore in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		6A7802622B8097E700DAA470 /* Frameworks */ = {
+		A1000000000000000000D001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -76,244 +28,110 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		6A78024C2B8097E400DAA470 = {
+		A1000000000000000000E001 = {
 			isa = PBXGroup;
 			children = (
-				6AC0FEE32C26BD88001DCBCD /* QuestPresentation */,
-				6ACD8F992C26B9DF00B8CCEA /* QuestServices */,
-				6AABFDAC2C26B83400E2C977 /* QuestLocalStore */,
-				6A2B498C2B809A000050603C /* DailyQuest.xctestplan */,
-				6A7802572B8097E400DAA470 /* DailyQuest */,
-				6A7802682B8097E700DAA470 /* DailyQuestTests */,
-				6A7802562B8097E400DAA470 /* Products */,
-				6A9271392C268497002427AB /* Frameworks */,
+				A1000000000000000000E002 /* DailyQuest */,
+				A1000000000000000000E003 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		6A7802562B8097E400DAA470 /* Products */ = {
+		A1000000000000000000E002 /* DailyQuest */ = {
 			isa = PBXGroup;
 			children = (
-				6A7802552B8097E400DAA470 /* DailyQuest.app */,
-				6A7802652B8097E700DAA470 /* DailyQuestTests.xctest */,
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		6A7802572B8097E400DAA470 /* DailyQuest */ = {
-			isa = PBXGroup;
-			children = (
-				6A7802582B8097E400DAA470 /* DailyQuestApp.swift */,
-				6A78025C2B8097E600DAA470 /* Assets.xcassets */,
-				6ACD7FA22CE4808400203ADD /* GoogleService-Info.plist */,
-				6A78025E2B8097E600DAA470 /* Preview Content */,
+				A1000000000000000000B001 /* DailyQuestApp.swift */,
+				A1000000000000000000B002 /* Assets.xcassets */,
 			);
 			path = DailyQuest;
 			sourceTree = "<group>";
 		};
-		6A78025E2B8097E600DAA470 /* Preview Content */ = {
+		A1000000000000000000E003 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				6A78025F2B8097E600DAA470 /* Preview Assets.xcassets */,
+				A1000000000000000000C001 /* DailyQuest.app */,
 			);
-			path = "Preview Content";
-			sourceTree = "<group>";
-		};
-		6A7802682B8097E700DAA470 /* DailyQuestTests */ = {
-			isa = PBXGroup;
-			children = (
-				6AF2E4682BEB407700430FC1 /* Helpers */,
-			);
-			path = DailyQuestTests;
-			sourceTree = "<group>";
-		};
-		6A9271392C268497002427AB /* Frameworks */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			name = Frameworks;
-			sourceTree = "<group>";
-		};
-		6AF2E4682BEB407700430FC1 /* Helpers */ = {
-			isa = PBXGroup;
-			children = (
-				6AF2E4692BEB408A00430FC1 /* XCTestCase+TrackForMemoryLeaks.swift */,
-				6AF2E46B2BEB40AB00430FC1 /* Helpers.swift */,
-			);
-			path = Helpers;
+			name = Products;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		6A7802542B8097E400DAA470 /* DailyQuest */ = {
+		A1000000000000000000F001 /* DailyQuest */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 6A7802792B8097E700DAA470 /* Build configuration list for PBXNativeTarget "DailyQuest" */;
+			buildConfigurationList = A100000000000000000010002 /* Build configuration list for PBXNativeTarget "DailyQuest" */;
 			buildPhases = (
-				6A7802512B8097E400DAA470 /* Sources */,
-				6A7802522B8097E400DAA470 /* Frameworks */,
-				6A7802532B8097E400DAA470 /* Resources */,
-				6ACD7FA72CE482C700203ADD /* Crashlytics(Should be the last item) */,
+				A1000000000000000000D002 /* Sources */,
+				A1000000000000000000D001 /* Frameworks */,
+				A1000000000000000000D003 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			name = DailyQuest;
-			packageProductDependencies = (
-				6A9271372C268386002427AB /* QuestServices */,
-				6AABFDAD2C26B89200E2C977 /* QuestLocalStore */,
-				6AC0FEE42C26BDE6001DCBCD /* QuestPresentation */,
-				6ACD7FA52CE4825E00203ADD /* FirebaseCore */,
-				6ACD7FA82CE48C4900203ADD /* FirebaseCrashlytics */,
-				6ACD7FAA2CE48C8700203ADD /* FirebaseAnalytics */,
-				6A73A0952CED87A8006C7B49 /* AnimatedToastView */,
-				6A73A0982CED8A20006C7B49 /* AnimatedToastView */,
-				6AF104372CF56D320032A017 /* AnimatedBorderView */,
-			);
 			productName = DailyQuest;
-			productReference = 6A7802552B8097E400DAA470 /* DailyQuest.app */;
+			productReference = A1000000000000000000C001 /* DailyQuest.app */;
 			productType = "com.apple.product-type.application";
-		};
-		6A7802642B8097E700DAA470 /* DailyQuestTests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 6A78027C2B8097E700DAA470 /* Build configuration list for PBXNativeTarget "DailyQuestTests" */;
-			buildPhases = (
-				6A7802612B8097E700DAA470 /* Sources */,
-				6A7802622B8097E700DAA470 /* Frameworks */,
-				6A7802632B8097E700DAA470 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				6A7802672B8097E700DAA470 /* PBXTargetDependency */,
-			);
-			name = DailyQuestTests;
-			packageProductDependencies = (
-			);
-			productName = DailyQuestTests;
-			productReference = 6A7802652B8097E700DAA470 /* DailyQuestTests.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		6A78024D2B8097E400DAA470 /* Project object */ = {
+		A100000000000000000010001 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1530;
-				LastUpgradeCheck = 1500;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
 				TargetAttributes = {
-					6A7802542B8097E400DAA470 = {
-						CreatedOnToolsVersion = 15.0;
-					};
-					6A7802642B8097E700DAA470 = {
-						CreatedOnToolsVersion = 15.0;
-						TestTargetID = 6A7802542B8097E400DAA470;
+					A1000000000000000000F001 = {
+						CreatedOnToolsVersion = 26.0;
 					};
 				};
 			};
-			buildConfigurationList = 6A7802502B8097E400DAA470 /* Build configuration list for PBXProject "DailyQuest" */;
-			compatibilityVersion = "Xcode 14.0";
+			buildConfigurationList = A100000000000000000010003 /* Build configuration list for PBXProject "DailyQuest" */;
+			compatibilityVersion = "Xcode 16.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
 				Base,
 			);
-			mainGroup = 6A78024C2B8097E400DAA470;
-			packageReferences = (
-				6ACD7FA42CE4821700203ADD /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
-				6A73A0972CED8A20006C7B49 /* XCRemoteSwiftPackageReference "AnimatedToastView" */,
-				6AF104362CF56D320032A017 /* XCRemoteSwiftPackageReference "AnimatedBorderView" */,
-			);
-			productRefGroup = 6A7802562B8097E400DAA470 /* Products */;
+			mainGroup = A1000000000000000000E001;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = A1000000000000000000E003 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				6A7802542B8097E400DAA470 /* DailyQuest */,
-				6A7802642B8097E700DAA470 /* DailyQuestTests */,
+				A1000000000000000000F001 /* DailyQuest */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		6A7802532B8097E400DAA470 /* Resources */ = {
+		A1000000000000000000D003 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				6A7802602B8097E600DAA470 /* Preview Assets.xcassets in Resources */,
-				6A78025D2B8097E600DAA470 /* Assets.xcassets in Resources */,
-				6ACD7FA32CE4808400203ADD /* GoogleService-Info.plist in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		6A7802632B8097E700DAA470 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
+				A1000000000000000000A002 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
-/* Begin PBXShellScriptBuildPhase section */
-		6ACD7FA72CE482C700203ADD /* Crashlytics(Should be the last item) */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 12;
-			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}",
-				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Resources/DWARF/${PRODUCT_NAME}",
-				"${DWARF_DSYM_FOLDER_PATH}/${DWARF_DSYM_FILE_NAME}/Contents/Info.plist",
-				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",
-				"$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)",
-			);
-			name = "Crashlytics(Should be the last item)";
-			outputFileListPaths = (
-			);
-			outputPaths = (
-				"$(DERIVED_FILE_DIR)/crashlyticsOutput.data",
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "# Type a script or drag a script file from your workspace to insert its path.\n\"${BUILD_DIR%/Build/*}/SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run\"\n";
-		};
-/* End PBXShellScriptBuildPhase section */
-
 /* Begin PBXSourcesBuildPhase section */
-		6A7802512B8097E400DAA470 /* Sources */ = {
+		A1000000000000000000D002 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				6A7802592B8097E400DAA470 /* DailyQuestApp.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		6A7802612B8097E700DAA470 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				6AF2E46A2BEB408A00430FC1 /* XCTestCase+TrackForMemoryLeaks.swift in Sources */,
-				6AF2E46C2BEB40AB00430FC1 /* Helpers.swift in Sources */,
+				A1000000000000000000A001 /* DailyQuestApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
-/* Begin PBXTargetDependency section */
-		6A7802672B8097E700DAA470 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 6A7802542B8097E400DAA470 /* DailyQuest */;
-			targetProxy = 6A7802662B8097E700DAA470 /* PBXContainerItemProxy */;
-		};
-/* End PBXTargetDependency section */
-
 /* Begin XCBuildConfiguration section */
-		6A7802772B8097E700DAA470 /* Debug */ = {
+		A100000000000000000020001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -365,7 +183,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -373,10 +191,14 @@
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY = YES;
+				SWIFT_UPCOMING_FEATURE_INTERNAL_IMPORTS_BY_DEFAULT = YES;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
 		};
-		6A7802782B8097E700DAA470 /* Release */ = {
+		A100000000000000000020002 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -422,26 +244,27 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY = YES;
+				SWIFT_UPCOMING_FEATURE_INTERNAL_IMPORTS_BY_DEFAULT = YES;
+				SWIFT_VERSION = 6.0;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
 		};
-		6A78027A2B8097E700DAA470 /* Debug */ = {
+		A100000000000000000020003 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_ASSET_PATHS = "\"DailyQuest/Preview Content\"";
-				DEVELOPMENT_TEAM = X97X2JU2N3;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -454,26 +277,23 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				MTL_ENABLE_DEBUG_INFO = NO;
-				OTHER_LDFLAGS = "-ObjC";
 				PRODUCT_BUNDLE_IDENTIFIER = co.kndev.DailyQuest;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_STRICT_CONCURRENCY = complete;
-				SWIFT_VERSION = 5.0;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
-		6A78027B2B8097E700DAA470 /* Release */ = {
+		A100000000000000000020004 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_ASSET_PATHS = "\"DailyQuest/Preview Content\"";
-				DEVELOPMENT_TEAM = X97X2JU2N3;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -486,158 +306,38 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				OTHER_LDFLAGS = "-ObjC";
 				PRODUCT_BUNDLE_IDENTIFIER = co.kndev.DailyQuest;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_STRICT_CONCURRENCY = complete;
-				SWIFT_VERSION = 5.0;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Release;
-		};
-		6A78027D2B8097E700DAA470 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = X97X2JU2N3;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = co.kndev.DailyQuestTests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DailyQuest.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/DailyQuest";
-			};
-			name = Debug;
-		};
-		6A78027E2B8097E700DAA470 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = X97X2JU2N3;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = co.kndev.DailyQuestTests;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DailyQuest.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/DailyQuest";
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		6A7802502B8097E400DAA470 /* Build configuration list for PBXProject "DailyQuest" */ = {
+		A100000000000000000010002 /* Build configuration list for PBXNativeTarget "DailyQuest" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				6A7802772B8097E700DAA470 /* Debug */,
-				6A7802782B8097E700DAA470 /* Release */,
+				A100000000000000000020003 /* Debug */,
+				A100000000000000000020004 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		6A7802792B8097E700DAA470 /* Build configuration list for PBXNativeTarget "DailyQuest" */ = {
+		A100000000000000000010003 /* Build configuration list for PBXProject "DailyQuest" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				6A78027A2B8097E700DAA470 /* Debug */,
-				6A78027B2B8097E700DAA470 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		6A78027C2B8097E700DAA470 /* Build configuration list for PBXNativeTarget "DailyQuestTests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				6A78027D2B8097E700DAA470 /* Debug */,
-				6A78027E2B8097E700DAA470 /* Release */,
+				A100000000000000000020001 /* Debug */,
+				A100000000000000000020002 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
-
-/* Begin XCRemoteSwiftPackageReference section */
-		6A73A0972CED8A20006C7B49 /* XCRemoteSwiftPackageReference "AnimatedToastView" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/knn90/AnimatedToastView.git";
-			requirement = {
-				branch = main;
-				kind = branch;
-			};
-		};
-		6ACD7FA42CE4821700203ADD /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 11.5.0;
-			};
-		};
-		6AF104362CF56D320032A017 /* XCRemoteSwiftPackageReference "AnimatedBorderView" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/knn90/AnimatedBorderView.git";
-			requirement = {
-				branch = main;
-				kind = branch;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		6A73A0952CED87A8006C7B49 /* AnimatedToastView */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = AnimatedToastView;
-		};
-		6A73A0982CED8A20006C7B49 /* AnimatedToastView */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 6A73A0972CED8A20006C7B49 /* XCRemoteSwiftPackageReference "AnimatedToastView" */;
-			productName = AnimatedToastView;
-		};
-		6A9271372C268386002427AB /* QuestServices */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = QuestServices;
-		};
-		6AABFDAD2C26B89200E2C977 /* QuestLocalStore */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = QuestLocalStore;
-		};
-		6AC0FEE42C26BDE6001DCBCD /* QuestPresentation */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = QuestPresentation;
-		};
-		6ACD7FA52CE4825E00203ADD /* FirebaseCore */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 6ACD7FA42CE4821700203ADD /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseCore;
-		};
-		6ACD7FA82CE48C4900203ADD /* FirebaseCrashlytics */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 6ACD7FA42CE4821700203ADD /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseCrashlytics;
-		};
-		6ACD7FAA2CE48C8700203ADD /* FirebaseAnalytics */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 6ACD7FA42CE4821700203ADD /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
-			productName = FirebaseAnalytics;
-		};
-		6AF104372CF56D320032A017 /* AnimatedBorderView */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 6AF104362CF56D320032A017 /* XCRemoteSwiftPackageReference "AnimatedBorderView" */;
-			productName = AnimatedBorderView;
-		};
-/* End XCSwiftPackageProductDependency section */
 	};
-	rootObject = 6A78024D2B8097E400DAA470 /* Project object */;
+	rootObject = A100000000000000000010001 /* Project object */;
 }

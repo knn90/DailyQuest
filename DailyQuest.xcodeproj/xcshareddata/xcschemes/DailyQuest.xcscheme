@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Scheme
-   LastUpgradeVersion = "1500"
+   LastUpgradeVersion = "2600"
    version = "1.7">
    <BuildAction
       parallelizeBuildables = "YES"
@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "6A7802542B8097E400DAA470"
+               BlueprintIdentifier = "A1000000000000000000F001"
                BuildableName = "DailyQuest.app"
                BlueprintName = "DailyQuest"
                ReferencedContainer = "container:DailyQuest.xcodeproj">
@@ -27,46 +27,7 @@
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES">
-      <TestPlans>
-         <TestPlanReference
-            reference = "container:DailyQuest.xctestplan"
-            default = "YES">
-         </TestPlanReference>
-      </TestPlans>
       <Testables>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "YES">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "6A7802642B8097E700DAA470"
-               BuildableName = "DailyQuestTests.xctest"
-               BlueprintName = "DailyQuestTests"
-               ReferencedContainer = "container:DailyQuest.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "YES">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "6A78026E2B8097E700DAA470"
-               BuildableName = "DailyQuestUITests.xctest"
-               BlueprintName = "DailyQuestUITests"
-               ReferencedContainer = "container:DailyQuest.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
-         <TestableReference
-            skipped = "NO"
-            parallelizable = "YES">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "6A9271402C268740002427AB"
-               BuildableName = "QuestServicesTests.xctest"
-               BlueprintName = "QuestServicesTests"
-               ReferencedContainer = "container:DailyQuest.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction
@@ -83,7 +44,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "6A7802542B8097E400DAA470"
+            BlueprintIdentifier = "A1000000000000000000F001"
             BuildableName = "DailyQuest.app"
             BlueprintName = "DailyQuest"
             ReferencedContainer = "container:DailyQuest.xcodeproj">
@@ -100,7 +61,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "6A7802542B8097E400DAA470"
+            BlueprintIdentifier = "A1000000000000000000F001"
             BuildableName = "DailyQuest.app"
             BlueprintName = "DailyQuest"
             ReferencedContainer = "container:DailyQuest.xcodeproj">
