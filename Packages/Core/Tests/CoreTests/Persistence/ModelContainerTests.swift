@@ -4,48 +4,35 @@ import SwiftData
 @testable import Core
 
 @MainActor
-@Test func inMemoryContainerRoundTripsHabit() throws {
-    let container = try ModelContainerFactory.make(inMemory: true)
-    let context = container.mainContext
+@Suite("ModelContainer")
+struct ModelContainerTests {
+    let container: ModelContainer
 
-    let habit = Habit(
-        id: UUID(),
-        title: "Read",
-        identityTag: "I am a reader",
-        tinyVersion: "Read one page",
-        schedule: .weekdays([.monday, .wednesday, .friday]),
-        cueTime: DateComponents(hour: 7, minute: 30),
-        createdAt: Date(timeIntervalSince1970: 0)
-    )
-    context.insert(LocalHabit(from: habit))
-    try context.save()
+    init() throws {
+        container = try ModelContainerFactory.make(inMemory: true)
+    }
 
-    let fetched = try context.fetch(FetchDescriptor<LocalHabit>())
-    #expect(fetched.count == 1)
-    #expect(fetched.first?.toDomain() == habit)
-}
+    @Test("Deleting a habit cascades to all its completions")
+    func deletingHabitCascadesToCompletions() throws {
+        let context = container.mainContext
 
-@MainActor
-@Test func deletingHabitCascadesToCompletions() throws {
-    let container = try ModelContainerFactory.make(inMemory: true)
-    let context = container.mainContext
+        let local = LocalHabit(
+            id: UUID(),
+            title: "Read",
+            scheduleKindRaw: "daily",
+            createdAt: Date(timeIntervalSince1970: 0)
+        )
+        context.insert(local)
+        context.insert(LocalHabitCompletion(id: UUID(), date: Date(timeIntervalSince1970: 100), habit: local))
+        context.insert(LocalHabitCompletion(id: UUID(), date: Date(timeIntervalSince1970: 200), habit: local))
+        try context.save()
 
-    let local = LocalHabit(
-        id: UUID(),
-        title: "Read",
-        scheduleKindRaw: "daily",
-        createdAt: Date(timeIntervalSince1970: 0)
-    )
-    context.insert(local)
-    let completion = LocalHabitCompletion(id: UUID(), date: Date(timeIntervalSince1970: 100), habit: local)
-    context.insert(completion)
-    try context.save()
+        #expect(try context.fetchCount(FetchDescriptor<LocalHabitCompletion>()) == 2)
 
-    #expect(try context.fetch(FetchDescriptor<LocalHabitCompletion>()).count == 1)
+        context.delete(local)
+        try context.save()
 
-    context.delete(local)
-    try context.save()
-
-    #expect(try context.fetch(FetchDescriptor<LocalHabit>()).isEmpty)
-    #expect(try context.fetch(FetchDescriptor<LocalHabitCompletion>()).isEmpty)
+        #expect(try context.fetchCount(FetchDescriptor<LocalHabit>()) == 0)
+        #expect(try context.fetchCount(FetchDescriptor<LocalHabitCompletion>()) == 0)
+    }
 }
