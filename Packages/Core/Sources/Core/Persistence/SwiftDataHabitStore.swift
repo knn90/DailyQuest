@@ -1,0 +1,89 @@
+import Foundation
+import SwiftData
+
+@ModelActor
+public actor SwiftDataHabitStore {
+    public enum StoreError: Error, Equatable {
+        case habitNotFound
+    }
+
+    public func insert(_ habit: Habit) throws {
+        modelContext.insert(LocalHabit(from: habit))
+        try modelContext.save()
+    }
+
+    public func update(_ habit: Habit) throws {
+        let local = try requireLocalHabit(id: habit.id)
+        local.title = habit.title
+        local.identityTag = habit.identityTag
+        local.tinyVersion = habit.tinyVersion
+        switch habit.schedule {
+        case .daily:
+            local.scheduleKindRaw = "daily"
+            local.scheduleWeekdays = []
+        case .weekdays(let days):
+            local.scheduleKindRaw = "weekdays"
+            local.scheduleWeekdays = days.map(\.rawValue).sorted()
+        }
+        local.cueHour = habit.cueTime?.hour
+        local.cueMinute = habit.cueTime?.minute
+        local.createdAt = habit.createdAt
+        local.archivedAt = habit.archivedAt
+        try modelContext.save()
+    }
+
+    public func archive(id: UUID, at date: Date = Date()) throws {
+        let local = try requireLocalHabit(id: id)
+        local.archivedAt = date
+        try modelContext.save()
+    }
+
+    public func fetchHabits(activeOn date: Date, calendar: Calendar = .current) throws -> [Habit] {
+        let weekday = calendar.component(.weekday, from: date)
+        // SwiftData predicates over `[Int].contains` on stored arrays are flaky,
+        // so we fetch unarchived habits and apply the schedule filter in Swift.
+        let descriptor = FetchDescriptor<LocalHabit>(
+            predicate: #Predicate { $0.archivedAt == nil },
+            sortBy: [SortDescriptor(\.createdAt), SortDescriptor(\.title)]
+        )
+        return try modelContext.fetch(descriptor)
+            .filter { local in
+                switch local.scheduleKindRaw {
+                case "daily": return true
+                case "weekdays": return local.scheduleWeekdays.contains(weekday)
+                default: return false
+                }
+            }
+            .map { $0.toDomain() }
+    }
+
+    public func insertCompletion(_ completion: HabitCompletion) throws {
+        let local = try requireLocalHabit(id: completion.habitId)
+        modelContext.insert(LocalHabitCompletion(from: completion, habit: local))
+        try modelContext.save()
+    }
+
+    public func deleteCompletion(habitId: UUID, date: Date) throws {
+        let local = try requireLocalHabit(id: habitId)
+        for completion in local.completions where completion.date == date {
+            modelContext.delete(completion)
+        }
+        try modelContext.save()
+    }
+
+    public func fetchCompletions(habitId: UUID, from: Date, to: Date) throws -> [HabitCompletion] {
+        let local = try requireLocalHabit(id: habitId)
+        return local.completions
+            .filter { $0.date >= from && $0.date < to }
+            .sorted { $0.date < $1.date }
+            .map { HabitCompletion(id: $0.id, habitId: habitId, date: $0.date) }
+    }
+
+    private func requireLocalHabit(id: UUID) throws -> LocalHabit {
+        let descriptor = FetchDescriptor<LocalHabit>(predicate: #Predicate { $0.id == id })
+        guard let local = try modelContext.fetch(descriptor).first else {
+            throw StoreError.habitNotFound
+        }
+        return local
+    }
+}
