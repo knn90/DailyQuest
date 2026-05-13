@@ -1,17 +1,10 @@
-import Core
 import SwiftUI
 
 @main
 struct DailyQuestApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootCoordinator()
         }
-    }
-}
-
-struct ContentView: View {
-    var body: some View {
-        Color.clear
     }
 }
