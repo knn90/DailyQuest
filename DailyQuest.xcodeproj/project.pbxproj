@@ -10,12 +10,20 @@
 		A1000000000000000000A001 /* DailyQuestApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B001 /* DailyQuestApp.swift */; };
 		A1000000000000000000A002 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B002 /* Assets.xcassets */; };
 		A1000000000000000000A003 /* Core in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000030001 /* Core */; };
+		A1000000000000000000A004 /* RootCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B004 /* RootCoordinator.swift */; };
+		A1000000000000000000A005 /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B005 /* MainTabView.swift */; };
+		A1000000000000000000A006 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B006 /* TodayView.swift */; };
+		A1000000000000000000A007 /* OnboardingFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B007 /* OnboardingFlowView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		A1000000000000000000C001 /* DailyQuest.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DailyQuest.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000000000000000000B001 /* DailyQuestApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyQuestApp.swift; sourceTree = "<group>"; };
 		A1000000000000000000B002 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A1000000000000000000B004 /* RootCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootCoordinator.swift; sourceTree = "<group>"; };
+		A1000000000000000000B005 /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
+		A1000000000000000000B006 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
+		A1000000000000000000B007 /* OnboardingFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingFlowView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -42,6 +50,10 @@
 			isa = PBXGroup;
 			children = (
 				A1000000000000000000B001 /* DailyQuestApp.swift */,
+				A1000000000000000000B004 /* RootCoordinator.swift */,
+				A1000000000000000000B005 /* MainTabView.swift */,
+				A1000000000000000000B006 /* TodayView.swift */,
+				A1000000000000000000B007 /* OnboardingFlowView.swift */,
 				A1000000000000000000B002 /* Assets.xcassets */,
 			);
 			path = DailyQuest;
@@ -147,6 +159,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1000000000000000000A001 /* DailyQuestApp.swift in Sources */,
+				A1000000000000000000A004 /* RootCoordinator.swift in Sources */,
+				A1000000000000000000A005 /* MainTabView.swift in Sources */,
+				A1000000000000000000A006 /* TodayView.swift in Sources */,
+				A1000000000000000000A007 /* OnboardingFlowView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
