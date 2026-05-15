@@ -5,7 +5,7 @@ struct OnboardingFlowView: View {
     let onFinish: () -> Void
 
     var body: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: DQSpacing.xLarge) {
             Spacer()
             Text("Daily Quest")
                 .font(.dqTitle)
@@ -18,8 +18,8 @@ struct OnboardingFlowView: View {
             Spacer()
             Button("Get started", action: onFinish)
                 .font(.dqBody)
-                .padding(.horizontal, 32)
-                .padding(.vertical, 12)
+                .padding(.horizontal, DQSpacing.xxLarge)
+                .padding(.vertical, DQSpacing.medium)
                 .background(Color.dqPrimary)
                 .foregroundStyle(Color.dqBackground)
                 .clipShape(Capsule())

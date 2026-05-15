@@ -3,7 +3,7 @@ import SwiftUI
 
 struct TodayView: View {
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: DQSpacing.large) {
             Text("Today")
                 .font(.dqTitle)
                 .foregroundStyle(Color.dqPrimary)
