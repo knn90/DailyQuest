@@ -14,6 +14,7 @@
 		A1000000000000000000A005 /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B005 /* MainTabView.swift */; };
 		A1000000000000000000A006 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B006 /* TodayView.swift */; };
 		A1000000000000000000A007 /* OnboardingFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B007 /* OnboardingFlowView.swift */; };
+		A1000000000000000000A008 /* ViewFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B008 /* ViewFactory.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -24,6 +25,7 @@
 		A1000000000000000000B005 /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
 		A1000000000000000000B006 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
 		A1000000000000000000B007 /* OnboardingFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingFlowView.swift; sourceTree = "<group>"; };
+		A1000000000000000000B008 /* ViewFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewFactory.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -51,6 +53,7 @@
 			children = (
 				A1000000000000000000B001 /* DailyQuestApp.swift */,
 				A1000000000000000000B004 /* RootCoordinator.swift */,
+				A1000000000000000000B008 /* ViewFactory.swift */,
 				A1000000000000000000B005 /* MainTabView.swift */,
 				A1000000000000000000B006 /* TodayView.swift */,
 				A1000000000000000000B007 /* OnboardingFlowView.swift */,
@@ -160,6 +163,7 @@
 			files = (
 				A1000000000000000000A001 /* DailyQuestApp.swift in Sources */,
 				A1000000000000000000A004 /* RootCoordinator.swift in Sources */,
+				A1000000000000000000A008 /* ViewFactory.swift in Sources */,
 				A1000000000000000000A005 /* MainTabView.swift in Sources */,
 				A1000000000000000000A006 /* TodayView.swift in Sources */,
 				A1000000000000000000A007 /* OnboardingFlowView.swift in Sources */,

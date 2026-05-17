@@ -1,9 +1,11 @@
 import SwiftUI
 
 struct MainTabView: View {
+    let viewFactory: ViewFactory
+
     var body: some View {
         TabView {
-            TodayView()
+            viewFactory.makeTodayView()
                 .tabItem {
                     Label("Today", systemImage: "checkmark.circle")
                 }
@@ -12,5 +14,5 @@ struct MainTabView: View {
 }
 
 #Preview {
-    MainTabView()
+    MainTabView(viewFactory: .preview)
 }
