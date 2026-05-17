@@ -6,14 +6,15 @@ enum OnboardingFlag {
 }
 
 struct RootCoordinator: View {
+    let viewFactory: ViewFactory
     @AppStorage(OnboardingFlag.key) private var hasOnboarded: Bool = false
 
     var body: some View {
         Group {
             if hasOnboarded {
-                MainTabView()
+                MainTabView(viewFactory: viewFactory)
             } else {
-                OnboardingFlowView(onFinish: { hasOnboarded = true })
+                viewFactory.makeOnboardingView(onFinish: { hasOnboarded = true })
             }
         }
     }
@@ -22,11 +23,11 @@ struct RootCoordinator: View {
 #Preview("First run") {
     let defaults = UserDefaults.standard
     defaults.set(false, forKey: OnboardingFlag.key)
-    return RootCoordinator()
+    return RootCoordinator(viewFactory: .preview)
 }
 
 #Preview("Returning") {
     let defaults = UserDefaults.standard
     defaults.set(true, forKey: OnboardingFlag.key)
-    return RootCoordinator()
+    return RootCoordinator(viewFactory: .preview)
 }
