@@ -32,6 +32,7 @@ public final class TodayViewModel {
         habits[index] = TodayHabit(
             id: current.id,
             title: current.title,
+            cueTime: current.cueTime,
             isCompletedToday: !current.isCompletedToday,
             currentStreak: current.currentStreak,
             missedYesterday: current.missedYesterday

@@ -185,6 +185,36 @@ struct LocalTodayServiceTests {
         #expect(!today.missedYesterday)
     }
 
+    // MARK: - Ordering & cueTime
+
+    @Test("habits are ordered by cueTime ascending, untimed last, then by title")
+    func ordersByCueTimeThenTitleWithUntimedLast() async throws {
+        let store = try makeStore()
+        let morning = habit(title: "Morning run", cueTime: DateComponents(hour: 7, minute: 0))
+        let evening = habit(title: "Read", cueTime: DateComponents(hour: 21, minute: 0))
+        let untimedB = habit(title: "Brush teeth", cueTime: nil)
+        let untimedA = habit(title: "Apple", cueTime: nil)
+        try await store.insert(evening)
+        try await store.insert(untimedB)
+        try await store.insert(morning)
+        try await store.insert(untimedA)
+        let service = makeService(store: store, today: day(4))
+
+        let titles = await service.todaysHabits().map(\.title)
+        #expect(titles == ["Morning run", "Read", "Apple", "Brush teeth"])
+    }
+
+    @Test("cueTime is propagated to the TodayHabit")
+    func propagatesCueTime() async throws {
+        let store = try makeStore()
+        try await store.insert(habit(title: "Read", cueTime: DateComponents(hour: 8, minute: 30)))
+        let service = makeService(store: store, today: day(4))
+
+        let today = try #require(await service.todaysHabits().first)
+        #expect(today.cueTime?.hour == 8)
+        #expect(today.cueTime?.minute == 30)
+    }
+
     // MARK: - toggleCompletion
 
     @Test("toggleCompletion completes an uncompleted habit, then clears it again")
@@ -234,6 +264,10 @@ struct LocalTodayServiceTests {
         title: String = "Read"
     ) -> Habit {
         Habit(id: UUID(), title: title, schedule: schedule, createdAt: createdAt)
+    }
+
+    private func habit(title: String, cueTime: DateComponents?) -> Habit {
+        Habit(id: UUID(), title: title, schedule: .daily, cueTime: cueTime, createdAt: day(0))
     }
 
     private func makeService(store: SwiftDataHabitStore, today: Date) -> LocalTodayService {
