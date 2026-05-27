@@ -7,9 +7,12 @@ let package = Package(
     products: [
         .library(name: "Today", targets: ["Today"]),
     ],
+    dependencies: [
+        .package(name: "Core", path: "../../Packages/Core"),
+    ],
     targets: [
-        .target(name: "Today"),
-        .testTarget(name: "TodayTests", dependencies: ["Today"]),
+        .target(name: "Today", dependencies: ["Core"]),
+        .testTarget(name: "TodayTests", dependencies: ["Today", "Core"]),
     ],
     swiftLanguageModes: [.v6]
 )
