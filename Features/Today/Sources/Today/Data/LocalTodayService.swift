@@ -28,13 +28,26 @@ public struct LocalTodayService: TodayService {
                 TodayHabit(
                     id: habit.id,
                     title: habit.title,
+                    cueTime: habit.cueTime,
                     isCompletedToday: completedDays.contains(today),
                     currentStreak: streak(for: habit, today: today, completedDays: completedDays),
                     missedYesterday: missedYesterday(for: habit, today: today, completedDays: completedDays)
                 )
             )
         }
-        return result
+        return result.sorted(by: Self.todaysOrder)
+    }
+
+    private static func todaysOrder(_ lhs: TodayHabit, _ rhs: TodayHabit) -> Bool {
+        let lhsMinutes = cueMinutes(lhs.cueTime)
+        let rhsMinutes = cueMinutes(rhs.cueTime)
+        if lhsMinutes != rhsMinutes { return lhsMinutes < rhsMinutes }
+        return lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending
+    }
+
+    private static func cueMinutes(_ cue: DateComponents?) -> Int {
+        guard let cue, let hour = cue.hour else { return .max }
+        return hour * 60 + (cue.minute ?? 0)
     }
 
     public func toggleCompletion(habitId: UUID) async {

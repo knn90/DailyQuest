@@ -1,6 +1,7 @@
 import Core
 import SwiftData
 import SwiftUI
+import Today
 
 @MainActor
 struct ViewFactory {
@@ -11,7 +12,9 @@ struct ViewFactory {
     }
 
     func makeTodayView() -> some View {
-        TodayView()
+        let store = SwiftDataHabitStore(modelContainer: modelContainer)
+        let service = LocalTodayService(store: store)
+        return TodayView(viewModel: TodayViewModel(service: service))
     }
 
     func makeOnboardingView(onFinish: @escaping () -> Void) -> some View {
