@@ -3,6 +3,7 @@
     "swiftui-expert@swiftui-expert-skill": true,
     "swift-concurrency@swift-concurrency-agent-skill": true,
     "core-data-expert@core-data-agent-skill": true,
-    "swift-testing-expert@swift-testing-agent-skill": true
+    "swift-testing-expert@swift-testing-agent-skill": true,
+    "ios-skills@ios-agent-skills": true
   }
 }
