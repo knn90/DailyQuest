@@ -72,6 +72,38 @@ struct SwiftDataHabitStoreTests {
         }
     }
 
+    // MARK: - fetchHabit(id:)
+
+    @Test("fetchHabit returns the persisted habit regardless of schedule day")
+    func fetchHabitById() async throws {
+        let store = try makeStore()
+        let habit = makeHabit(title: "Mon only", schedule: .weekdays([.monday]))
+        try await store.insert(habit)
+
+        let fetched = try await store.fetchHabit(id: habit.id)
+        #expect(fetched == habit)
+    }
+
+    @Test("fetchHabit returns an archived habit so the editor can reopen it")
+    func fetchHabitReturnsArchived() async throws {
+        let store = try makeStore()
+        let habit = makeHabit(title: "Archived", schedule: .daily)
+        try await store.insert(habit)
+        try await store.archive(id: habit.id, at: Date(timeIntervalSince1970: 500))
+
+        let fetched = try #require(try await store.fetchHabit(id: habit.id))
+        #expect(fetched.id == habit.id)
+        #expect(fetched.archivedAt == Date(timeIntervalSince1970: 500))
+    }
+
+    @Test("fetchHabit returns nil when no habit matches the id")
+    func fetchHabitMissingReturnsNil() async throws {
+        let store = try makeStore()
+
+        let fetched = try await store.fetchHabit(id: UUID())
+        #expect(fetched == nil)
+    }
+
     // MARK: - fetchHabits(activeOn:)
 
     @Test("fetchHabits filters weekdays schedule by the requested day")
