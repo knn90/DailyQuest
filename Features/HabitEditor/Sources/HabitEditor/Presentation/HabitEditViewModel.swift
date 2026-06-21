@@ -82,6 +82,24 @@ public final class HabitEditViewModel {
         set { draft.cueTime = DateComponents(hour: newValue.hour, minute: newValue.minute) }
     }
 
+    /// `DatePicker` works in `Date`; the draft stores hour/minute. This bridges the two.
+    public var cueDate: Date {
+        get {
+            let cue = draft.cueTime ?? Self.defaultCueTime
+            var components = DateComponents()
+            components.year = 2000
+            components.month = 1
+            components.day = 1
+            components.hour = cue.hour
+            components.minute = cue.minute
+            return Calendar.current.date(from: components) ?? Date(timeIntervalSinceReferenceDate: 0)
+        }
+        set {
+            let components = Calendar.current.dateComponents([.hour, .minute], from: newValue)
+            draft.cueTime = DateComponents(hour: components.hour, minute: components.minute)
+        }
+    }
+
     // MARK: - Actions
 
     public func load() async {

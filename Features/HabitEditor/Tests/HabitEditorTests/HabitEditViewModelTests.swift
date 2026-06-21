@@ -108,6 +108,24 @@ struct HabitEditViewModelTests {
         #expect(sut.draft.cueTime == nil)
     }
 
+    @Test("cueDate bridges draft cue components to and from a Date for the picker")
+    func cueDateBridgesComponents() {
+        let sut = makeSUT(mode: .create)
+        sut.hasCueTime = true
+        sut.cueTime = DateComponents(hour: 6, minute: 45)
+
+        let cal = Calendar.current
+        #expect(cal.component(.hour, from: sut.cueDate) == 6)
+        #expect(cal.component(.minute, from: sut.cueDate) == 45)
+
+        var components = DateComponents()
+        components.year = 2001; components.month = 3; components.day = 4
+        components.hour = 21; components.minute = 5
+        sut.cueDate = cal.date(from: components)!
+
+        #expect(sut.draft.cueTime == DateComponents(hour: 21, minute: 5))
+    }
+
     // MARK: - save (create)
 
     @Test("save in create mode forwards the draft to the service and succeeds")
