@@ -1,4 +1,5 @@
 import Core
+import HabitEditor
 import SwiftData
 import SwiftUI
 import Today
@@ -11,18 +12,29 @@ struct ViewFactory {
         self.modelContainer = modelContainer
     }
 
-    func makeTodayView() -> some View {
+    func makeTodayViewModel() -> TodayViewModel {
         let store = SwiftDataHabitStore(modelContainer: modelContainer)
-        let service = LocalTodayService(store: store)
-        return TodayView(viewModel: TodayViewModel(service: service))
+        return TodayViewModel(service: LocalTodayService(store: store))
     }
 
     func makeOnboardingView(onFinish: @escaping () -> Void) -> some View {
         OnboardingFlowView(onFinish: onFinish)
     }
 
-    func makeHabitEditView(habit: Habit?) -> some View {
-        FeaturePlaceholderView(title: habit == nil ? "New Habit" : "Edit Habit")
+    func makeHabitEditView(
+        mode: HabitEditViewModel.Mode,
+        onClose: @escaping () -> Void
+    ) -> some View {
+        let service = LocalHabitEditorService(store: SwiftDataHabitStore(modelContainer: modelContainer))
+        return HabitEditView(
+            viewModel: HabitEditViewModel(mode: mode, service: service),
+            onClose: onClose
+        )
+    }
+
+    func archiveHabit(id: UUID) async {
+        let service = LocalHabitEditorService(store: SwiftDataHabitStore(modelContainer: modelContainer))
+        try? await service.archive(id: id)
     }
 
     func makeHabitDetailView(habit: Habit) -> some View {

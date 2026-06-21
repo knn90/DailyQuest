@@ -1,16 +1,56 @@
+import HabitEditor
 import SwiftUI
+import Today
 
 struct MainTabView: View {
     let viewFactory: ViewFactory
 
     var body: some View {
         TabView {
-            viewFactory.makeTodayView()
+            TodayTab(viewFactory: viewFactory)
                 .tabItem {
                     Label("Today", systemImage: "checkmark.circle")
                 }
         }
     }
+}
+
+/// Hosts the Today screen and owns presentation of the habit editor so it can
+/// reload Today after a create / edit / archive.
+@MainActor
+private struct TodayTab: View {
+    let viewFactory: ViewFactory
+    @State private var viewModel: TodayViewModel
+    @State private var route: EditorRoute?
+
+    init(viewFactory: ViewFactory) {
+        self.viewFactory = viewFactory
+        _viewModel = State(initialValue: viewFactory.makeTodayViewModel())
+    }
+
+    var body: some View {
+        NavigationStack {
+            TodayView(
+                viewModel: viewModel,
+                onAddHabit: { route = EditorRoute(mode: .create) },
+                onEditHabit: { route = EditorRoute(mode: .edit($0.id)) },
+                onArchiveHabit: { habit in
+                    Task {
+                        await viewFactory.archiveHabit(id: habit.id)
+                        await viewModel.load()
+                    }
+                }
+            )
+        }
+        .sheet(item: $route, onDismiss: { Task { await viewModel.load() } }) { route in
+            viewFactory.makeHabitEditView(mode: route.mode) { self.route = nil }
+        }
+    }
+}
+
+private struct EditorRoute: Identifiable {
+    let id = UUID()
+    let mode: HabitEditViewModel.Mode
 }
 
 #Preview {
