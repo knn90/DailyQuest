@@ -5,9 +5,20 @@ import UIKit
 @MainActor
 public struct TodayView: View {
     @Bindable private var viewModel: TodayViewModel
+    private let onAddHabit: () -> Void
+    private let onEditHabit: (TodayHabit) -> Void
+    private let onArchiveHabit: (TodayHabit) -> Void
 
-    public init(viewModel: TodayViewModel) {
+    public init(
+        viewModel: TodayViewModel,
+        onAddHabit: @escaping () -> Void = {},
+        onEditHabit: @escaping (TodayHabit) -> Void = { _ in },
+        onArchiveHabit: @escaping (TodayHabit) -> Void = { _ in }
+    ) {
         self.viewModel = viewModel
+        self.onAddHabit = onAddHabit
+        self.onEditHabit = onEditHabit
+        self.onArchiveHabit = onArchiveHabit
     }
 
     public var body: some View {
@@ -23,9 +34,12 @@ public struct TodayView: View {
                 } else {
                     LazyVStack(spacing: DQSpacing.small) {
                         ForEach(viewModel.habits) { habit in
-                            TodayHabitRow(habit: habit) {
-                                Task { await viewModel.toggle(habitId: habit.id) }
-                            }
+                            TodayHabitRow(
+                                habit: habit,
+                                onToggle: { Task { await viewModel.toggle(habitId: habit.id) } },
+                                onEdit: { onEditHabit(habit) },
+                                onArchive: { onArchiveHabit(habit) }
+                            )
                         }
                     }
                 }
@@ -34,6 +48,14 @@ public struct TodayView: View {
         }
         .background(Color.dqBackground)
         .navigationTitle("Today")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button(action: onAddHabit) {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel("Add habit")
+            }
+        }
         .task { await viewModel.load() }
     }
 }
@@ -41,6 +63,8 @@ public struct TodayView: View {
 private struct TodayHabitRow: View {
     let habit: TodayHabit
     let onToggle: () -> Void
+    let onEdit: () -> Void
+    let onArchive: () -> Void
 
     var body: some View {
         Button(action: tapped) {
@@ -76,6 +100,10 @@ private struct TodayHabitRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(habit.isCompletedToday ? [.isButton, .isSelected] : .isButton)
         .accessibilityLabel(accessibilityLabel)
+        .contextMenu {
+            Button("Edit", systemImage: "pencil", action: onEdit)
+            Button("Archive", systemImage: "archivebox", role: .destructive, action: onArchive)
+        }
     }
 
     private func tapped() {

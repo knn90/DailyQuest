@@ -1,0 +1,172 @@
+import Core
+import SwiftUI
+
+@MainActor
+public struct HabitEditView: View {
+    @Bindable private var viewModel: HabitEditViewModel
+    private let onClose: () -> Void
+
+    public init(viewModel: HabitEditViewModel, onClose: @escaping () -> Void) {
+        self.viewModel = viewModel
+        self.onClose = onClose
+    }
+
+    public var body: some View {
+        NavigationStack {
+            Form {
+                habitSection
+                tinyVersionSection
+                scheduleSection
+                cueSection
+                if viewModel.isEditing {
+                    archiveSection
+                }
+            }
+            .navigationTitle(viewModel.isEditing ? "Edit Habit" : "New Habit")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel", action: onClose)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save", action: save)
+                        .disabled(!viewModel.isValid)
+                }
+            }
+            .task { await viewModel.load() }
+        }
+    }
+
+    private var habitSection: some View {
+        Section("Habit") {
+            TextField("Title", text: $viewModel.title)
+            TextField("I am the type of person who…", text: $viewModel.identityTag)
+        }
+    }
+
+    private var tinyVersionSection: some View {
+        Section("2-minute version") {
+            TextField("What's the 2-minute version?", text: $viewModel.tinyVersion)
+        }
+    }
+
+    private var scheduleSection: some View {
+        Section("Schedule") {
+            Toggle("Every day", isOn: $viewModel.isDaily)
+            if !viewModel.isDaily {
+                WeekdayPicker(
+                    isSelected: viewModel.isSelected,
+                    onToggle: viewModel.toggle
+                )
+            }
+        }
+    }
+
+    private var cueSection: some View {
+        Section("Cue time") {
+            Toggle("Remind me", isOn: $viewModel.hasCueTime)
+            if viewModel.hasCueTime {
+                DatePicker(
+                    "Time",
+                    selection: $viewModel.cueDate,
+                    displayedComponents: .hourAndMinute
+                )
+            }
+        }
+    }
+
+    private var archiveSection: some View {
+        Section {
+            Button("Archive habit", role: .destructive, action: archive)
+        }
+    }
+
+    private func save() {
+        Task {
+            if await viewModel.save() { onClose() }
+        }
+    }
+
+    private func archive() {
+        Task {
+            if await viewModel.archive() { onClose() }
+        }
+    }
+}
+
+private struct WeekdayPicker: View {
+    let isSelected: (Weekday) -> Bool
+    let onToggle: (Weekday) -> Void
+
+    var body: some View {
+        HStack(spacing: DQSpacing.small) {
+            ForEach(Weekday.allCases, id: \.self) { day in
+                let selected = isSelected(day)
+                Button {
+                    onToggle(day)
+                } label: {
+                    Text(Self.symbol(day))
+                        .font(.dqCaption)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, DQSpacing.small)
+                        .background(
+                            Circle()
+                                .fill(selected ? Color.dqPrimary : Color.clear)
+                        )
+                        .foregroundStyle(selected ? Color.dqBackground : Color.dqPrimary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Self.accessibilityName(day))
+                .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+            }
+        }
+        .padding(.vertical, DQSpacing.xSmall)
+    }
+
+    private static func symbol(_ day: Weekday) -> String {
+        Calendar.current.veryShortStandaloneWeekdaySymbols[day.rawValue - 1]
+    }
+
+    private static func accessibilityName(_ day: Weekday) -> String {
+        Calendar.current.standaloneWeekdaySymbols[day.rawValue - 1]
+    }
+}
+
+#if DEBUG
+#Preview("Create") {
+    HabitEditView(
+        viewModel: HabitEditViewModel(mode: .create, service: PreviewHabitEditorService()),
+        onClose: {}
+    )
+}
+
+#Preview("Edit") {
+    let id = UUID()
+    let service = PreviewHabitEditorService()
+    service.habit = Habit(
+        id: id,
+        title: "Read",
+        identityTag: "A reader",
+        tinyVersion: "One page",
+        schedule: .weekdays([.monday, .wednesday, .friday]),
+        cueTime: DateComponents(hour: 21, minute: 0),
+        createdAt: Date()
+    )
+    return HabitEditView(
+        viewModel: HabitEditViewModel(mode: .edit(id), service: service),
+        onClose: {}
+    )
+}
+
+@MainActor
+private final class PreviewHabitEditorService: HabitEditorService {
+    var habit: Habit?
+    func fetch(id: UUID) async throws -> Habit? { habit }
+    @discardableResult
+    func create(_ draft: HabitDraft) async throws -> Habit {
+        Habit(id: UUID(), title: draft.title, schedule: draft.schedule, createdAt: Date())
+    }
+    func update(_ habit: Habit) async throws {}
+    func archive(id: UUID) async throws {}
+}
+#endif

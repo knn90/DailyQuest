@@ -48,6 +48,27 @@ struct LocalHabitEditorServiceTests {
         #expect(recorder.events.isEmpty)
     }
 
+    // MARK: - fetch
+
+    @Test("fetch returns the previously created habit")
+    func fetchReturnsCreatedHabit() async throws {
+        let store = try makeStore()
+        let service = makeService(store: store, now: day(0))
+        let created = try await service.create(HabitDraft(title: "Read", schedule: .daily))
+
+        let fetched = try await service.fetch(id: created.id)
+        #expect(fetched == created)
+    }
+
+    @Test("fetch returns nil when the habit does not exist")
+    func fetchReturnsNilForMissingHabit() async throws {
+        let store = try makeStore()
+        let service = makeService(store: store, now: day(0))
+
+        let fetched = try await service.fetch(id: UUID())
+        #expect(fetched == nil)
+    }
+
     // MARK: - update
 
     @Test("update persists changes and emits an updated event")

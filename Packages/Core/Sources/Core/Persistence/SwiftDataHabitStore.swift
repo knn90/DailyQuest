@@ -38,6 +38,11 @@ public actor SwiftDataHabitStore {
         try modelContext.save()
     }
 
+    public func fetchHabit(id: UUID) throws -> Habit? {
+        let descriptor = FetchDescriptor<LocalHabit>(predicate: #Predicate { $0.id == id })
+        return try modelContext.fetch(descriptor).first?.toDomain()
+    }
+
     public func fetchHabits(activeOn date: Date, calendar: Calendar = .current) throws -> [Habit] {
         let weekday = calendar.component(.weekday, from: date)
         // SwiftData predicates over `[Int].contains` on stored arrays are flaky,

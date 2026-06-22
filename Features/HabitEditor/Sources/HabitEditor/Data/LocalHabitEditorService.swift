@@ -19,6 +19,10 @@ public struct LocalHabitEditorService: HabitEditorService {
         self.onEvent = onEvent
     }
 
+    public func fetch(id: UUID) async throws -> Habit? {
+        try await store.fetchHabit(id: id)
+    }
+
     @discardableResult
     public func create(_ draft: HabitDraft) async throws -> Habit {
         if let error = draft.validationErrors.first {
