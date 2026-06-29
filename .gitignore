@@ -77,6 +77,15 @@ playground.xcworkspace
 Packages/*/.build/
 Packages/*/.swiftpm/
 
+# ...but keep shared package schemes — needed for headless `xcodebuild test -scheme <Pkg>`.
+!Features/*/.swiftpm/
+Features/*/.swiftpm/*
+!Features/*/.swiftpm/xcode/
+Features/*/.swiftpm/xcode/*
+!Features/*/.swiftpm/xcode/xcshareddata/
+Features/*/.swiftpm/xcode/xcshareddata/*
+!Features/*/.swiftpm/xcode/xcshareddata/xcschemes/
+
 # CocoaPods
 # We recommend against adding the Pods directory to your .gitignore. However
 # you should judge for yourself, the pros and cons are mentioned at:
