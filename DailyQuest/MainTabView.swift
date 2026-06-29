@@ -22,6 +22,7 @@ private struct TodayTab: View {
     let viewFactory: ViewFactory
     @State private var viewModel: TodayViewModel
     @State private var route: EditorRoute?
+    @State private var selectedHabitId: UUID?
 
     init(viewFactory: ViewFactory) {
         self.viewFactory = viewFactory
@@ -39,8 +40,12 @@ private struct TodayTab: View {
                         await viewFactory.archiveHabit(id: habit.id)
                         await viewModel.load()
                     }
-                }
+                },
+                onSelectHabit: { selectedHabitId = $0.id }
             )
+            .navigationDestination(item: $selectedHabitId) { habitId in
+                viewFactory.makeHabitDetailView(habitId: habitId)
+            }
         }
         .sheet(item: $route, onDismiss: { Task { await viewModel.load() } }) { route in
             viewFactory.makeHabitEditView(mode: route.mode) { self.route = nil }

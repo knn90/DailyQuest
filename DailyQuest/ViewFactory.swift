@@ -1,4 +1,5 @@
 import Core
+import HabitDetail
 import HabitEditor
 import SwiftData
 import SwiftUI
@@ -37,25 +38,9 @@ struct ViewFactory {
         try? await service.archive(id: id)
     }
 
-    func makeHabitDetailView(habit: Habit) -> some View {
-        FeaturePlaceholderView(title: habit.title)
-    }
-}
-
-private struct FeaturePlaceholderView: View {
-    let title: String
-
-    var body: some View {
-        VStack(spacing: DQSpacing.large) {
-            Text(title)
-                .font(.dqTitle)
-                .foregroundStyle(Color.dqPrimary)
-            Text("Coming soon.")
-                .font(.dqBody)
-                .foregroundStyle(Color.dqAccent)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.dqBackground)
+    func makeHabitDetailView(habitId: UUID) -> some View {
+        let service = LocalHabitDetailService(store: SwiftDataHabitStore(modelContainer: modelContainer))
+        return HabitDetailView(viewModel: HabitDetailViewModel(habitId: habitId, service: service))
     }
 }
 

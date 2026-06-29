@@ -8,17 +8,20 @@ public struct TodayView: View {
     private let onAddHabit: () -> Void
     private let onEditHabit: (TodayHabit) -> Void
     private let onArchiveHabit: (TodayHabit) -> Void
+    private let onSelectHabit: (TodayHabit) -> Void
 
     public init(
         viewModel: TodayViewModel,
         onAddHabit: @escaping () -> Void = {},
         onEditHabit: @escaping (TodayHabit) -> Void = { _ in },
-        onArchiveHabit: @escaping (TodayHabit) -> Void = { _ in }
+        onArchiveHabit: @escaping (TodayHabit) -> Void = { _ in },
+        onSelectHabit: @escaping (TodayHabit) -> Void = { _ in }
     ) {
         self.viewModel = viewModel
         self.onAddHabit = onAddHabit
         self.onEditHabit = onEditHabit
         self.onArchiveHabit = onArchiveHabit
+        self.onSelectHabit = onSelectHabit
     }
 
     public var body: some View {
@@ -38,7 +41,8 @@ public struct TodayView: View {
                                 habit: habit,
                                 onToggle: { Task { await viewModel.toggle(habitId: habit.id) } },
                                 onEdit: { onEditHabit(habit) },
-                                onArchive: { onArchiveHabit(habit) }
+                                onArchive: { onArchiveHabit(habit) },
+                                onSelect: { onSelectHabit(habit) }
                             )
                         }
                     }
@@ -65,41 +69,55 @@ private struct TodayHabitRow: View {
     let onToggle: () -> Void
     let onEdit: () -> Void
     let onArchive: () -> Void
+    let onSelect: () -> Void
 
     var body: some View {
-        Button(action: tapped) {
-            HStack(spacing: DQSpacing.medium) {
-                CheckIcon(isChecked: habit.isCompletedToday)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(habit.title)
-                        .font(.dqBody)
-                        .foregroundStyle(Color.dqPrimary)
-                    if let subtitle = subtitle {
-                        Text(subtitle)
-                            .font(.dqCaption)
-                            .foregroundStyle(Color.dqAccent)
+        HStack(spacing: DQSpacing.small) {
+            Button(action: tapped) {
+                HStack(spacing: DQSpacing.medium) {
+                    CheckIcon(isChecked: habit.isCompletedToday)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(habit.title)
+                            .font(.dqBody)
+                            .foregroundStyle(Color.dqPrimary)
+                        if let subtitle = subtitle {
+                            Text(subtitle)
+                                .font(.dqCaption)
+                                .foregroundStyle(Color.dqAccent)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    if habit.currentStreak > 0 {
+                        StreakBadge(streak: habit.currentStreak)
                     }
                 }
-                Spacer(minLength: 0)
-                if habit.currentStreak > 0 {
-                    StreakBadge(streak: habit.currentStreak)
-                }
+                .contentShape(Rectangle())
             }
-            .padding(.vertical, DQSpacing.small)
-            .padding(.horizontal, DQSpacing.medium)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color.dqBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(Color.dqAccent.opacity(0.2), lineWidth: 1)
-                    )
-            )
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(habit.isCompletedToday ? [.isButton, .isSelected] : .isButton)
+            .accessibilityLabel(accessibilityLabel)
+
+            Button(action: onSelect) {
+                Image(systemName: "chevron.right")
+                    .font(.dqBody.weight(.semibold))
+                    .foregroundStyle(Color.dqAccent)
+                    .padding(.leading, DQSpacing.xSmall)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("View \(habit.title) details")
         }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(habit.isCompletedToday ? [.isButton, .isSelected] : .isButton)
-        .accessibilityLabel(accessibilityLabel)
+        .padding(.vertical, DQSpacing.small)
+        .padding(.horizontal, DQSpacing.medium)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color.dqBackground)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(Color.dqAccent.opacity(0.2), lineWidth: 1)
+                )
+        )
         .contextMenu {
             Button("Edit", systemImage: "pencil", action: onEdit)
             Button("Archive", systemImage: "archivebox", role: .destructive, action: onArchive)

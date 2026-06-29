@@ -1,0 +1,79 @@
+import Testing
+import Foundation
+import Core
+@testable import HabitDetail
+
+@Suite("StreakCalculator")
+struct StreakCalculatorTests {
+    private let sut = StreakCalculator()
+
+    @Test("empty history has no streak")
+    func emptyHistory() {
+        #expect(sut.currentStreak(completedDays: [], schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar) == 0)
+        #expect(sut.bestStreak(completedDays: [], schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar) == 0)
+    }
+
+    @Test("daily: counts consecutive completed days up to today")
+    func dailyConsecutive() {
+        let done: Set<Date> = [day(2), day(3), day(4)]
+        #expect(sut.currentStreak(completedDays: done, schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar) == 3)
+    }
+
+    @Test("an incomplete today does not break the running streak")
+    func incompleteTodayKeepsStreak() {
+        let done: Set<Date> = [day(2), day(3)]
+        #expect(sut.currentStreak(completedDays: done, schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar) == 2)
+    }
+
+    @Test("daily: a missed scheduled day breaks the streak")
+    func missedDailyBreaks() {
+        // day 4 done, day 3 missed → only today counts
+        let done: Set<Date> = [day(2), day(4)]
+        #expect(sut.currentStreak(completedDays: done, schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar) == 1)
+    }
+
+    @Test("weekday-only: unscheduled days between scheduled days don't break the streak")
+    func weekdayUnscheduledGap() {
+        // Mon/Wed/Fri schedule completed on Mon(0), Wed(2), Fri(4); Tue/Thu unscheduled.
+        let done: Set<Date> = [day(0), day(2), day(4)]
+        let schedule = Schedule.weekdays([.monday, .wednesday, .friday])
+        #expect(sut.currentStreak(completedDays: done, schedule: schedule, asOf: day(4), createdAt: day(0), calendar: calendar) == 3)
+    }
+
+    @Test("weekday-only: streak continues across the weekend gap")
+    func weekdayWeekendGap() {
+        // Mon–Fri schedule, created Fri(4); completed Fri(4) and the next Mon(7). Sat/Sun unscheduled.
+        let done: Set<Date> = [day(4), day(7)]
+        let schedule = Schedule.weekdays([.monday, .tuesday, .wednesday, .thursday, .friday])
+        #expect(sut.currentStreak(completedDays: done, schedule: schedule, asOf: day(7), createdAt: day(4), calendar: calendar) == 2)
+    }
+
+    @Test("weekday-only evaluated on an unscheduled day still counts prior scheduled completions")
+    func weekdayOnUnscheduledDay() {
+        // Mon/Wed/Fri habit evaluated on Thursday(3, unscheduled); completed Mon(0), Wed(2).
+        let done: Set<Date> = [day(0), day(2)]
+        let schedule = Schedule.weekdays([.monday, .wednesday, .friday])
+        #expect(sut.currentStreak(completedDays: done, schedule: schedule, asOf: day(3), createdAt: day(0), calendar: calendar) == 2)
+    }
+
+    @Test("bestStreak returns the longest historical run, independent of the current streak")
+    func bestStreakLongestRun() {
+        // daily, created day(0), asOf day(7). Runs: [0,1,2]=3, [4]=1, [6,7]=2.
+        let done: Set<Date> = [day(0), day(1), day(2), day(4), day(6), day(7)]
+        #expect(sut.bestStreak(completedDays: done, schedule: .daily, asOf: day(7), createdAt: day(0), calendar: calendar) == 3)
+        #expect(sut.currentStreak(completedDays: done, schedule: .daily, asOf: day(7), createdAt: day(0), calendar: calendar) == 2)
+    }
+
+    // MARK: - Helpers
+
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
+    /// 2024-01-01 00:00 UTC was a Monday; `day(4)` is the following Friday, `day(7)` the next Monday.
+    private func day(_ offset: Int) -> Date {
+        Date(timeIntervalSince1970: 1_704_067_200).addingTimeInterval(Double(offset) * 86_400)
+    }
+}
