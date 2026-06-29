@@ -41,12 +41,36 @@ struct LocalHabitDetailServiceTests {
         let habit = makeHabit(createdAt: day(0))
         try await store.insert(habit)
         // Two completions on day 2 at different times of day.
-        try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habit.id, date: day(2).addingTimeInterval(3_600)))
+        let earlier = day(2).addingTimeInterval(3_600)
+        try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habit.id, date: earlier))
         try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habit.id, date: day(2).addingTimeInterval(40_000)))
         let service = makeService(store: store)
 
         let result = await service.completions(forHabitId: habit.id, from: day(0), to: day(5))
         #expect(result.count == 1)
+        #expect(result.first?.date == earlier) // earliest of the day survives
+    }
+
+    @Test("completions for an unknown habit are empty (habitNotFound is swallowed)")
+    func unknownHabitCompletionsEmpty() async throws {
+        let service = makeService(store: try makeStore())
+
+        #expect(await service.completions(forHabitId: UUID(), from: day(0), to: day(5)).isEmpty)
+    }
+
+    @Test("completions are scoped to the requested habit")
+    func completionsScopedToHabit() async throws {
+        let store = try makeStore()
+        let a = makeHabit(createdAt: day(0), title: "A")
+        let b = makeHabit(createdAt: day(0), title: "B")
+        try await store.insert(a)
+        try await store.insert(b)
+        try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: a.id, date: day(1)))
+        try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: b.id, date: day(2)))
+        let service = makeService(store: store)
+
+        let result = await service.completions(forHabitId: a.id, from: day(0), to: day(5))
+        #expect(result.map(\.date) == [day(1)])
     }
 
     @Test("the range upper bound is exclusive")

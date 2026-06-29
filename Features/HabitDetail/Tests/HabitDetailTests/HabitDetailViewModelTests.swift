@@ -46,15 +46,19 @@ struct HabitDetailViewModelTests {
         #expect(spanDays >= 17 * 7)
     }
 
-    @Test("heatmap starts on a week boundary")
+    @Test("heatmap starts on the calendar's first weekday (Monday-first locale)")
     func heatmapAlignedToWeekStart() async throws {
+        // Monday-first calendar so the assertion catches a hardcoded-Sunday regression.
+        var mondayFirst = Calendar(identifier: .gregorian)
+        mondayFirst.timeZone = TimeZone(identifier: "UTC")!
+        mondayFirst.firstWeekday = 2 // Monday
         let habit = makeHabit(schedule: .daily, createdAt: day(0))
-        let sut = makeSUT(habit: habit, completions: [], now: day(4))
+        let sut = makeSUT(habit: habit, completions: [], now: day(4), calendar: mondayFirst)
 
         await sut.load()
 
         let first = try #require(sut.heatmapPoints.first).date
-        #expect(calendar.component(.weekday, from: first) == calendar.firstWeekday)
+        #expect(mondayFirst.component(.weekday, from: first) == 2)
     }
 
     @Test("days before the habit was created are not shown as missed")
@@ -139,14 +143,47 @@ struct HabitDetailViewModelTests {
         #expect(sut.weeklyCompletionPercent == nil)
     }
 
+    @Test("weekly % denominator excludes days before the habit was created")
+    func weeklyPercentExcludesPreCreationDays() async {
+        // Daily habit created Wed(2); viewed Fri(4). Only Wed/Thu/Fri are within the habit's life.
+        let habit = makeHabit(schedule: .daily, createdAt: day(2))
+        let done = [day(2), day(3)].map { completion(habit, $0) } // Wed, Thu done; Fri not yet
+        let sut = makeSUT(habit: habit, completions: done, now: day(4))
+
+        await sut.load()
+
+        // 2 done of 3 in-life scheduled days (not 2 of 7) → 67%.
+        #expect(sut.weeklyCompletionPercent == 67)
+    }
+
+    // MARK: - history fetch range
+
+    @Test("load fetches the full history when the habit predates the heatmap window")
+    func fetchesFullHistoryForOldHabit() async {
+        // Created long before the ~18-week window — streaks must still see pre-window completions.
+        let createdAt = day(-200)
+        let habit = makeHabit(schedule: .daily, createdAt: createdAt)
+        let (sut, stub) = makeSUTWithStub(habit: habit, completions: [], now: day(4))
+
+        await sut.load()
+
+        let requestedFrom = stub.requestedFrom ?? .distantFuture
+        #expect(requestedFrom <= calendar.startOfDay(for: createdAt))
+    }
+
     // MARK: - Helpers
 
-    private func makeSUT(habit: Habit?, completions: [HabitCompletion], now: Date) -> HabitDetailViewModel {
+    private func makeSUT(habit: Habit?, completions: [HabitCompletion], now: Date, calendar cal: Calendar? = nil) -> HabitDetailViewModel {
+        makeSUTWithStub(habit: habit, completions: completions, now: now, calendar: cal).0
+    }
+
+    private func makeSUTWithStub(habit: Habit?, completions: [HabitCompletion], now: Date, calendar cal: Calendar? = nil) -> (HabitDetailViewModel, StubHabitDetailService) {
         let stub = StubHabitDetailService()
         stub.habitToReturn = habit
         stub.completionsToReturn = completions
         let id = habit?.id ?? UUID()
-        return HabitDetailViewModel(habitId: id, service: stub, calendar: calendar, now: { now.addingTimeInterval(43_200) })
+        let vm = HabitDetailViewModel(habitId: id, service: stub, calendar: cal ?? calendar, now: { now.addingTimeInterval(43_200) })
+        return (vm, stub)
     }
 
     private func makeHabit(schedule: Schedule, identityTag: String? = nil, createdAt: Date, title: String = "Read") -> Habit {
@@ -172,10 +209,14 @@ struct HabitDetailViewModelTests {
 private final class StubHabitDetailService: HabitDetailService {
     var habitToReturn: Habit?
     var completionsToReturn: [HabitCompletion] = []
+    private(set) var requestedFrom: Date?
+    private(set) var requestedTo: Date?
 
     func habit(id: UUID) async -> Habit? { habitToReturn }
 
     func completions(forHabitId id: UUID, from: Date, to: Date) async -> [HabitCompletion] {
-        completionsToReturn
+        requestedFrom = from
+        requestedTo = to
+        return completionsToReturn
     }
 }
