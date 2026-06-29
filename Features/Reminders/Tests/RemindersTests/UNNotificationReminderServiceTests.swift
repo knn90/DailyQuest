@@ -29,11 +29,27 @@ struct UNNotificationReminderServiceTests {
         #expect(notification.content.title == "Read")
         #expect(notification.content.body == "One page")
 
+        #expect(notification.content.sound == .default)
+
         let trigger = try #require(notification.trigger as? UNCalendarNotificationTrigger)
         #expect(trigger.repeats)
         #expect(trigger.dateComponents.hour == 8)
         #expect(trigger.dateComponents.minute == 30)
         #expect(trigger.dateComponents.weekday == nil)
+    }
+
+    @Test("an empty weekday set schedules nothing (but still clears existing reminders)")
+    func emptyWeekdaysSchedulesNothing() async throws {
+        let id = UUID()
+        let spy = SpyNotificationScheduler(pending: ["reminder.\(id.uuidString).daily"])
+        let service = UNNotificationReminderService(scheduler: spy)
+
+        try await service.schedule(
+            ReminderRequest(habitId: id, title: "Read", body: "One page", schedule: .weekdays([]), cueTime: DateComponents(hour: 8, minute: 0))
+        )
+
+        #expect(spy.added.isEmpty)
+        #expect(spy.removed == ["reminder.\(id.uuidString).daily"])
     }
 
     // MARK: - schedule: weekdays
@@ -92,6 +108,28 @@ struct UNNotificationReminderServiceTests {
         #expect(spy.added.map(\.identifier) == ["reminder.\(id.uuidString).daily"])
     }
 
+    @Test("re-scheduling from weekdays to daily clears the stale weekday triggers")
+    func scheduleReplacesWeekdaysWithDaily() async throws {
+        let id = UUID()
+        let spy = SpyNotificationScheduler(pending: [
+            "reminder.\(id.uuidString).wd2",
+            "reminder.\(id.uuidString).wd4",
+            "reminder.\(id.uuidString).wd6",
+        ])
+        let service = UNNotificationReminderService(scheduler: spy)
+
+        try await service.schedule(
+            ReminderRequest(habitId: id, title: "Read", body: "One page", schedule: .daily, cueTime: DateComponents(hour: 9, minute: 0))
+        )
+
+        #expect(Set(spy.removed) == [
+            "reminder.\(id.uuidString).wd2",
+            "reminder.\(id.uuidString).wd4",
+            "reminder.\(id.uuidString).wd6",
+        ])
+        #expect(await spy.pendingRequestIdentifiers() == ["reminder.\(id.uuidString).daily"])
+    }
+
     // MARK: - cancel
 
     @Test("cancel removes only the given habit's pending reminders")
@@ -116,12 +154,17 @@ struct UNNotificationReminderServiceTests {
 
     // MARK: - pendingCount
 
-    @Test("pendingCount reflects the scheduler's pending requests")
-    func pendingCountReflectsScheduler() async {
-        let spy = SpyNotificationScheduler(pending: ["a", "b", "c"])
+    @Test("pendingCount counts only this service's reminders, ignoring unrelated notifications")
+    func pendingCountCountsOnlyReminders() async {
+        let id = UUID()
+        let spy = SpyNotificationScheduler(pending: [
+            "reminder.\(id.uuidString).daily",
+            "reminder.\(id.uuidString).wd2",
+            "some.other.notification",
+        ])
         let service = UNNotificationReminderService(scheduler: spy)
 
-        #expect(await service.pendingCount() == 3)
+        #expect(await service.pendingCount() == 2)
     }
 
     // MARK: - requestAuthorization

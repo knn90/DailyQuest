@@ -34,13 +34,18 @@ public struct UNNotificationReminderService: ReminderService {
     }
 
     public func pendingCount() async -> Int {
-        await scheduler.pendingRequestIdentifiers().count
+        // Count only reminders this service scheduled, not unrelated app notifications.
+        await scheduler.pendingRequestIdentifiers().filter { $0.hasPrefix(Self.identifierNamespace) }.count
     }
 }
 
 extension UNNotificationReminderService {
+    /// Prefix shared by every reminder identifier this service creates, so its requests can be
+    /// told apart from any other notifications in the center.
+    static let identifierNamespace = "reminder."
+
     static func identifierPrefix(for habitId: UUID) -> String {
-        "reminder.\(habitId.uuidString)."
+        "\(identifierNamespace)\(habitId.uuidString)."
     }
 
     static func notificationRequests(for request: ReminderRequest) -> [UNNotificationRequest] {
