@@ -1,0 +1,77 @@
+import Core
+import Foundation
+import UserNotifications
+
+/// `ReminderService` backed by the system notification center. Translates a `ReminderRequest`'s
+/// schedule into repeating `UNCalendarNotificationTrigger`s — one for `.daily`, one per selected
+/// weekday otherwise — keyed by a stable, habit-scoped identifier so they can be cancelled later.
+public struct UNNotificationReminderService: ReminderService {
+    private let scheduler: NotificationScheduling
+
+    public init(scheduler: NotificationScheduling = SystemNotificationScheduler()) {
+        self.scheduler = scheduler
+    }
+
+    public func requestAuthorization() async throws -> Bool {
+        try await scheduler.requestAuthorization(options: [.alert, .sound, .badge])
+    }
+
+    public func schedule(_ request: ReminderRequest) async throws {
+        // Idempotent: drop this habit's existing reminders before re-adding so repeated
+        // create/update calls never leave duplicates.
+        await cancel(habitId: request.habitId)
+        // A weekday-every-day habit produces 7 triggers; with the iOS 64 pending-notification cap
+        // that bounds us to ~9 such habits. Revisit if habits gain multiple cues (see #38).
+        for notification in Self.notificationRequests(for: request) {
+            try await scheduler.add(notification)
+        }
+    }
+
+    public func cancel(habitId: UUID) async {
+        let prefix = Self.identifierPrefix(for: habitId)
+        let identifiers = await scheduler.pendingRequestIdentifiers().filter { $0.hasPrefix(prefix) }
+        scheduler.removePendingRequests(withIdentifiers: identifiers)
+    }
+
+    public func pendingCount() async -> Int {
+        await scheduler.pendingRequestIdentifiers().count
+    }
+}
+
+extension UNNotificationReminderService {
+    static func identifierPrefix(for habitId: UUID) -> String {
+        "reminder.\(habitId.uuidString)."
+    }
+
+    static func notificationRequests(for request: ReminderRequest) -> [UNNotificationRequest] {
+        let content = UNMutableNotificationContent()
+        content.title = request.title
+        content.body = request.body
+        content.sound = .default
+
+        let prefix = identifierPrefix(for: request.habitId)
+
+        switch request.schedule {
+        case .daily:
+            let trigger = makeTrigger(weekday: nil, cueTime: request.cueTime)
+            return [UNNotificationRequest(identifier: "\(prefix)daily", content: content, trigger: trigger)]
+        case .weekdays(let days):
+            return days
+                .sorted { $0.rawValue < $1.rawValue }
+                .map { day in
+                    let trigger = makeTrigger(weekday: day.rawValue, cueTime: request.cueTime)
+                    return UNNotificationRequest(identifier: "\(prefix)wd\(day.rawValue)", content: content, trigger: trigger)
+                }
+        }
+    }
+
+    /// Builds a repeating calendar trigger from the cue hour/minute, optionally constrained to a
+    /// `Calendar.weekday` (1 = Sunday … 7 = Saturday, matching `Weekday.rawValue`).
+    private static func makeTrigger(weekday: Int?, cueTime: DateComponents) -> UNCalendarNotificationTrigger {
+        var components = DateComponents()
+        components.hour = cueTime.hour
+        components.minute = cueTime.minute
+        components.weekday = weekday
+        return UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+    }
+}
