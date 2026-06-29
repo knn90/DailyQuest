@@ -61,7 +61,13 @@ public final class HabitDetailViewModel {
             asOf: today, createdAt: habit.createdAt, calendar: calendar
         )
         weeklyCompletionPercent = weeklyPercent(schedule: habit.schedule, completedDays: completedDays, today: today)
-        heatmapPoints = makeHeatmap(schedule: habit.schedule, completedDays: completedDays, from: rangeStart, today: today)
+        heatmapPoints = makeHeatmap(
+            schedule: habit.schedule,
+            completedDays: completedDays,
+            from: rangeStart,
+            today: today,
+            createdAt: calendar.startOfDay(for: habit.createdAt)
+        )
     }
 
     private func heatmapStart(today: Date) -> Date {
@@ -84,15 +90,17 @@ public final class HabitDetailViewModel {
         return Int((Double(done) / Double(scheduled) * 100).rounded())
     }
 
-    private func makeHeatmap(schedule: Schedule, completedDays: Set<Date>, from: Date, today: Date) -> [HeatmapDataPoint] {
+    private func makeHeatmap(schedule: Schedule, completedDays: Set<Date>, from: Date, today: Date, createdAt: Date) -> [HeatmapDataPoint] {
         var points: [HeatmapDataPoint] = []
         var day = from
         while day <= today {
+            // Days before the habit existed aren't "due" — render them as empty, not as misses.
+            let scheduled = day >= createdAt && schedule.isScheduled(on: day, calendar: calendar)
             points.append(
                 HeatmapDataPoint(
                     date: day,
                     intensity: completedDays.contains(day) ? 1 : 0,
-                    isScheduled: schedule.isScheduled(on: day, calendar: calendar)
+                    isScheduled: scheduled
                 )
             )
             day = day.addingDays(1, in: calendar)

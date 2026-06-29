@@ -46,6 +46,33 @@ struct HabitDetailViewModelTests {
         #expect(spanDays >= 17 * 7)
     }
 
+    @Test("heatmap starts on a week boundary")
+    func heatmapAlignedToWeekStart() async throws {
+        let habit = makeHabit(schedule: .daily, createdAt: day(0))
+        let sut = makeSUT(habit: habit, completions: [], now: day(4))
+
+        await sut.load()
+
+        let first = try #require(sut.heatmapPoints.first).date
+        #expect(calendar.component(.weekday, from: first) == calendar.firstWeekday)
+    }
+
+    @Test("days before the habit was created are not shown as missed")
+    func heatmapIgnoresDaysBeforeCreation() async throws {
+        // Daily habit created on day(0); the window starts ~17 weeks earlier.
+        let habit = makeHabit(schedule: .daily, createdAt: day(0))
+        let sut = makeSUT(habit: habit, completions: [], now: day(4))
+
+        await sut.load()
+
+        // The earliest point predates creation: for a daily habit it would otherwise be "scheduled".
+        let first = try #require(sut.heatmapPoints.first)
+        #expect(!first.isScheduled)
+        // A day on/after creation that is scheduled stays scheduled.
+        let afterCreation = try #require(sut.heatmapPoints.first { $0.date == day(1) })
+        #expect(afterCreation.isScheduled)
+    }
+
     @Test("heatmap marks completed days and dims unscheduled days")
     func heatmapIntensityAndScheduling() async throws {
         let habit = makeHabit(schedule: .weekdays([.monday, .wednesday, .friday]), createdAt: day(0))
@@ -99,6 +126,17 @@ struct HabitDetailViewModelTests {
         await sut.load()
 
         #expect(sut.weeklyCompletionPercent == 80)
+    }
+
+    @Test("weekly % is nil when no day in the last 7 is scheduled")
+    func weeklyPercentNilWhenNothingScheduled() async {
+        // An empty weekday set means nothing is ever due → no denominator.
+        let habit = makeHabit(schedule: .weekdays([]), createdAt: day(0))
+        let sut = makeSUT(habit: habit, completions: [], now: day(4))
+
+        await sut.load()
+
+        #expect(sut.weeklyCompletionPercent == nil)
     }
 
     // MARK: - Helpers
