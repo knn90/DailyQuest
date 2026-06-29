@@ -20,9 +20,11 @@ public struct LocalHabitDetailService: HabitDetailService {
         guard let raw = try? await store.fetchCompletions(habitId: id, from: from, to: to) else {
             return []
         }
+        // `store.fetchCompletions` already returns ascending, so the first completion seen for a
+        // day is the earliest — keep it and drop later same-day duplicates.
         var seenDays = Set<Date>()
         var result: [HabitCompletion] = []
-        for completion in raw.sorted(by: { $0.date < $1.date }) {
+        for completion in raw {
             let day = calendar.startOfDay(for: completion.date)
             if seenDays.insert(day).inserted {
                 result.append(completion)

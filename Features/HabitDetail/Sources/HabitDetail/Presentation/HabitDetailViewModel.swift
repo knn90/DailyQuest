@@ -16,6 +16,7 @@ public final class HabitDetailViewModel {
     public private(set) var weeklyCompletionPercent: Int?
     public private(set) var heatmapPoints: [HeatmapDataPoint] = []
 
+    private var isLoading = false
     private let habitId: UUID
     private let service: HabitDetailService
     private let calendar: Calendar
@@ -37,14 +38,19 @@ public final class HabitDetailViewModel {
     }
 
     public func load() async {
+        guard !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
+
         guard let habit = await service.habit(id: habitId) else { return }
         title = habit.title
         identityTag = habit.identityTag
 
         let today = calendar.startOfDay(for: now())
+        let createdAtDay = calendar.startOfDay(for: habit.createdAt)
         let rangeStart = heatmapStart(today: today)
         // Fetch the full history so streaks predating the heatmap window are still correct.
-        let historyStart = min(rangeStart, calendar.startOfDay(for: habit.createdAt))
+        let historyStart = min(rangeStart, createdAtDay)
         let completions = await service.completions(
             forHabitId: habitId,
             from: historyStart,
@@ -60,13 +66,15 @@ public final class HabitDetailViewModel {
             completedDays: completedDays, schedule: habit.schedule,
             asOf: today, createdAt: habit.createdAt, calendar: calendar
         )
-        weeklyCompletionPercent = weeklyPercent(schedule: habit.schedule, completedDays: completedDays, today: today)
+        weeklyCompletionPercent = weeklyPercent(
+            schedule: habit.schedule, completedDays: completedDays, today: today, createdAt: createdAtDay
+        )
         heatmapPoints = makeHeatmap(
             schedule: habit.schedule,
             completedDays: completedDays,
             from: rangeStart,
             today: today,
-            createdAt: calendar.startOfDay(for: habit.createdAt)
+            createdAt: createdAtDay
         )
     }
 
@@ -75,12 +83,13 @@ public final class HabitDetailViewModel {
         return calendar.date(byAdding: .weekOfYear, value: -(Self.weekColumns - 1), to: startOfWeek) ?? startOfWeek
     }
 
-    private func weeklyPercent(schedule: Schedule, completedDays: Set<Date>, today: Date) -> Int? {
+    private func weeklyPercent(schedule: Schedule, completedDays: Set<Date>, today: Date, createdAt: Date) -> Int? {
         var scheduled = 0
         var done = 0
         var day = today
         for _ in 0..<7 {
-            if schedule.isScheduled(on: day, calendar: calendar) {
+            // Don't count days before the habit existed against its completion rate.
+            if day >= createdAt && schedule.isScheduled(on: day, calendar: calendar) {
                 scheduled += 1
                 if completedDays.contains(day) { done += 1 }
             }

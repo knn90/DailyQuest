@@ -3,7 +3,7 @@ import SwiftUI
 
 @MainActor
 public struct HabitDetailView: View {
-    @Bindable private var viewModel: HabitDetailViewModel
+    private let viewModel: HabitDetailViewModel
 
     public init(viewModel: HabitDetailViewModel) {
         self.viewModel = viewModel
@@ -21,7 +21,7 @@ public struct HabitDetailView: View {
                 statsRow
 
                 VStack(alignment: .leading, spacing: DQSpacing.small) {
-                    Text("Last 17 weeks")
+                    Text("Last 18 weeks")
                         .font(.dqCaption)
                         .foregroundStyle(Color.dqAccent)
                     HeatmapView(points: viewModel.heatmapPoints)

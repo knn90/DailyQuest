@@ -79,7 +79,7 @@ public struct LocalTodayService: TodayService {
         var day = today
         var streak = 0
         while day >= earliest {
-            if isScheduled(habit, on: day) {
+            if habit.schedule.isScheduled(on: day, calendar: calendar) {
                 if completedDays.contains(day) {
                     streak += 1
                 } else if day != today {
@@ -95,16 +95,6 @@ public struct LocalTodayService: TodayService {
     private func missedYesterday(for habit: Habit, today: Date, completedDays: Set<Date>) -> Bool {
         let yesterday = today.addingDays(-1, in: calendar)
         guard yesterday >= calendar.startOfDay(for: habit.createdAt) else { return false }
-        return isScheduled(habit, on: yesterday) && !completedDays.contains(yesterday)
-    }
-
-    private func isScheduled(_ habit: Habit, on day: Date) -> Bool {
-        switch habit.schedule {
-        case .daily:
-            return true
-        case .weekdays(let days):
-            let weekday = calendar.component(.weekday, from: day)
-            return days.contains { $0.rawValue == weekday }
-        }
+        return habit.schedule.isScheduled(on: yesterday, calendar: calendar) && !completedDays.contains(yesterday)
     }
 }
