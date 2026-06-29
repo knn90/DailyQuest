@@ -20,7 +20,7 @@ public struct StreakCalculator {
         var day = today
         var streak = 0
         while day >= earliest {
-            if isScheduled(schedule, on: day, calendar: calendar) {
+            if schedule.isScheduled(on: day, calendar: calendar) {
                 if completedDays.contains(day) {
                     streak += 1
                 } else if day != today {
@@ -45,7 +45,7 @@ public struct StreakCalculator {
         var best = 0
         var run = 0
         while day <= end {
-            if isScheduled(schedule, on: day, calendar: calendar) {
+            if schedule.isScheduled(on: day, calendar: calendar) {
                 if completedDays.contains(day) {
                     run += 1
                     best = max(best, run)
@@ -56,15 +56,5 @@ public struct StreakCalculator {
             day = day.addingDays(1, in: calendar)
         }
         return best
-    }
-
-    private func isScheduled(_ schedule: Schedule, on day: Date, calendar: Calendar) -> Bool {
-        switch schedule {
-        case .daily:
-            return true
-        case .weekdays(let days):
-            let weekday = calendar.component(.weekday, from: day)
-            return days.contains { $0.rawValue == weekday }
-        }
     }
 }
