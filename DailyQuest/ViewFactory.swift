@@ -57,6 +57,11 @@ struct ViewFactory {
 
     /// Routes habit-editor events to the reminder scheduler. Captures only the `Sendable` scheduler
     /// (never `self`/`@MainActor` state), since the callback may fire off the main actor.
+    ///
+    /// Best-effort and unordered by design: `onEvent` is synchronous, so each event is handled in a
+    /// detached `Task`. Scheduling is idempotent (cancel-then-add) and `syncRemindersOnLaunch` is the
+    /// recovery path, so a dropped or out-of-order update self-heals on next launch. If strict
+    /// per-habit ordering is ever required, serialize reminder mutations behind an actor.
     private func makeReminderOnEvent() -> @Sendable (HabitEditorEvent) -> Void {
         let scheduler = reminderScheduler
         return { event in
