@@ -123,6 +123,32 @@ struct SwiftDataHabitStoreTests {
         #expect(onFriday.map(\.id).sorted() == [friOnly.id, everyDay.id].sorted())
     }
 
+    // MARK: - fetchActiveHabits()
+
+    @Test("fetchActiveHabits returns every non-archived habit regardless of weekday, sorted")
+    func fetchActiveHabitsReturnsAllActive() async throws {
+        let store = try makeStore()
+        let daily = makeHabit(title: "Daily", schedule: .daily, createdAt: Date(timeIntervalSince1970: 0))
+        let friOnly = makeHabit(title: "Fri", schedule: .weekdays([.friday]), createdAt: Date(timeIntervalSince1970: 100))
+        let archived = makeHabit(title: "Archived", schedule: .daily, createdAt: Date(timeIntervalSince1970: 200))
+        try await store.insert(daily)
+        try await store.insert(friOnly)
+        try await store.insert(archived)
+        try await store.archive(id: archived.id, at: Date(timeIntervalSince1970: 300))
+
+        let active = try await store.fetchActiveHabits()
+
+        // Friday-only habit is included even though no day is requested; archived is excluded.
+        #expect(active.map(\.id) == [daily.id, friOnly.id])
+    }
+
+    @Test("fetchActiveHabits returns an empty array when there are no active habits")
+    func fetchActiveHabitsEmpty() async throws {
+        let store = try makeStore()
+
+        #expect(try await store.fetchActiveHabits().isEmpty)
+    }
+
     // MARK: - Completions
 
     @Test("insertCompletion attaches to the parent habit")
