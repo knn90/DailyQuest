@@ -1,6 +1,7 @@
 import Core
 import HabitDetail
 import HabitEditor
+import Reminders
 import SwiftData
 import SwiftUI
 import Today
@@ -8,6 +9,7 @@ import Today
 @MainActor
 struct ViewFactory {
     private let modelContainer: ModelContainer
+    private let reminderScheduler = ReminderScheduler(service: UNNotificationReminderService())
 
     init(modelContainer: ModelContainer) {
         self.modelContainer = modelContainer
@@ -26,7 +28,10 @@ struct ViewFactory {
         mode: HabitEditViewModel.Mode,
         onClose: @escaping () -> Void
     ) -> some View {
-        let service = LocalHabitEditorService(store: SwiftDataHabitStore(modelContainer: modelContainer))
+        let service = LocalHabitEditorService(
+            store: SwiftDataHabitStore(modelContainer: modelContainer),
+            onEvent: makeReminderOnEvent()
+        )
         return HabitEditView(
             viewModel: HabitEditViewModel(mode: mode, service: service),
             onClose: onClose
@@ -34,8 +39,36 @@ struct ViewFactory {
     }
 
     func archiveHabit(id: UUID) async {
-        let service = LocalHabitEditorService(store: SwiftDataHabitStore(modelContainer: modelContainer))
+        let service = LocalHabitEditorService(
+            store: SwiftDataHabitStore(modelContainer: modelContainer),
+            onEvent: makeReminderOnEvent()
+        )
         try? await service.archive(id: id)
+    }
+
+    /// Requests notification authorization and reschedules reminders for every active habit.
+    /// Runs once when the main flow appears (the OS can drop pending notifications).
+    func syncRemindersOnLaunch() async {
+        _ = await reminderScheduler.requestAuthorization()
+        let store = SwiftDataHabitStore(modelContainer: modelContainer)
+        let habits = (try? await store.fetchActiveHabits()) ?? []
+        await reminderScheduler.rescheduleAll(for: habits)
+    }
+
+    /// Routes habit-editor events to the reminder scheduler. Captures only the `Sendable` scheduler
+    /// (never `self`/`@MainActor` state), since the callback may fire off the main actor.
+    private func makeReminderOnEvent() -> @Sendable (HabitEditorEvent) -> Void {
+        let scheduler = reminderScheduler
+        return { event in
+            Task {
+                switch event {
+                case let .created(habit), let .updated(habit):
+                    await scheduler.schedule(for: habit)
+                case let .archived(id):
+                    await scheduler.cancel(habitId: id)
+                }
+            }
+        }
     }
 
     func makeHabitDetailView(habitId: UUID) -> some View {
