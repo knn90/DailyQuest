@@ -12,6 +12,7 @@ struct MainTabView: View {
                     Label("Today", systemImage: "checkmark.circle")
                 }
         }
+        .task { await viewFactory.syncRemindersOnLaunch() }
     }
 }
 

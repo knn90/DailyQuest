@@ -43,6 +43,16 @@ public actor SwiftDataHabitStore {
         return try modelContext.fetch(descriptor).first?.toDomain()
     }
 
+    /// All non-archived habits, irrespective of weekday — used to (re)schedule reminders for every
+    /// active habit, including those not due today.
+    public func fetchActiveHabits() throws -> [Habit] {
+        let descriptor = FetchDescriptor<LocalHabit>(
+            predicate: #Predicate { $0.archivedAt == nil },
+            sortBy: [SortDescriptor(\.createdAt), SortDescriptor(\.title)]
+        )
+        return try modelContext.fetch(descriptor).map { $0.toDomain() }
+    }
+
     public func fetchHabits(activeOn date: Date, calendar: Calendar = .current) throws -> [Habit] {
         let weekday = calendar.component(.weekday, from: date)
         // SwiftData predicates over `[Int].contains` on stored arrays are flaky,

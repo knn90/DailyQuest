@@ -85,6 +85,13 @@ Features/*/.swiftpm/xcode/*
 !Features/*/.swiftpm/xcode/xcshareddata/
 Features/*/.swiftpm/xcode/xcshareddata/*
 !Features/*/.swiftpm/xcode/xcshareddata/xcschemes/
+!Packages/*/.swiftpm/
+Packages/*/.swiftpm/*
+!Packages/*/.swiftpm/xcode/
+Packages/*/.swiftpm/xcode/*
+!Packages/*/.swiftpm/xcode/xcshareddata/
+Packages/*/.swiftpm/xcode/xcshareddata/*
+!Packages/*/.swiftpm/xcode/xcshareddata/xcschemes/
 
 # CocoaPods
 # We recommend against adding the Pods directory to your .gitignore. However
