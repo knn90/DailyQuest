@@ -48,6 +48,18 @@ struct LocalOnboardingServiceTests {
         #expect(habit.createdAt == createdAt)
     }
 
+    @Test("returns the seeded habits in selection order")
+    func returnsSeededHabits() async throws {
+        let store = try makeStore()
+        let service = LocalOnboardingService(store: store, preferences: FakePreferencesStore())
+        let selection = Array(StarterHabit.catalog.prefix(3))
+
+        let seeded = try await service.completeOnboarding(with: selection)
+
+        #expect(seeded.map(\.title) == selection.map(\.title))
+        #expect(seeded.map(\.cueTime) == selection.map(\.cueTime))
+    }
+
     @Test("marks onboarding complete after seeding")
     func setsFlag() async throws {
         let prefs = FakePreferencesStore()

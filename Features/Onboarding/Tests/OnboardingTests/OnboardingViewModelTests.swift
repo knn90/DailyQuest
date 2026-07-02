@@ -6,8 +6,11 @@ import Core
 @Suite("OnboardingViewModel")
 @MainActor
 struct OnboardingViewModelTests {
-    private func makeSUT(service: OnboardingService = StubOnboardingService()) -> OnboardingViewModel {
-        OnboardingViewModel(service: service)
+    private func makeSUT(
+        service: OnboardingService = StubOnboardingService(),
+        reminders: OnboardingReminderScheduling = SpyReminders()
+    ) -> OnboardingViewModel {
+        OnboardingViewModel(service: service, reminders: reminders)
     }
 
     @Test("starts on the first page")
@@ -78,11 +81,49 @@ struct OnboardingViewModelTests {
         sut.toggle(sut.starters[0])
         sut.toggle(sut.starters[1])
 
-        let ok = await sut.complete()
+        let ok = await sut.complete(requestingReminders: false)
 
         #expect(ok)
         #expect(service.completed.count == 1)
         #expect(service.completed.first?.map(\.id) == sut.selectedStarters.map(\.id))
+    }
+
+    @Test("allowing reminders requests authorization and schedules the seeded habits on grant")
+    func remindersGranted() async {
+        let seeded = [Self.habit("read"), Self.habit("walk")]
+        let service = StubOnboardingService(seededHabits: seeded)
+        let reminders = SpyReminders(granted: true)
+        let sut = makeSUT(service: service, reminders: reminders)
+        sut.toggle(sut.starters[0])
+
+        #expect(await sut.complete(requestingReminders: true))
+        #expect(reminders.authorizationCallCount == 1)
+        #expect(reminders.scheduled == [seeded])
+    }
+
+    @Test("allowing reminders but being denied does not schedule")
+    func remindersDenied() async {
+        let service = StubOnboardingService(seededHabits: [Self.habit("read")])
+        let reminders = SpyReminders(granted: false)
+        let sut = makeSUT(service: service, reminders: reminders)
+        sut.toggle(sut.starters[0])
+
+        #expect(await sut.complete(requestingReminders: true))
+        #expect(reminders.authorizationCallCount == 1)
+        #expect(reminders.scheduled.isEmpty)
+    }
+
+    @Test("choosing maybe later never asks for authorization but still seeds")
+    func remindersSkipped() async {
+        let service = StubOnboardingService(seededHabits: [Self.habit("read")])
+        let reminders = SpyReminders()
+        let sut = makeSUT(service: service, reminders: reminders)
+        sut.toggle(sut.starters[0])
+
+        #expect(await sut.complete(requestingReminders: false))
+        #expect(service.completed.count == 1)
+        #expect(reminders.authorizationCallCount == 0)
+        #expect(reminders.scheduled.isEmpty)
     }
 
     @Test("complete returns false and flags failure when the service throws")
@@ -92,17 +133,19 @@ struct OnboardingViewModelTests {
         let sut = makeSUT(service: service)
         sut.toggle(sut.starters[0])
 
-        #expect(await sut.complete() == false)
+        #expect(await sut.complete(requestingReminders: true) == false)
         #expect(sut.completionFailed)
     }
 
     @Test("complete with no selection returns false without calling the service")
     func completeWithoutSelection() async {
         let service = StubOnboardingService()
-        let sut = makeSUT(service: service)
+        let reminders = SpyReminders()
+        let sut = makeSUT(service: service, reminders: reminders)
 
-        #expect(await sut.complete() == false)
+        #expect(await sut.complete(requestingReminders: true) == false)
         #expect(service.completed.isEmpty)
+        #expect(reminders.authorizationCallCount == 0)
     }
 
     @Test("a second complete while one is in flight is ignored")
@@ -114,14 +157,18 @@ struct OnboardingViewModelTests {
         // Kick off the first completion and wait until it is suspended inside the service.
         await withCheckedContinuation { entered in
             service.onEntered = { entered.resume() }
-            Task { _ = await sut.complete() }
+            Task { _ = await sut.complete(requestingReminders: false) }
         }
 
-        let second = await sut.complete()   // guard should reject this immediately
+        let second = await sut.complete(requestingReminders: false)   // guard should reject this immediately
         #expect(second == false)
         #expect(service.callCount == 1)
 
         service.release()
+    }
+
+    private static func habit(_ title: String) -> Habit {
+        Habit(id: UUID(), title: title, schedule: .daily, createdAt: Date(timeIntervalSince1970: 0))
     }
 }
 
@@ -130,11 +177,38 @@ private enum StubError: Error { case boom }
 @MainActor
 private final class StubOnboardingService: OnboardingService {
     var error: Error?
+    let seededHabits: [Habit]
     private(set) var completed: [[StarterHabit]] = []
 
-    func completeOnboarding(with selection: [StarterHabit]) async throws {
+    init(seededHabits: [Habit] = []) {
+        self.seededHabits = seededHabits
+    }
+
+    @discardableResult
+    func completeOnboarding(with selection: [StarterHabit]) async throws -> [Habit] {
         if let error { throw error }
         completed.append(selection)
+        return seededHabits
+    }
+}
+
+@MainActor
+private final class SpyReminders: OnboardingReminderScheduling {
+    let granted: Bool
+    private(set) var authorizationCallCount = 0
+    private(set) var scheduled: [[Habit]] = []
+
+    init(granted: Bool = true) {
+        self.granted = granted
+    }
+
+    func requestAuthorization() async -> Bool {
+        authorizationCallCount += 1
+        return granted
+    }
+
+    func schedule(for habits: [Habit]) async {
+        scheduled.append(habits)
     }
 }
 
@@ -146,12 +220,14 @@ private final class GatedOnboardingService: OnboardingService {
     var onEntered: (() -> Void)?
     private var gate: CheckedContinuation<Void, Never>?
 
-    func completeOnboarding(with selection: [StarterHabit]) async throws {
+    @discardableResult
+    func completeOnboarding(with selection: [StarterHabit]) async throws -> [Habit] {
         callCount += 1
         await withCheckedContinuation { continuation in
             gate = continuation
             onEntered?()
         }
+        return []
     }
 
     func release() {
