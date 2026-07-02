@@ -19,7 +19,9 @@ public struct LocalOnboardingService: OnboardingService {
         self.makeID = makeID
     }
 
-    public func completeOnboarding(with selection: [StarterHabit]) async throws {
+    @discardableResult
+    public func completeOnboarding(with selection: [StarterHabit]) async throws -> [Habit] {
+        var seeded: [Habit] = []
         for starter in selection {
             let habit = Habit(
                 id: makeID(),
@@ -31,7 +33,9 @@ public struct LocalOnboardingService: OnboardingService {
                 createdAt: now()
             )
             try await store.insert(habit)
+            seeded.append(habit)
         }
         preferences.setHasOnboarded(true)
+        return seeded
     }
 }

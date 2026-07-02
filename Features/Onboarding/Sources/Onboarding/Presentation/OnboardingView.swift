@@ -20,7 +20,11 @@ public struct OnboardingView: View {
                 case 1:
                     PickHabitsScreen(viewModel: viewModel)
                 default:
-                    PermissionScreen(viewModel: viewModel, onFinish: finish)
+                    PermissionScreen(
+                        viewModel: viewModel,
+                        onAllow: { finish(requestingReminders: true) },
+                        onSkip: { finish(requestingReminders: false) }
+                    )
                 }
             }
             .transition(.asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)))
@@ -28,8 +32,8 @@ public struct OnboardingView: View {
         .animation(.easeInOut, value: viewModel.currentPage)
     }
 
-    private func finish() {
-        Task { if await viewModel.complete() { onFinish() } }
+    private func finish(requestingReminders: Bool) {
+        Task { if await viewModel.complete(requestingReminders: requestingReminders) { onFinish() } }
     }
 }
 
@@ -139,7 +143,8 @@ private struct StarterRow: View {
 
 private struct PermissionScreen: View {
     let viewModel: OnboardingViewModel
-    let onFinish: () -> Void
+    let onAllow: () -> Void
+    let onSkip: () -> Void
 
     @ScaledMetric(relativeTo: .largeTitle) private var iconSize = 48
 
@@ -166,8 +171,8 @@ private struct PermissionScreen: View {
             }
             Spacer()
             VStack(spacing: DQSpacing.medium) {
-                PrimaryButton(title: "Allow reminders", action: onFinish)
-                SecondaryButton(title: "Maybe later", action: onFinish)
+                PrimaryButton(title: "Allow reminders", action: onAllow)
+                SecondaryButton(title: "Maybe later", action: onSkip)
             }
             .disabled(viewModel.isCompleting)
             SecondaryButton(title: "Back") { viewModel.back() }
@@ -214,10 +219,18 @@ private struct SecondaryButton: View {
 
 #if DEBUG
 private struct PreviewOnboardingService: OnboardingService {
-    func completeOnboarding(with selection: [StarterHabit]) async throws {}
+    func completeOnboarding(with selection: [StarterHabit]) async throws -> [Habit] { [] }
+}
+
+private struct PreviewReminders: OnboardingReminderScheduling {
+    func requestAuthorization() async -> Bool { true }
+    func schedule(for habits: [Habit]) async {}
 }
 
 #Preview("Flow") {
-    OnboardingView(viewModel: OnboardingViewModel(service: PreviewOnboardingService()), onFinish: {})
+    OnboardingView(
+        viewModel: OnboardingViewModel(service: PreviewOnboardingService(), reminders: PreviewReminders()),
+        onFinish: {}
+    )
 }
 #endif

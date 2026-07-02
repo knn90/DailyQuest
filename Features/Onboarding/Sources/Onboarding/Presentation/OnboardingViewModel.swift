@@ -14,9 +14,15 @@ public final class OnboardingViewModel {
     public private(set) var completionFailed = false
 
     private let service: OnboardingService
+    private let reminders: OnboardingReminderScheduling
 
-    public init(service: OnboardingService, starters: [StarterHabit] = StarterHabit.catalog) {
+    public init(
+        service: OnboardingService,
+        reminders: OnboardingReminderScheduling,
+        starters: [StarterHabit] = StarterHabit.catalog
+    ) {
         self.service = service
+        self.reminders = reminders
         self.starters = starters
     }
 
@@ -46,14 +52,19 @@ public final class OnboardingViewModel {
         if currentPage > 0 { currentPage -= 1 }
     }
 
-    public func complete() async -> Bool {
+    /// Seeds the selected habits. When `requestingReminders` is true, asks for notification permission
+    /// and, only on grant, schedules reminders for the just-seeded habits.
+    public func complete(requestingReminders: Bool) async -> Bool {
         guard !isCompleting else { return false }
         guard !selectedIDs.isEmpty else { return false }
         isCompleting = true
         completionFailed = false
         defer { isCompleting = false }
         do {
-            try await service.completeOnboarding(with: selectedStarters)
+            let seeded = try await service.completeOnboarding(with: selectedStarters)
+            if requestingReminders, await reminders.requestAuthorization() {
+                await reminders.schedule(for: seeded)
+            }
             return true
         } catch {
             completionFailed = true

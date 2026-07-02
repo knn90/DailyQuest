@@ -26,7 +26,11 @@ struct ViewFactory {
             store: SwiftDataHabitStore(modelContainer: modelContainer),
             preferences: UserDefaultsPreferencesStore()
         )
-        return OnboardingView(viewModel: OnboardingViewModel(service: service), onFinish: onFinish)
+        let viewModel = OnboardingViewModel(
+            service: service,
+            reminders: OnboardingReminders(scheduler: reminderScheduler)
+        )
+        return OnboardingView(viewModel: viewModel, onFinish: onFinish)
     }
 
     func makeHabitEditView(
@@ -84,6 +88,20 @@ struct ViewFactory {
     func makeHabitDetailView(habitId: UUID) -> some View {
         let service = LocalHabitDetailService(store: SwiftDataHabitStore(modelContainer: modelContainer))
         return HabitDetailView(viewModel: HabitDetailViewModel(habitId: habitId, service: service))
+    }
+}
+
+/// Adapts the app's `ReminderScheduler` to the reminder capability onboarding depends on, keeping the
+/// Onboarding module free of any Reminders import.
+private struct OnboardingReminders: OnboardingReminderScheduling {
+    let scheduler: ReminderScheduler
+
+    func requestAuthorization() async -> Bool {
+        await scheduler.requestAuthorization()
+    }
+
+    func schedule(for habits: [Habit]) async {
+        await scheduler.rescheduleAll(for: habits)
     }
 }
 
