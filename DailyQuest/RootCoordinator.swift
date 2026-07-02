@@ -2,7 +2,7 @@ import Core
 import SwiftUI
 
 enum OnboardingFlag {
-    static let key = "hasOnboarded"
+    static let key = UserDefaultsPreferencesStore.Key.hasOnboarded
 }
 
 struct RootCoordinator: View {

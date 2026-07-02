@@ -1,6 +1,7 @@
 import Core
 import HabitDetail
 import HabitEditor
+import Onboarding
 import Reminders
 import SwiftData
 import SwiftUI
@@ -21,7 +22,11 @@ struct ViewFactory {
     }
 
     func makeOnboardingView(onFinish: @escaping () -> Void) -> some View {
-        OnboardingFlowView(onFinish: onFinish)
+        let service = LocalOnboardingService(
+            store: SwiftDataHabitStore(modelContainer: modelContainer),
+            preferences: UserDefaultsPreferencesStore()
+        )
+        return OnboardingView(viewModel: OnboardingViewModel(service: service), onFinish: onFinish)
     }
 
     func makeHabitEditView(
