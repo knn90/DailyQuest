@@ -5,14 +5,11 @@ import Today
 struct MainTabView: View {
     let viewFactory: ViewFactory
 
+    // Single screen for now — rendered directly so no tab bar shows.
+    // Re-wrap in a TabView (with tabItem labels) once a second tab exists.
     var body: some View {
-        TabView {
-            TodayTab(viewFactory: viewFactory)
-                .tabItem {
-                    Label("Today", systemImage: "checkmark.circle")
-                }
-        }
-        .task { await viewFactory.syncRemindersOnLaunch() }
+        TodayTab(viewFactory: viewFactory)
+            .task { await viewFactory.syncRemindersOnLaunch() }
     }
 }
 

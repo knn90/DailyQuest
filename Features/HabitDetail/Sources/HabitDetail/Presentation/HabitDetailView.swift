@@ -3,10 +3,10 @@ import SwiftUI
 
 @MainActor
 public struct HabitDetailView: View {
-    private let viewModel: HabitDetailViewModel
+    @State private var viewModel: HabitDetailViewModel
 
     public init(viewModel: HabitDetailViewModel) {
-        self.viewModel = viewModel
+        _viewModel = State(initialValue: viewModel)
     }
 
     public var body: some View {

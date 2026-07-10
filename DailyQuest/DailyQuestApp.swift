@@ -8,6 +8,9 @@ struct DailyQuestApp: App {
     init() {
         do {
             let modelContainer = try ModelContainerFactory.make()
+            #if DEBUG
+            DebugSeed.seedIfNeeded(modelContainer)
+            #endif
             viewFactory = ViewFactory(modelContainer: modelContainer)
         } catch {
             fatalError("Failed to create the model container: \(error)")

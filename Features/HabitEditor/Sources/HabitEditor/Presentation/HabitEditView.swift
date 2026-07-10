@@ -63,7 +63,7 @@ public struct HabitEditView: View {
     }
 
     private var cueSection: some View {
-        Section("Cue time") {
+        Section("Reminder") {
             Toggle("Remind me", isOn: $viewModel.hasCueTime)
             if viewModel.hasCueTime {
                 DatePicker(

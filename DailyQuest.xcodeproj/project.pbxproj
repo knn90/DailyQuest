@@ -12,6 +12,7 @@
 		A1000000000000000000A003 /* Core in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000030001 /* Core */; };
 		A1000000000000000000A004 /* RootCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B004 /* RootCoordinator.swift */; };
 		A1000000000000000000A005 /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B005 /* MainTabView.swift */; };
+		A1000000000000000000A006 /* DebugSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B006 /* DebugSeed.swift */; };
 		A1000000000000000000A008 /* ViewFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B008 /* ViewFactory.swift */; };
 		A1000000000000000000A009 /* Today in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000030002 /* Today */; };
 		A1000000000000000000A010 /* HabitEditor in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000030003 /* HabitEditor */; };
@@ -26,6 +27,7 @@
 		A1000000000000000000B002 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A1000000000000000000B004 /* RootCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootCoordinator.swift; sourceTree = "<group>"; };
 		A1000000000000000000B005 /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
+		A1000000000000000000B006 /* DebugSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugSeed.swift; sourceTree = "<group>"; };
 		A1000000000000000000B008 /* ViewFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewFactory.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -61,6 +63,7 @@
 				A1000000000000000000B004 /* RootCoordinator.swift */,
 				A1000000000000000000B008 /* ViewFactory.swift */,
 				A1000000000000000000B005 /* MainTabView.swift */,
+				A1000000000000000000B006 /* DebugSeed.swift */,
 				A1000000000000000000B002 /* Assets.xcassets */,
 			);
 			path = DailyQuest;
@@ -219,6 +222,7 @@
 				A1000000000000000000A004 /* RootCoordinator.swift in Sources */,
 				A1000000000000000000A008 /* ViewFactory.swift in Sources */,
 				A1000000000000000000A005 /* MainTabView.swift in Sources */,
+				A1000000000000000000A006 /* DebugSeed.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
