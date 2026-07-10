@@ -51,4 +51,9 @@ public struct LocalHabitEditorService: HabitEditorService {
         try await store.archive(id: id, at: now())
         onEvent(.archived(id))
     }
+
+    public func delete(id: UUID) async throws {
+        try await store.delete(id: id)
+        onEvent(.deleted(id))
+    }
 }

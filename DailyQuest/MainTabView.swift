@@ -39,6 +39,12 @@ private struct TodayTab: View {
                         await viewModel.load()
                     }
                 },
+                onDeleteHabit: { habit in
+                    Task {
+                        await viewFactory.deleteHabit(id: habit.id)
+                        await viewModel.load()
+                    }
+                },
                 onSelectHabit: { selectedHabitId = $0.id }
             )
             .navigationDestination(item: $selectedHabitId) { habitId in

@@ -72,6 +72,33 @@ struct SwiftDataHabitStoreTests {
         }
     }
 
+    @Test("delete removes the habit and cascades its completions")
+    func deleteCascadesCompletions() async throws {
+        let container = try ModelContainerFactory.make(inMemory: true)
+        let store = SwiftDataHabitStore(modelContainer: container)
+        let habit = makeHabit(title: "Junk", schedule: .daily)
+        try await store.insert(habit)
+        try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habit.id, date: Date(timeIntervalSince1970: 100)))
+        try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habit.id, date: Date(timeIntervalSince1970: 200)))
+
+        try await store.delete(id: habit.id)
+
+        #expect(try await store.fetchHabit(id: habit.id) == nil)
+        // Assert no orphaned completion rows survive the cascade, read from a fresh context.
+        let context = ModelContext(container)
+        let orphans = try context.fetch(FetchDescriptor<LocalHabitCompletion>())
+        #expect(orphans.isEmpty)
+    }
+
+    @Test("delete throws when the habit does not exist")
+    func deleteMissingHabit() async throws {
+        let store = try makeStore()
+
+        await #expect(throws: SwiftDataHabitStore.StoreError.habitNotFound) {
+            try await store.delete(id: UUID())
+        }
+    }
+
     // MARK: - fetchHabit(id:)
 
     @Test("fetchHabit returns the persisted habit regardless of schedule day")

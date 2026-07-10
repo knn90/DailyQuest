@@ -8,6 +8,7 @@ public struct TodayView: View {
     private let onAddHabit: () -> Void
     private let onEditHabit: (TodayHabit) -> Void
     private let onArchiveHabit: (TodayHabit) -> Void
+    private let onDeleteHabit: (TodayHabit) -> Void
     private let onSelectHabit: (TodayHabit) -> Void
 
     public init(
@@ -15,12 +16,14 @@ public struct TodayView: View {
         onAddHabit: @escaping () -> Void = {},
         onEditHabit: @escaping (TodayHabit) -> Void = { _ in },
         onArchiveHabit: @escaping (TodayHabit) -> Void = { _ in },
+        onDeleteHabit: @escaping (TodayHabit) -> Void = { _ in },
         onSelectHabit: @escaping (TodayHabit) -> Void = { _ in }
     ) {
         self.viewModel = viewModel
         self.onAddHabit = onAddHabit
         self.onEditHabit = onEditHabit
         self.onArchiveHabit = onArchiveHabit
+        self.onDeleteHabit = onDeleteHabit
         self.onSelectHabit = onSelectHabit
     }
 
@@ -42,6 +45,7 @@ public struct TodayView: View {
                                 onToggle: { Task { await viewModel.toggle(habitId: habit.id) } },
                                 onEdit: { onEditHabit(habit) },
                                 onArchive: { onArchiveHabit(habit) },
+                                onDelete: { onDeleteHabit(habit) },
                                 onSelect: { onSelectHabit(habit) }
                             )
                         }
@@ -69,7 +73,10 @@ private struct TodayHabitRow: View {
     let onToggle: () -> Void
     let onEdit: () -> Void
     let onArchive: () -> Void
+    let onDelete: () -> Void
     let onSelect: () -> Void
+
+    @State private var confirmingDelete = false
 
     var body: some View {
         HStack(spacing: DQSpacing.small) {
@@ -120,7 +127,18 @@ private struct TodayHabitRow: View {
         )
         .contextMenu {
             Button("Edit", systemImage: "pencil", action: onEdit)
-            Button("Archive", systemImage: "archivebox", role: .destructive, action: onArchive)
+            Button("Archive", systemImage: "archivebox", action: onArchive)
+            Button("Delete", systemImage: "trash", role: .destructive) { confirmingDelete = true }
+        }
+        .confirmationDialog(
+            "Delete this habit?",
+            isPresented: $confirmingDelete,
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive, action: onDelete)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This permanently removes the habit and its history. This can't be undone.")
         }
     }
 

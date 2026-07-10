@@ -5,6 +5,7 @@ import SwiftUI
 public struct HabitEditView: View {
     @Bindable private var viewModel: HabitEditViewModel
     private let onClose: () -> Void
+    @State private var confirmingDelete = false
 
     public init(viewModel: HabitEditViewModel, onClose: @escaping () -> Void) {
         self.viewModel = viewModel
@@ -20,7 +21,18 @@ public struct HabitEditView: View {
                 cueSection
                 if viewModel.isEditing {
                     archiveSection
+                    deleteSection
                 }
+            }
+            .confirmationDialog(
+                "Delete this habit?",
+                isPresented: $confirmingDelete,
+                titleVisibility: .visible
+            ) {
+                Button("Delete", role: .destructive, action: delete)
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This permanently removes the habit and its history. This can't be undone.")
             }
             .navigationTitle(viewModel.isEditing ? "Edit Habit" : "New Habit")
             .navigationBarTitleDisplayMode(.inline)
@@ -77,7 +89,13 @@ public struct HabitEditView: View {
 
     private var archiveSection: some View {
         Section {
-            Button("Archive habit", role: .destructive, action: archive)
+            Button("Archive habit", action: archive)
+        }
+    }
+
+    private var deleteSection: some View {
+        Section {
+            Button("Delete habit", role: .destructive) { confirmingDelete = true }
         }
     }
 
@@ -90,6 +108,12 @@ public struct HabitEditView: View {
     private func archive() {
         Task {
             if await viewModel.archive() { onClose() }
+        }
+    }
+
+    private func delete() {
+        Task {
+            if await viewModel.delete() { onClose() }
         }
     }
 }
@@ -168,5 +192,6 @@ private final class PreviewHabitEditorService: HabitEditorService {
     }
     func update(_ habit: Habit) async throws {}
     func archive(id: UUID) async throws {}
+    func delete(id: UUID) async throws {}
 }
 #endif

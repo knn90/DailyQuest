@@ -132,6 +132,33 @@ struct LocalHabitEditorServiceTests {
         #expect(recorder.events.isEmpty)
     }
 
+    // MARK: - delete
+
+    @Test("delete removes the habit and emits a deleted event")
+    func deleteRemovesHabit() async throws {
+        let store = try makeStore()
+        let recorder = EventRecorder()
+        let service = makeService(store: store, now: day(0), onEvent: recorder.record)
+        let habit = try await service.create(HabitDraft(title: "Junk", schedule: .daily))
+
+        try await service.delete(id: habit.id)
+
+        #expect(try await store.fetchHabit(id: habit.id) == nil)
+        #expect(recorder.events == [.created(habit), .deleted(habit.id)])
+    }
+
+    @Test("delete throws when the habit does not exist")
+    func deleteThrowsForMissingHabit() async throws {
+        let store = try makeStore()
+        let recorder = EventRecorder()
+        let service = makeService(store: store, now: day(0), onEvent: recorder.record)
+
+        await #expect(throws: SwiftDataHabitStore.StoreError.habitNotFound) {
+            try await service.delete(id: UUID())
+        }
+        #expect(recorder.events.isEmpty)
+    }
+
     // MARK: - Helpers
 
     private func makeStore() throws -> SwiftDataHabitStore {

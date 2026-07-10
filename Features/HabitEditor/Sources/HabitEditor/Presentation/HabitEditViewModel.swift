@@ -158,6 +158,17 @@ public final class HabitEditViewModel {
         }
     }
 
+    @discardableResult
+    public func delete() async -> Bool {
+        guard case .edit(let id) = mode else { return false }
+        do {
+            try await service.delete(id: id)
+            return true
+        } catch {
+            return false
+        }
+    }
+
     // MARK: - Private
 
     private var selectedWeekdays: Set<Weekday> {

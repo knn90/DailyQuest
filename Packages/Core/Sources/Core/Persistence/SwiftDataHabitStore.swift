@@ -38,6 +38,14 @@ public actor SwiftDataHabitStore {
         try modelContext.save()
     }
 
+    /// Permanently removes the habit. Its completions are erased via the `.cascade` delete rule
+    /// on `LocalHabit.completions`.
+    public func delete(id: UUID) throws {
+        let local = try requireLocalHabit(id: id)
+        modelContext.delete(local)
+        try modelContext.save()
+    }
+
     public func fetchHabit(id: UUID) throws -> Habit? {
         let descriptor = FetchDescriptor<LocalHabit>(predicate: #Predicate { $0.id == id })
         return try modelContext.fetch(descriptor).first?.toDomain()

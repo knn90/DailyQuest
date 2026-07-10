@@ -55,6 +55,14 @@ struct ViewFactory {
         try? await service.archive(id: id)
     }
 
+    func deleteHabit(id: UUID) async {
+        let service = LocalHabitEditorService(
+            store: SwiftDataHabitStore(modelContainer: modelContainer),
+            onEvent: makeReminderOnEvent()
+        )
+        try? await service.delete(id: id)
+    }
+
     /// Requests notification authorization and reschedules reminders for every active habit.
     /// Runs once when the main flow appears (the OS can drop pending notifications).
     func syncRemindersOnLaunch() async {
@@ -78,7 +86,7 @@ struct ViewFactory {
                 switch event {
                 case let .created(habit), let .updated(habit):
                     await scheduler.schedule(for: habit)
-                case let .archived(id):
+                case let .archived(id), let .deleted(id):
                     await scheduler.cancel(habitId: id)
                 }
             }
