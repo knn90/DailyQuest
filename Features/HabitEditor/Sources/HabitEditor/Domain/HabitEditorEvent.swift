@@ -7,4 +7,5 @@ public enum HabitEditorEvent: Equatable, Sendable {
     case created(Habit)
     case updated(Habit)
     case archived(UUID)
+    case deleted(UUID)
 }

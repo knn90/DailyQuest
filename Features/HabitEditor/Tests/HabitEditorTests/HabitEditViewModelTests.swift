@@ -230,6 +230,31 @@ struct HabitEditViewModelTests {
         #expect(service.archivedIds.isEmpty)
     }
 
+    // MARK: - delete
+
+    @Test("delete forwards the id to the service in edit mode")
+    func deleteForwardsId() async {
+        let id = UUID()
+        let service = StubHabitEditorService()
+        let sut = makeSUT(mode: .edit(id), service: service)
+
+        let ok = await sut.delete()
+
+        #expect(ok)
+        #expect(service.deletedIds == [id])
+    }
+
+    @Test("delete is a no-op in create mode")
+    func deleteNoOpInCreate() async {
+        let service = StubHabitEditorService()
+        let sut = makeSUT(mode: .create, service: service)
+
+        let ok = await sut.delete()
+
+        #expect(!ok)
+        #expect(service.deletedIds.isEmpty)
+    }
+
     // MARK: - Helpers
 
     private func makeSUT(
@@ -257,10 +282,12 @@ private final class StubHabitEditorService: HabitEditorService {
     var createError: Error?
     var updateError: Error?
     var archiveError: Error?
+    var deleteError: Error?
     private(set) var fetchedIds: [UUID] = []
     private(set) var created: [HabitDraft] = []
     private(set) var updated: [Habit] = []
     private(set) var archivedIds: [UUID] = []
+    private(set) var deletedIds: [UUID] = []
 
     func fetch(id: UUID) async throws -> Habit? {
         fetchedIds.append(id)
@@ -282,5 +309,10 @@ private final class StubHabitEditorService: HabitEditorService {
     func archive(id: UUID) async throws {
         archivedIds.append(id)
         if let archiveError { throw archiveError }
+    }
+
+    func delete(id: UUID) async throws {
+        deletedIds.append(id)
+        if let deleteError { throw deleteError }
     }
 }

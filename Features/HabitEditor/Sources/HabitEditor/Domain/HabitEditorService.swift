@@ -7,4 +7,5 @@ public protocol HabitEditorService: Sendable {
     func create(_ draft: HabitDraft) async throws -> Habit
     func update(_ habit: Habit) async throws
     func archive(id: UUID) async throws
+    func delete(id: UUID) async throws
 }
