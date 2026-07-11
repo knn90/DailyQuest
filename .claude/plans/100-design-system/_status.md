@@ -12,7 +12,7 @@
 - [x] Approval
 - [x] Implement
 - [x] Commit
-- [ ] PR
+- [x] PR → https://github.com/knn90/DailyQuest/pull/102
 
 ## Notes
 - Brainstorm: .claude/reports/brainstorm-260710-1116-design-system.md (Approach 1)
