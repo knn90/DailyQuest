@@ -123,28 +123,28 @@ private struct WeekdayPicker: View {
     let onToggle: (Weekday) -> Void
 
     var body: some View {
-        HStack(spacing: DQSpacing.small) {
+        HStack(spacing: DesignSystem.Spacing.sm) {
             ForEach(Weekday.allCases, id: \.self) { day in
                 let selected = isSelected(day)
                 Button {
                     onToggle(day)
                 } label: {
                     Text(Self.symbol(day))
-                        .font(.dqCaption)
+                        .font(DesignSystem.Font.caption)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, DQSpacing.small)
+                        .padding(.vertical, DesignSystem.Spacing.sm)
                         .background(
                             Circle()
-                                .fill(selected ? Color.dqPrimary : Color.clear)
+                                .fill(selected ? DesignSystem.Color.accent : Color.clear)
                         )
-                        .foregroundStyle(selected ? Color.dqBackground : Color.dqPrimary)
+                        .foregroundStyle(selected ? DesignSystem.Color.background : DesignSystem.Color.textPrimary)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Self.accessibilityName(day))
                 .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
             }
         }
-        .padding(.vertical, DQSpacing.xSmall)
+        .padding(.vertical, DesignSystem.Spacing.xs)
     }
 
     private static func symbol(_ day: Weekday) -> String {

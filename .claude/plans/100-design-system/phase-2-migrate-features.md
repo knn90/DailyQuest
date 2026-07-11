@@ -15,10 +15,10 @@ Rewrite every feature view to use `DesignSystem.*` tokens and eliminate hardcode
 4. **Migrate Onboarding** (file: `OnboardingView.swift`, size: S) — dq*→`DesignSystem.*` (15 colors, 11 fonts, 18 spacings); **`.red`(169)→`DesignSystem.Color.error`**; **`cornerRadius: DQSpacing.medium`(131) misuse→`Radius.card`**. Leave `.system(size: iconSize)`(155, already @ScaledMetric) and state-driven `.opacity` (100,137) as-is.
 
 ### Checkpoint
-- [ ] After each step: build that module's scheme (iPhone 17 sim) — green.
-- [ ] Full workspace builds; existing feature tests pass.
-- [ ] Acceptance criteria above all met.
-- [ ] Manual: each migrated screen's `#Preview` unchanged in light + dark.
+- [x] Each module built + tested (iPhone 17 sim) — green: Today 26, HabitDetail 30, HabitEditor 38, Onboarding 24 tests pass.
+- [x] Full feature suite passes; no `dq*`/`DQSpacing`/hardcoded literals remain (grep-clean except intentional @ScaledMetric icon).
+- [x] Acceptance criteria above all met.
+- [ ] Manual: each migrated screen's `#Preview` unchanged in light + dark. (visual pass — see Finalize note)
 
 ### Depends on
 Phase 1

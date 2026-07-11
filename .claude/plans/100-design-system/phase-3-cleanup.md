@@ -13,9 +13,9 @@ Delete the temporary legacy forwarders now that every feature uses `DesignSystem
 2. **Grep sweep** (size: XS) — run the AC2 grep set; any hit → fix in place. Confirm `DesignSystemCatalog` and all `#Preview`s still compile.
 
 ### Checkpoint
-- [ ] `git grep -nE 'Color\.dq|Font\.dq|\.dq(Title|Body|Caption)|DQSpacing|cornerRadius: *[0-9]' -- Features DailyQuest` returns nothing.
-- [ ] Build workspace + run all package tests (iPhone 17 sim) — green.
-- [ ] Manual: spot-check Today, HabitDetail, HabitEditor, Onboarding in light + dark — identical to pre-refactor.
+- [x] Grep sweep returns nothing (only Onboarding:155 `@ScaledMetric` icon, intentional).
+- [x] Full suite green — 151 tests / 16 suites across Core + all features (iPhone 17 sim).
+- [ ] Manual: spot-check Today, HabitDetail, HabitEditor, Onboarding in light + dark — identical to pre-refactor. (visual pass — see Finalize note)
 
 ### Depends on
 Phase 2

@@ -1,5 +1,6 @@
 import SwiftUI
 import Testing
+import UIKit
 @testable import Core
 
 @Suite struct DesignSystemTests {
@@ -17,14 +18,14 @@ import Testing
         #expect(DesignSystem.Radius.card == 12)
     }
 
-    // Compile-level: referencing every accessor proves the public API surface exists.
-    @Test func colorAccessorsResolve() {
-        _ = DesignSystem.Color.textPrimary
-        _ = DesignSystem.Color.textSecondary
-        _ = DesignSystem.Color.background
-        _ = DesignSystem.Color.checkFill
-        _ = DesignSystem.Color.accent
-        _ = DesignSystem.Color.error
+    // Every backing asset must resolve at runtime — a typo'd name would compile and then
+    // render nothing, since SwiftUI.Color(_:bundle:) fails silently.
+    @Test(arguments: ["DQPrimary", "DQAccent", "DQBackground", "DQCheckFill", "DQError"])
+    func colorAssetResolves(_ name: String) {
+        #expect(
+            UIColor(named: name, in: DesignSystem.resourceBundle, compatibleWith: nil) != nil,
+            "missing color asset \(name)"
+        )
     }
 
     @Test func fontAccessorsResolve() {

@@ -10,8 +10,8 @@
 - [x] Plan
 - [x] Grill
 - [x] Approval
-- [ ] Implement
-- [ ] Commit
+- [x] Implement
+- [x] Commit
 - [ ] PR
 
 ## Notes

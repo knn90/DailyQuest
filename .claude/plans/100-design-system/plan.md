@@ -1,7 +1,7 @@
 ---
 title: Formalize DesignSystem namespace
 ticket: "#100"
-status: pending
+status: completed
 complexity: MEDIUM
 mode: auto
 blockedBy: []

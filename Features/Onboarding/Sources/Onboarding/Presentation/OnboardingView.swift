@@ -12,7 +12,7 @@ public struct OnboardingView: View {
 
     public var body: some View {
         ZStack {
-            Color.dqBackground.ignoresSafeArea()
+            DesignSystem.Color.background.ignoresSafeArea()
             Group {
                 switch viewModel.currentPage {
                 case 0:
@@ -43,21 +43,21 @@ private struct IdentityScreen: View {
     let onContinue: () -> Void
 
     var body: some View {
-        VStack(spacing: DQSpacing.xLarge) {
+        VStack(spacing: DesignSystem.Spacing.xl) {
             Spacer()
             Text("Small habits, big change")
-                .font(.dqTitle)
-                .foregroundStyle(Color.dqPrimary)
+                .font(DesignSystem.Font.title)
+                .foregroundStyle(DesignSystem.Color.textPrimary)
                 .multilineTextAlignment(.center)
             Text("You don't rise to your goals — you fall to your systems. Start by casting a vote for the person you want to become.")
-                .font(.dqBody)
-                .foregroundStyle(Color.dqAccent)
+                .font(DesignSystem.Font.body)
+                .foregroundStyle(DesignSystem.Color.textSecondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
             Spacer()
             PrimaryButton(title: "Continue", action: onContinue)
         }
-        .padding(DQSpacing.large)
+        .padding(DesignSystem.Spacing.lg)
     }
 }
 
@@ -67,20 +67,20 @@ private struct PickHabitsScreen: View {
     let viewModel: OnboardingViewModel
 
     var body: some View {
-        VStack(spacing: DQSpacing.large) {
-            VStack(spacing: DQSpacing.small) {
+        VStack(spacing: DesignSystem.Spacing.lg) {
+            VStack(spacing: DesignSystem.Spacing.sm) {
                 Text("Pick your first habits")
-                    .font(.dqTitle)
-                    .foregroundStyle(Color.dqPrimary)
+                    .font(DesignSystem.Font.title)
+                    .foregroundStyle(DesignSystem.Color.textPrimary)
                 Text("Choose 1–3 to start. You can always add more later.")
-                    .font(.dqCaption)
-                    .foregroundStyle(Color.dqAccent)
+                    .font(DesignSystem.Font.caption)
+                    .foregroundStyle(DesignSystem.Color.textSecondary)
                     .multilineTextAlignment(.center)
             }
-            .padding(.top, DQSpacing.large)
+            .padding(.top, DesignSystem.Spacing.lg)
 
             ScrollView {
-                VStack(spacing: DQSpacing.small) {
+                VStack(spacing: DesignSystem.Spacing.sm) {
                     ForEach(viewModel.starters) { starter in
                         StarterRow(
                             starter: starter,
@@ -90,17 +90,17 @@ private struct PickHabitsScreen: View {
                         )
                     }
                 }
-                .padding(.horizontal, DQSpacing.small)
+                .padding(.horizontal, DesignSystem.Spacing.sm)
             }
 
-            HStack(spacing: DQSpacing.medium) {
+            HStack(spacing: DesignSystem.Spacing.md) {
                 SecondaryButton(title: "Back") { viewModel.back() }
                 PrimaryButton(title: "Continue") { viewModel.advance(from: 1) }
                     .disabled(!viewModel.canContinueFromPicker)
                     .opacity(viewModel.canContinueFromPicker ? 1 : 0.4)
             }
         }
-        .padding(DQSpacing.large)
+        .padding(DesignSystem.Spacing.lg)
     }
 }
 
@@ -112,24 +112,24 @@ private struct StarterRow: View {
 
     var body: some View {
         Button(action: onTap) {
-            HStack(spacing: DQSpacing.medium) {
-                VStack(alignment: .leading, spacing: DQSpacing.xSmall) {
+            HStack(spacing: DesignSystem.Spacing.md) {
+                VStack(alignment: .leading, spacing: DesignSystem.Spacing.xs) {
                     Text(starter.title)
-                        .font(.dqBody)
-                        .foregroundStyle(Color.dqPrimary)
+                        .font(DesignSystem.Font.body)
+                        .foregroundStyle(DesignSystem.Color.textPrimary)
                     Text(starter.tinyVersion)
-                        .font(.dqCaption)
-                        .foregroundStyle(Color.dqAccent)
+                        .font(DesignSystem.Font.caption)
+                        .foregroundStyle(DesignSystem.Color.textSecondary)
                 }
                 Spacer()
                 CheckBadge(isChecked: isSelected)
                     .accessibilityHidden(true)
             }
-            .padding(DQSpacing.medium)
-            .background(Color.dqBackground)
+            .padding(DesignSystem.Spacing.md)
+            .background(DesignSystem.Color.background)
             .overlay(
-                RoundedRectangle(cornerRadius: DQSpacing.medium)
-                    .stroke(isSelected ? Color.dqPrimary : Color.dqAccent.opacity(0.3), lineWidth: isSelected ? 2 : 1)
+                RoundedRectangle(cornerRadius: DesignSystem.Radius.card)
+                    .stroke(isSelected ? DesignSystem.Color.accent : DesignSystem.Color.textSecondary.opacity(0.3), lineWidth: isSelected ? 2 : 1)
             )
         }
         .buttonStyle(.plain)
@@ -149,37 +149,37 @@ private struct PermissionScreen: View {
     @ScaledMetric(relativeTo: .largeTitle) private var iconSize = 48
 
     var body: some View {
-        VStack(spacing: DQSpacing.xLarge) {
+        VStack(spacing: DesignSystem.Spacing.xl) {
             Spacer()
             Image(systemName: "bell.badge")
                 .font(.system(size: iconSize, weight: .semibold))
-                .foregroundStyle(Color.dqPrimary)
+                .foregroundStyle(DesignSystem.Color.textPrimary)
                 .accessibilityHidden(true)
             Text("A gentle nudge?")
-                .font(.dqTitle)
-                .foregroundStyle(Color.dqPrimary)
+                .font(DesignSystem.Font.title)
+                .foregroundStyle(DesignSystem.Color.textPrimary)
             Text("Reminders help you show up at the right moment. We'll only nudge you for the habits you chose.")
-                .font(.dqBody)
-                .foregroundStyle(Color.dqAccent)
+                .font(DesignSystem.Font.body)
+                .foregroundStyle(DesignSystem.Color.textSecondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
             if viewModel.completionFailed {
                 Text("Something went wrong saving your habits. Please try again.")
-                    .font(.dqCaption)
-                    .foregroundStyle(.red)
+                    .font(DesignSystem.Font.caption)
+                    .foregroundStyle(DesignSystem.Color.error)
                     .multilineTextAlignment(.center)
             }
             Spacer()
-            VStack(spacing: DQSpacing.medium) {
+            VStack(spacing: DesignSystem.Spacing.md) {
                 PrimaryButton(title: "Allow reminders", action: onAllow)
                 SecondaryButton(title: "Maybe later", action: onSkip)
             }
             .disabled(viewModel.isCompleting)
             SecondaryButton(title: "Back") { viewModel.back() }
                 .disabled(viewModel.isCompleting)
-                .padding(.top, DQSpacing.small)
+                .padding(.top, DesignSystem.Spacing.sm)
         }
-        .padding(DQSpacing.large)
+        .padding(DesignSystem.Spacing.lg)
     }
 }
 
@@ -192,11 +192,11 @@ private struct PrimaryButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.dqBody)
+                .font(DesignSystem.Font.body)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, DQSpacing.medium)
-                .background(Color.dqPrimary, in: .capsule)
-                .foregroundStyle(Color.dqBackground)
+                .padding(.vertical, DesignSystem.Spacing.md)
+                .background(DesignSystem.Color.accent, in: .capsule)
+                .foregroundStyle(DesignSystem.Color.background)
         }
         .buttonStyle(.plain)
     }
@@ -209,9 +209,9 @@ private struct SecondaryButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.dqBody)
-                .foregroundStyle(Color.dqPrimary)
-                .padding(.vertical, DQSpacing.small)
+                .font(DesignSystem.Font.body)
+                .foregroundStyle(DesignSystem.Color.textPrimary)
+                .padding(.vertical, DesignSystem.Spacing.sm)
         }
         .buttonStyle(.plain)
     }

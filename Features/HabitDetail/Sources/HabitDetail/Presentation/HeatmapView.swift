@@ -15,18 +15,18 @@ struct HeatmapView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHGrid(rows: rows, spacing: Self.spacing) {
                 ForEach(points) { point in
-                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    RoundedRectangle(cornerRadius: DesignSystem.Radius.small, style: .continuous)
                         .fill(color(for: point))
                         .frame(width: Self.cell, height: Self.cell)
                 }
             }
-            .padding(.vertical, DQSpacing.xSmall)
+            .padding(.vertical, DesignSystem.Spacing.xs)
         }
         .defaultScrollAnchor(.trailing)
     }
 
     private func color(for point: HeatmapDataPoint) -> Color {
-        if point.intensity > 0 { return Color.dqPrimary }
-        return Color.dqAccent.opacity(point.isScheduled ? 0.25 : 0.08)
+        if point.intensity > 0 { return DesignSystem.Color.accent }
+        return DesignSystem.Color.textSecondary.opacity(point.isScheduled ? 0.25 : 0.08)
     }
 }

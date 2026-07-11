@@ -11,33 +11,33 @@ public struct HabitDetailView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: DQSpacing.large) {
+            VStack(alignment: .leading, spacing: DesignSystem.Spacing.lg) {
                 if let identityTag = viewModel.identityTag, !identityTag.isEmpty {
                     Text("I am the type of person who \(identityTag)")
-                        .font(.dqBody)
-                        .foregroundStyle(Color.dqAccent)
+                        .font(DesignSystem.Font.body)
+                        .foregroundStyle(DesignSystem.Color.textSecondary)
                 }
 
                 statsRow
 
-                VStack(alignment: .leading, spacing: DQSpacing.small) {
+                VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
                     Text("Last 18 weeks")
-                        .font(.dqCaption)
-                        .foregroundStyle(Color.dqAccent)
+                        .font(DesignSystem.Font.caption)
+                        .foregroundStyle(DesignSystem.Color.textSecondary)
                     HeatmapView(points: viewModel.heatmapPoints)
                 }
             }
-            .padding(DQSpacing.medium)
+            .padding(DesignSystem.Spacing.md)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Color.dqBackground)
+        .background(DesignSystem.Color.background)
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.large)
         .task { await viewModel.load() }
     }
 
     private var statsRow: some View {
-        HStack(spacing: DQSpacing.medium) {
+        HStack(spacing: DesignSystem.Spacing.md) {
             StatTile(value: "\(viewModel.currentStreak)", label: "Current streak")
             StatTile(value: "\(viewModel.bestStreak)", label: "Best streak")
             StatTile(value: viewModel.weeklyCompletionPercent.map { "\($0)%" } ?? "—", label: "Last 7 days")
@@ -50,20 +50,20 @@ private struct StatTile: View {
     let label: String
 
     var body: some View {
-        VStack(spacing: DQSpacing.xSmall) {
+        VStack(spacing: DesignSystem.Spacing.xs) {
             Text(value)
-                .font(.dqTitle)
-                .foregroundStyle(Color.dqPrimary)
+                .font(DesignSystem.Font.title)
+                .foregroundStyle(DesignSystem.Color.textPrimary)
             Text(label)
-                .font(.dqCaption)
-                .foregroundStyle(Color.dqAccent)
+                .font(DesignSystem.Font.caption)
+                .foregroundStyle(DesignSystem.Color.textSecondary)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, DQSpacing.medium)
+        .padding(.vertical, DesignSystem.Spacing.md)
         .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.dqCheckFill.opacity(0.4))
+            RoundedRectangle(cornerRadius: DesignSystem.Radius.card, style: .continuous)
+                .fill(DesignSystem.Color.checkFill.opacity(0.4))
         )
     }
 }
