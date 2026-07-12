@@ -4,18 +4,20 @@ import UIKit
 @testable import Core
 
 @Suite struct DesignSystemTests {
+    private let theme = DesignSystem.Theme.default
+
     @Test func spacingScaleValues() {
-        #expect(DesignSystem.Spacing.xs == 4)
-        #expect(DesignSystem.Spacing.sm == 8)
-        #expect(DesignSystem.Spacing.md == 12)
-        #expect(DesignSystem.Spacing.lg == 16)
-        #expect(DesignSystem.Spacing.xl == 24)
-        #expect(DesignSystem.Spacing.xxl == 32)
+        #expect(theme.spacing.xs == 4)
+        #expect(theme.spacing.sm == 8)
+        #expect(theme.spacing.md == 12)
+        #expect(theme.spacing.lg == 16)
+        #expect(theme.spacing.xl == 24)
+        #expect(theme.spacing.xxl == 32)
     }
 
     @Test func radiusScaleValues() {
-        #expect(DesignSystem.Radius.small == 3)
-        #expect(DesignSystem.Radius.card == 12)
+        #expect(theme.radius.small == 3)
+        #expect(theme.radius.card == 12)
     }
 
     // Every backing asset must resolve at runtime — a typo'd name would compile and then
@@ -26,15 +28,5 @@ import UIKit
             UIColor(named: name, in: DesignSystem.resourceBundle, compatibleWith: nil) != nil,
             "missing color asset \(name)"
         )
-    }
-
-    @Test func fontAccessorsResolve() {
-        _ = DesignSystem.Font.largeTitle
-        _ = DesignSystem.Font.title
-        _ = DesignSystem.Font.headline
-        _ = DesignSystem.Font.body
-        _ = DesignSystem.Font.bodyEmphasized
-        _ = DesignSystem.Font.caption
-        _ = DesignSystem.Font.footnote
     }
 }

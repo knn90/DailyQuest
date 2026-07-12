@@ -1,15 +1,44 @@
 import SwiftUI
 
-extension DesignSystem {
-    /// Typographic roles in SF Rounded. Text-style-relative so Dynamic Type keeps scaling.
-    /// `SwiftUI.Font` is fully qualified to avoid clashing with this enum's own name.
-    public enum Font {
-        public static let largeTitle = SwiftUI.Font.system(.largeTitle, design: .rounded, weight: .bold)
-        public static let title = SwiftUI.Font.system(.title, design: .rounded, weight: .semibold)
-        public static let headline = SwiftUI.Font.system(.headline, design: .rounded, weight: .semibold)
-        public static let body = SwiftUI.Font.system(.body, design: .rounded)
-        public static let bodyEmphasized = SwiftUI.Font.system(.body, design: .rounded, weight: .semibold)
-        public static let caption = SwiftUI.Font.system(.caption, design: .rounded)
-        public static let footnote = SwiftUI.Font.system(.footnote, design: .rounded)
+public extension DesignSystem {
+    /// Typographic roles for a theme. SF Rounded, text-style-relative so Dynamic Type scales.
+    struct Fonts: Sendable {
+        public let largeTitle: Font
+        public let title: Font
+        public let headline: Font
+        public let body: Font
+        public let bodyEmphasized: Font
+        public let caption: Font
+        public let footnote: Font
+
+        public init(
+            largeTitle: Font,
+            title: Font,
+            headline: Font,
+            body: Font,
+            bodyEmphasized: Font,
+            caption: Font,
+            footnote: Font
+        ) {
+            self.largeTitle = largeTitle
+            self.title = title
+            self.headline = headline
+            self.body = body
+            self.bodyEmphasized = bodyEmphasized
+            self.caption = caption
+            self.footnote = footnote
+        }
     }
+}
+
+public extension DesignSystem.Fonts {
+    static let `default` = DesignSystem.Fonts(
+        largeTitle: .system(.largeTitle, design: .rounded, weight: .bold),
+        title: .system(.title, design: .rounded, weight: .semibold),
+        headline: .system(.headline, design: .rounded, weight: .semibold),
+        body: .system(.body, design: .rounded),
+        bodyEmphasized: .system(.body, design: .rounded, weight: .semibold),
+        caption: .system(.caption, design: .rounded),
+        footnote: .system(.footnote, design: .rounded)
+    )
 }

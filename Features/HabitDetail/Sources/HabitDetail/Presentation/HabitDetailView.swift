@@ -3,6 +3,7 @@ import SwiftUI
 
 @MainActor
 public struct HabitDetailView: View {
+    @Environment(\.theme) private var theme
     @State private var viewModel: HabitDetailViewModel
 
     public init(viewModel: HabitDetailViewModel) {
@@ -11,33 +12,33 @@ public struct HabitDetailView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: DesignSystem.Spacing.lg) {
+            VStack(alignment: .leading, spacing: theme.spacing.lg) {
                 if let identityTag = viewModel.identityTag, !identityTag.isEmpty {
                     Text("I am the type of person who \(identityTag)")
-                        .font(DesignSystem.Font.body)
-                        .foregroundStyle(DesignSystem.Color.textSecondary)
+                        .font(theme.fonts.body)
+                        .foregroundStyle(theme.colors.textSecondary)
                 }
 
                 statsRow
 
-                VStack(alignment: .leading, spacing: DesignSystem.Spacing.sm) {
+                VStack(alignment: .leading, spacing: theme.spacing.sm) {
                     Text("Last 18 weeks")
-                        .font(DesignSystem.Font.caption)
-                        .foregroundStyle(DesignSystem.Color.textSecondary)
+                        .font(theme.fonts.caption)
+                        .foregroundStyle(theme.colors.textSecondary)
                     HeatmapView(points: viewModel.heatmapPoints)
                 }
             }
-            .padding(DesignSystem.Spacing.md)
+            .padding(theme.spacing.md)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(DesignSystem.Color.background)
+        .background(theme.colors.background)
         .navigationTitle(viewModel.title)
         .navigationBarTitleDisplayMode(.large)
         .task { await viewModel.load() }
     }
 
     private var statsRow: some View {
-        HStack(spacing: DesignSystem.Spacing.md) {
+        HStack(spacing: theme.spacing.md) {
             StatTile(value: "\(viewModel.currentStreak)", label: "Current streak")
             StatTile(value: "\(viewModel.bestStreak)", label: "Best streak")
             StatTile(value: viewModel.weeklyCompletionPercent.map { "\($0)%" } ?? "—", label: "Last 7 days")
@@ -46,24 +47,25 @@ public struct HabitDetailView: View {
 }
 
 private struct StatTile: View {
+    @Environment(\.theme) private var theme
     let value: String
     let label: String
 
     var body: some View {
-        VStack(spacing: DesignSystem.Spacing.xs) {
+        VStack(spacing: theme.spacing.xs) {
             Text(value)
-                .font(DesignSystem.Font.title)
-                .foregroundStyle(DesignSystem.Color.textPrimary)
+                .font(theme.fonts.title)
+                .foregroundStyle(theme.colors.textPrimary)
             Text(label)
-                .font(DesignSystem.Font.caption)
-                .foregroundStyle(DesignSystem.Color.textSecondary)
+                .font(theme.fonts.caption)
+                .foregroundStyle(theme.colors.textSecondary)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, DesignSystem.Spacing.md)
+        .padding(.vertical, theme.spacing.md)
         .background(
-            RoundedRectangle(cornerRadius: DesignSystem.Radius.card, style: .continuous)
-                .fill(DesignSystem.Color.checkFill.opacity(0.4))
+            RoundedRectangle(cornerRadius: theme.radius.card, style: .continuous)
+                .fill(theme.colors.checkFill.opacity(0.4))
         )
     }
 }

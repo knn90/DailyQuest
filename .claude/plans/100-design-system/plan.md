@@ -9,6 +9,11 @@ blocks: []
 created: 2026-07-11
 ---
 
+> **Follow-up (same PR #102):** after the static system landed, the tokens were made
+> **injectable via the SwiftUI environment** (`@Environment(\.theme)`, `DesignSystem.Theme`).
+> Token containers became value structs with `.default`; call sites read `theme.spacing.lg` etc.
+> This supersedes the "static namespace" framing below but keeps the same values/visuals.
+
 ## Overview
 Consolidate the existing ad-hoc tokens (`DQSpacing`, `Color.dq*`, `Font.dq*`, `CheckBadge`) into one documented `DesignSystem` namespace in `Core`, fill the gaps (corner radius, richer typography, semantic color roles), and migrate all 4 feature modules off hardcoded literals. This is a **rename/consolidation, not a visual redesign** — every screen must look identical in light and dark mode.
 

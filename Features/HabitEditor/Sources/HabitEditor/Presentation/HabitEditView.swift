@@ -119,32 +119,33 @@ public struct HabitEditView: View {
 }
 
 private struct WeekdayPicker: View {
+    @Environment(\.theme) private var theme
     let isSelected: (Weekday) -> Bool
     let onToggle: (Weekday) -> Void
 
     var body: some View {
-        HStack(spacing: DesignSystem.Spacing.sm) {
+        HStack(spacing: theme.spacing.sm) {
             ForEach(Weekday.allCases, id: \.self) { day in
                 let selected = isSelected(day)
                 Button {
                     onToggle(day)
                 } label: {
                     Text(Self.symbol(day))
-                        .font(DesignSystem.Font.caption)
+                        .font(theme.fonts.caption)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, DesignSystem.Spacing.sm)
+                        .padding(.vertical, theme.spacing.sm)
                         .background(
                             Circle()
-                                .fill(selected ? DesignSystem.Color.accent : Color.clear)
+                                .fill(selected ? theme.colors.accent : Color.clear)
                         )
-                        .foregroundStyle(selected ? DesignSystem.Color.background : DesignSystem.Color.textPrimary)
+                        .foregroundStyle(selected ? theme.colors.background : theme.colors.textPrimary)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Self.accessibilityName(day))
                 .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
             }
         }
-        .padding(.vertical, DesignSystem.Spacing.xs)
+        .padding(.vertical, theme.spacing.xs)
     }
 
     private static func symbol(_ day: Weekday) -> String {
