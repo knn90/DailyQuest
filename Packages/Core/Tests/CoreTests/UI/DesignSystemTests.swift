@@ -20,6 +20,23 @@ import UIKit
         #expect(theme.radius.card == 12)
     }
 
+    // Exercises the actual injectable seam: the environment key defaults to `.default`
+    // and an override round-trips through it (also covers Theme's Equatable conformance).
+    @Test func themeEnvironmentDefaultsAndOverrides() {
+        var environment = EnvironmentValues()
+        #expect(environment.theme == .default)
+
+        let custom = DesignSystem.Theme(
+            colors: .default,
+            fonts: .default,
+            spacing: DesignSystem.Spacing(xs: 1, sm: 2, md: 3, lg: 4, xl: 5, xxl: 6),
+            radius: .default
+        )
+        environment.theme = custom
+        #expect(environment.theme == custom)
+        #expect(environment.theme.spacing.lg == 4)
+    }
+
     // Every backing asset must resolve at runtime — a typo'd name would compile and then
     // render nothing, since SwiftUI.Color(_:bundle:) fails silently.
     @Test(arguments: ["DQPrimary", "DQAccent", "DQBackground", "DQCheckFill", "DQError"])

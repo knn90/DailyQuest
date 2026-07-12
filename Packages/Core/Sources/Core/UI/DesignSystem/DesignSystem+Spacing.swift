@@ -2,7 +2,7 @@ import CoreGraphics
 
 public extension DesignSystem {
     /// Spacing scale for a theme, on a 4-pt grid.
-    struct Spacing: Sendable {
+    struct Spacing: Sendable, Equatable {
         public let xs: CGFloat
         public let sm: CGFloat
         public let md: CGFloat

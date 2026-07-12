@@ -2,7 +2,7 @@ import CoreGraphics
 
 public extension DesignSystem {
     /// Corner-radius scale for a theme.
-    struct Radius: Sendable {
+    struct Radius: Sendable, Equatable {
         /// small chips / grid cells.
         public let small: CGFloat
         /// cards, tiles, banners.

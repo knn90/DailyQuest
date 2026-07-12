@@ -7,7 +7,7 @@ public extension DesignSystem {
     /// asset to recolor a role:
     /// `textPrimary` & `accent` → `DQPrimary` · `textSecondary` → `DQAccent` ·
     /// `background` → `DQBackground` · `checkFill` → `DQCheckFill` · `error` → `DQError`.
-    struct Colors: Sendable {
+    struct Colors: Sendable, Equatable {
         public let textPrimary: Color
         public let textSecondary: Color
         public let background: Color

@@ -3,7 +3,7 @@ import SwiftUI
 public extension DesignSystem {
     /// A complete set of design tokens. Injected through the SwiftUI environment
     /// (`@Environment(\.theme)`) so a subtree can be re-themed without touching call sites.
-    struct Theme: Sendable {
+    struct Theme: Sendable, Equatable {
         public let colors: Colors
         public let fonts: Fonts
         public let spacing: Spacing

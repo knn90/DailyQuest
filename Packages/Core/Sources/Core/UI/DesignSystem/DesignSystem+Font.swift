@@ -2,7 +2,7 @@ import SwiftUI
 
 public extension DesignSystem {
     /// Typographic roles for a theme. SF Rounded, text-style-relative so Dynamic Type scales.
-    struct Fonts: Sendable {
+    struct Fonts: Sendable, Equatable {
         public let largeTitle: Font
         public let title: Font
         public let headline: Font
