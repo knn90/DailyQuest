@@ -1,4 +1,3 @@
-import Core
 import Foundation
 
 /// Pure streak math over a set of completed days. Unscheduled days are transparent (they neither
