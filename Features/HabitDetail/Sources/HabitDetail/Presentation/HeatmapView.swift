@@ -5,6 +5,7 @@ import SwiftUI
 /// Points must be in ascending date order starting on a week boundary so each column is one week.
 @MainActor
 struct HeatmapView: View {
+    @Environment(\.theme) private var theme
     let points: [HeatmapDataPoint]
 
     private static let cell: CGFloat = 13
@@ -15,18 +16,18 @@ struct HeatmapView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHGrid(rows: rows, spacing: Self.spacing) {
                 ForEach(points) { point in
-                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    RoundedRectangle(cornerRadius: theme.radius.small, style: .continuous)
                         .fill(color(for: point))
                         .frame(width: Self.cell, height: Self.cell)
                 }
             }
-            .padding(.vertical, DQSpacing.xSmall)
+            .padding(.vertical, theme.spacing.xs)
         }
         .defaultScrollAnchor(.trailing)
     }
 
     private func color(for point: HeatmapDataPoint) -> Color {
-        if point.intensity > 0 { return Color.dqPrimary }
-        return Color.dqAccent.opacity(point.isScheduled ? 0.25 : 0.08)
+        if point.intensity > 0 { return theme.colors.accent }
+        return theme.colors.textSecondary.opacity(point.isScheduled ? 0.25 : 0.08)
     }
 }

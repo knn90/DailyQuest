@@ -4,6 +4,7 @@ import UIKit
 
 @MainActor
 public struct TodayView: View {
+    @Environment(\.theme) private var theme
     @Bindable private var viewModel: TodayViewModel
     private let onAddHabit: () -> Void
     private let onEditHabit: (TodayHabit) -> Void
@@ -29,16 +30,16 @@ public struct TodayView: View {
 
     public var body: some View {
         ScrollView {
-            VStack(spacing: DQSpacing.medium) {
+            VStack(spacing: theme.spacing.md) {
                 if viewModel.showsMissedYesterdayNudge {
                     MissedYesterdayBanner()
                 }
 
                 if viewModel.habits.isEmpty {
                     EmptyTodayState()
-                        .padding(.top, DQSpacing.large)
+                        .padding(.top, theme.spacing.lg)
                 } else {
-                    LazyVStack(spacing: DQSpacing.small) {
+                    LazyVStack(spacing: theme.spacing.sm) {
                         ForEach(viewModel.habits) { habit in
                             TodayHabitRow(
                                 habit: habit,
@@ -52,9 +53,9 @@ public struct TodayView: View {
                     }
                 }
             }
-            .padding(DQSpacing.medium)
+            .padding(theme.spacing.md)
         }
-        .background(Color.dqBackground)
+        .background(theme.colors.background)
         .navigationTitle("Today")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -69,6 +70,7 @@ public struct TodayView: View {
 }
 
 private struct TodayHabitRow: View {
+    @Environment(\.theme) private var theme
     let habit: TodayHabit
     let onToggle: () -> Void
     let onEdit: () -> Void
@@ -79,18 +81,18 @@ private struct TodayHabitRow: View {
     @State private var confirmingDelete = false
 
     var body: some View {
-        HStack(spacing: DQSpacing.small) {
+        HStack(spacing: theme.spacing.sm) {
             Button(action: tapped) {
-                HStack(spacing: DQSpacing.medium) {
+                HStack(spacing: theme.spacing.md) {
                     CheckIcon(isChecked: habit.isCompletedToday)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(habit.title)
-                            .font(.dqBody)
-                            .foregroundStyle(Color.dqPrimary)
+                            .font(theme.fonts.body)
+                            .foregroundStyle(theme.colors.textPrimary)
                         if let subtitle = subtitle {
                             Text(subtitle)
-                                .font(.dqCaption)
-                                .foregroundStyle(Color.dqAccent)
+                                .font(theme.fonts.caption)
+                                .foregroundStyle(theme.colors.textSecondary)
                         }
                     }
                     Spacer(minLength: 0)
@@ -107,22 +109,22 @@ private struct TodayHabitRow: View {
 
             Button(action: onSelect) {
                 Image(systemName: "chevron.right")
-                    .font(.dqBody.weight(.semibold))
-                    .foregroundStyle(Color.dqAccent)
-                    .padding(.leading, DQSpacing.xSmall)
+                    .font(theme.fonts.bodyEmphasized)
+                    .foregroundStyle(theme.colors.textSecondary)
+                    .padding(.leading, theme.spacing.xs)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("View \(habit.title) details")
         }
-        .padding(.vertical, DQSpacing.small)
-        .padding(.horizontal, DQSpacing.medium)
+        .padding(.vertical, theme.spacing.sm)
+        .padding(.horizontal, theme.spacing.md)
         .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.dqBackground)
+            RoundedRectangle(cornerRadius: theme.radius.card, style: .continuous)
+                .fill(theme.colors.background)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .stroke(Color.dqAccent.opacity(0.2), lineWidth: 1)
+                    RoundedRectangle(cornerRadius: theme.radius.card, style: .continuous)
+                        .stroke(theme.colors.textSecondary.opacity(0.2), lineWidth: 1)
                 )
         )
         .contextMenu {
@@ -168,18 +170,20 @@ private struct TodayHabitRow: View {
 }
 
 private struct CheckIcon: View {
+    @Environment(\.theme) private var theme
     let isChecked: Bool
 
     var body: some View {
         Image(systemName: isChecked ? "checkmark.circle.fill" : "circle")
-            .font(.system(size: 28, weight: .regular))
-            .foregroundStyle(isChecked ? Color.dqPrimary : Color.dqAccent)
+            .font(.system(.title, design: .rounded))
+            .foregroundStyle(isChecked ? theme.colors.textPrimary : theme.colors.textSecondary)
             .symbolEffect(.bounce, value: isChecked)
             .contentTransition(.symbolEffect(.replace))
     }
 }
 
 private struct StreakBadge: View {
+    @Environment(\.theme) private var theme
     let streak: Int
 
     var body: some View {
@@ -187,46 +191,48 @@ private struct StreakBadge: View {
             Image(systemName: "flame.fill")
             Text("\(streak)")
         }
-        .font(.dqCaption)
-        .foregroundStyle(Color.dqPrimary)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
+        .font(theme.fonts.caption)
+        .foregroundStyle(theme.colors.textPrimary)
+        .padding(.horizontal, theme.spacing.sm)
+        .padding(.vertical, theme.spacing.xs)
         .background(
-            Capsule().fill(Color.dqCheckFill.opacity(0.4))
+            Capsule().fill(theme.colors.checkFill.opacity(0.4))
         )
     }
 }
 
 private struct MissedYesterdayBanner: View {
+    @Environment(\.theme) private var theme
     var body: some View {
-        HStack(spacing: DQSpacing.small) {
+        HStack(spacing: theme.spacing.sm) {
             Image(systemName: "exclamationmark.bubble.fill")
-                .foregroundStyle(Color.dqPrimary)
+                .foregroundStyle(theme.colors.textPrimary)
             Text("Get back on track — don't miss twice.")
-                .font(.dqBody)
-                .foregroundStyle(Color.dqPrimary)
+                .font(theme.fonts.body)
+                .foregroundStyle(theme.colors.textPrimary)
             Spacer(minLength: 0)
         }
-        .padding(DQSpacing.medium)
+        .padding(theme.spacing.md)
         .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.dqCheckFill.opacity(0.5))
+            RoundedRectangle(cornerRadius: theme.radius.card, style: .continuous)
+                .fill(theme.colors.checkFill.opacity(0.5))
         )
     }
 }
 
 private struct EmptyTodayState: View {
+    @Environment(\.theme) private var theme
     var body: some View {
-        VStack(spacing: DQSpacing.small) {
+        VStack(spacing: theme.spacing.sm) {
             Text("Nothing scheduled today")
-                .font(.dqTitle)
-                .foregroundStyle(Color.dqPrimary)
+                .font(theme.fonts.title)
+                .foregroundStyle(theme.colors.textPrimary)
             Text("Add a habit to start a streak.")
-                .font(.dqBody)
-                .foregroundStyle(Color.dqAccent)
+                .font(theme.fonts.body)
+                .foregroundStyle(theme.colors.textSecondary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, DQSpacing.large)
+        .padding(.vertical, theme.spacing.lg)
     }
 }
 

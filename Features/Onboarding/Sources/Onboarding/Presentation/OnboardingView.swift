@@ -2,6 +2,7 @@ import Core
 import SwiftUI
 
 public struct OnboardingView: View {
+    @Environment(\.theme) private var theme
     @State private var viewModel: OnboardingViewModel
     private let onFinish: () -> Void
 
@@ -12,7 +13,7 @@ public struct OnboardingView: View {
 
     public var body: some View {
         ZStack {
-            Color.dqBackground.ignoresSafeArea()
+            theme.colors.background.ignoresSafeArea()
             Group {
                 switch viewModel.currentPage {
                 case 0:
@@ -40,47 +41,49 @@ public struct OnboardingView: View {
 // MARK: - Screen 1: identity framing
 
 private struct IdentityScreen: View {
+    @Environment(\.theme) private var theme
     let onContinue: () -> Void
 
     var body: some View {
-        VStack(spacing: DQSpacing.xLarge) {
+        VStack(spacing: theme.spacing.xl) {
             Spacer()
             Text("Small habits, big change")
-                .font(.dqTitle)
-                .foregroundStyle(Color.dqPrimary)
+                .font(theme.fonts.title)
+                .foregroundStyle(theme.colors.textPrimary)
                 .multilineTextAlignment(.center)
             Text("You don't rise to your goals — you fall to your systems. Start by casting a vote for the person you want to become.")
-                .font(.dqBody)
-                .foregroundStyle(Color.dqAccent)
+                .font(theme.fonts.body)
+                .foregroundStyle(theme.colors.textSecondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
             Spacer()
             PrimaryButton(title: "Continue", action: onContinue)
         }
-        .padding(DQSpacing.large)
+        .padding(theme.spacing.lg)
     }
 }
 
 // MARK: - Screen 2: pick 1–3 starters
 
 private struct PickHabitsScreen: View {
+    @Environment(\.theme) private var theme
     let viewModel: OnboardingViewModel
 
     var body: some View {
-        VStack(spacing: DQSpacing.large) {
-            VStack(spacing: DQSpacing.small) {
+        VStack(spacing: theme.spacing.lg) {
+            VStack(spacing: theme.spacing.sm) {
                 Text("Pick your first habits")
-                    .font(.dqTitle)
-                    .foregroundStyle(Color.dqPrimary)
+                    .font(theme.fonts.title)
+                    .foregroundStyle(theme.colors.textPrimary)
                 Text("Choose 1–3 to start. You can always add more later.")
-                    .font(.dqCaption)
-                    .foregroundStyle(Color.dqAccent)
+                    .font(theme.fonts.caption)
+                    .foregroundStyle(theme.colors.textSecondary)
                     .multilineTextAlignment(.center)
             }
-            .padding(.top, DQSpacing.large)
+            .padding(.top, theme.spacing.lg)
 
             ScrollView {
-                VStack(spacing: DQSpacing.small) {
+                VStack(spacing: theme.spacing.sm) {
                     ForEach(viewModel.starters) { starter in
                         StarterRow(
                             starter: starter,
@@ -90,21 +93,22 @@ private struct PickHabitsScreen: View {
                         )
                     }
                 }
-                .padding(.horizontal, DQSpacing.small)
+                .padding(.horizontal, theme.spacing.sm)
             }
 
-            HStack(spacing: DQSpacing.medium) {
+            HStack(spacing: theme.spacing.md) {
                 SecondaryButton(title: "Back") { viewModel.back() }
                 PrimaryButton(title: "Continue") { viewModel.advance(from: 1) }
                     .disabled(!viewModel.canContinueFromPicker)
                     .opacity(viewModel.canContinueFromPicker ? 1 : 0.4)
             }
         }
-        .padding(DQSpacing.large)
+        .padding(theme.spacing.lg)
     }
 }
 
 private struct StarterRow: View {
+    @Environment(\.theme) private var theme
     let starter: StarterHabit
     let isSelected: Bool
     let isDimmed: Bool
@@ -112,24 +116,24 @@ private struct StarterRow: View {
 
     var body: some View {
         Button(action: onTap) {
-            HStack(spacing: DQSpacing.medium) {
-                VStack(alignment: .leading, spacing: DQSpacing.xSmall) {
+            HStack(spacing: theme.spacing.md) {
+                VStack(alignment: .leading, spacing: theme.spacing.xs) {
                     Text(starter.title)
-                        .font(.dqBody)
-                        .foregroundStyle(Color.dqPrimary)
+                        .font(theme.fonts.body)
+                        .foregroundStyle(theme.colors.textPrimary)
                     Text(starter.tinyVersion)
-                        .font(.dqCaption)
-                        .foregroundStyle(Color.dqAccent)
+                        .font(theme.fonts.caption)
+                        .foregroundStyle(theme.colors.textSecondary)
                 }
                 Spacer()
                 CheckBadge(isChecked: isSelected)
                     .accessibilityHidden(true)
             }
-            .padding(DQSpacing.medium)
-            .background(Color.dqBackground)
+            .padding(theme.spacing.md)
+            .background(theme.colors.background)
             .overlay(
-                RoundedRectangle(cornerRadius: DQSpacing.medium)
-                    .stroke(isSelected ? Color.dqPrimary : Color.dqAccent.opacity(0.3), lineWidth: isSelected ? 2 : 1)
+                RoundedRectangle(cornerRadius: theme.radius.card)
+                    .stroke(isSelected ? theme.colors.accent : theme.colors.textSecondary.opacity(0.3), lineWidth: isSelected ? 2 : 1)
             )
         }
         .buttonStyle(.plain)
@@ -142,6 +146,7 @@ private struct StarterRow: View {
 // MARK: - Screen 3: notification permission ask (UI only; request wired in #72)
 
 private struct PermissionScreen: View {
+    @Environment(\.theme) private var theme
     let viewModel: OnboardingViewModel
     let onAllow: () -> Void
     let onSkip: () -> Void
@@ -149,69 +154,71 @@ private struct PermissionScreen: View {
     @ScaledMetric(relativeTo: .largeTitle) private var iconSize = 48
 
     var body: some View {
-        VStack(spacing: DQSpacing.xLarge) {
+        VStack(spacing: theme.spacing.xl) {
             Spacer()
             Image(systemName: "bell.badge")
                 .font(.system(size: iconSize, weight: .semibold))
-                .foregroundStyle(Color.dqPrimary)
+                .foregroundStyle(theme.colors.textPrimary)
                 .accessibilityHidden(true)
             Text("A gentle nudge?")
-                .font(.dqTitle)
-                .foregroundStyle(Color.dqPrimary)
+                .font(theme.fonts.title)
+                .foregroundStyle(theme.colors.textPrimary)
             Text("Reminders help you show up at the right moment. We'll only nudge you for the habits you chose.")
-                .font(.dqBody)
-                .foregroundStyle(Color.dqAccent)
+                .font(theme.fonts.body)
+                .foregroundStyle(theme.colors.textSecondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
             if viewModel.completionFailed {
                 Text("Something went wrong saving your habits. Please try again.")
-                    .font(.dqCaption)
-                    .foregroundStyle(.red)
+                    .font(theme.fonts.caption)
+                    .foregroundStyle(theme.colors.error)
                     .multilineTextAlignment(.center)
             }
             Spacer()
-            VStack(spacing: DQSpacing.medium) {
+            VStack(spacing: theme.spacing.md) {
                 PrimaryButton(title: "Allow reminders", action: onAllow)
                 SecondaryButton(title: "Maybe later", action: onSkip)
             }
             .disabled(viewModel.isCompleting)
             SecondaryButton(title: "Back") { viewModel.back() }
                 .disabled(viewModel.isCompleting)
-                .padding(.top, DQSpacing.small)
+                .padding(.top, theme.spacing.sm)
         }
-        .padding(DQSpacing.large)
+        .padding(theme.spacing.lg)
     }
 }
 
 // MARK: - Shared buttons
 
 private struct PrimaryButton: View {
+    @Environment(\.theme) private var theme
     let title: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.dqBody)
+                .font(theme.fonts.body)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, DQSpacing.medium)
-                .background(Color.dqPrimary, in: .capsule)
-                .foregroundStyle(Color.dqBackground)
+                .padding(.vertical, theme.spacing.md)
+                .background(theme.colors.accent, in: .capsule)
+                .foregroundStyle(theme.colors.background)
         }
         .buttonStyle(.plain)
     }
 }
 
 private struct SecondaryButton: View {
+    @Environment(\.theme) private var theme
     let title: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.dqBody)
-                .foregroundStyle(Color.dqPrimary)
-                .padding(.vertical, DQSpacing.small)
+                .font(theme.fonts.body)
+                .foregroundStyle(theme.colors.textPrimary)
+                .padding(.vertical, theme.spacing.sm)
         }
         .buttonStyle(.plain)
     }
