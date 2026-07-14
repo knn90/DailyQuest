@@ -30,7 +30,13 @@ public struct LocalTodayService: TodayService {
                     title: habit.title,
                     cueTime: habit.cueTime,
                     isCompletedToday: completedDays.contains(today),
-                    currentStreak: streak(for: habit, today: today, completedDays: completedDays),
+                    currentStreak: StreakCalculator().currentStreak(
+                        completedDays: completedDays,
+                        schedule: habit.schedule,
+                        asOf: today,
+                        createdAt: habit.createdAt,
+                        calendar: calendar
+                    ),
                     missedYesterday: missedYesterday(for: habit, today: today, completedDays: completedDays)
                 )
             )
@@ -72,24 +78,6 @@ public struct LocalTodayService: TodayService {
             return []
         }
         return Set(completions.map { calendar.startOfDay(for: $0.date) })
-    }
-
-    private func streak(for habit: Habit, today: Date, completedDays: Set<Date>) -> Int {
-        let earliest = calendar.startOfDay(for: habit.createdAt)
-        var day = today
-        var streak = 0
-        while day >= earliest {
-            if habit.schedule.isScheduled(on: day, calendar: calendar) {
-                if completedDays.contains(day) {
-                    streak += 1
-                } else if day != today {
-                    // Today is still in progress, so an incomplete today does not break the streak.
-                    break
-                }
-            }
-            day = day.addingDays(-1, in: calendar)
-        }
-        return streak
     }
 
     private func missedYesterday(for habit: Habit, today: Date, completedDays: Set<Date>) -> Bool {

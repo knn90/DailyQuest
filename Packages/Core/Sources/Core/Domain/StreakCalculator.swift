@@ -1,9 +1,8 @@
-import Core
 import Foundation
 
 /// Pure streak math over a set of completed days. Unscheduled days are transparent (they neither
 /// count nor break a run), so weekday-only habits streak naturally across weekends.
-public struct StreakCalculator {
+public struct StreakCalculator: Sendable {
     public init() {}
 
     /// Consecutive scheduled days completed, counting back from `asOf`. An incomplete `asOf`
