@@ -23,9 +23,13 @@ public enum ModelContainerFactory {
     ])
 
     public static func make(inMemory: Bool = false) throws -> ModelContainer {
+        // On-disk stores live in the App Group container so out-of-process surfaces (widgets,
+        // extensions) read the same data. In-memory stores (tests, previews) stay process-local —
+        // they have no App Group entitlement to resolve.
         let configuration = ModelConfiguration(
             schema: schema,
-            isStoredInMemoryOnly: inMemory
+            isStoredInMemoryOnly: inMemory,
+            groupContainer: inMemory ? .none : .identifier(AppGroup.identifier)
         )
         return try ModelContainer(for: schema, configurations: [configuration])
     }

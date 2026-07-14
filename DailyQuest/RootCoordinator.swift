@@ -7,7 +7,7 @@ enum OnboardingFlag {
 
 struct RootCoordinator: View {
     let viewFactory: ViewFactory
-    @AppStorage(OnboardingFlag.key) private var hasOnboarded: Bool = false
+    @AppStorage(OnboardingFlag.key, store: AppGroup.userDefaults) private var hasOnboarded: Bool = false
 
     var body: some View {
         Group {
@@ -21,13 +21,13 @@ struct RootCoordinator: View {
 }
 
 #Preview("First run") {
-    let defaults = UserDefaults.standard
+    let defaults = AppGroup.userDefaults
     defaults.set(false, forKey: OnboardingFlag.key)
     return RootCoordinator(viewFactory: .preview)
 }
 
 #Preview("Returning") {
-    let defaults = UserDefaults.standard
+    let defaults = AppGroup.userDefaults
     defaults.set(true, forKey: OnboardingFlag.key)
     return RootCoordinator(viewFactory: .preview)
 }

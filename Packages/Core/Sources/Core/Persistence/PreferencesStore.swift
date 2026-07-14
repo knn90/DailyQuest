@@ -16,7 +16,7 @@ public struct UserDefaultsPreferencesStore: PreferencesStore, @unchecked Sendabl
     // type holds no mutable state of its own.
     private let defaults: UserDefaults
 
-    public init(defaults: UserDefaults = .standard) {
+    public init(defaults: UserDefaults = AppGroup.userDefaults) {
         self.defaults = defaults
     }
 
