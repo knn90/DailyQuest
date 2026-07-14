@@ -1,6 +1,21 @@
 import Foundation
 import SwiftData
 
+// MARK: - Schema migration convention (pre-release)
+//
+// The app is unreleased → no on-device data to preserve, so we migrate the SwiftData
+// schema DIRECTLY instead of maintaining a VersionedSchema / SchemaMigrationPlan:
+//
+//  • Additive optional fields (e.g. `pausedUntil: Date?`, anchor `UUID?`): just add the
+//    property to the @Model. SwiftData does automatic lightweight migration — no plan needed.
+//  • Incompatible changes (new non-optional field, type change, `.unique` on a column with
+//    duplicates): container init throws. In dev, wipe the store — delete the app from the
+//    simulator or remove the `.store` file. No users → safe.
+//
+// BEFORE FIRST APP STORE SUBMISSION: add a VersionedSchema (SchemaV1) + SchemaMigrationPlan
+// baseline here. After release, on-device data must survive upgrades and direct migration is
+// no longer safe. See issue #104 / .claude/reports/research-260714-1438-104.md.
+
 public enum ModelContainerFactory {
     public static let schema = Schema([
         LocalHabit.self,
