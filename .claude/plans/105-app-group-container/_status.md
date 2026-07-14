@@ -11,6 +11,6 @@
 - [x] Grill → hardened plan (grill.md)
 - [x] Approval gate — APPROVED 2026-07-14
 - [x] Implement (ios-execute) — 45 Core tests green · app build+launch green · store confirmed in group container
-- [ ] Commit
-- [ ] PR → main
-- [ ] Report
+- [x] Commit — 1f9a5eb
+- [x] PR → main — https://github.com/knn90/DailyQuest/pull/118
+- [x] Report
