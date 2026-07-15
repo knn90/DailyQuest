@@ -7,6 +7,8 @@ enum OnboardingFlag {
 
 struct RootCoordinator: View {
     let viewFactory: ViewFactory
+    // Store resolves from `.defaultAppStorage(_:)` set at the composition root (DailyQuestApp),
+    // so previews/tests can substitute an isolated suite without touching this declaration.
     @AppStorage(OnboardingFlag.key) private var hasOnboarded: Bool = false
 
     var body: some View {
@@ -20,14 +22,18 @@ struct RootCoordinator: View {
     }
 }
 
+// Isolated throwaway suites so previews neither read nor mutate the real shared App Group store.
 #Preview("First run") {
-    let defaults = UserDefaults.standard
-    defaults.set(false, forKey: OnboardingFlag.key)
+    let defaults = UserDefaults(suiteName: "preview.RootCoordinator.firstRun")!
+    defaults.removePersistentDomain(forName: "preview.RootCoordinator.firstRun")
     return RootCoordinator(viewFactory: .preview)
+        .defaultAppStorage(defaults)
 }
 
 #Preview("Returning") {
-    let defaults = UserDefaults.standard
+    let defaults = UserDefaults(suiteName: "preview.RootCoordinator.returning")!
+    defaults.removePersistentDomain(forName: "preview.RootCoordinator.returning")
     defaults.set(true, forKey: OnboardingFlag.key)
     return RootCoordinator(viewFactory: .preview)
+        .defaultAppStorage(defaults)
 }

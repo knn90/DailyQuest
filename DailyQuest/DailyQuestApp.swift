@@ -20,6 +20,7 @@ struct DailyQuestApp: App {
     var body: some Scene {
         WindowGroup {
             RootCoordinator(viewFactory: viewFactory)
+                .defaultAppStorage(AppGroup.userDefaults)
         }
     }
 }

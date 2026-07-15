@@ -22,4 +22,19 @@ struct PreferencesStoreTests {
         UserDefaultsPreferencesStore(defaults: defaults).setHasOnboarded(true)
         #expect(UserDefaultsPreferencesStore(defaults: defaults).hasOnboarded == true)
     }
+
+    // The changed behavior in this PR: the default init targets the shared App Group suite, not
+    // `.standard`. Assert on a throwaway key so we never touch the real `hasOnboarded` value.
+    @Test("default init targets the shared App Group suite")
+    func defaultInitUsesSharedSuite() {
+        let key = "PreferencesStoreTests.\(UUID().uuidString)"
+        let store = UserDefaultsPreferencesStore()
+        defer { store.defaults.removeObject(forKey: key) }
+
+        store.defaults.set(true, forKey: key)
+
+        // A fresh handle on the same suite sees the write; `.standard` does not.
+        #expect(UserDefaults(suiteName: AppGroup.identifier)?.bool(forKey: key) == true)
+        #expect(UserDefaults.standard.object(forKey: key) == nil)
+    }
 }
