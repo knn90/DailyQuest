@@ -14,7 +14,8 @@ public struct UserDefaultsPreferencesStore: PreferencesStore, @unchecked Sendabl
 
     // `@unchecked Sendable`: `UserDefaults` is thread-safe but not `Sendable`-annotated, and this
     // type holds no mutable state of its own.
-    private let defaults: UserDefaults
+    // `internal` (not `private`) so tests can assert the default init targets the shared suite.
+    let defaults: UserDefaults
 
     public init(defaults: UserDefaults = AppGroup.userDefaults) {
         self.defaults = defaults
