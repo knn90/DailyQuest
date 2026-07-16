@@ -148,15 +148,23 @@ struct CircularHabitView: View {
     let snapshot: WidgetSnapshot
 
     var body: some View {
-        Gauge(value: snapshot.completedFraction) {
-            Image(systemName: "flame.fill")
-        } currentValueLabel: {
-            Text("\(snapshot.currentStreak)")
+        Group {
+            if snapshot.isEmpty {
+                Image(systemName: "checkmark.circle")
+            } else {
+                // `.accessoryCircularCapacity` renders the ring + centered currentValueLabel only;
+                // the required `label` slot isn't shown, so keep it empty.
+                Gauge(value: snapshot.completedFraction) {
+                    EmptyView()
+                } currentValueLabel: {
+                    Text("\(snapshot.currentStreak)")
+                }
+                .gaugeStyle(.accessoryCircularCapacity)
+            }
         }
-        .gaugeStyle(.accessoryCircularCapacity)
         .containerBackground(.clear, for: .widget)
-        .accessibilityLabel("Streak \(snapshot.currentStreak) days")
-        .accessibilityValue("\(snapshot.remainingCount) habits left today")
+        .accessibilityLabel(snapshot.isEmpty ? "No habits today" : "Streak \(snapshot.currentStreak) days")
+        .accessibilityValue(snapshot.isEmpty ? "" : "\(snapshot.remainingCount) habits left today")
     }
 }
 

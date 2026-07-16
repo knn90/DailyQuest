@@ -94,6 +94,16 @@ public actor SwiftDataHabitStore {
         try modelContext.save()
     }
 
+    /// Days (normalized to `startOfDay`) on which `habit` was completed, from its creation through
+    /// `day` inclusive. Shared by the Today list and the widget so their completion sets — and hence
+    /// the streaks derived from them — can't silently drift apart.
+    public func completedDays(for habit: Habit, upTo day: Date, calendar: Calendar = .current) throws -> Set<Date> {
+        let from = calendar.startOfDay(for: habit.createdAt)
+        let to = day.addingDays(1, in: calendar)
+        let completions = try fetchCompletions(habitId: habit.id, from: from, to: to)
+        return Set(completions.map { calendar.startOfDay(for: $0.date) })
+    }
+
     public func fetchCompletions(habitId: UUID, from: Date, to: Date) throws -> [HabitCompletion] {
         let local = try requireLocalHabit(id: habitId)
         return local.completions

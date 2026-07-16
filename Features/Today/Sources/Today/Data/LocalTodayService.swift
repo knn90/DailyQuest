@@ -78,12 +78,7 @@ public struct LocalTodayService: TodayService {
     }
 
     private func completedDays(for habit: Habit, upTo today: Date) async -> Set<Date> {
-        let from = calendar.startOfDay(for: habit.createdAt)
-        let to = today.addingDays(1, in: calendar)
-        guard let completions = try? await store.fetchCompletions(habitId: habit.id, from: from, to: to) else {
-            return []
-        }
-        return Set(completions.map { calendar.startOfDay(for: $0.date) })
+        (try? await store.completedDays(for: habit, upTo: today, calendar: calendar)) ?? []
     }
 
     private func missedYesterday(for habit: Habit, today: Date, completedDays: Set<Date>) -> Bool {

@@ -26,7 +26,7 @@ public struct WidgetSnapshotReader: Sendable {
         var widgetHabits: [WidgetHabit] = []
         var maxStreak = 0
         for habit in habits.sorted(by: Self.displayOrder) {
-            let completedDays = await completedDays(for: habit, upTo: today)
+            let completedDays = (try? await store.completedDays(for: habit, upTo: today, calendar: calendar)) ?? []
             let streak = streakCalculator.currentStreak(
                 completedDays: completedDays,
                 schedule: habit.schedule,
@@ -40,15 +40,6 @@ public struct WidgetSnapshotReader: Sendable {
             )
         }
         return WidgetSnapshot(currentStreak: maxStreak, habits: widgetHabits)
-    }
-
-    private func completedDays(for habit: Habit, upTo today: Date) async -> Set<Date> {
-        let from = calendar.startOfDay(for: habit.createdAt)
-        let to = today.addingDays(1, in: calendar)
-        guard let completions = try? await store.fetchCompletions(habitId: habit.id, from: from, to: to) else {
-            return []
-        }
-        return Set(completions.map { calendar.startOfDay(for: $0.date) })
     }
 
     /// Same ordering as Today: earliest cue time first, untimed last, then title.
