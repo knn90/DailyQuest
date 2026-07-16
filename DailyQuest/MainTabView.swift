@@ -62,6 +62,8 @@ private struct EditorRoute: Identifiable {
     let mode: HabitEditViewModel.Mode
 }
 
+#if DEBUG
 #Preview {
     MainTabView(viewFactory: .preview)
 }
+#endif
