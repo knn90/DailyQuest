@@ -23,6 +23,9 @@ struct RootCoordinator: View {
 }
 
 // Isolated throwaway suites so previews neither read nor mutate the real shared App Group store.
+// Gated to DEBUG: `ViewFactory.preview` is a DEBUG-only helper, and #Preview bodies otherwise
+// compile in Release (ENABLE_PREVIEWS=YES), breaking the Release build.
+#if DEBUG
 #Preview("First run") {
     let defaults = UserDefaults(suiteName: "preview.RootCoordinator.firstRun")!
     defaults.removePersistentDomain(forName: "preview.RootCoordinator.firstRun")
@@ -37,3 +40,4 @@ struct RootCoordinator: View {
     return RootCoordinator(viewFactory: .preview)
         .defaultAppStorage(defaults)
 }
+#endif
