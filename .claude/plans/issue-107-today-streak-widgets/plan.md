@@ -1,7 +1,7 @@
 ---
 title: Today + streak widgets (read-only)
 ticket: "#107"
-status: pending
+status: completed
 complexity: MEDIUM
 mode: auto
 blockedBy: []

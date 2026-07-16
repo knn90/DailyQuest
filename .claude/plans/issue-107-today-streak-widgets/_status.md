@@ -12,8 +12,13 @@
 - [x] 4. Plan → plan.md
 - [x] 4.5 Grill → hardened plan
 - [x] GATE: approval
-- [ ] 5. Implement (ios-execute)
-- [ ] 6. Commit
+- [x] 5. Implement (ios-execute) — verify + review APPROVED
+- [x] 6. Commit
 - [ ] 7. PR
 - [ ] 8. Ticket transition
 - [ ] 9. Report
+
+## Note
+Widget views kept in the existing `DailyQuestWidget/DailyQuestWidget.swift` (single file) instead
+of a separate `DailyQuestWidgetViews.swift` — the widget target uses a manual pbxproj group, so a
+new file would need error-prone pbxproj surgery; one file is fine at this size.
