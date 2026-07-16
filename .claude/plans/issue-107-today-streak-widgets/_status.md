@@ -14,9 +14,9 @@
 - [x] GATE: approval
 - [x] 5. Implement (ios-execute) — verify + review APPROVED
 - [x] 6. Commit
-- [ ] 7. PR
-- [ ] 8. Ticket transition
-- [ ] 9. Report
+- [x] 7. PR → https://github.com/knn90/DailyQuest/pull/120
+- [x] 8. Ticket transition — n/a (GitHub; "Closes #107" auto-closes on merge)
+- [x] 9. Report
 
 ## Note
 Widget views kept in the existing `DailyQuestWidget/DailyQuestWidget.swift` (single file) instead
