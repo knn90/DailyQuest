@@ -9,6 +9,21 @@ blocks: []
 created: 2026-07-16
 ---
 
+> **Follow-up (same PR #120):** shipped as planned, with these deviations — all from the code review:
+> • **Widget views stayed in `DailyQuestWidget.swift`** (no `DailyQuestWidgetViews.swift`): the widget
+>   target uses a manual pbxproj group, so a new file needs pbxproj surgery for no benefit at this size.
+> • **Onboarding got a reload hook too** (`LocalOnboardingService.onHabitsSeeded` → `ViewFactory`) —
+>   the plan missed that seeding starter habits is a mutation path, so a widget added before
+>   onboarding finished showed "No habits today" until the next toggle.
+> • **`readSnapshot` returns `WidgetSnapshot?`**, so `getTimeline` tells "couldn't read the store"
+>   apart from "nothing scheduled" and retries in 30 min instead of committing an empty day-long
+>   timeline. The container is cached per widget process.
+> • **`.privacySensitive()`** on the lock-screen habit title (titles can be sensitive).
+> • **`completedDays` was extracted onto `SwiftDataHabitStore`** and is shared by Today and the
+>   widget; `WidgetTodayParityTests` now pins the "widget matches Today" guarantee that the plan
+>   only asserted in prose. Display ordering is still duplicated (different types) — the parity
+>   suite is what catches it drifting.
+
 ## Overview
 Make the `DailyQuestWidget` extension actually **read** today's habits + a streak number from the
 shared App Group SwiftData store (scaffold #106 only opens the container as a smoke-test) and render
@@ -53,18 +68,25 @@ router now** (YAGNI — nothing to route to); the constant is the forward-compat
 4. **Live refresh wiring** — `WidgetCenter.reloadAllTimelines()` on in-app completion + editor events, hooked in the app layer.
 
 ## File Changes (Summary Table)
+*(as shipped in PR #120 — see the follow-up note above for where this diverged from the original plan)*
+
 | File | Module | Type | Change | Owner |
 |---|---|---|---|---|
-| `Packages/Core/Sources/Core/Widget/WidgetSnapshot.swift` | Core | new | `WidgetSnapshot` + `WidgetHabit` Sendable value types (streak, habits, remaining, next) | - |
-| `Packages/Core/Sources/Core/Widget/WidgetSnapshotReader.swift` | Core | new | async reader: container → today's habits + completion + streak | - |
+| `Packages/Core/Sources/Core/Widget/WidgetSnapshot.swift` | Core | new | `WidgetSnapshot` + `WidgetHabit` Sendable value types (streak, habits, remaining, next, fraction, `.empty`) | - |
+| `Packages/Core/Sources/Core/Widget/WidgetSnapshotReader.swift` | Core | new | async reader: store → today's habits + completion + max streak | - |
 | `Packages/Core/Sources/Core/Widget/WidgetDeepLink.swift` | Core | new | shared `dailyquest://today` URL constant | - |
-| `Packages/Core/Tests/CoreTests/Widget/WidgetSnapshotReaderTests.swift` | Core | new | read-path/snapshot tests vs in-memory container | - |
-| `DailyQuestWidget/DailyQuestWidget.swift` | Widget | modify | real entry + provider + `Widget` config (4 families) | - |
-| `DailyQuestWidget/DailyQuestWidgetViews.swift` | Widget | new | per-family SwiftUI views (small/medium/circular/rectangular) | - |
-| `Features/Today/Sources/Today/Domain/TodayService.swift` | Today | modify | add optional completion-changed callback to service init (WidgetKit-free) | - |
-| `Features/Today/Sources/Today/Data/LocalTodayService.swift` | Today | modify | fire callback after `toggleCompletion` persists | - |
-| `DailyQuest/ViewFactory.swift` | App | modify | wire completion callback + editor `onEvent` to `WidgetCenter.reloadAllTimelines()` | - |
-| `Features/Today/Tests/TodayTests/LocalTodayServiceTests.swift` | Today | modify | assert callback fires on toggle | - |
+| `Packages/Core/Sources/Core/Persistence/SwiftDataHabitStore.swift` | Core | modify | add shared `completedDays(for:upTo:calendar:)` so Today + widget can't drift | - |
+| `Packages/Core/Tests/CoreTests/Widget/WidgetSnapshotReaderTests.swift` | Core | new | read-path/snapshot tests vs in-memory container (incl. midnight boundary) | - |
+| `Packages/Core/Tests/CoreTests/Persistence/SwiftDataHabitStoreTests.swift` | Core | modify | direct bounds tests for `completedDays` | - |
+| `DailyQuestWidget/DailyQuestWidget.swift` | Widget | modify | entry + provider (cached container, nil-on-error + retry) + 4 family views + config | - |
+| `Features/Today/Sources/Today/Data/LocalTodayService.swift` | Today | modify | `onCompletionChanged` callback fired after `toggleCompletion` persists; reuse store `completedDays` | - |
+| `Features/Today/Tests/TodayTests/LocalTodayServiceTests.swift` | Today | modify | `confirmation`-based callback tests (fires ×2; never for a missing habit) | - |
+| `Features/Today/Tests/TodayTests/WidgetTodayParityTests.swift` | Today | new | pins the widget-matches-Today guarantee against one shared store | - |
+| `Features/Onboarding/Sources/Onboarding/Data/LocalOnboardingService.swift` | Onboarding | modify | `onHabitsSeeded` callback after seeding starter habits | - |
+| `DailyQuest/ViewFactory.swift` | App | modify | wire completion + editor + onboarding callbacks to `WidgetCenter.reloadAllTimelines()` | - |
+
+`Features/Today/Sources/Today/Domain/TodayService.swift` was left untouched — the callback lives on
+the concrete `LocalTodayService` init, so the protocol needed no change.
 
 ## Feature Flag
 n/a (`feature_flags: none`).

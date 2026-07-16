@@ -1,5 +1,5 @@
 # Grill: Today + streak widgets (read-only)
-**Plan**: .claude/plans/issue-107-today-streak-widgets/plan.md   **Ticket**: #107   **Date**: 2026-07-16   **Branch**: issue/107-today-streak-widgets
+**Plan**: .claude/plans/107-today-streak-widgets/plan.md   **Ticket**: #107   **Date**: 2026-07-16   **Branch**: issue/107-today-streak-widgets
 
 ## Decisions
 | # | Decision | Recommended | Chosen | Plan change |
