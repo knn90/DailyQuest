@@ -88,6 +88,30 @@ struct WidgetSnapshotReaderTests {
         #expect(snapshot.currentStreak == 4)
     }
 
+    // MARK: - Midnight boundary
+
+    @Test("asOf mid-day is normalized to the day: completions bucket by calendar day, not timestamp")
+    func midnightBoundary() async throws {
+        let store = try makeStore()
+        let habit = makeHabit(schedule: .daily, createdAt: day(0))
+        try await store.insert(habit)
+        // Logged late on Friday (12:30) and late on Thursday (23:30).
+        try await store.insertCompletion(
+            HabitCompletion(id: UUID(), habitId: habit.id, date: day(4).addingTimeInterval(45_000))
+        )
+        try await store.insertCompletion(
+            HabitCompletion(id: UUID(), habitId: habit.id, date: day(3).addingTimeInterval(84_600))
+        )
+        let reader = WidgetSnapshotReader(store: store, calendar: calendar)
+
+        // "Now" is one minute before midnight on Friday — not a midnight-exact date.
+        let snapshot = await reader.snapshot(asOf: day(4).addingTimeInterval(86_340))
+
+        #expect(snapshot.habits.first?.isCompletedToday == true)
+        #expect(snapshot.currentStreak == 2)
+        #expect(snapshot.remainingCount == 0)
+    }
+
     // MARK: - Derived counts + ordering
 
     @Test("remainingCount, nextHabit and completedFraction derive from completion state in display order")
@@ -106,7 +130,41 @@ struct WidgetSnapshotReaderTests {
         #expect(snapshot.habits.map(\.title) == ["Run", "Read", "Brush"]) // cueTime asc, untimed last
         #expect(snapshot.remainingCount == 2)
         #expect(snapshot.nextHabit?.title == "Read") // first incomplete in display order
-        #expect(snapshot.completedFraction == 1.0 / 3.0)
+        #expect(abs(snapshot.completedFraction - 1.0 / 3.0) < 1e-9)
+    }
+
+    @Test("all habits complete: nothing remaining, no next habit, full fraction")
+    func allComplete() async throws {
+        let store = try makeStore()
+        let first = makeHabit(schedule: .daily, createdAt: day(4), title: "A")
+        let second = makeHabit(schedule: .daily, createdAt: day(4), title: "B")
+        try await store.insert(first)
+        try await store.insert(second)
+        for habit in [first, second] {
+            try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habit.id, date: day(4)))
+        }
+        let reader = WidgetSnapshotReader(store: store, calendar: calendar)
+
+        let snapshot = await reader.snapshot(asOf: day(4))
+
+        #expect(!snapshot.isEmpty)
+        #expect(snapshot.remainingCount == 0)
+        #expect(snapshot.nextHabit == nil)
+        #expect(snapshot.completedFraction == 1.0)
+    }
+
+    @Test("no habits complete: all remaining, first is next, zero fraction")
+    func noneComplete() async throws {
+        let store = try makeStore()
+        try await store.insert(makeHabit(schedule: .daily, createdAt: day(4), title: "A"))
+        try await store.insert(makeHabit(schedule: .daily, createdAt: day(4), title: "B"))
+        let reader = WidgetSnapshotReader(store: store, calendar: calendar)
+
+        let snapshot = await reader.snapshot(asOf: day(4))
+
+        #expect(snapshot.remainingCount == 2)
+        #expect(snapshot.nextHabit?.title == "A")
+        #expect(snapshot.completedFraction == 0)
     }
 
     // MARK: - Helpers

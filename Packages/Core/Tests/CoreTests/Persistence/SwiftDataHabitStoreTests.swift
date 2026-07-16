@@ -248,6 +248,39 @@ struct SwiftDataHabitStoreTests {
         #expect(result == [inRangeA, inRangeB])
     }
 
+    // MARK: - completedDays(for:upTo:)
+
+    @Test("completedDays normalizes to midnights and spans [createdAt, upTo] inclusive")
+    func completedDaysBounds() async throws {
+        let store = try makeStore()
+        let habit = makeHabit(title: "Read", schedule: .daily, createdAt: monday)
+        try await store.insert(habit)
+        // Before creation (excluded), mid-day on the upTo day (included), and the day after (excluded).
+        try await store.insertCompletion(
+            HabitCompletion(id: UUID(), habitId: habit.id, date: monday.addingTimeInterval(-3_600))
+        )
+        try await store.insertCompletion(
+            HabitCompletion(id: UUID(), habitId: habit.id, date: monday.addingTimeInterval(45_000))
+        )
+        try await store.insertCompletion(
+            HabitCompletion(id: UUID(), habitId: habit.id, date: monday.addingTimeInterval(86_400 + 45_000))
+        )
+
+        let days = try await store.completedDays(for: habit, upTo: monday, calendar: gregorian)
+
+        // Only the mid-day completion on `monday` qualifies, normalized to that day's midnight.
+        #expect(days == [monday])
+    }
+
+    @Test("completedDays returns an empty set when the habit has no completions")
+    func completedDaysEmpty() async throws {
+        let store = try makeStore()
+        let habit = makeHabit(title: "Read", schedule: .daily, createdAt: monday)
+        try await store.insert(habit)
+
+        #expect(try await store.completedDays(for: habit, upTo: monday, calendar: gregorian).isEmpty)
+    }
+
     // MARK: - Helpers
 
     private func makeStore() throws -> SwiftDataHabitStore {
