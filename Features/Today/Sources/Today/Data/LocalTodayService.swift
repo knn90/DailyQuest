@@ -5,15 +5,18 @@ public struct LocalTodayService: TodayService {
     private let store: SwiftDataHabitStore
     private let calendar: Calendar
     private let now: @Sendable () -> Date
+    private let onCompletionChanged: (@Sendable () -> Void)?
 
     public init(
         store: SwiftDataHabitStore,
         calendar: Calendar = .current,
-        now: @escaping @Sendable () -> Date = Date.init
+        now: @escaping @Sendable () -> Date = Date.init,
+        onCompletionChanged: (@Sendable () -> Void)? = nil
     ) {
         self.store = store
         self.calendar = calendar
         self.now = now
+        self.onCompletionChanged = onCompletionChanged
     }
 
     public func todaysHabits() async -> [TodayHabit] {
@@ -69,6 +72,9 @@ public struct LocalTodayService: TodayService {
                 try? await store.deleteCompletion(habitId: habitId, date: completion.date)
             }
         }
+        // Signal a persisted change so out-of-app surfaces (the widget) can refresh. The app layer
+        // owns the actual WidgetKit call, keeping this module WidgetKit-free.
+        onCompletionChanged?()
     }
 
     private func completedDays(for habit: Habit, upTo today: Date) async -> Set<Date> {

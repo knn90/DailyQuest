@@ -235,6 +235,25 @@ struct LocalTodayServiceTests {
         #expect(today.currentStreak == 0)
     }
 
+    @Test("toggleCompletion notifies onCompletionChanged on both the complete and clear paths")
+    func toggleNotifiesOnCompletionChanged() async throws {
+        let store = try makeStore()
+        let habit = makeHabit(schedule: .daily, createdAt: day(4))
+        try await store.insert(habit)
+        let counter = CallCounter()
+        let service = LocalTodayService(
+            store: store,
+            calendar: calendar,
+            now: { self.day(4).addingTimeInterval(43_200) },
+            onCompletionChanged: { counter.increment() }
+        )
+
+        await service.toggleCompletion(habitId: habit.id) // insert
+        await service.toggleCompletion(habitId: habit.id) // delete
+
+        #expect(counter.count == 2)
+    }
+
     @Test("toggleCompletion clears a completion logged earlier today")
     func toggleClearsExistingCompletion() async throws {
         let store = try makeStore()
@@ -288,4 +307,13 @@ struct LocalTodayServiceTests {
     private func day(_ offset: Int) -> Date {
         Date(timeIntervalSince1970: 1_704_067_200).addingTimeInterval(Double(offset) * 86_400)
     }
+}
+
+/// Thread-safe counter for asserting how many times a `@Sendable` callback fired.
+private final class CallCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = 0
+
+    func increment() { lock.withLock { value += 1 } }
+    var count: Int { lock.withLock { value } }
 }

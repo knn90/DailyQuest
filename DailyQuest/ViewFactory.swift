@@ -6,6 +6,7 @@ import Reminders
 import SwiftData
 import SwiftUI
 import Today
+import WidgetKit
 
 @MainActor
 struct ViewFactory {
@@ -18,7 +19,11 @@ struct ViewFactory {
 
     func makeTodayViewModel() -> TodayViewModel {
         let store = SwiftDataHabitStore(modelContainer: modelContainer)
-        return TodayViewModel(service: LocalTodayService(store: store))
+        let service = LocalTodayService(
+            store: store,
+            onCompletionChanged: { WidgetCenter.shared.reloadAllTimelines() }
+        )
+        return TodayViewModel(service: service)
     }
 
     func makeOnboardingView(onFinish: @escaping () -> Void) -> some View {
@@ -39,7 +44,7 @@ struct ViewFactory {
     ) -> some View {
         let service = LocalHabitEditorService(
             store: SwiftDataHabitStore(modelContainer: modelContainer),
-            onEvent: makeReminderOnEvent()
+            onEvent: makeHabitEditorOnEvent()
         )
         return HabitEditView(
             viewModel: HabitEditViewModel(mode: mode, service: service),
@@ -50,7 +55,7 @@ struct ViewFactory {
     func archiveHabit(id: UUID) async {
         let service = LocalHabitEditorService(
             store: SwiftDataHabitStore(modelContainer: modelContainer),
-            onEvent: makeReminderOnEvent()
+            onEvent: makeHabitEditorOnEvent()
         )
         try? await service.archive(id: id)
     }
@@ -58,7 +63,7 @@ struct ViewFactory {
     func deleteHabit(id: UUID) async {
         let service = LocalHabitEditorService(
             store: SwiftDataHabitStore(modelContainer: modelContainer),
-            onEvent: makeReminderOnEvent()
+            onEvent: makeHabitEditorOnEvent()
         )
         try? await service.delete(id: id)
     }
@@ -72,16 +77,19 @@ struct ViewFactory {
         await reminderScheduler.rescheduleAll(for: habits)
     }
 
-    /// Routes habit-editor events to the reminder scheduler. Captures only the `Sendable` scheduler
-    /// (never `self`/`@MainActor` state), since the callback may fire off the main actor.
+    /// Routes habit-editor events to the reminder scheduler and refreshes the widget. Captures only
+    /// the `Sendable` scheduler (never `self`/`@MainActor` state), since the callback may fire off the
+    /// main actor.
     ///
     /// Best-effort and unordered by design: `onEvent` is synchronous, so each event is handled in a
     /// detached `Task`. Scheduling is idempotent (cancel-then-add) and `syncRemindersOnLaunch` is the
     /// recovery path, so a dropped or out-of-order update self-heals on next launch. If strict
     /// per-habit ordering is ever required, serialize reminder mutations behind an actor.
-    private func makeReminderOnEvent() -> @Sendable (HabitEditorEvent) -> Void {
+    private func makeHabitEditorOnEvent() -> @Sendable (HabitEditorEvent) -> Void {
         let scheduler = reminderScheduler
         return { event in
+            // Any create/update/archive/delete can change today's set — refresh the widget.
+            WidgetCenter.shared.reloadAllTimelines()
             Task {
                 switch event {
                 case let .created(habit), let .updated(habit):
