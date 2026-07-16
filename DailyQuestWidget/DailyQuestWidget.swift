@@ -3,50 +3,256 @@ import SwiftUI
 import OSLog
 import Core
 
-struct PlaceholderEntry: TimelineEntry {
+// MARK: - Timeline entry
+
+struct HabitEntry: TimelineEntry {
     let date: Date
+    let snapshot: WidgetSnapshot
 }
+
+// MARK: - Provider
 
 struct DailyQuestProvider: TimelineProvider {
-    func placeholder(in context: Context) -> PlaceholderEntry {
-        PlaceholderEntry(date: .now)
+    private static let logger = Logger(subsystem: "co.kndev.DailyQuest", category: "widget")
+
+    func placeholder(in context: Context) -> HabitEntry {
+        HabitEntry(date: .now, snapshot: .sample)
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (PlaceholderEntry) -> Void) {
-        completion(PlaceholderEntry(date: .now))
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<PlaceholderEntry>) -> Void) {
-        // Open the shared App Group store to confirm the extension's entitlement resolves the
-        // same container as the app. Scaffold only (#106): no content is read yet. A thrown
-        // failure degrades to the static placeholder rather than crashing the widget process,
-        // and is logged so a missing/mismatched App Group entitlement is observable on device
-        // instead of failing silently.
-        do {
-            _ = try ModelContainerFactory.make()
-        } catch {
-            Logger(subsystem: "co.kndev.DailyQuest", category: "widget")
-                .error("App Group ModelContainer open failed: \(String(describing: error), privacy: .public)")
+    func getSnapshot(in context: Context, completion: @escaping (HabitEntry) -> Void) {
+        // The gallery/preview wants representative content immediately; the live widget reads real data.
+        if context.isPreview {
+            completion(HabitEntry(date: .now, snapshot: .sample))
+        } else {
+            // WidgetKit's completion isn't Sendable; it's invoked exactly once from this single Task,
+            // so opting it out of the sending check is safe (no concurrent access).
+            nonisolated(unsafe) let complete = completion
+            Task { complete(HabitEntry(date: .now, snapshot: await Self.readSnapshot())) }
         }
-        completion(Timeline(entries: [PlaceholderEntry(date: .now)], policy: .never))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<HabitEntry>) -> Void) {
+        nonisolated(unsafe) let complete = completion
+        Task {
+            let now = Date.now
+            let entry = HabitEntry(date: now, snapshot: await Self.readSnapshot(asOf: now))
+            // Content is day-scoped; refresh at the next day boundary. In-app changes also poke the
+            // widget via WidgetCenter.reloadAllTimelines(), so this is the passive baseline.
+            complete(Timeline(entries: [entry], policy: .after(Self.nextMidnight(after: now))))
+        }
+    }
+
+    /// Reads today's habits + streak from the shared App Group store. Degrades to an empty snapshot
+    /// (logged) if the container can't open, so a missing/mismatched entitlement is observable rather
+    /// than crashing the widget process.
+    private static func readSnapshot(asOf now: Date = .now) async -> WidgetSnapshot {
+        do {
+            let container = try ModelContainerFactory.make()
+            let reader = WidgetSnapshotReader(store: SwiftDataHabitStore(modelContainer: container))
+            return await reader.snapshot(asOf: now)
+        } catch {
+            logger.error("App Group ModelContainer open failed: \(String(describing: error), privacy: .public)")
+            return WidgetSnapshot(currentStreak: 0, habits: [])
+        }
+    }
+
+    private static func nextMidnight(after date: Date) -> Date {
+        let calendar = Calendar.current
+        return calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date))
+            ?? date.addingTimeInterval(60 * 60)
     }
 }
+
+// MARK: - Root view
 
 struct DailyQuestWidgetEntryView: View {
-    @Environment(\.theme) private var theme
-    let entry: PlaceholderEntry
+    @Environment(\.widgetFamily) private var family
+    let entry: HabitEntry
 
     var body: some View {
-        VStack(spacing: theme.spacing.xs) {
-            Image(systemName: "checkmark.circle")
-                .accessibilityHidden(true)
-            Text("DailyQuest")
-                .font(theme.fonts.headline)
-                .foregroundStyle(theme.colors.accent)
+        Group {
+            switch family {
+            case .systemMedium: MediumHabitView(snapshot: entry.snapshot)
+            case .accessoryCircular: CircularHabitView(snapshot: entry.snapshot)
+            case .accessoryRectangular: RectangularHabitView(snapshot: entry.snapshot)
+            default: SmallHabitView(snapshot: entry.snapshot)
+            }
         }
-        .containerBackground(.fill.tertiary, for: .widget)
+        .widgetURL(WidgetDeepLink.today)
     }
 }
+
+// MARK: - Home families
+
+struct SmallHabitView: View {
+    @Environment(\.theme) private var theme
+    let snapshot: WidgetSnapshot
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: theme.spacing.xs) {
+            if snapshot.isEmpty {
+                EmptyTodayView()
+            } else {
+                StreakBadge(streak: snapshot.currentStreak)
+                Spacer(minLength: 0)
+                Text(RemainingText.label(snapshot.remainingCount))
+                    .font(theme.fonts.bodyEmphasized)
+                    .foregroundStyle(theme.colors.textPrimary)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .containerBackground(theme.colors.background, for: .widget)
+    }
+}
+
+struct MediumHabitView: View {
+    @Environment(\.theme) private var theme
+    private let maxRows = 4
+    let snapshot: WidgetSnapshot
+
+    var body: some View {
+        Group {
+            if snapshot.isEmpty {
+                EmptyTodayView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                VStack(alignment: .leading, spacing: theme.spacing.sm) {
+                    HStack(alignment: .firstTextBaseline) {
+                        StreakBadge(streak: snapshot.currentStreak)
+                        Spacer()
+                        Text(RemainingText.label(snapshot.remainingCount))
+                            .font(theme.fonts.caption)
+                            .foregroundStyle(theme.colors.textSecondary)
+                    }
+                    VStack(alignment: .leading, spacing: theme.spacing.xs) {
+                        ForEach(snapshot.habits.prefix(maxRows)) { habit in
+                            HabitRow(habit: habit)
+                        }
+                        if snapshot.habits.count > maxRows {
+                            Text("+\(snapshot.habits.count - maxRows) more")
+                                .font(theme.fonts.caption)
+                                .foregroundStyle(theme.colors.textSecondary)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+        }
+        .containerBackground(theme.colors.background, for: .widget)
+    }
+}
+
+// MARK: - Lock-screen accessory families
+
+struct CircularHabitView: View {
+    let snapshot: WidgetSnapshot
+
+    var body: some View {
+        Gauge(value: snapshot.completedFraction) {
+            Image(systemName: "flame.fill")
+        } currentValueLabel: {
+            Text("\(snapshot.currentStreak)")
+        }
+        .gaugeStyle(.accessoryCircularCapacity)
+        .containerBackground(.clear, for: .widget)
+        .accessibilityLabel("Streak \(snapshot.currentStreak) days")
+        .accessibilityValue("\(snapshot.remainingCount) habits left today")
+    }
+}
+
+struct RectangularHabitView: View {
+    let snapshot: WidgetSnapshot
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if snapshot.isEmpty {
+                Text("No habits today").font(.headline)
+            } else {
+                Label("\(snapshot.currentStreak) day streak", systemImage: "flame.fill")
+                    .font(.headline)
+                if let next = snapshot.nextHabit {
+                    Text("Next: \(next.title)").lineLimit(1)
+                    Text(RemainingText.label(snapshot.remainingCount))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("All done today").font(.subheadline)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .containerBackground(.clear, for: .widget)
+    }
+}
+
+// MARK: - Shared subviews
+
+private struct StreakBadge: View {
+    @Environment(\.theme) private var theme
+    let streak: Int
+
+    var body: some View {
+        HStack(spacing: theme.spacing.xs) {
+            Image(systemName: "flame.fill")
+                .foregroundStyle(theme.colors.accent)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("\(streak)")
+                    .font(theme.fonts.title)
+                    .foregroundStyle(theme.colors.textPrimary)
+                Text("day streak")
+                    .font(theme.fonts.caption)
+                    .foregroundStyle(theme.colors.textSecondary)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(streak) day streak")
+    }
+}
+
+private struct HabitRow: View {
+    @Environment(\.theme) private var theme
+    let habit: WidgetHabit
+
+    var body: some View {
+        HStack(spacing: theme.spacing.xs) {
+            Image(systemName: habit.isCompletedToday ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(habit.isCompletedToday ? theme.colors.checkFill : theme.colors.textSecondary)
+                .accessibilityHidden(true)
+            Text(habit.title)
+                .font(theme.fonts.body)
+                .foregroundStyle(theme.colors.textPrimary)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(habit.title)
+        .accessibilityValue(habit.isCompletedToday ? "Completed" : "Not completed")
+    }
+}
+
+private struct EmptyTodayView: View {
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: theme.spacing.xs) {
+            Image(systemName: "checkmark.circle")
+                .foregroundStyle(theme.colors.textSecondary)
+                .accessibilityHidden(true)
+            Text("No habits today")
+                .font(theme.fonts.headline)
+                .foregroundStyle(theme.colors.textPrimary)
+        }
+    }
+}
+
+private enum RemainingText {
+    static func label(_ remaining: Int) -> String {
+        remaining == 0 ? "All done" : "\(remaining) left"
+    }
+}
+
+// MARK: - Widget
 
 struct DailyQuestWidget: Widget {
     let kind = "DailyQuestWidget"
@@ -56,8 +262,8 @@ struct DailyQuestWidget: Widget {
             DailyQuestWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("DailyQuest")
-        .description("Placeholder widget — habit content coming soon.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .description("Today's habits and your current streak.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
 }
 
@@ -68,14 +274,46 @@ struct DailyQuestWidgetBundle: WidgetBundle {
     }
 }
 
-#Preview(as: .systemSmall) {
-    DailyQuestWidget()
-} timeline: {
-    PlaceholderEntry(date: .now)
+// MARK: - Sample data (placeholder + previews)
+
+extension WidgetSnapshot {
+    static let sample = WidgetSnapshot(
+        currentStreak: 7,
+        habits: [
+            WidgetHabit(id: UUID(), title: "Morning run", isCompletedToday: true),
+            WidgetHabit(id: UUID(), title: "Read 10 pages", isCompletedToday: false),
+            WidgetHabit(id: UUID(), title: "Meditate", isCompletedToday: false),
+        ]
+    )
+
+    static let sampleEmpty = WidgetSnapshot(currentStreak: 0, habits: [])
 }
 
-#Preview(as: .systemMedium) {
+#if DEBUG
+#Preview("Small", as: .systemSmall) {
     DailyQuestWidget()
 } timeline: {
-    PlaceholderEntry(date: .now)
+    HabitEntry(date: .now, snapshot: .sample)
+    HabitEntry(date: .now, snapshot: .sampleEmpty)
 }
+
+#Preview("Medium", as: .systemMedium) {
+    DailyQuestWidget()
+} timeline: {
+    HabitEntry(date: .now, snapshot: .sample)
+    HabitEntry(date: .now, snapshot: .sampleEmpty)
+}
+
+#Preview("Circular", as: .accessoryCircular) {
+    DailyQuestWidget()
+} timeline: {
+    HabitEntry(date: .now, snapshot: .sample)
+}
+
+#Preview("Rectangular", as: .accessoryRectangular) {
+    DailyQuestWidget()
+} timeline: {
+    HabitEntry(date: .now, snapshot: .sample)
+    HabitEntry(date: .now, snapshot: .sampleEmpty)
+}
+#endif
