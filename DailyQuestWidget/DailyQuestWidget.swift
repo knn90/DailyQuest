@@ -1,5 +1,6 @@
 import WidgetKit
 import SwiftUI
+import SwiftData
 import OSLog
 import Core
 
@@ -15,6 +16,22 @@ struct HabitEntry: TimelineEntry {
 struct DailyQuestProvider: TimelineProvider {
     private static let logger = Logger(subsystem: "co.kndev.DailyQuest", category: "widget")
 
+    /// How soon to try again when the store can't be read, rather than committing an empty day.
+    private static let readRetryInterval: TimeInterval = 30 * 60
+
+    /// One container per widget process: WidgetKit calls `getSnapshot` and `getTimeline` in quick
+    /// succession, and a fresh schema build + SQLite open per callback doubles peak memory in a
+    /// ~30 MB extension process. A failed open yields `nil` (logged) — later reloads run in a fresh
+    /// extension process and `getTimeline` retries meanwhile, so nothing is stuck permanently.
+    private static let sharedContainer: ModelContainer? = {
+        do {
+            return try ModelContainerFactory.make()
+        } catch {
+            logger.error("App Group ModelContainer open failed: \(String(describing: error), privacy: .private)")
+            return nil
+        }
+    }()
+
     func placeholder(in context: Context) -> HabitEntry {
         HabitEntry(date: .now, snapshot: .sample)
     }
@@ -27,7 +44,7 @@ struct DailyQuestProvider: TimelineProvider {
             // WidgetKit's completion isn't Sendable; it's invoked exactly once from this single Task,
             // so opting it out of the sending check is safe (no concurrent access).
             nonisolated(unsafe) let complete = completion
-            Task { complete(HabitEntry(date: .now, snapshot: await Self.readSnapshot())) }
+            Task { complete(HabitEntry(date: .now, snapshot: await Self.readSnapshot() ?? .empty)) }
         }
     }
 
@@ -35,25 +52,35 @@ struct DailyQuestProvider: TimelineProvider {
         nonisolated(unsafe) let complete = completion
         Task {
             let now = Date.now
-            let entry = HabitEntry(date: now, snapshot: await Self.readSnapshot(asOf: now))
+            guard let snapshot = await Self.readSnapshot(asOf: now) else {
+                // Couldn't read the store (e.g. still locked after a reboot). Committing "no habits"
+                // until midnight would be wrong all day, so retry shortly instead.
+                complete(
+                    Timeline(
+                        entries: [HabitEntry(date: now, snapshot: .empty)],
+                        policy: .after(now.addingTimeInterval(Self.readRetryInterval))
+                    )
+                )
+                return
+            }
             // Content is day-scoped; refresh at the next day boundary. In-app changes also poke the
             // widget via WidgetCenter.reloadAllTimelines(), so this is the passive baseline.
-            complete(Timeline(entries: [entry], policy: .after(Self.nextMidnight(after: now))))
+            complete(
+                Timeline(
+                    entries: [HabitEntry(date: now, snapshot: snapshot)],
+                    policy: .after(Self.nextMidnight(after: now))
+                )
+            )
         }
     }
 
-    /// Reads today's habits + streak from the shared App Group store. Degrades to an empty snapshot
-    /// (logged) if the container can't open, so a missing/mismatched entitlement is observable rather
-    /// than crashing the widget process.
-    private static func readSnapshot(asOf now: Date = .now) async -> WidgetSnapshot {
-        do {
-            let container = try ModelContainerFactory.make()
-            let reader = WidgetSnapshotReader(store: SwiftDataHabitStore(modelContainer: container))
-            return await reader.snapshot(asOf: now)
-        } catch {
-            logger.error("App Group ModelContainer open failed: \(String(describing: error), privacy: .public)")
-            return WidgetSnapshot(currentStreak: 0, habits: [])
-        }
+    /// Today's habits + streak from the shared App Group store, or `nil` when the store can't be
+    /// opened — the caller distinguishes "genuinely nothing scheduled" from "couldn't read", so a
+    /// transient failure doesn't bake an empty state into a day-long timeline.
+    private static func readSnapshot(asOf now: Date = .now) async -> WidgetSnapshot? {
+        guard let container = sharedContainer else { return nil }
+        let reader = WidgetSnapshotReader(store: SwiftDataHabitStore(modelContainer: container))
+        return await reader.snapshot(asOf: now)
     }
 
     private static func nextMidnight(after date: Date) -> Date {
@@ -169,17 +196,22 @@ struct CircularHabitView: View {
 }
 
 struct RectangularHabitView: View {
+    private static let lineSpacing: CGFloat = 2
     let snapshot: WidgetSnapshot
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Self.lineSpacing) {
             if snapshot.isEmpty {
                 Text("No habits today").font(.headline)
             } else {
                 Label("\(snapshot.currentStreak) day streak", systemImage: "flame.fill")
                     .font(.headline)
                 if let next = snapshot.nextHabit {
-                    Text("Next: \(next.title)").lineLimit(1)
+                    // Lock-screen widgets render while the device is locked; a habit title can be
+                    // sensitive ("Take Lexapro"), so let the system redact it per the user's setting.
+                    Text("Next: \(next.title)")
+                        .lineLimit(1)
+                        .privacySensitive()
                     Text(RemainingText.label(snapshot.remainingCount))
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -293,8 +325,6 @@ extension WidgetSnapshot {
             WidgetHabit(id: UUID(), title: "Meditate", isCompletedToday: false),
         ]
     )
-
-    static let sampleEmpty = WidgetSnapshot(currentStreak: 0, habits: [])
 }
 
 #if DEBUG
@@ -302,14 +332,14 @@ extension WidgetSnapshot {
     DailyQuestWidget()
 } timeline: {
     HabitEntry(date: .now, snapshot: .sample)
-    HabitEntry(date: .now, snapshot: .sampleEmpty)
+    HabitEntry(date: .now, snapshot: .empty)
 }
 
 #Preview("Medium", as: .systemMedium) {
     DailyQuestWidget()
 } timeline: {
     HabitEntry(date: .now, snapshot: .sample)
-    HabitEntry(date: .now, snapshot: .sampleEmpty)
+    HabitEntry(date: .now, snapshot: .empty)
 }
 
 #Preview("Circular", as: .accessoryCircular) {
@@ -322,6 +352,6 @@ extension WidgetSnapshot {
     DailyQuestWidget()
 } timeline: {
     HabitEntry(date: .now, snapshot: .sample)
-    HabitEntry(date: .now, snapshot: .sampleEmpty)
+    HabitEntry(date: .now, snapshot: .empty)
 }
 #endif

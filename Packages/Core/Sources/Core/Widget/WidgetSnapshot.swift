@@ -28,6 +28,9 @@ public struct WidgetSnapshot: Equatable, Sendable {
         self.habits = habits
     }
 
+    /// Nothing to show — no habits scheduled today, or the store couldn't be read.
+    public static let empty = WidgetSnapshot(currentStreak: 0, habits: [])
+
     /// No habits scheduled today — widgets show an empty state rather than a "0" streak.
     public var isEmpty: Bool { habits.isEmpty }
 

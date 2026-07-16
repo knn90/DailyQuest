@@ -20,7 +20,7 @@ public struct WidgetSnapshotReader: Sendable {
     public func snapshot(asOf now: Date) async -> WidgetSnapshot {
         let today = calendar.startOfDay(for: now)
         guard let habits = try? await store.fetchHabits(activeOn: today, calendar: calendar) else {
-            return WidgetSnapshot(currentStreak: 0, habits: [])
+            return .empty
         }
 
         var widgetHabits: [WidgetHabit] = []

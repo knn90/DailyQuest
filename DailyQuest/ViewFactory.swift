@@ -29,7 +29,8 @@ struct ViewFactory {
     func makeOnboardingView(onFinish: @escaping () -> Void) -> some View {
         let service = LocalOnboardingService(
             store: SwiftDataHabitStore(modelContainer: modelContainer),
-            preferences: UserDefaultsPreferencesStore()
+            preferences: UserDefaultsPreferencesStore(),
+            onHabitsSeeded: { WidgetCenter.shared.reloadAllTimelines() }
         )
         let viewModel = OnboardingViewModel(
             service: service,
