@@ -51,7 +51,43 @@ struct HabitCompletionTogglerTests {
         #expect(try await completions(in: store, for: habit).isEmpty)
     }
 
-    @Test("toggle writes nothing and reports no change when the habit does not exist")
+    @Test("toggle clears every completion recorded today, not just the first")
+    func clearsDuplicateCompletionsForToday() async throws {
+        let store = try makeStore()
+        let habit = makeHabit(createdAt: day(4))
+        try await store.insert(habit)
+        // Two rows for one day is what a pair of racing toggles leaves behind; clearing must not
+        // strand the second and report the habit incomplete while a completion survives.
+        for offset in [45_000.0, 50_000.0] {
+            try await store.insertCompletion(
+                HabitCompletion(id: UUID(), habitId: habit.id, date: day(4).addingTimeInterval(offset))
+            )
+        }
+        let toggler = makeToggler(store: store, today: day(4))
+
+        await toggler.toggle(habitId: habit.id)
+
+        #expect(try await completions(in: store, for: habit).isEmpty)
+    }
+
+    @Test("toggle only considers today, leaving other days' completions untouched")
+    func ignoresCompletionsFromOtherDays() async throws {
+        let store = try makeStore()
+        let habit = makeHabit(createdAt: day(0))
+        try await store.insert(habit)
+        try await store.insertCompletion(
+            HabitCompletion(id: UUID(), habitId: habit.id, date: day(3))
+        )
+        let toggler = makeToggler(store: store, today: day(4))
+
+        // Yesterday's completion must not be read as "already completed" (which would clear it
+        // instead of completing today, silently breaking the streak).
+        await toggler.toggle(habitId: habit.id)
+
+        #expect(try await completions(in: store, for: habit).map(\.date) == [day(3), day(4)])
+    }
+
+    @Test("toggle reports no change when the habit does not exist")
     func unknownHabitIsNoOp() async throws {
         let store = try makeStore()
         let habit = makeHabit(createdAt: day(4))
@@ -60,7 +96,7 @@ struct HabitCompletionTogglerTests {
 
         let changed = await toggler.toggle(habitId: UUID())
 
-        #expect(!changed)
+        #expect(changed == false)
         #expect(try await completions(in: store, for: habit).isEmpty)
     }
 
@@ -83,9 +119,10 @@ struct HabitCompletionTogglerTests {
         HabitCompletionToggler(store: store, calendar: calendar, now: { now })
     }
 
-    /// Every completion on record for `habit`, irrespective of day.
+    /// Every completion on record for `habit`, irrespective of day — an unbounded window, so a write
+    /// landing on an unexpected day reads back as a failure rather than as "no completions".
     private func completions(in store: SwiftDataHabitStore, for habit: Habit) async throws -> [HabitCompletion] {
-        try await store.fetchCompletions(habitId: habit.id, from: day(0), to: day(30))
+        try await store.fetchCompletions(habitId: habit.id, from: .distantPast, to: .distantFuture)
     }
 
     private var calendar: Calendar {

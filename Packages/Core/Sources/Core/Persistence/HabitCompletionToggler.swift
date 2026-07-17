@@ -21,24 +21,20 @@ public struct HabitCompletionToggler: Sendable {
     }
 
     /// Completes the habit if it isn't completed today, otherwise clears today's completion.
-    /// - Returns: `false` when the habit doesn't exist (nothing was written); `true` otherwise.
+    ///
+    /// Owns only the day policy — which instant "today" starts at, and that a completion is stored
+    /// at start-of-day rather than at the current time. The write itself is one atomic step inside
+    /// the store so concurrent toggles can't both insert.
+    /// - Returns: `false` if nothing was written (unknown habit, or the write failed); `true` otherwise.
     @discardableResult
     public func toggle(habitId: UUID) async -> Bool {
         let today = calendar.startOfDay(for: now())
         let tomorrow = today.addingDays(1, in: calendar)
-        guard let existing = try? await store.fetchCompletions(habitId: habitId, from: today, to: tomorrow) else {
+        do {
+            try await store.toggleCompletion(habitId: habitId, day: today, through: tomorrow)
+            return true
+        } catch {
             return false
         }
-        if existing.isEmpty {
-            try? await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habitId, date: today))
-        } else {
-            for completion in existing {
-                // Delete by the stored instant, not by `today`: `deleteCompletion` matches on exact
-                // date equality, so a completion logged mid-day would survive a delete keyed to
-                // start-of-day.
-                try? await store.deleteCompletion(habitId: habitId, date: completion.date)
-            }
-        }
-        return true
     }
 }

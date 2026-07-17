@@ -94,6 +94,32 @@ public actor SwiftDataHabitStore {
         try modelContext.save()
     }
 
+    /// Records a completion at `day` when nothing falls in `[day, through)`, otherwise clears every
+    /// completion in that window.
+    ///
+    /// Deliberately one actor-isolated step with no interior `await`: as separate fetch-then-write
+    /// calls, two toggles racing for the same habit could both observe "not completed" and both
+    /// insert. Two taps on the widget — where nothing flips until WidgetKit reloads — make that
+    /// window easy to hit.
+    /// - Returns: `true` if the habit is now completed for `day`, `false` if it was cleared.
+    @discardableResult
+    public func toggleCompletion(habitId: UUID, day: Date, through: Date) throws -> Bool {
+        let local = try requireLocalHabit(id: habitId)
+        let existing = local.completions.filter { $0.date >= day && $0.date < through }
+        if existing.isEmpty {
+            modelContext.insert(
+                LocalHabitCompletion(
+                    from: HabitCompletion(id: UUID(), habitId: habitId, date: day),
+                    habit: local
+                )
+            )
+        } else {
+            existing.forEach(modelContext.delete)
+        }
+        try modelContext.save()
+        return existing.isEmpty
+    }
+
     /// Days (normalized to `startOfDay`) on which `habit` was completed, from its creation through
     /// `day` inclusive. Shared by the Today list and the widget so their completion sets — and hence
     /// the streaks derived from them — can't silently drift apart.
