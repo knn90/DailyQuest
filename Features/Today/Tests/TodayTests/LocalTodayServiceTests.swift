@@ -235,6 +235,29 @@ struct LocalTodayServiceTests {
         #expect(today.currentStreak == 0)
     }
 
+    @Test("toggleCompletion notifies onCompletionChanged on both the complete and clear paths")
+    func toggleNotifiesOnCompletionChanged() async throws {
+        let store = try makeStore()
+        let habit = makeHabit(schedule: .daily, createdAt: day(4))
+        try await store.insert(habit)
+
+        await confirmation("onCompletionChanged fires per toggle", expectedCount: 2) { changed in
+            let service = makeService(store: store, today: day(4), onCompletionChanged: { changed() })
+            await service.toggleCompletion(habitId: habit.id) // insert
+            await service.toggleCompletion(habitId: habit.id) // delete
+        }
+    }
+
+    @Test("toggleCompletion does not notify when the habit does not exist")
+    func toggleDoesNotNotifyForMissingHabit() async throws {
+        let store = try makeStore()
+
+        await confirmation("no widget refresh for a no-op toggle", expectedCount: 0) { changed in
+            let service = makeService(store: store, today: day(4), onCompletionChanged: { changed() })
+            await service.toggleCompletion(habitId: UUID())
+        }
+    }
+
     @Test("toggleCompletion clears a completion logged earlier today")
     func toggleClearsExistingCompletion() async throws {
         let store = try makeStore()
@@ -270,12 +293,29 @@ struct LocalTodayServiceTests {
         Habit(id: UUID(), title: title, schedule: .daily, cueTime: cueTime, createdAt: day(0))
     }
 
-    private func makeService(store: SwiftDataHabitStore, today: Date) -> LocalTodayService {
-        makeService(store: store, now: today.addingTimeInterval(43_200)) // noon
+    private func makeService(
+        store: SwiftDataHabitStore,
+        today: Date,
+        onCompletionChanged: (@Sendable () -> Void)? = nil
+    ) -> LocalTodayService {
+        makeService(
+            store: store,
+            now: today.addingTimeInterval(43_200), // noon
+            onCompletionChanged: onCompletionChanged
+        )
     }
 
-    private func makeService(store: SwiftDataHabitStore, now: Date) -> LocalTodayService {
-        LocalTodayService(store: store, calendar: calendar, now: { now })
+    private func makeService(
+        store: SwiftDataHabitStore,
+        now: Date,
+        onCompletionChanged: (@Sendable () -> Void)? = nil
+    ) -> LocalTodayService {
+        LocalTodayService(
+            store: store,
+            calendar: calendar,
+            now: { now },
+            onCompletionChanged: onCompletionChanged
+        )
     }
 
     private var calendar: Calendar {
