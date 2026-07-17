@@ -39,7 +39,7 @@ import UIKit
 
     // Every backing asset must resolve at runtime — a typo'd name would compile and then
     // render nothing, since SwiftUI.Color(_:bundle:) fails silently.
-    @Test(arguments: ["DQPrimary", "DQAccent", "DQBackground", "DQCheckFill", "DQError"])
+    @Test(arguments: ["DQPrimary", "DQTextSecondary", "DQAccent", "DQBackground", "DQCheckFill", "DQError"])
     func colorAssetResolves(_ name: String) {
         #expect(
             UIColor(named: name, in: DesignSystem.resourceBundle, compatibleWith: nil) != nil,

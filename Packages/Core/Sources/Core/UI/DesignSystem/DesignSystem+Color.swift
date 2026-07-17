@@ -5,8 +5,9 @@ public extension DesignSystem {
     ///
     /// Assets keep their historical names, so role and asset names differ — edit the *mapped*
     /// asset to recolor a role:
-    /// `textPrimary` & `accent` → `DQPrimary` · `textSecondary` → `DQAccent` ·
-    /// `background` → `DQBackground` · `checkFill` → `DQCheckFill` · `error` → `DQError`.
+    /// `textPrimary` → `DQPrimary` · `textSecondary` → `DQTextSecondary` ·
+    /// `background` → `DQBackground` · `checkFill` → `DQCheckFill` ·
+    /// `accent` → `DQAccent` · `error` → `DQError`.
     struct Colors: Sendable, Equatable {
         public let textPrimary: Color
         public let textSecondary: Color
@@ -37,10 +38,10 @@ public extension DesignSystem.Colors {
     /// The app's default palette.
     static let `default` = DesignSystem.Colors(
         textPrimary: Color("DQPrimary", bundle: .module),
-        textSecondary: Color("DQAccent", bundle: .module),
+        textSecondary: Color("DQTextSecondary", bundle: .module),
         background: Color("DQBackground", bundle: .module),
         checkFill: Color("DQCheckFill", bundle: .module),
-        accent: Color("DQPrimary", bundle: .module),
+        accent: Color("DQAccent", bundle: .module),
         error: Color("DQError", bundle: .module)
     )
 }
