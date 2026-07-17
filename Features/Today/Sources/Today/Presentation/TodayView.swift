@@ -5,6 +5,7 @@ import UIKit
 @MainActor
 public struct TodayView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.scenePhase) private var scenePhase
     @Bindable private var viewModel: TodayViewModel
     private let onAddHabit: () -> Void
     private let onEditHabit: (TodayHabit) -> Void
@@ -66,6 +67,13 @@ public struct TodayView: View {
             }
         }
         .task { await viewModel.load() }
+        // The widget can complete a habit while the app is backgrounded, and `task` won't re-run for
+        // a view that never disappeared — without this, returning to a foregrounded Today shows the
+        // pre-toggle state.
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await viewModel.load() }
+        }
     }
 }
 

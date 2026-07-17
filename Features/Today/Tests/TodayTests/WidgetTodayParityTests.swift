@@ -76,6 +76,39 @@ struct WidgetTodayParityTests {
         #expect(snapshot.currentStreak == 0)
     }
 
+    /// Pins that both readers agree across a write *and* a delete through the shared primitive — the
+    /// delete path `snapshotMatchesTodayList` never reaches, since it only ever inserts.
+    ///
+    /// Not a stand-in for the widget's `ToggleHabitCompletionIntent`: that lives in the extension
+    /// target, which has no test bundle, so its `perform()` — the id parse, the store guard, the
+    /// reload — is covered by nothing here. Only the primitive underneath it is.
+    @Test("a toggle through the shared Core primitive is seen by both surfaces")
+    func toggleThroughSharedPrimitiveIsVisibleToBothSurfaces() async throws {
+        let store = try makeStore()
+        let run = habit(title: "Run", schedule: .daily, cueTime: DateComponents(hour: 7))
+        try await store.insert(run)
+
+        let noonFriday = day(4).addingTimeInterval(43_200)
+        let service = LocalTodayService(store: store, calendar: calendar, now: { noonFriday })
+        let reader = WidgetSnapshotReader(store: store, calendar: calendar)
+        // What the intent constructs, with the clock injected instead of `Date.init`.
+        let toggler = HabitCompletionToggler(store: store, calendar: calendar, now: { noonFriday })
+
+        #expect(await service.todaysHabits().first?.isCompletedToday == false)
+        #expect(await reader.snapshot(asOf: noonFriday).habits.first?.isCompletedToday == false)
+
+        await toggler.toggle(habitId: run.id)
+
+        #expect(await service.todaysHabits().first?.isCompletedToday == true)
+        #expect(await reader.snapshot(asOf: noonFriday).habits.first?.isCompletedToday == true)
+        #expect(await reader.snapshot(asOf: noonFriday).currentStreak == 1)
+
+        await toggler.toggle(habitId: run.id)
+
+        #expect(await service.todaysHabits().first?.isCompletedToday == false)
+        #expect(await reader.snapshot(asOf: noonFriday).habits.first?.isCompletedToday == false)
+    }
+
     // MARK: - Helpers
 
     private func makeStore() throws -> SwiftDataHabitStore {
