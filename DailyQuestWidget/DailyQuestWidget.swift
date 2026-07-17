@@ -1,6 +1,7 @@
 import WidgetKit
 import SwiftUI
 import SwiftData
+import AppIntents
 import OSLog
 import Core
 
@@ -31,6 +32,12 @@ struct DailyQuestProvider: TimelineProvider {
             return nil
         }
     }()
+
+    /// One store per widget process, for the same reason the container is shared — and because it's
+    /// what makes `ToggleHabitCompletionIntent` serialize against itself: two rapid taps hop through
+    /// a single isolation domain instead of racing on two contexts over the same file.
+    fileprivate static let sharedStore: SwiftDataHabitStore? = sharedContainer
+        .map(SwiftDataHabitStore.init(modelContainer:))
 
     func placeholder(in context: Context) -> HabitEntry {
         HabitEntry(date: .now, snapshot: .sample)
@@ -78,15 +85,55 @@ struct DailyQuestProvider: TimelineProvider {
     /// opened — the caller distinguishes "genuinely nothing scheduled" from "couldn't read", so a
     /// transient failure doesn't bake an empty state into a day-long timeline.
     private static func readSnapshot(asOf now: Date = .now) async -> WidgetSnapshot? {
-        guard let container = sharedContainer else { return nil }
-        let reader = WidgetSnapshotReader(store: SwiftDataHabitStore(modelContainer: container))
-        return await reader.snapshot(asOf: now)
+        guard let store = sharedStore else { return nil }
+        return await WidgetSnapshotReader(store: store).snapshot(asOf: now)
     }
 
     private static func nextMidnight(after date: Date) -> Date {
         let calendar = Calendar.current
         return calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date))
             ?? date.addingTimeInterval(60 * 60)
+    }
+}
+
+// MARK: - Intents
+
+/// Completes/clears a habit from the widget, without launching the app.
+///
+/// Declared here rather than in Core because App Intents metadata is only extracted for app,
+/// app-extension, and framework targets — never for an SPM package, static or dynamic. The
+/// toggle rule itself still lives in Core (`HabitCompletionToggler`), shared with the Today
+/// feature; this type is only the widget's tap target.
+struct ToggleHabitCompletionIntent: AppIntent {
+    static let title: LocalizedStringResource = "Toggle Habit Completion"
+
+    /// A tap target, not a Shortcuts action: surfacing it would need a `HabitEntity: AppEntity`,
+    /// which hits the same package-metadata limitation described above.
+    static let isDiscoverable = false
+
+    /// `UUID` isn't a supported parameter type, so the id round-trips as a string.
+    @Parameter(title: "Habit ID")
+    var habitId: String
+
+    init() {}
+
+    init(habitId: UUID) {
+        self.habitId = habitId.uuidString
+    }
+
+    func perform() async throws -> some IntentResult {
+        guard let id = UUID(uuidString: habitId), let store = DailyQuestProvider.sharedStore else {
+            // No surface to report on, and the next reload re-reads the store anyway — matching how
+            // a failed container open degrades elsewhere in this file.
+            return .result()
+        }
+        await HabitCompletionToggler(store: store).toggle(habitId: id)
+        // Belt-and-braces: WidgetKit already grants one guaranteed reload once `perform` returns, and
+        // the `await` above means that reload observes committed state. This call is only a hint the
+        // system may defer for minutes, so it must never be what correctness rests on — it earns its
+        // place if a second widget kind is ever added.
+        WidgetCenter.shared.reloadAllTimelines()
+        return .result()
     }
 }
 
@@ -255,19 +302,34 @@ private struct HabitRow: View {
     let habit: WidgetHabit
 
     var body: some View {
-        HStack(spacing: theme.spacing.xs) {
-            Image(systemName: habit.isCompletedToday ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(habit.isCompletedToday ? theme.colors.checkFill : theme.colors.textSecondary)
-                .accessibilityHidden(true)
-            Text(habit.title)
-                .font(theme.fonts.body)
-                .foregroundStyle(theme.colors.textPrimary)
-                .lineLimit(1)
-            Spacer(minLength: 0)
+        Button(intent: ToggleHabitCompletionIntent(habitId: habit.id)) {
+            HStack(spacing: theme.spacing.xs) {
+                Image(systemName: habit.isCompletedToday ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(habit.isCompletedToday ? theme.colors.checkFill : theme.colors.textSecondary)
+                    // The tap can't repaint until WidgetKit reloads, so let the system redact this
+                    // glyph in the meantime — otherwise `.plain` leaves the row with no feedback at
+                    // all and the obvious response to that is to tap again.
+                    .invalidatableContent()
+                    .accessibilityHidden(true)
+                Text(habit.title)
+                    .font(theme.fonts.body)
+                    .foregroundStyle(theme.colors.textPrimary)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            // Without this the trailing Spacer isn't hit-testable, leaving a row-width control that
+            // only responds on the glyph and title.
+            .contentShape(Rectangle())
         }
+        // The default widget button style would paint a tinted capsule around every row.
+        .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
+        // `.ignore` discards the children's contributions; re-assert the trait so VoiceOver still
+        // announces an actionable row rather than static text. Matches TodayHabitRow.
+        .accessibilityAddTraits(.isButton)
         .accessibilityLabel(habit.title)
         .accessibilityValue(habit.isCompletedToday ? "Completed" : "Not completed")
+        .accessibilityHint(habit.isCompletedToday ? "Marks the habit as not completed" : "Marks the habit as completed")
     }
 }
 
