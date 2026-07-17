@@ -6,6 +6,7 @@ public struct LocalTodayService: TodayService {
     private let calendar: Calendar
     private let now: @Sendable () -> Date
     private let onCompletionChanged: (@Sendable () -> Void)?
+    private let toggler: HabitCompletionToggler
 
     public init(
         store: SwiftDataHabitStore,
@@ -17,6 +18,7 @@ public struct LocalTodayService: TodayService {
         self.calendar = calendar
         self.now = now
         self.onCompletionChanged = onCompletionChanged
+        self.toggler = HabitCompletionToggler(store: store, calendar: calendar, now: now)
     }
 
     public func todaysHabits() async -> [TodayHabit] {
@@ -60,18 +62,7 @@ public struct LocalTodayService: TodayService {
     }
 
     public func toggleCompletion(habitId: UUID) async {
-        let today = calendar.startOfDay(for: now())
-        let tomorrow = today.addingDays(1, in: calendar)
-        guard let existing = try? await store.fetchCompletions(habitId: habitId, from: today, to: tomorrow) else {
-            return
-        }
-        if existing.isEmpty {
-            try? await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habitId, date: today))
-        } else {
-            for completion in existing {
-                try? await store.deleteCompletion(habitId: habitId, date: completion.date)
-            }
-        }
+        guard await toggler.toggle(habitId: habitId) else { return }
         // Signal a persisted change so out-of-app surfaces (the widget) can refresh. The app layer
         // owns the actual WidgetKit call, keeping this module WidgetKit-free.
         onCompletionChanged?()
