@@ -8,10 +8,7 @@ let package = Package(
         .library(name: "Core", targets: ["Core"]),
     ],
     targets: [
-        .target(
-            name: "Core",
-            resources: [.process("Resources")]
-        ),
+        .target(name: "Core"),
         .testTarget(name: "CoreTests", dependencies: ["Core"]),
     ],
     swiftLanguageModes: [.v6]
