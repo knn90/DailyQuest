@@ -62,6 +62,30 @@ public actor SwiftDataHabitStore {
     }
 
     public func fetchHabits(activeOn date: Date, calendar: Calendar = .current) throws -> [Habit] {
+        try localHabits(activeOn: date, calendar: calendar).map { $0.toDomain() }
+    }
+
+    /// Today's habits paired with their completed days, resolved in a single actor call.
+    ///
+    /// Equivalent to `fetchHabits(activeOn:)` followed by `completedDays(for:)` per habit, but reads
+    /// each habit's already-loaded `completions` relationship instead of re-fetching it by id — the
+    /// per-habit round trip was the Today list's N+1. Both the Today list and the widget snapshot
+    /// read through here so their completion sets can't drift.
+    public func habitsWithCompletedDays(
+        activeOn date: Date,
+        calendar: Calendar = .current
+    ) throws -> [HabitWithCompletedDays] {
+        let to = date.addingDays(1, in: calendar)
+        return try localHabits(activeOn: date, calendar: calendar).map { local in
+            let from = calendar.startOfDay(for: local.createdAt)
+            let days = local.completions
+                .filter { $0.date >= from && $0.date < to }
+                .map { calendar.startOfDay(for: $0.date) }
+            return HabitWithCompletedDays(habit: local.toDomain(), completedDays: Set(days))
+        }
+    }
+
+    private func localHabits(activeOn date: Date, calendar: Calendar) throws -> [LocalHabit] {
         let weekday = calendar.component(.weekday, from: date)
         // SwiftData predicates over `[Int].contains` on stored arrays are flaky,
         // so we fetch unarchived habits and apply the schedule filter in Swift.
@@ -77,7 +101,6 @@ public actor SwiftDataHabitStore {
                 default: return false
                 }
             }
-            .map { $0.toDomain() }
     }
 
     public func insertCompletion(_ completion: HabitCompletion) throws {
