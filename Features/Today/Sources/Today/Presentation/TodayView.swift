@@ -13,6 +13,8 @@ public struct TodayView: View {
     private let onDeleteHabit: (TodayHabit) -> Void
     private let onSelectHabit: (TodayHabit) -> Void
 
+    @State private var didEnterBackground = false
+
     public init(
         viewModel: TodayViewModel,
         onAddHabit: @escaping () -> Void = {},
@@ -70,9 +72,20 @@ public struct TodayView: View {
         // The widget can complete a habit while the app is backgrounded, and `task` won't re-run for
         // a view that never disappeared — without this, returning to a foregrounded Today shows the
         // pre-toggle state.
+        //
+        // Gated on having actually been backgrounded: at launch `task` and the initial `.active`
+        // transition would otherwise both fire, loading twice. `.inactive` alone (control centre,
+        // app switcher) can't have let the widget write, so it needs no reload.
         .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            Task { await viewModel.load() }
+            switch phase {
+            case .background:
+                didEnterBackground = true
+            case .active where didEnterBackground:
+                didEnterBackground = false
+                Task { await viewModel.load() }
+            default:
+                break
+            }
         }
     }
 }
