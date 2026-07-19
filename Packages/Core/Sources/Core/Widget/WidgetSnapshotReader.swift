@@ -19,14 +19,15 @@ public struct WidgetSnapshotReader: Sendable {
     /// Degrades to an empty snapshot on any store error so the widget never crashes its process.
     public func snapshot(asOf now: Date) async -> WidgetSnapshot {
         let today = calendar.startOfDay(for: now)
-        guard let habits = try? await store.fetchHabits(activeOn: today, calendar: calendar) else {
+        guard let entries = try? await store.habitsWithCompletedDays(activeOn: today, calendar: calendar) else {
             return .empty
         }
 
         var widgetHabits: [WidgetHabit] = []
         var maxStreak = 0
-        for habit in habits.sorted(by: Self.displayOrder) {
-            let completedDays = (try? await store.completedDays(for: habit, upTo: today, calendar: calendar)) ?? []
+        for entry in entries.sorted(by: { Self.displayOrder($0.habit, $1.habit) }) {
+            let habit = entry.habit
+            let completedDays = entry.completedDays
             let streak = streakCalculator.currentStreak(
                 completedDays: completedDays,
                 schedule: habit.schedule,

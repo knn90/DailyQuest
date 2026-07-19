@@ -23,27 +23,25 @@ public struct LocalTodayService: TodayService {
 
     public func todaysHabits() async -> [TodayHabit] {
         let today = calendar.startOfDay(for: now())
-        guard let habits = try? await store.fetchHabits(activeOn: today, calendar: calendar) else {
+        guard let entries = try? await store.habitsWithCompletedDays(activeOn: today, calendar: calendar) else {
             return []
         }
-        var result: [TodayHabit] = []
-        for habit in habits {
-            let completedDays = await completedDays(for: habit, upTo: today)
-            result.append(
-                TodayHabit(
-                    id: habit.id,
-                    title: habit.title,
-                    cueTime: habit.cueTime,
-                    isCompletedToday: completedDays.contains(today),
-                    currentStreak: StreakCalculator().currentStreak(
-                        completedDays: completedDays,
-                        schedule: habit.schedule,
-                        asOf: today,
-                        createdAt: habit.createdAt,
-                        calendar: calendar
-                    ),
-                    missedYesterday: missedYesterday(for: habit, today: today, completedDays: completedDays)
-                )
+        let result = entries.map { entry in
+            let habit = entry.habit
+            let completedDays = entry.completedDays
+            return TodayHabit(
+                id: habit.id,
+                title: habit.title,
+                cueTime: habit.cueTime,
+                isCompletedToday: completedDays.contains(today),
+                currentStreak: StreakCalculator().currentStreak(
+                    completedDays: completedDays,
+                    schedule: habit.schedule,
+                    asOf: today,
+                    createdAt: habit.createdAt,
+                    calendar: calendar
+                ),
+                missedYesterday: missedYesterday(for: habit, today: today, completedDays: completedDays)
             )
         }
         return result.sorted(by: Self.todaysOrder)
@@ -66,10 +64,6 @@ public struct LocalTodayService: TodayService {
         // Signal a persisted change so out-of-app surfaces (the widget) can refresh. The app layer
         // owns the actual WidgetKit call, keeping this module WidgetKit-free.
         onCompletionChanged?()
-    }
-
-    private func completedDays(for habit: Habit, upTo today: Date) async -> Set<Date> {
-        (try? await store.completedDays(for: habit, upTo: today, calendar: calendar)) ?? []
     }
 
     private func missedYesterday(for habit: Habit, today: Date, completedDays: Set<Date>) -> Bool {

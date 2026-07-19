@@ -281,6 +281,60 @@ struct SwiftDataHabitStoreTests {
         #expect(try await store.completedDays(for: habit, upTo: monday, calendar: gregorian).isEmpty)
     }
 
+    // MARK: - habitsWithCompletedDays(activeOn:)
+
+    // The batched read replaced a per-habit `completedDays` call. Pin it to the path it replaced:
+    // any divergence in filtering, bucketing or ordering shows up here rather than as drift between
+    // the Today list and the widget.
+    @Test("habitsWithCompletedDays matches fetchHabits + per-habit completedDays")
+    func batchedReadMatchesPerHabitPath() async throws {
+        let store = try makeStore()
+        let daily = makeHabit(title: "Daily", schedule: .daily, createdAt: monday)
+        let mondays = makeHabit(title: "Mondays", schedule: .weekdays([.monday]), createdAt: monday)
+        try await store.insert(daily)
+        try await store.insert(mondays)
+        for habit in [daily, mondays] {
+            try await store.insertCompletion(
+                HabitCompletion(id: UUID(), habitId: habit.id, date: monday)
+            )
+        }
+
+        let batched = try await store.habitsWithCompletedDays(activeOn: monday, calendar: gregorian)
+
+        let expected = try await store.fetchHabits(activeOn: monday, calendar: gregorian)
+        #expect(batched.map(\.habit) == expected)
+        for habit in expected {
+            let perHabit = try await store.completedDays(for: habit, upTo: monday, calendar: gregorian)
+            #expect(batched.first { $0.habit.id == habit.id }?.completedDays == perHabit)
+        }
+    }
+
+    @Test("habitsWithCompletedDays applies the same weekday filter as fetchHabits")
+    func batchedReadHonoursSchedule() async throws {
+        let store = try makeStore()
+        try await store.insert(makeHabit(title: "Mondays", schedule: .weekdays([.monday]), createdAt: monday))
+
+        let onMonday = try await store.habitsWithCompletedDays(activeOn: monday, calendar: gregorian)
+        let onFriday = try await store.habitsWithCompletedDays(activeOn: friday, calendar: gregorian)
+
+        #expect(onMonday.count == 1)
+        #expect(onFriday.isEmpty)
+    }
+
+    @Test("habitsWithCompletedDays excludes completions after the requested day")
+    func batchedReadClampsToRequestedDay() async throws {
+        let store = try makeStore()
+        let habit = makeHabit(title: "Daily", schedule: .daily, createdAt: monday)
+        try await store.insert(habit)
+        let laterInWeek = monday.addingDays(2, in: gregorian)
+        try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habit.id, date: monday))
+        try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habit.id, date: laterInWeek))
+
+        let entries = try await store.habitsWithCompletedDays(activeOn: monday, calendar: gregorian)
+
+        #expect(entries.first?.completedDays == [monday])
+    }
+
     // MARK: - Helpers
 
     private func makeStore() throws -> SwiftDataHabitStore {
