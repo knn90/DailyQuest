@@ -87,6 +87,7 @@ private struct TodayHabitRow: View {
     let onSelect: () -> Void
 
     @State private var confirmingDelete = false
+    @State private var impactFeedback = UIImpactFeedbackGenerator(style: .medium)
 
     var body: some View {
         HStack(spacing: theme.spacing.sm) {
@@ -125,6 +126,7 @@ private struct TodayHabitRow: View {
             .buttonStyle(.plain)
             .accessibilityLabel("View \(habit.title) details")
         }
+        .onAppear { impactFeedback.prepare() }
         .padding(.vertical, theme.spacing.sm)
         .padding(.horizontal, theme.spacing.md)
         .background(
@@ -154,7 +156,7 @@ private struct TodayHabitRow: View {
 
     private func tapped() {
         if !habit.isCompletedToday {
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            impactFeedback.impactOccurred()
         }
         onToggle()
     }
