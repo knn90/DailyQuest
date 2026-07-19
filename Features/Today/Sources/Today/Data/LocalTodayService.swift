@@ -23,12 +23,16 @@ public struct LocalTodayService: TodayService {
 
     public func todaysHabits() async -> [TodayHabit] {
         let today = calendar.startOfDay(for: now())
-        guard let habits = try? await store.fetchHabits(activeOn: today, calendar: calendar) else {
-            return []
+        let fetched = await PerfLog.measureAsync("  store.fetchHabits") {
+            try? await store.fetchHabits(activeOn: today, calendar: calendar)
         }
+        guard let habits = fetched else { return [] }
+        PerfLog.mark("  fetched \(habits.count) habits — starting per-habit loop")
         var result: [TodayHabit] = []
         for habit in habits {
-            let completedDays = await completedDays(for: habit, upTo: today)
+            let completedDays: Set<Date> = await PerfLog.measureAsync("    completedDays(\(habit.title))") {
+                await self.completedDays(for: habit, upTo: today)
+            }
             result.append(
                 TodayHabit(
                     id: habit.id,
@@ -62,10 +66,13 @@ public struct LocalTodayService: TodayService {
     }
 
     public func toggleCompletion(habitId: UUID) async {
-        guard await toggler.toggle(habitId: habitId) else { return }
+        let didToggle = await PerfLog.measureAsync("  store.toggler.toggle") {
+            await toggler.toggle(habitId: habitId)
+        }
+        guard didToggle else { return }
         // Signal a persisted change so out-of-app surfaces (the widget) can refresh. The app layer
         // owns the actual WidgetKit call, keeping this module WidgetKit-free.
-        onCompletionChanged?()
+        PerfLog.measure("  onCompletionChanged (widget reload)") { onCompletionChanged?() }
     }
 
     private func completedDays(for habit: Habit, upTo today: Date) async -> Set<Date> {

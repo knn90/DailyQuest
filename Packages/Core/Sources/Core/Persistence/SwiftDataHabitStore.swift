@@ -104,19 +104,23 @@ public actor SwiftDataHabitStore {
     /// - Returns: `true` if the habit is now completed for `day`, `false` if it was cleared.
     @discardableResult
     public func toggleCompletion(habitId: UUID, day: Date, through: Date) throws -> Bool {
-        let local = try requireLocalHabit(id: habitId)
-        let existing = local.completions.filter { $0.date >= day && $0.date < through }
-        if existing.isEmpty {
-            modelContext.insert(
-                LocalHabitCompletion(
-                    from: HabitCompletion(id: UUID(), habitId: habitId, date: day),
-                    habit: local
-                )
-            )
-        } else {
-            existing.forEach(modelContext.delete)
+        let local = try PerfLog.measure("      requireLocalHabit") { try requireLocalHabit(id: habitId) }
+        let existing = PerfLog.measure("      filter completions") {
+            local.completions.filter { $0.date >= day && $0.date < through }
         }
-        try modelContext.save()
+        PerfLog.measure("      insert/delete") {
+            if existing.isEmpty {
+                modelContext.insert(
+                    LocalHabitCompletion(
+                        from: HabitCompletion(id: UUID(), habitId: habitId, date: day),
+                        habit: local
+                    )
+                )
+            } else {
+                existing.forEach(modelContext.delete)
+            }
+        }
+        try PerfLog.measure("      modelContext.save") { try modelContext.save() }
         return existing.isEmpty
     }
 

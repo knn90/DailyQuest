@@ -1,3 +1,4 @@
+import Core
 import Foundation
 import Observation
 
@@ -21,9 +22,13 @@ public final class TodayViewModel {
     }
 
     public func toggle(habitId: UUID) async {
-        applyOptimisticToggle(habitId: habitId)
-        await service.toggleCompletion(habitId: habitId)
-        habits = await service.todaysHabits()
+        await PerfLog.measureAsync("VM.toggle TOTAL") {
+            PerfLog.measure("VM.applyOptimisticToggle") { applyOptimisticToggle(habitId: habitId) }
+            await PerfLog.measureAsync("VM.service.toggleCompletion") {
+                await service.toggleCompletion(habitId: habitId)
+            }
+            habits = await PerfLog.measureAsync("VM.refetch todaysHabits") { await service.todaysHabits() }
+        }
     }
 
     private func applyOptimisticToggle(habitId: UUID) {

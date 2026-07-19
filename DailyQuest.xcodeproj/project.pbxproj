@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 77;
+	objectVersion = 71;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -49,7 +49,6 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		A1000000000000000000C001 /* DailyQuest.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DailyQuest.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000000000000000000B001 /* DailyQuestApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyQuestApp.swift; sourceTree = "<group>"; };
 		A1000000000000000000B002 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A1000000000000000000B004 /* RootCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootCoordinator.swift; sourceTree = "<group>"; };
@@ -57,10 +56,11 @@
 		A1000000000000000000B006 /* DebugSeed.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugSeed.swift; sourceTree = "<group>"; };
 		A1000000000000000000B008 /* ViewFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewFactory.swift; sourceTree = "<group>"; };
 		A1000000000000000000B009 /* DailyQuest.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DailyQuest.entitlements; sourceTree = "<group>"; };
-		A1000000000000000000C002 /* DailyQuestWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DailyQuestWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000000000000000000B010 /* DailyQuestWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyQuestWidget.swift; sourceTree = "<group>"; };
 		A1000000000000000000B011 /* DailyQuestWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = DailyQuestWidget.entitlements; sourceTree = "<group>"; };
 		A1000000000000000000B012 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A1000000000000000000C001 /* DailyQuest.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DailyQuest.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1000000000000000000C002 /* DailyQuestWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DailyQuestWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -216,7 +216,6 @@
 				A100000000000000000040005 /* XCLocalSwiftPackageReference "Features/Reminders" */,
 				A100000000000000000040006 /* XCLocalSwiftPackageReference "Features/Onboarding" */,
 			);
-			preferredProjectObjectVersion = 77;
 			productRefGroup = A1000000000000000000E003 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -226,64 +225,6 @@
 			);
 		};
 /* End PBXProject section */
-
-/* Begin XCLocalSwiftPackageReference section */
-		A100000000000000000040001 /* XCLocalSwiftPackageReference "Packages/Core" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Packages/Core;
-		};
-		A100000000000000000040002 /* XCLocalSwiftPackageReference "Features/Today" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Features/Today;
-		};
-		A100000000000000000040003 /* XCLocalSwiftPackageReference "Features/HabitEditor" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Features/HabitEditor;
-		};
-		A100000000000000000040004 /* XCLocalSwiftPackageReference "Features/HabitDetail" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Features/HabitDetail;
-		};
-		A100000000000000000040005 /* XCLocalSwiftPackageReference "Features/Reminders" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Features/Reminders;
-		};
-		A100000000000000000040006 /* XCLocalSwiftPackageReference "Features/Onboarding" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Features/Onboarding;
-		};
-/* End XCLocalSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		A100000000000000000030001 /* Core */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = Core;
-		};
-		A100000000000000000030002 /* Today */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = Today;
-		};
-		A100000000000000000030003 /* HabitEditor */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = HabitEditor;
-		};
-		A100000000000000000030004 /* HabitDetail */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = HabitDetail;
-		};
-		A100000000000000000030005 /* Reminders */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = Reminders;
-		};
-		A100000000000000000030006 /* Onboarding */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = Onboarding;
-		};
-		A100000000000000000030007 /* Core */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = Core;
-		};
-/* End XCSwiftPackageProductDependency section */
 
 /* Begin PBXResourcesBuildPhase section */
 		A1000000000000000000D003 /* Resources */ = {
@@ -470,6 +411,7 @@
 				CODE_SIGN_ENTITLEMENTS = DailyQuest/DailyQuest.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = RR9SG6C2AJ;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -500,6 +442,7 @@
 				CODE_SIGN_ENTITLEMENTS = DailyQuest/DailyQuest.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = RR9SG6C2AJ;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -528,6 +471,7 @@
 				CODE_SIGN_ENTITLEMENTS = DailyQuestWidget/DailyQuestWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = RR9SG6C2AJ;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = DailyQuestWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = DailyQuest;
@@ -552,6 +496,7 @@
 				CODE_SIGN_ENTITLEMENTS = DailyQuestWidget/DailyQuestWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = RR9SG6C2AJ;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = DailyQuestWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = DailyQuest;
@@ -601,6 +546,64 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A100000000000000000040001 /* XCLocalSwiftPackageReference "Packages/Core" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/Core;
+		};
+		A100000000000000000040002 /* XCLocalSwiftPackageReference "Features/Today" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Features/Today;
+		};
+		A100000000000000000040003 /* XCLocalSwiftPackageReference "Features/HabitEditor" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Features/HabitEditor;
+		};
+		A100000000000000000040004 /* XCLocalSwiftPackageReference "Features/HabitDetail" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Features/HabitDetail;
+		};
+		A100000000000000000040005 /* XCLocalSwiftPackageReference "Features/Reminders" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Features/Reminders;
+		};
+		A100000000000000000040006 /* XCLocalSwiftPackageReference "Features/Onboarding" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Features/Onboarding;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A100000000000000000030001 /* Core */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Core;
+		};
+		A100000000000000000030002 /* Today */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Today;
+		};
+		A100000000000000000030003 /* HabitEditor */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HabitEditor;
+		};
+		A100000000000000000030004 /* HabitDetail */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HabitDetail;
+		};
+		A100000000000000000030005 /* Reminders */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Reminders;
+		};
+		A100000000000000000030006 /* Onboarding */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Onboarding;
+		};
+		A100000000000000000030007 /* Core */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = Core;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A100000000000000000010001 /* Project object */;
 }

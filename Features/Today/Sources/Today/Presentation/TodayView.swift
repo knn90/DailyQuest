@@ -126,7 +126,7 @@ private struct TodayHabitRow: View {
             .buttonStyle(.plain)
             .accessibilityLabel("View \(habit.title) details")
         }
-        .onAppear { impactFeedback.prepare() }
+        .onAppear { PerfLog.measure("haptic prepare") { impactFeedback.prepare() } }
         .padding(.vertical, theme.spacing.sm)
         .padding(.horizontal, theme.spacing.md)
         .background(
@@ -155,10 +155,11 @@ private struct TodayHabitRow: View {
     }
 
     private func tapped() {
+        PerfLog.mark("tap received")
         if !habit.isCompletedToday {
-            impactFeedback.impactOccurred()
+            PerfLog.measure("haptic impactOccurred") { impactFeedback.impactOccurred() }
         }
-        onToggle()
+        PerfLog.measure("onToggle dispatch") { onToggle() }
     }
 
     private var subtitle: String? {
