@@ -1,0 +1,122 @@
+<!doctype html>
+<!--
+  THROWAWAY PROTOTYPE — wayfinder ticket #134 "Prototype the unified habit screen layout".
+  Not production code. Three structural layout variants for the unified habit screen,
+  to react to. Verdict: Variant B ("One list") chosen. See issue #134 resolution.
+-->
+<meta charset="utf-8">
+<title>Unified habit screen — layout variants (prototype)</title>
+<style>
+:root{
+  --surface-0:#faf9f5;--surface-1:#f1efe8;--surface-2:#ffffff;--border:#d3d1c7;
+  --text-primary:#2c2c2a;--text-secondary:#5f5e5a;--text-muted:#888780;
+  --text-accent:#185fa5;--text-danger:#a32d2d;
+}
+@media (prefers-color-scheme:dark){:root{
+  --surface-0:#1a1a18;--surface-1:#26251f;--surface-2:#32302a;--border:#444441;
+  --text-primary:#f1efe8;--text-secondary:#b4b2a9;--text-muted:#888780;
+  --text-accent:#85b7eb;--text-danger:#f09595;
+}}
+body{font-family:-apple-system,system-ui,sans-serif;background:var(--surface-0);color:var(--text-primary);margin:0;padding:24px}
+.vwrap{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:760px;margin:0 auto}
+.phone{background:var(--surface-1);border:0.5px solid var(--border);border-radius:16px;padding:8px;overflow:hidden}
+.scr{background:var(--surface-0);border-radius:10px;padding:10px 9px;min-height:430px;font-size:11px}
+.nav{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-accent);margin-bottom:8px}
+.nav b{color:var(--text-primary)}
+.vlabel{font-size:13px;font-weight:500;margin:0 0 2px}
+.vsub{font-size:11px;color:var(--text-secondary);margin:0 0 8px;line-height:1.4}
+.sec{background:var(--surface-2);border:0.5px solid var(--border);border-radius:9px;padding:7px 8px;margin-bottom:7px}
+.seclbl{font-size:9.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--text-muted);margin:0 0 4px}
+.fld{color:var(--text-primary);padding:2px 0}
+.fld.ph{color:var(--text-muted)}
+.stats{display:flex;gap:5px;margin-bottom:7px}
+.tile{flex:1;background:var(--surface-2);border-radius:8px;padding:6px 3px;text-align:center}
+.tile.slim{padding:4px 3px}
+.tnum{font-size:15px;font-weight:500;color:var(--text-primary)}
+.tlbl{font-size:8.5px;color:var(--text-secondary);line-height:1.1}
+.heat{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;margin-top:3px}
+.cell{aspect-ratio:1;border-radius:2px;background:var(--surface-1)}
+.cell.on{background:var(--text-accent);opacity:.55}
+.cell.on2{background:var(--text-accent);opacity:.28}
+.discl{display:flex;justify-content:space-between;align-items:center;color:var(--text-secondary);font-size:11px}
+.danger{color:var(--text-danger)}
+.wk{display:flex;gap:3px;margin-top:4px}
+.d{width:15px;height:15px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8px;border:0.5px solid var(--border);color:var(--text-secondary)}
+.d.sel{background:var(--text-accent);color:var(--surface-0);border-color:transparent}
+.ident{font-size:10.5px;color:var(--text-secondary);font-style:italic;margin-bottom:7px;line-height:1.35}
+.win{outline:2px solid var(--text-accent);border-radius:12px}
+.tag{display:inline-block;font-size:10px;color:var(--text-accent);margin-bottom:6px}
+</style>
+<div class="vwrap">
+
+  <div>
+    <p class="vlabel">A — Chart header</p>
+    <p class="vsub">Activity + stats as a header zone, form below. Two distinct areas.</p>
+    <div class="phone"><div class="scr">
+      <div class="nav"><span>Cancel</span><b>Edit habit</b><span>Save</span></div>
+      <div class="ident">"I am the type of person who runs every morning"</div>
+      <div class="stats">
+        <div class="tile"><div class="tnum">12</div><div class="tlbl">Current</div></div>
+        <div class="tile"><div class="tnum">31</div><div class="tlbl">Best</div></div>
+        <div class="tile"><div class="tnum">86%</div><div class="tlbl">7 days</div></div>
+      </div>
+      <div class="seclbl">Last 18 weeks</div>
+      <div class="heat">
+        <div class="cell on"></div><div class="cell on2"></div><div class="cell on"></div><div class="cell"></div><div class="cell on"></div><div class="cell on"></div><div class="cell on2"></div><div class="cell on"></div><div class="cell"></div>
+        <div class="cell on"></div><div class="cell on"></div><div class="cell on2"></div><div class="cell on"></div><div class="cell"></div><div class="cell on"></div><div class="cell on"></div><div class="cell on"></div><div class="cell on2"></div>
+      </div>
+      <div style="height:9px"></div>
+      <div class="sec"><div class="seclbl">Habit</div><div class="fld">Morning run</div><div class="fld ph">Identity…</div></div>
+      <div class="sec"><div class="seclbl">2-minute version</div><div class="fld">Put on shoes</div></div>
+      <div class="sec"><div class="seclbl">Schedule</div><div class="fld">Every day</div></div>
+      <div class="sec"><div class="seclbl">Reminder</div><div class="fld">7:00 AM</div></div>
+    </div></div>
+  </div>
+
+  <div>
+    <span class="tag">✓ chosen</span>
+    <p class="vlabel">B — One list</p>
+    <p class="vsub">Everything is grouped-list sections — stats and activity are just the first rows. No seam.</p>
+    <div class="phone win"><div class="scr">
+      <div class="nav"><span>Cancel</span><b>Edit habit</b><span>Save</span></div>
+      <div class="sec">
+        <div class="seclbl">Progress</div>
+        <div class="stats" style="margin:0">
+          <div class="tile slim"><div class="tnum">12</div><div class="tlbl">Current</div></div>
+          <div class="tile slim"><div class="tnum">31</div><div class="tlbl">Best</div></div>
+          <div class="tile slim"><div class="tnum">86%</div><div class="tlbl">7 days</div></div>
+        </div>
+        <div class="seclbl" style="margin-top:6px">Last 18 weeks</div>
+        <div class="heat">
+          <div class="cell on"></div><div class="cell on2"></div><div class="cell on"></div><div class="cell"></div><div class="cell on"></div><div class="cell on"></div><div class="cell on2"></div><div class="cell on"></div><div class="cell"></div>
+          <div class="cell on"></div><div class="cell on"></div><div class="cell on2"></div><div class="cell on"></div><div class="cell"></div><div class="cell on"></div><div class="cell on"></div><div class="cell on"></div><div class="cell on2"></div>
+        </div>
+      </div>
+      <div class="sec"><div class="seclbl">Habit</div><div class="fld">Morning run</div><div class="fld">runs every morning</div></div>
+      <div class="sec"><div class="seclbl">2-minute version</div><div class="fld">Put on shoes</div></div>
+      <div class="sec"><div class="seclbl">Schedule</div><div class="fld">Every day</div><div class="wk"><span class="d sel">M</span><span class="d sel">T</span><span class="d sel">W</span><span class="d sel">T</span><span class="d sel">F</span><span class="d">S</span><span class="d">S</span></div></div>
+      <div class="sec"><div class="seclbl">Reminder</div><div class="fld">7:00 AM</div></div>
+    </div></div>
+  </div>
+
+  <div>
+    <p class="vlabel">C — Edit-first</p>
+    <p class="vsub">Fields lead; a slim stat ribbon on top; the heatmap collapses into a disclosure at the bottom.</p>
+    <div class="phone"><div class="scr">
+      <div class="nav"><span>Cancel</span><b>Edit habit</b><span>Save</span></div>
+      <div class="stats" style="margin-bottom:8px">
+        <div class="tile slim"><div class="tnum">12</div><div class="tlbl">streak</div></div>
+        <div class="tile slim"><div class="tnum">31</div><div class="tlbl">best</div></div>
+        <div class="tile slim"><div class="tnum">86%</div><div class="tlbl">7d</div></div>
+      </div>
+      <div class="sec"><div class="seclbl">Habit</div><div class="fld">Morning run</div><div class="fld">runs every morning</div></div>
+      <div class="sec"><div class="seclbl">2-minute version</div><div class="fld">Put on shoes</div></div>
+      <div class="sec"><div class="seclbl">Schedule</div><div class="fld">Every day</div><div class="wk"><span class="d sel">M</span><span class="d sel">T</span><span class="d sel">W</span><span class="d sel">T</span><span class="d sel">F</span><span class="d">S</span><span class="d">S</span></div></div>
+      <div class="sec"><div class="seclbl">Reminder</div><div class="fld">7:00 AM</div></div>
+      <div class="sec"><div class="discl"><span>Activity · last 18 weeks</span><span>⌄</span></div></div>
+      <div class="sec"><div class="discl"><span>Archive habit</span><span>⤓</span></div></div>
+      <div class="sec"><div class="discl danger"><span>Delete habit</span><span>🗑</span></div></div>
+    </div></div>
+  </div>
+
+</div>
