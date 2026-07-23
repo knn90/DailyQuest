@@ -4,12 +4,14 @@ import SwiftUI
 @MainActor
 public struct HabitView: View {
     @Environment(\.theme) private var theme
-    @Bindable private var viewModel: HabitViewModel
+    // Owned here: the sheet's content closure re-creates the VM on every presenter re-render,
+    // so `@State` (not `@Bindable`) keeps the first instance and its in-progress edits.
+    @State private var viewModel: HabitViewModel
     private let onClose: () -> Void
     @State private var confirmingDelete = false
 
     public init(viewModel: HabitViewModel, onClose: @escaping () -> Void) {
-        self.viewModel = viewModel
+        _viewModel = State(initialValue: viewModel)
         self.onClose = onClose
     }
 
@@ -72,20 +74,23 @@ public struct HabitView: View {
     }
 
     private var habitSection: some View {
-        Section("Habit") {
+        @Bindable var viewModel = viewModel
+        return Section("Habit") {
             TextField("Title", text: $viewModel.title)
             TextField("I am the type of person who…", text: $viewModel.identityTag)
         }
     }
 
     private var tinyVersionSection: some View {
-        Section("2-minute version") {
+        @Bindable var viewModel = viewModel
+        return Section("2-minute version") {
             TextField("What's the 2-minute version?", text: $viewModel.tinyVersion)
         }
     }
 
     private var scheduleSection: some View {
-        Section("Schedule") {
+        @Bindable var viewModel = viewModel
+        return Section("Schedule") {
             Toggle("Every day", isOn: $viewModel.isDaily)
             if !viewModel.isDaily {
                 WeekdayPicker(
@@ -97,7 +102,8 @@ public struct HabitView: View {
     }
 
     private var cueSection: some View {
-        Section("Reminder") {
+        @Bindable var viewModel = viewModel
+        return Section("Reminder") {
             Toggle("Remind me", isOn: $viewModel.hasCueTime)
             if viewModel.hasCueTime {
                 DatePicker(

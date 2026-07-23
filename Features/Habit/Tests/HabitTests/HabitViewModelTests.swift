@@ -173,7 +173,7 @@ struct HabitViewModelTests {
         let habit = makeHabit(identityTag: "Reader", schedule: .daily, createdAt: day(0))
         // Wed+Thu done, Fri (today) incomplete.
         let done = [day(2), day(3)].map { completion(habit, $0) }
-        let (sut, _) = makeEditSUT(habit: habit, completions: done, now: day(4))
+        let (sut, detail) = makeEditSUT(habit: habit, completions: done, now: day(4))
 
         await sut.load()
 
@@ -183,12 +183,14 @@ struct HabitViewModelTests {
         // …and progress computed from the same load.
         #expect(!sut.heatmapPoints.isEmpty)
         #expect(sut.currentStreak == 2)
+        // …from a single habit fetch keyed by the mode's id.
+        #expect(detail.requestedHabitIds == [habit.id])
     }
 
     @Test("edit-mode load seeds schedule and identity from the fetched habit")
     func loadSeedsDraft() async {
         let habit = makeHabit(title: "Meditate", identityTag: "Calm", schedule: .weekdays([.tuesday]))
-        let (sut, _) = makeEditSUT(habit: habit)
+        let (sut, detail) = makeEditSUT(habit: habit)
 
         await sut.load()
 
@@ -197,6 +199,7 @@ struct HabitViewModelTests {
         #expect(sut.identityTag == "Calm")
         #expect(!sut.isDaily)
         #expect(sut.isSelected(.tuesday))
+        #expect(detail.requestedHabitIds == [habit.id])
     }
 
     @Test("an unknown habit leaves the view model in its empty state")
@@ -217,7 +220,7 @@ struct HabitViewModelTests {
 
         await sut.load()
 
-        #expect(detail.habitRequestCount == 0)
+        #expect(detail.requestedHabitIds.isEmpty)
         #expect(detail.requestedFrom == nil)
         #expect(sut.heatmapPoints.isEmpty)
         #expect(sut.weeklyCompletionPercent == nil)
@@ -379,6 +382,21 @@ struct HabitViewModelTests {
         #expect(editor.updated.first?.createdAt == createdAt)
     }
 
+    @Test("save in edit mode does nothing when no habit was loaded")
+    func saveEditWithoutLoadedHabitFails() async {
+        let editor = StubHabitEditorService()
+        let detail = StubHabitDetailService() // habitToReturn == nil → load leaves loadedHabit nil
+        let sut = makeSUT(mode: .edit(UUID()), detail: detail, editor: editor)
+        await sut.load()
+
+        sut.title = "Valid title"
+        let ok = await sut.save()
+
+        #expect(!ok)
+        #expect(editor.updated.isEmpty)
+        #expect(editor.created.isEmpty)
+    }
+
     // MARK: - archive
 
     @Test("archive forwards the id to the editor service in edit mode")
@@ -492,12 +510,12 @@ private enum SampleError: Error { case boom }
 private final class StubHabitDetailService: HabitDetailService {
     var habitToReturn: Habit?
     var completionsToReturn: [HabitCompletion] = []
-    private(set) var habitRequestCount = 0
+    private(set) var requestedHabitIds: [UUID] = []
     private(set) var requestedFrom: Date?
     private(set) var requestedTo: Date?
 
     func habit(id: UUID) async -> Habit? {
-        habitRequestCount += 1
+        requestedHabitIds.append(id)
         return habitToReturn
     }
 

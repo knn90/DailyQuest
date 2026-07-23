@@ -131,7 +131,7 @@ private struct TodayHabitRow: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("View \(habit.title) details")
+            .accessibilityLabel("Edit \(habit.title)")
         }
         .padding(.vertical, theme.spacing.sm)
         .padding(.horizontal, theme.spacing.md)
