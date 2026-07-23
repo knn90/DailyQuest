@@ -8,7 +8,6 @@ public struct TodayView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Bindable private var viewModel: TodayViewModel
     private let onAddHabit: () -> Void
-    private let onEditHabit: (TodayHabit) -> Void
     private let onArchiveHabit: (TodayHabit) -> Void
     private let onDeleteHabit: (TodayHabit) -> Void
     private let onSelectHabit: (TodayHabit) -> Void
@@ -18,14 +17,12 @@ public struct TodayView: View {
     public init(
         viewModel: TodayViewModel,
         onAddHabit: @escaping () -> Void = {},
-        onEditHabit: @escaping (TodayHabit) -> Void = { _ in },
         onArchiveHabit: @escaping (TodayHabit) -> Void = { _ in },
         onDeleteHabit: @escaping (TodayHabit) -> Void = { _ in },
         onSelectHabit: @escaping (TodayHabit) -> Void = { _ in }
     ) {
         self.viewModel = viewModel
         self.onAddHabit = onAddHabit
-        self.onEditHabit = onEditHabit
         self.onArchiveHabit = onArchiveHabit
         self.onDeleteHabit = onDeleteHabit
         self.onSelectHabit = onSelectHabit
@@ -47,7 +44,6 @@ public struct TodayView: View {
                             TodayHabitRow(
                                 habit: habit,
                                 onToggle: { Task { await viewModel.toggle(habitId: habit.id) } },
-                                onEdit: { onEditHabit(habit) },
                                 onArchive: { onArchiveHabit(habit) },
                                 onDelete: { onDeleteHabit(habit) },
                                 onSelect: { onSelectHabit(habit) }
@@ -94,7 +90,6 @@ private struct TodayHabitRow: View {
     @Environment(\.theme) private var theme
     let habit: TodayHabit
     let onToggle: () -> Void
-    let onEdit: () -> Void
     let onArchive: () -> Void
     let onDelete: () -> Void
     let onSelect: () -> Void
@@ -149,7 +144,6 @@ private struct TodayHabitRow: View {
                 )
         )
         .contextMenu {
-            Button("Edit", systemImage: "pencil", action: onEdit)
             Button("Archive", systemImage: "archivebox", action: onArchive)
             Button("Delete", systemImage: "trash", role: .destructive) { confirmingDelete = true }
         }

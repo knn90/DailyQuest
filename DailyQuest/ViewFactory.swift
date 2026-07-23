@@ -1,6 +1,5 @@
 import Core
-import HabitDetail
-import HabitEditor
+import Habit
 import Onboarding
 import Reminders
 import SwiftData
@@ -39,16 +38,15 @@ struct ViewFactory {
         return OnboardingView(viewModel: viewModel, onFinish: onFinish)
     }
 
-    func makeHabitEditView(
-        mode: HabitEditViewModel.Mode,
+    func makeHabitView(
+        mode: HabitViewModel.Mode,
         onClose: @escaping () -> Void
     ) -> some View {
-        let service = LocalHabitEditorService(
-            store: SwiftDataHabitStore(modelContainer: modelContainer),
-            onEvent: makeHabitEditorOnEvent()
-        )
-        return HabitEditView(
-            viewModel: HabitEditViewModel(mode: mode, service: service),
+        let store = SwiftDataHabitStore(modelContainer: modelContainer)
+        let detailService = LocalHabitDetailService(store: store)
+        let editorService = LocalHabitEditorService(store: store, onEvent: makeHabitEditorOnEvent())
+        return HabitView(
+            viewModel: HabitViewModel(mode: mode, detailService: detailService, editorService: editorService),
             onClose: onClose
         )
     }
@@ -102,10 +100,6 @@ struct ViewFactory {
         }
     }
 
-    func makeHabitDetailView(habitId: UUID) -> some View {
-        let service = LocalHabitDetailService(store: SwiftDataHabitStore(modelContainer: modelContainer))
-        return HabitDetailView(viewModel: HabitDetailViewModel(habitId: habitId, service: service))
-    }
 }
 
 /// Adapts the app's `ReminderScheduler` to the reminder capability onboarding depends on, keeping the
