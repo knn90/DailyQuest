@@ -1,7 +1,7 @@
 ---
 title: Unify HabitDetail + HabitEditor into one Habit module (sheet)
 ticket: "#140"
-status: pending
+status: completed
 complexity: MEDIUM
 mode: auto
 blockedBy: []
