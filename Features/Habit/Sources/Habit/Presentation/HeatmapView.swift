@@ -8,22 +8,30 @@ struct HeatmapView: View {
     @Environment(\.theme) private var theme
     let points: [HeatmapDataPoint]
 
-    private static let cell: CGFloat = 13
+    private static let cell: CGFloat = 16
     private static let spacing: CGFloat = 3
     private let rows = Array(repeating: GridItem(.fixed(cell), spacing: spacing), count: 7)
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHGrid(rows: rows, spacing: Self.spacing) {
-                ForEach(points) { point in
-                    RoundedRectangle(cornerRadius: theme.radius.small, style: .continuous)
-                        .fill(color(for: point))
-                        .frame(width: Self.cell, height: Self.cell)
-                }
+        ViewThatFits(in: .horizontal) {
+            grid
+            ScrollView(.horizontal, showsIndicators: false) {
+                grid
             }
-            .padding(.vertical, theme.spacing.xs)
+            .defaultScrollAnchor(.trailing)
         }
-        .defaultScrollAnchor(.trailing)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var grid: some View {
+        LazyHGrid(rows: rows, spacing: Self.spacing) {
+            ForEach(points) { point in
+                RoundedRectangle(cornerRadius: theme.radius.small, style: .continuous)
+                    .fill(color(for: point))
+                    .frame(width: Self.cell, height: Self.cell)
+            }
+        }
+        .padding(.vertical, theme.spacing.xs)
     }
 
     private func color(for point: HeatmapDataPoint) -> Color {

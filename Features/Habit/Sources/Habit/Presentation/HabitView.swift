@@ -32,6 +32,8 @@ public struct HabitView: View {
                     deleteSection
                 }
             }
+            .listSectionSpacing(.compact)
+            .contentMargins(.top, theme.spacing.sm, for: .scrollContent)
             .confirmationDialog(
                 "Delete this habit?",
                 isPresented: $confirmingDelete,
@@ -154,7 +156,7 @@ private struct StatTile: View {
     var body: some View {
         VStack(spacing: theme.spacing.xs) {
             Text(value)
-                .font(theme.fonts.title)
+                .font(theme.fonts.headline)
                 .foregroundStyle(theme.colors.textPrimary)
             Text(label)
                 .font(theme.fonts.caption)
@@ -162,7 +164,7 @@ private struct StatTile: View {
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, theme.spacing.md)
+        .padding(.vertical, theme.spacing.sm)
         .background(
             RoundedRectangle(cornerRadius: theme.radius.card, style: .continuous)
                 .fill(theme.colors.checkFill.opacity(0.4))
