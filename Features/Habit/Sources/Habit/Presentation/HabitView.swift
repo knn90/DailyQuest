@@ -35,14 +35,14 @@ public struct HabitView: View {
             .listSectionSpacing(.compact)
             .contentMargins(.top, theme.spacing.sm, for: .scrollContent)
             .confirmationDialog(
-                "Delete this habit?",
+                DeleteHabitConfirmation.title,
                 isPresented: $confirmingDelete,
                 titleVisibility: .visible
             ) {
                 Button("Delete", role: .destructive, action: delete)
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("This permanently removes the habit and its history. This can't be undone.")
+                Text(DeleteHabitConfirmation.message)
             }
             .navigationTitle(viewModel.isEditing ? "Edit Habit" : "New Habit")
             .navigationBarTitleDisplayMode(.inline)

@@ -152,14 +152,14 @@ private struct TodayHabitRow: View {
             Button("Delete", systemImage: "trash", role: .destructive) { confirmingDelete = true }
         }
         .confirmationDialog(
-            "Delete this habit?",
+            DeleteHabitConfirmation.title,
             isPresented: $confirmingDelete,
             titleVisibility: .visible
         ) {
             Button("Delete", role: .destructive, action: onDelete)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This permanently removes the habit and its history. This can't be undone.")
+            Text(DeleteHabitConfirmation.message)
         }
     }
 
