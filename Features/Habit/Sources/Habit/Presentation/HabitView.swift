@@ -72,6 +72,8 @@ public struct HabitView: View {
     private var heatmapSection: some View {
         Section("Last 18 weeks") {
             HeatmapView(points: viewModel.heatmapPoints)
+                // Full-bleed: the grid gets the sheet's whole width instead of the inset row gutter.
+                .listRowInsets(EdgeInsets())
         }
     }
 
