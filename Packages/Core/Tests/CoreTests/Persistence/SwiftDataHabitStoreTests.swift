@@ -335,6 +335,46 @@ struct SwiftDataHabitStoreTests {
         #expect(entries.first?.completedDays == [monday])
     }
 
+    // MARK: - allHabitsWithCompletedDays(asOf:)
+
+    // The primitive `habitsWithCompletedDays(activeOn:)` is defined in terms of: same completion
+    // window, same exclusions, minus the weekday filter.
+
+    @Test("allHabitsWithCompletedDays returns habits not scheduled on the requested day")
+    func unfilteredReadIgnoresSchedule() async throws {
+        let store = try makeStore()
+        try await store.insert(makeHabit(title: "Mondays", schedule: .weekdays([.monday]), createdAt: monday))
+
+        let unfiltered = try await store.allHabitsWithCompletedDays(asOf: friday, calendar: gregorian)
+
+        #expect(unfiltered.map(\.habit.title) == ["Mondays"])
+        #expect(try await store.habitsWithCompletedDays(activeOn: friday, calendar: gregorian).isEmpty)
+    }
+
+    @Test("allHabitsWithCompletedDays excludes archived habits")
+    func unfilteredReadExcludesArchived() async throws {
+        let store = try makeStore()
+        let habit = makeHabit(title: "Read", schedule: .daily, createdAt: monday)
+        try await store.insert(habit)
+        try await store.archive(id: habit.id, at: monday)
+
+        #expect(try await store.allHabitsWithCompletedDays(asOf: monday, calendar: gregorian).isEmpty)
+    }
+
+    @Test("allHabitsWithCompletedDays excludes completions after the requested day")
+    func unfilteredReadClampsToRequestedDay() async throws {
+        let store = try makeStore()
+        let habit = makeHabit(title: "Daily", schedule: .daily, createdAt: monday)
+        try await store.insert(habit)
+        let laterInWeek = monday.addingDays(2, in: gregorian)
+        try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habit.id, date: monday))
+        try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habit.id, date: laterInWeek))
+
+        let entries = try await store.allHabitsWithCompletedDays(asOf: monday, calendar: gregorian)
+
+        #expect(entries.first?.completedDays == [monday])
+    }
+
     // MARK: - Helpers
 
     private func makeStore() throws -> SwiftDataHabitStore {

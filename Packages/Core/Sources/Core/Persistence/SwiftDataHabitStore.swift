@@ -54,29 +54,25 @@ public actor SwiftDataHabitStore {
     /// All non-archived habits, irrespective of weekday — used to (re)schedule reminders for every
     /// active habit, including those not due today.
     public func fetchActiveHabits() throws -> [Habit] {
-        let descriptor = FetchDescriptor<LocalHabit>(
-            predicate: #Predicate { $0.archivedAt == nil },
-            sortBy: [SortDescriptor(\.createdAt), SortDescriptor(\.title)]
-        )
-        return try modelContext.fetch(descriptor).map { $0.toDomain() }
+        try activeLocalHabits().map { $0.toDomain() }
     }
 
     public func fetchHabits(activeOn date: Date, calendar: Calendar = .current) throws -> [Habit] {
         try localHabits(activeOn: date, calendar: calendar).map { $0.toDomain() }
     }
 
-    /// Today's habits paired with their completed days, resolved in a single actor call.
+    /// Every non-archived habit paired with its completed days, from its creation through `date`
+    /// inclusive, with no weekday filter. `habitsWithCompletedDays(activeOn:)` is this read narrowed
+    /// to what's due, so the completion-window logic below has no second copy.
     ///
-    /// Equivalent to `fetchHabits(activeOn:)` followed by `completedDays(for:)` per habit, but reads
-    /// each habit's already-loaded `completions` relationship instead of re-fetching it by id — the
-    /// per-habit round trip was the Today list's N+1. Both the Today list and the widget snapshot
-    /// read through here so their completion sets can't drift.
-    public func habitsWithCompletedDays(
-        activeOn date: Date,
+    /// Reads each habit's already-loaded `completions` relationship instead of re-fetching it by id
+    /// — the per-habit round trip was the Today list's N+1.
+    public func allHabitsWithCompletedDays(
+        asOf date: Date,
         calendar: Calendar = .current
     ) throws -> [HabitWithCompletedDays] {
         let to = date.addingDays(1, in: calendar)
-        return try localHabits(activeOn: date, calendar: calendar).map { local in
+        return try activeLocalHabits().map { local in
             let from = calendar.startOfDay(for: local.createdAt)
             let days = local.completions
                 .filter { $0.date >= from && $0.date < to }
@@ -85,15 +81,32 @@ public actor SwiftDataHabitStore {
         }
     }
 
-    private func localHabits(activeOn date: Date, calendar: Calendar) throws -> [LocalHabit] {
-        let weekday = calendar.component(.weekday, from: date)
-        // SwiftData predicates over `[Int].contains` on stored arrays are flaky,
-        // so we fetch unarchived habits and apply the schedule filter in Swift.
+    /// Today's habits paired with their completed days, resolved in a single actor call.
+    ///
+    /// The as-of read narrowed to what's due on `date`, so the completion-window logic exists once.
+    /// Both the Today list and the widget snapshot read through here so their completion sets can't
+    /// drift.
+    public func habitsWithCompletedDays(
+        activeOn date: Date,
+        calendar: Calendar = .current
+    ) throws -> [HabitWithCompletedDays] {
+        try allHabitsWithCompletedDays(asOf: date, calendar: calendar)
+            .filter { $0.habit.schedule.isScheduled(on: date, calendar: calendar) }
+    }
+
+    private func activeLocalHabits() throws -> [LocalHabit] {
         let descriptor = FetchDescriptor<LocalHabit>(
             predicate: #Predicate { $0.archivedAt == nil },
             sortBy: [SortDescriptor(\.createdAt), SortDescriptor(\.title)]
         )
         return try modelContext.fetch(descriptor)
+    }
+
+    private func localHabits(activeOn date: Date, calendar: Calendar) throws -> [LocalHabit] {
+        let weekday = calendar.component(.weekday, from: date)
+        // SwiftData predicates over `[Int].contains` on stored arrays are flaky,
+        // so we fetch unarchived habits and apply the schedule filter in Swift.
+        return try activeLocalHabits()
             .filter { local in
                 switch local.scheduleKindRaw {
                 case "daily": return true
