@@ -1,7 +1,7 @@
 import Testing
 import Foundation
 import Core
-@testable import HabitEditor
+@testable import Habit
 
 @Test func defaultDraftIsDailyWithEmptyTitleAndInvalid() {
     let draft = HabitDraft()

@@ -1,4 +1,4 @@
-import HabitEditor
+import Habit
 import SwiftUI
 import Today
 
@@ -19,8 +19,7 @@ struct MainTabView: View {
 private struct TodayTab: View {
     let viewFactory: ViewFactory
     @State private var viewModel: TodayViewModel
-    @State private var route: EditorRoute?
-    @State private var selectedHabitId: UUID?
+    @State private var route: HabitRoute?
 
     init(viewFactory: ViewFactory) {
         self.viewFactory = viewFactory
@@ -31,8 +30,7 @@ private struct TodayTab: View {
         NavigationStack {
             TodayView(
                 viewModel: viewModel,
-                onAddHabit: { route = EditorRoute(mode: .create) },
-                onEditHabit: { route = EditorRoute(mode: .edit($0.id)) },
+                onAddHabit: { route = HabitRoute(mode: .create) },
                 onArchiveHabit: { habit in
                     Task {
                         await viewFactory.archiveHabit(id: habit.id)
@@ -45,21 +43,18 @@ private struct TodayTab: View {
                         await viewModel.load()
                     }
                 },
-                onSelectHabit: { selectedHabitId = $0.id }
+                onSelectHabit: { route = HabitRoute(mode: .edit($0.id)) }
             )
-            .navigationDestination(item: $selectedHabitId) { habitId in
-                viewFactory.makeHabitDetailView(habitId: habitId)
-            }
         }
         .sheet(item: $route, onDismiss: { Task { await viewModel.load() } }) { route in
-            viewFactory.makeHabitEditView(mode: route.mode) { self.route = nil }
+            viewFactory.makeHabitView(mode: route.mode) { self.route = nil }
         }
     }
 }
 
-private struct EditorRoute: Identifiable {
+private struct HabitRoute: Identifiable {
     let id = UUID()
-    let mode: HabitEditViewModel.Mode
+    let mode: HabitViewModel.Mode
 }
 
 #if DEBUG

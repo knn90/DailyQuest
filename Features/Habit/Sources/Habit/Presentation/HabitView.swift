@@ -2,19 +2,27 @@ import Core
 import SwiftUI
 
 @MainActor
-public struct HabitEditView: View {
-    @Bindable private var viewModel: HabitEditViewModel
+public struct HabitView: View {
+    @Environment(\.theme) private var theme
+    // Owned here: the sheet's content closure re-creates the VM on every presenter re-render,
+    // so `@State` (not `@Bindable`) keeps the first instance and its in-progress edits.
+    @State private var viewModel: HabitViewModel
     private let onClose: () -> Void
     @State private var confirmingDelete = false
 
-    public init(viewModel: HabitEditViewModel, onClose: @escaping () -> Void) {
-        self.viewModel = viewModel
+    public init(viewModel: HabitViewModel, onClose: @escaping () -> Void) {
+        _viewModel = State(initialValue: viewModel)
         self.onClose = onClose
     }
 
     public var body: some View {
         NavigationStack {
             Form {
+                // Progress is only meaningful for an existing habit; create mode omits it.
+                if viewModel.isEditing {
+                    statsSection
+                    heatmapSection
+                }
                 habitSection
                 tinyVersionSection
                 scheduleSection
@@ -49,21 +57,40 @@ public struct HabitEditView: View {
         }
     }
 
+    private var statsSection: some View {
+        Section {
+            HStack(spacing: theme.spacing.md) {
+                StatTile(value: "\(viewModel.currentStreak)", label: "Current streak")
+                StatTile(value: "\(viewModel.bestStreak)", label: "Best streak")
+                StatTile(value: viewModel.weeklyCompletionPercent.map { "\($0)%" } ?? "—", label: "Last 7 days")
+            }
+        }
+    }
+
+    private var heatmapSection: some View {
+        Section("Last 18 weeks") {
+            HeatmapView(points: viewModel.heatmapPoints)
+        }
+    }
+
     private var habitSection: some View {
-        Section("Habit") {
+        @Bindable var viewModel = viewModel
+        return Section("Habit") {
             TextField("Title", text: $viewModel.title)
             TextField("I am the type of person who…", text: $viewModel.identityTag)
         }
     }
 
     private var tinyVersionSection: some View {
-        Section("2-minute version") {
+        @Bindable var viewModel = viewModel
+        return Section("2-minute version") {
             TextField("What's the 2-minute version?", text: $viewModel.tinyVersion)
         }
     }
 
     private var scheduleSection: some View {
-        Section("Schedule") {
+        @Bindable var viewModel = viewModel
+        return Section("Schedule") {
             Toggle("Every day", isOn: $viewModel.isDaily)
             if !viewModel.isDaily {
                 WeekdayPicker(
@@ -75,7 +102,8 @@ public struct HabitEditView: View {
     }
 
     private var cueSection: some View {
-        Section("Reminder") {
+        @Bindable var viewModel = viewModel
+        return Section("Reminder") {
             Toggle("Remind me", isOn: $viewModel.hasCueTime)
             if viewModel.hasCueTime {
                 DatePicker(
@@ -115,6 +143,30 @@ public struct HabitEditView: View {
         Task {
             if await viewModel.delete() { onClose() }
         }
+    }
+}
+
+private struct StatTile: View {
+    @Environment(\.theme) private var theme
+    let value: String
+    let label: String
+
+    var body: some View {
+        VStack(spacing: theme.spacing.xs) {
+            Text(value)
+                .font(theme.fonts.title)
+                .foregroundStyle(theme.colors.textPrimary)
+            Text(label)
+                .font(theme.fonts.caption)
+                .foregroundStyle(theme.colors.textSecondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, theme.spacing.md)
+        .background(
+            RoundedRectangle(cornerRadius: theme.radius.card, style: .continuous)
+                .fill(theme.colors.checkFill.opacity(0.4))
+        )
     }
 }
 
@@ -158,35 +210,47 @@ private struct WeekdayPicker: View {
 }
 
 #if DEBUG
+import Foundation
+
 #Preview("Create") {
-    HabitEditView(
-        viewModel: HabitEditViewModel(mode: .create, service: PreviewHabitEditorService()),
+    HabitView(
+        viewModel: HabitViewModel(
+            mode: .create,
+            detailService: PreviewHabitDetailService(),
+            editorService: PreviewHabitEditorService()
+        ),
         onClose: {}
     )
 }
 
 #Preview("Edit") {
-    let id = UUID()
-    let service = PreviewHabitEditorService()
-    service.habit = Habit(
-        id: id,
-        title: "Read",
-        identityTag: "A reader",
-        tinyVersion: "One page",
-        schedule: .weekdays([.monday, .wednesday, .friday]),
-        cueTime: DateComponents(hour: 21, minute: 0),
-        createdAt: Date()
-    )
-    return HabitEditView(
-        viewModel: HabitEditViewModel(mode: .edit(id), service: service),
+    HabitView(
+        viewModel: HabitViewModel(
+            mode: .edit(PreviewHabitDetailService.habitId),
+            detailService: PreviewHabitDetailService(),
+            editorService: PreviewHabitEditorService()
+        ),
         onClose: {}
     )
 }
 
+private struct PreviewHabitDetailService: HabitDetailService {
+    static let habitId = UUID()
+
+    func habit(id: UUID) async -> Habit? {
+        Habit(id: Self.habitId, title: "Morning run", identityTag: "runs every morning", schedule: .daily, createdAt: Date(timeIntervalSinceNow: -120 * 86_400))
+    }
+
+    func completions(forHabitId id: UUID, from: Date, to: Date) async -> [HabitCompletion] {
+        stride(from: 0, to: 120, by: 2).map {
+            HabitCompletion(id: UUID(), habitId: id, date: Date(timeIntervalSinceNow: -Double($0) * 86_400))
+        }
+    }
+}
+
 @MainActor
 private final class PreviewHabitEditorService: HabitEditorService {
-    var habit: Habit?
-    func fetch(id: UUID) async throws -> Habit? { habit }
+    func fetch(id: UUID) async throws -> Habit? { nil }
     @discardableResult
     func create(_ draft: HabitDraft) async throws -> Habit {
         Habit(id: UUID(), title: draft.title, schedule: draft.schedule, createdAt: Date())

@@ -1,7 +1,7 @@
 import Testing
 import Foundation
 import Core
-@testable import HabitDetail
+@testable import Habit
 
 @Suite("LocalHabitDetailService")
 struct LocalHabitDetailServiceTests {
