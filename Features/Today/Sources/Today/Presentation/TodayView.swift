@@ -112,9 +112,6 @@ private struct TodayHabitRow: View {
                         }
                     }
                     Spacer(minLength: 0)
-                    if habit.currentStreak > 0 {
-                        StreakBadge(streak: habit.currentStreak)
-                    }
                 }
                 .contentShape(Rectangle())
             }
@@ -124,14 +121,21 @@ private struct TodayHabitRow: View {
             .accessibilityLabel(accessibilityLabel)
 
             Button(action: onSelect) {
-                Image(systemName: "chevron.right")
-                    .font(theme.fonts.bodyEmphasized)
-                    .foregroundStyle(theme.colors.textSecondary)
-                    .padding(.leading, theme.spacing.xs)
-                    .contentShape(Rectangle())
+                HStack(spacing: theme.spacing.sm) {
+                    if habit.currentStreak > 0 {
+                        StreakBadge(streak: habit.currentStreak)
+                    }
+                    Image(systemName: "chevron.right")
+                        .font(theme.fonts.bodyEmphasized)
+                        .foregroundStyle(theme.colors.textSecondary)
+                }
+                .padding(.leading, theme.spacing.xs)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Edit \(habit.title)")
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(editAccessibilityLabel)
         }
         .padding(.vertical, theme.spacing.sm)
         .padding(.horizontal, theme.spacing.md)
@@ -179,6 +183,11 @@ private struct TodayHabitRow: View {
         var parts = [habit.title]
         if let subtitle { parts.append("at \(subtitle)") }
         parts.append(habit.isCompletedToday ? "completed" : "not completed")
+        return parts.joined(separator: ", ")
+    }
+
+    private var editAccessibilityLabel: String {
+        var parts = ["Edit \(habit.title)"]
         if habit.currentStreak > 0 { parts.append("streak \(habit.currentStreak)") }
         return parts.joined(separator: ", ")
     }
