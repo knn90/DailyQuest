@@ -33,6 +33,9 @@ public final class HabitViewModel {
     private let streakCalculator: StreakCalculator
     /// The habit loaded in edit mode — preserves id/createdAt/archivedAt across a save.
     private var loadedHabit: Habit?
+    /// The weekday selection stashed when `Every day` is switched on, so switching it back off
+    /// restores it instead of starting from nothing. Session-only — never persisted.
+    private var rememberedWeekdays: Set<Weekday> = []
 
     public init(
         mode: Mode,
@@ -81,7 +84,14 @@ public final class HabitViewModel {
 
     public var isDaily: Bool {
         get { draft.schedule == .daily }
-        set { draft.schedule = newValue ? .daily : .weekdays(selectedWeekdays) }
+        set {
+            if newValue {
+                rememberedWeekdays = selectedWeekdays
+                draft.schedule = .daily
+            } else {
+                draft.schedule = .weekdays(rememberedWeekdays)
+            }
+        }
     }
 
     public func isSelected(_ weekday: Weekday) -> Bool {

@@ -79,6 +79,7 @@ public struct HabitView: View {
         @Bindable var viewModel = viewModel
         return Section("Habit") {
             TextField("Title", text: $viewModel.title)
+            errorLabel(for: [.emptyTitle, .titleTooLong])
             TextField("I am the type of person who…", text: $viewModel.identityTag)
         }
     }
@@ -99,7 +100,18 @@ public struct HabitView: View {
                     isSelected: viewModel.isSelected,
                     onToggle: viewModel.toggle
                 )
+                errorLabel(for: [.noWeekdaySelected])
             }
+        }
+    }
+
+    /// Inline reason for a disabled Save, shown under the field that caused it.
+    @ViewBuilder
+    private func errorLabel(for candidates: [HabitValidationError]) -> some View {
+        if let error = viewModel.validationErrors.first(where: candidates.contains) {
+            Text(error.message)
+                .font(theme.fonts.caption)
+                .foregroundStyle(theme.colors.error)
         }
     }
 
