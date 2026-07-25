@@ -104,6 +104,11 @@ public struct HabitView: View {
                 )
                 errorLabel(for: [.noWeekdaySelected])
             }
+            if viewModel.isNotScheduledToday {
+                Text("Not scheduled today")
+                    .font(theme.fonts.caption)
+                    .foregroundStyle(theme.colors.textSecondary)
+            }
         }
     }
 
