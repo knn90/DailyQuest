@@ -35,14 +35,14 @@ public struct HabitView: View {
             .listSectionSpacing(.compact)
             .contentMargins(.top, theme.spacing.sm, for: .scrollContent)
             .confirmationDialog(
-                "Delete this habit?",
+                DeleteHabitConfirmation.title,
                 isPresented: $confirmingDelete,
                 titleVisibility: .visible
             ) {
                 Button("Delete", role: .destructive, action: delete)
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("This permanently removes the habit and its history. This can't be undone.")
+                Text(DeleteHabitConfirmation.message)
             }
             .navigationTitle(viewModel.isEditing ? "Edit Habit" : "New Habit")
             .navigationBarTitleDisplayMode(.inline)
@@ -72,6 +72,8 @@ public struct HabitView: View {
     private var heatmapSection: some View {
         Section("Last 18 weeks") {
             HeatmapView(points: viewModel.heatmapPoints)
+                // Full-bleed: the grid gets the sheet's whole width instead of the inset row gutter.
+                .listRowInsets(EdgeInsets())
         }
     }
 
@@ -79,6 +81,7 @@ public struct HabitView: View {
         @Bindable var viewModel = viewModel
         return Section("Habit") {
             TextField("Title", text: $viewModel.title)
+            errorLabel(for: [.emptyTitle, .titleTooLong])
             TextField("I am the type of person who…", text: $viewModel.identityTag)
         }
     }
@@ -99,7 +102,18 @@ public struct HabitView: View {
                     isSelected: viewModel.isSelected,
                     onToggle: viewModel.toggle
                 )
+                errorLabel(for: [.noWeekdaySelected])
             }
+        }
+    }
+
+    /// Inline reason for a disabled Save, shown under the field that caused it.
+    @ViewBuilder
+    private func errorLabel(for candidates: [HabitValidationError]) -> some View {
+        if let error = viewModel.validationErrors.first(where: candidates.contains) {
+            Text(error.message)
+                .font(theme.fonts.caption)
+                .foregroundStyle(theme.colors.error)
         }
     }
 

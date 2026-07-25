@@ -90,6 +90,21 @@ struct HabitViewModelTests {
         #expect(sut.draft.schedule == .daily)
     }
 
+    @Test("switching daily on then off again restores the previous weekday selection")
+    func switchingBackOffRestoresWeekdays() {
+        let sut = makeSUT(mode: .create)
+        sut.isDaily = false
+        sut.toggle(.monday)
+        sut.toggle(.friday)
+
+        sut.isDaily = true
+        sut.isDaily = false
+
+        #expect(sut.draft.schedule == .weekdays([.monday, .friday]))
+        #expect(sut.isSelected(.monday))
+        #expect(sut.isSelected(.friday))
+    }
+
     // MARK: - cue time
 
     @Test("cue time is off by default and can be set and cleared")
