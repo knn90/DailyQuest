@@ -105,6 +105,55 @@ struct HabitViewModelTests {
         #expect(sut.isSelected(.friday))
     }
 
+    // MARK: - not scheduled today
+
+    // `now` is 2024-01-01, a Monday in UTC, across the SUT helpers below.
+
+    @Test("a weekday selection excluding today reports not scheduled today")
+    func notScheduledTodayWhenSelectionExcludesToday() {
+        let sut = makeSUT(mode: .create)
+        sut.isDaily = false
+        sut.toggle(.tuesday)
+
+        #expect(sut.isNotScheduledToday)
+    }
+
+    @Test("a weekday selection including today reports scheduled today")
+    func scheduledTodayWhenSelectionIncludesToday() {
+        let sut = makeSUT(mode: .create)
+        sut.isDaily = false
+        sut.toggle(.monday)
+
+        #expect(!sut.isNotScheduledToday)
+    }
+
+    @Test("a daily schedule is never reported as not scheduled today")
+    func dailyIsAlwaysScheduledToday() {
+        let sut = makeSUT(mode: .create)
+
+        #expect(sut.isDaily)
+        #expect(!sut.isNotScheduledToday)
+    }
+
+    @Test("not-scheduled-today applies in edit mode, with no isEditing gate")
+    func notScheduledTodayAppliesInEditMode() async {
+        let habit = makeHabit(schedule: .weekdays([.tuesday]))
+        let (sut, _) = makeEditSUT(habit: habit)
+
+        await sut.load()
+
+        #expect(sut.isEditing)
+        #expect(sut.isNotScheduledToday)
+    }
+
+    @Test("an empty weekday selection reports not scheduled today")
+    func emptySelectionIsNotScheduledToday() {
+        let sut = makeSUT(mode: .create)
+        sut.isDaily = false
+
+        #expect(sut.isNotScheduledToday)
+    }
+
     // MARK: - cue time
 
     @Test("cue time is off by default and can be set and cleared")

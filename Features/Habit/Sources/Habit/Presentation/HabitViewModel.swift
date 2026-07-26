@@ -94,6 +94,13 @@ public final class HabitViewModel {
         }
     }
 
+    /// Whether the selected schedule leaves the habit off today's list. Stateless — a pure
+    /// function of the current draft schedule, so it holds in create and edit mode alike and
+    /// can't get the toggled-back-and-forth case wrong.
+    public var isNotScheduledToday: Bool {
+        !draft.schedule.isScheduled(on: now(), calendar: calendar)
+    }
+
     public func isSelected(_ weekday: Weekday) -> Bool {
         selectedWeekdays.contains(weekday)
     }
