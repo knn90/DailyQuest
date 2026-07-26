@@ -39,9 +39,11 @@ public struct TodayView: View {
                     MissedYesterdayBanner()
                 }
 
-                if viewModel.dueToday.isEmpty {
+                if viewModel.showsFullEmptyState {
                     EmptyTodayState()
                         .padding(.top, theme.spacing.lg)
+                } else if viewModel.showsNothingDueLine {
+                    NothingDueTodayLine()
                 } else {
                     LazyVStack(spacing: theme.spacing.sm) {
                         ForEach(viewModel.dueToday) { habit in
@@ -56,7 +58,7 @@ public struct TodayView: View {
                     }
                 }
 
-                if !viewModel.notScheduledToday.isEmpty {
+                if viewModel.showsOffScheduleSection {
                     OffScheduleSection(
                         habits: viewModel.notScheduledToday,
                         isExpanded: $offScheduleExpanded,
@@ -77,6 +79,13 @@ public struct TodayView: View {
             }
         }
         .task { await viewModel.load() }
+        // The view owns the live expansion; the view model can interrupt it. Seed on first
+        // appearance and re-seed only when the derived value itself flips — so toggling a
+        // completion (which reloads but keeps the due list non-empty) never slams the section
+        // shut, while editing your last due habit off today (which empties it) does expand it.
+        .onChange(of: viewModel.offScheduleStartsExpanded, initial: true) { _, expanded in
+            offScheduleExpanded = expanded
+        }
         // The widget can complete a habit while the app is backgrounded, and `task` won't re-run for
         // a view that never disappeared — without this, returning to a foregrounded Today shows the
         // pre-toggle state.
@@ -237,7 +246,7 @@ private struct OffScheduleSection: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Not scheduled today, \(habits.count)")
+            .accessibilityLabel("Not scheduled today, \(habits.count) \(habits.count == 1 ? "habit" : "habits")")
             .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
             .accessibilityHint(isExpanded ? "Collapse" : "Expand")
 
@@ -365,7 +374,7 @@ private struct EmptyTodayState: View {
     @Environment(\.theme) private var theme
     var body: some View {
         VStack(spacing: theme.spacing.sm) {
-            Text("Nothing scheduled today")
+            Text("No habits yet")
                 .font(theme.fonts.title)
                 .foregroundStyle(theme.colors.textPrimary)
             Text("Add a habit to start a streak.")
@@ -374,6 +383,18 @@ private struct EmptyTodayState: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, theme.spacing.lg)
+    }
+}
+
+/// Small inline line for the nothing-due-but-habits-exist state — no large title, no call to
+/// action, so it never reads like the full empty state.
+private struct NothingDueTodayLine: View {
+    @Environment(\.theme) private var theme
+    var body: some View {
+        Text("Nothing due today — enjoy the rest day.")
+            .font(theme.fonts.body)
+            .foregroundStyle(theme.colors.textSecondary)
+            .frame(maxWidth: .infinity)
     }
 }
 
@@ -388,6 +409,21 @@ private struct EmptyTodayState: View {
             OffScheduleHabit(id: UUID(), title: "Gym", schedule: .weekdays([.monday, .thursday]), cueTime: DateComponents(hour: 6, minute: 30), currentStreak: 3),
             OffScheduleHabit(id: UUID(), title: "Meal prep", schedule: .weekdays([.saturday]), cueTime: nil, currentStreak: 0)
         ])))
+    }
+}
+
+#Preview("Nothing due, off-schedule exist") {
+    NavigationStack {
+        TodayView(viewModel: TodayViewModel(service: PreviewTodayService(habits: [], offSchedule: [
+            OffScheduleHabit(id: UUID(), title: "Gym", schedule: .weekdays([.monday, .thursday]), cueTime: DateComponents(hour: 6, minute: 30), currentStreak: 3),
+            OffScheduleHabit(id: UUID(), title: "Meal prep", schedule: .weekdays([.saturday]), cueTime: nil, currentStreak: 0)
+        ])))
+    }
+}
+
+#Preview("No habits yet") {
+    NavigationStack {
+        TodayView(viewModel: TodayViewModel(service: PreviewTodayService(habits: [])))
     }
 }
 
