@@ -1,7 +1,7 @@
 ---
 title: "Not scheduled today" off-schedule section on Today
 ticket: "#156"
-status: pending
+status: completed
 complexity: MEDIUM
 mode: auto
 blockedBy: ["#153"]

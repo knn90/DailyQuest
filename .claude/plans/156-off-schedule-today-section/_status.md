@@ -10,8 +10,8 @@
 - [x] Plan → plan.md
 - [x] Grill → hardened plan.md + grill.md
 - [x] Approval gate
-- [ ] Implement (ios-execute)
-- [ ] Commit
+- [x] Implement (ios-execute)
+- [x] Commit
 - [ ] PR → main
 - [ ] Ticket transition
 - [ ] Report
