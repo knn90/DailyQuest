@@ -11,21 +11,25 @@ public struct TodayView: View {
     private let onArchiveHabit: (TodayHabit) -> Void
     private let onDeleteHabit: (TodayHabit) -> Void
     private let onSelectHabit: (TodayHabit) -> Void
+    private let onSelectOffScheduleHabit: (OffScheduleHabit) -> Void
 
     @State private var didEnterBackground = false
+    @State private var offScheduleExpanded = false
 
     public init(
         viewModel: TodayViewModel,
         onAddHabit: @escaping () -> Void = {},
         onArchiveHabit: @escaping (TodayHabit) -> Void = { _ in },
         onDeleteHabit: @escaping (TodayHabit) -> Void = { _ in },
-        onSelectHabit: @escaping (TodayHabit) -> Void = { _ in }
+        onSelectHabit: @escaping (TodayHabit) -> Void = { _ in },
+        onSelectOffScheduleHabit: @escaping (OffScheduleHabit) -> Void = { _ in }
     ) {
         self.viewModel = viewModel
         self.onAddHabit = onAddHabit
         self.onArchiveHabit = onArchiveHabit
         self.onDeleteHabit = onDeleteHabit
         self.onSelectHabit = onSelectHabit
+        self.onSelectOffScheduleHabit = onSelectOffScheduleHabit
     }
 
     public var body: some View {
@@ -50,6 +54,14 @@ public struct TodayView: View {
                             )
                         }
                     }
+                }
+
+                if !viewModel.notScheduledToday.isEmpty {
+                    OffScheduleSection(
+                        habits: viewModel.notScheduledToday,
+                        isExpanded: $offScheduleExpanded,
+                        onSelect: onSelectOffScheduleHabit
+                    )
                 }
             }
             .padding(theme.spacing.md)
@@ -193,6 +205,114 @@ private struct TodayHabitRow: View {
     }
 }
 
+private struct OffScheduleSection: View {
+    @Environment(\.theme) private var theme
+    let habits: [OffScheduleHabit]
+    @Binding var isExpanded: Bool
+    let onSelect: (OffScheduleHabit) -> Void
+
+    var body: some View {
+        VStack(spacing: theme.spacing.sm) {
+            Button {
+                withAnimation { isExpanded.toggle() }
+            } label: {
+                HStack(spacing: theme.spacing.sm) {
+                    Text("Not scheduled today")
+                        .font(theme.fonts.bodyEmphasized)
+                        .foregroundStyle(theme.colors.textPrimary)
+                    Text("\(habits.count)")
+                        .font(theme.fonts.caption)
+                        .foregroundStyle(theme.colors.textSecondary)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.down")
+                        .font(theme.fonts.bodyEmphasized)
+                        .foregroundStyle(theme.colors.textSecondary)
+                        .rotationEffect(.degrees(isExpanded ? 0 : -90))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Not scheduled today, \(habits.count)")
+            .accessibilityHint(isExpanded ? "Collapse" : "Expand")
+
+            if isExpanded {
+                LazyVStack(spacing: theme.spacing.sm) {
+                    ForEach(habits) { habit in
+                        OffScheduleHabitRow(habit: habit, onSelect: { onSelect(habit) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct OffScheduleHabitRow: View {
+    @Environment(\.theme) private var theme
+    let habit: OffScheduleHabit
+    let onSelect: () -> Void
+
+    var body: some View {
+        Button(action: onSelect) {
+            HStack(spacing: theme.spacing.sm) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(habit.title)
+                        .font(theme.fonts.body)
+                        .foregroundStyle(theme.colors.textSecondary)
+                    Text(subtitle)
+                        .font(theme.fonts.caption)
+                        .foregroundStyle(theme.colors.textSecondary)
+                }
+                Spacer(minLength: 0)
+                if habit.currentStreak > 0 {
+                    StreakBadge(streak: habit.currentStreak, muted: true)
+                }
+                Image(systemName: "chevron.right")
+                    .font(theme.fonts.bodyEmphasized)
+                    .foregroundStyle(theme.colors.textSecondary)
+            }
+            .padding(.vertical, theme.spacing.sm)
+            .padding(.horizontal, theme.spacing.md)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(
+            RoundedRectangle(cornerRadius: theme.radius.card, style: .continuous)
+                .fill(theme.colors.background)
+                .overlay(
+                    RoundedRectangle(cornerRadius: theme.radius.card, style: .continuous)
+                        .stroke(
+                            theme.colors.textSecondary.opacity(0.4),
+                            style: StrokeStyle(lineWidth: 1, dash: [4])
+                        )
+                )
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(accessibilityLabel)
+    }
+
+    private var subtitle: String {
+        let summary = WeekdaySummaryFormatter.string(for: habit.schedule)
+        guard let cue = cueString else { return summary }
+        return "\(summary) · \(cue)"
+    }
+
+    private var cueString: String? {
+        guard let cue = habit.cueTime, let hour = cue.hour else { return nil }
+        var components = DateComponents()
+        components.hour = hour
+        components.minute = cue.minute ?? 0
+        guard let date = Calendar.current.date(from: components) else { return nil }
+        return date.formatted(date: .omitted, time: .shortened)
+    }
+
+    private var accessibilityLabel: String {
+        var parts = ["Edit \(habit.title)", subtitle]
+        if habit.currentStreak > 0 { parts.append("streak \(habit.currentStreak)") }
+        return parts.joined(separator: ", ")
+    }
+}
+
 private struct CheckIcon: View {
     @Environment(\.theme) private var theme
     let isChecked: Bool
@@ -209,6 +329,8 @@ private struct CheckIcon: View {
 private struct StreakBadge: View {
     @Environment(\.theme) private var theme
     let streak: Int
+    // Muted (grey) for off-schedule rows, where nothing is at stake today; green otherwise.
+    var muted: Bool = false
 
     var body: some View {
         HStack(spacing: 2) {
@@ -216,11 +338,11 @@ private struct StreakBadge: View {
             Text("\(streak)")
         }
         .font(theme.fonts.caption)
-        .foregroundStyle(theme.colors.textPrimary)
+        .foregroundStyle(muted ? theme.colors.textSecondary : theme.colors.textPrimary)
         .padding(.horizontal, theme.spacing.sm)
         .padding(.vertical, theme.spacing.xs)
         .background(
-            Capsule().fill(theme.colors.checkFill.opacity(0.4))
+            Capsule().fill(muted ? theme.colors.textSecondary.opacity(0.15) : theme.colors.checkFill.opacity(0.4))
         )
     }
 }
@@ -267,6 +389,9 @@ private struct EmptyTodayState: View {
             TodayHabit(id: UUID(), title: "Morning run", cueTime: DateComponents(hour: 7, minute: 0), isCompletedToday: true, currentStreak: 5, missedYesterday: false),
             TodayHabit(id: UUID(), title: "Read", cueTime: DateComponents(hour: 21, minute: 30), isCompletedToday: false, currentStreak: 2, missedYesterday: true),
             TodayHabit(id: UUID(), title: "Stretch", cueTime: nil, isCompletedToday: false, currentStreak: 0, missedYesterday: false)
+        ], offSchedule: [
+            OffScheduleHabit(id: UUID(), title: "Gym", schedule: .weekdays([.monday, .thursday]), cueTime: DateComponents(hour: 6, minute: 30), currentStreak: 3),
+            OffScheduleHabit(id: UUID(), title: "Meal prep", schedule: .weekdays([.saturday]), cueTime: nil, currentStreak: 0)
         ])))
     }
 }
