@@ -12,6 +12,6 @@
 - [x] Approval gate
 - [x] Implement (ios-execute)
 - [x] Commit
-- [ ] PR → main
-- [ ] Ticket transition
-- [ ] Report
+- [x] PR → main (#160)
+- [x] Ticket transition (n/a — GitHub, linked via Closes #156)
+- [x] Report
