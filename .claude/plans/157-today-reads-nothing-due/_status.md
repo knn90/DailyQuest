@@ -14,7 +14,7 @@
 - [x] 4.5 Grill → hardened plan.md
 - [x] Approval gate (approved 2026-07-26)
 - [x] 5. Implement (ios-execute) — 45/45 tests pass, review APPROVED
-- [ ] 6. Commit
-- [ ] 7. PR
-- [ ] 8. Ticket transition
-- [ ] 9. Report
+- [x] 6. Commit (6e14d02 feature+tests, plan artifacts)
+- [x] 7. PR → https://github.com/knn90/DailyQuest/pull/161
+- [x] 8. Ticket transition (linked via "Closes #157"; auto-closes on merge)
+- [x] 9. Report
