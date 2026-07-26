@@ -183,12 +183,7 @@ private struct TodayHabitRow: View {
     }
 
     private var subtitle: String? {
-        guard let cue = habit.cueTime, let hour = cue.hour else { return nil }
-        var components = DateComponents()
-        components.hour = hour
-        components.minute = cue.minute ?? 0
-        guard let date = Calendar.current.date(from: components) else { return nil }
-        return date.formatted(date: .omitted, time: .shortened)
+        formattedCueTime(habit.cueTime)
     }
 
     private var accessibilityLabel: String {
@@ -203,6 +198,16 @@ private struct TodayHabitRow: View {
         if habit.currentStreak > 0 { parts.append("streak \(habit.currentStreak)") }
         return parts.joined(separator: ", ")
     }
+}
+
+/// Formats a habit's cue time for a row subtitle (e.g. `6:30 AM`), or nil when the habit is untimed.
+private func formattedCueTime(_ cue: DateComponents?) -> String? {
+    guard let cue, let hour = cue.hour else { return nil }
+    var components = DateComponents()
+    components.hour = hour
+    components.minute = cue.minute ?? 0
+    guard let date = Calendar.current.date(from: components) else { return nil }
+    return date.formatted(date: .omitted, time: .shortened)
 }
 
 private struct OffScheduleSection: View {
@@ -233,6 +238,7 @@ private struct OffScheduleSection: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Not scheduled today, \(habits.count)")
+            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
             .accessibilityHint(isExpanded ? "Collapse" : "Expand")
 
             if isExpanded {
@@ -286,24 +292,13 @@ private struct OffScheduleHabitRow: View {
                         )
                 )
         )
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
         .accessibilityLabel(accessibilityLabel)
     }
 
     private var subtitle: String {
         let summary = WeekdaySummaryFormatter.string(for: habit.schedule)
-        guard let cue = cueString else { return summary }
+        guard let cue = formattedCueTime(habit.cueTime) else { return summary }
         return "\(summary) · \(cue)"
-    }
-
-    private var cueString: String? {
-        guard let cue = habit.cueTime, let hour = cue.hour else { return nil }
-        var components = DateComponents()
-        components.hour = hour
-        components.minute = cue.minute ?? 0
-        guard let date = Calendar.current.date(from: components) else { return nil }
-        return date.formatted(date: .omitted, time: .shortened)
     }
 
     private var accessibilityLabel: String {

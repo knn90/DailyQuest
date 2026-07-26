@@ -61,7 +61,7 @@ struct LocalTodayServiceTests {
     @Test("off-schedule streak reports the run through the last scheduled day")
     func offScheduleStreakCountsLastScheduledDay() async throws {
         let store = try makeStore()
-        // Runs Mon/Thu; today is Saturday. Thursday (day 3) completed → streak 3 across Mon/Thu/last-Thu.
+        // Runs Mon/Thu; today is Saturday. Both scheduled days in range completed → streak 2 (Monday + Thursday).
         let habit = makeHabit(schedule: .weekdays([.monday, .thursday]), createdAt: day(0))
         try await store.insert(habit)
         for offset in [0, 3] { // the Monday and Thursday in range

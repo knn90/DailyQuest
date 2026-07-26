@@ -106,6 +106,7 @@ struct TodayViewModelTests {
         await sut.toggle(habitId: id)
 
         #expect(stub.toggledIds.isEmpty)
+        #expect(stub.loadCount == 1) // guard returns before the post-toggle reconcile read
     }
 
     // MARK: - missed-yesterday nudge
