@@ -35,12 +35,12 @@ public struct TodayView: View {
                     MissedYesterdayBanner()
                 }
 
-                if viewModel.habits.isEmpty {
+                if viewModel.dueToday.isEmpty {
                     EmptyTodayState()
                         .padding(.top, theme.spacing.lg)
                 } else {
                     LazyVStack(spacing: theme.spacing.sm) {
-                        ForEach(viewModel.habits) { habit in
+                        ForEach(viewModel.dueToday) { habit in
                             TodayHabitRow(
                                 habit: habit,
                                 onToggle: { Task { await viewModel.toggle(habitId: habit.id) } },
@@ -274,8 +274,14 @@ private struct EmptyTodayState: View {
 @MainActor
 private final class PreviewTodayService: TodayService {
     private var habits: [TodayHabit]
-    init(habits: [TodayHabit]) { self.habits = habits }
-    func todaysHabits() async -> [TodayHabit] { habits }
+    private let offSchedule: [OffScheduleHabit]
+    init(habits: [TodayHabit], offSchedule: [OffScheduleHabit] = []) {
+        self.habits = habits
+        self.offSchedule = offSchedule
+    }
+    func todaysSnapshot() async -> TodaySnapshot {
+        TodaySnapshot(dueToday: habits, notScheduledToday: offSchedule)
+    }
     func toggleCompletion(habitId: UUID) async {
         guard let i = habits.firstIndex(where: { $0.id == habitId }) else { return }
         let h = habits[i]

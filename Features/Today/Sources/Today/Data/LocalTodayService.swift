@@ -21,33 +21,51 @@ public struct LocalTodayService: TodayService {
         self.toggler = HabitCompletionToggler(store: store, calendar: calendar, now: now)
     }
 
-    public func todaysHabits() async -> [TodayHabit] {
+    public func todaysSnapshot() async -> TodaySnapshot {
         let today = calendar.startOfDay(for: now())
-        guard let entries = try? await store.habitsWithCompletedDays(activeOn: today, calendar: calendar) else {
-            return []
+        // One unfiltered read, partitioned in Swift: the due half stays identical to the old filtered
+        // read (which was this read `.filter(isScheduled)`), so the widget parity holds by construction.
+        guard let entries = try? await store.allHabitsWithCompletedDays(asOf: today, calendar: calendar) else {
+            return TodaySnapshot(dueToday: [], notScheduledToday: [])
         }
-        let result = entries.map { entry in
+        var dueToday: [TodayHabit] = []
+        var notScheduledToday: [OffScheduleHabit] = []
+        for entry in entries {
             let habit = entry.habit
             let completedDays = entry.completedDays
-            return TodayHabit(
-                id: habit.id,
-                title: habit.title,
-                cueTime: habit.cueTime,
-                isCompletedToday: completedDays.contains(today),
-                currentStreak: StreakCalculator().currentStreak(
-                    completedDays: completedDays,
-                    schedule: habit.schedule,
-                    asOf: today,
-                    createdAt: habit.createdAt,
-                    calendar: calendar
-                ),
-                missedYesterday: missedYesterday(for: habit, today: today, completedDays: completedDays)
+            let streak = StreakCalculator().currentStreak(
+                completedDays: completedDays,
+                schedule: habit.schedule,
+                asOf: today,
+                createdAt: habit.createdAt,
+                calendar: calendar
             )
+            if habit.schedule.isScheduled(on: today, calendar: calendar) {
+                dueToday.append(TodayHabit(
+                    id: habit.id,
+                    title: habit.title,
+                    cueTime: habit.cueTime,
+                    isCompletedToday: completedDays.contains(today),
+                    currentStreak: streak,
+                    missedYesterday: missedYesterday(for: habit, today: today, completedDays: completedDays)
+                ))
+            } else {
+                notScheduledToday.append(OffScheduleHabit(
+                    id: habit.id,
+                    title: habit.title,
+                    schedule: habit.schedule,
+                    cueTime: habit.cueTime,
+                    currentStreak: streak
+                ))
+            }
         }
-        return result.sorted(by: Self.todaysOrder)
+        return TodaySnapshot(
+            dueToday: dueToday.sorted { Self.orderByCueThenTitle($0, $1) },
+            notScheduledToday: notScheduledToday.sorted { Self.orderByCueThenTitle($0, $1) }
+        )
     }
 
-    private static func todaysOrder(_ lhs: TodayHabit, _ rhs: TodayHabit) -> Bool {
+    private static func orderByCueThenTitle(_ lhs: CueOrdered, _ rhs: CueOrdered) -> Bool {
         let lhsMinutes = cueMinutes(lhs.cueTime)
         let rhsMinutes = cueMinutes(rhs.cueTime)
         if lhsMinutes != rhsMinutes { return lhsMinutes < rhsMinutes }
@@ -72,3 +90,12 @@ public struct LocalTodayService: TodayService {
         return habit.schedule.isScheduled(on: yesterday, calendar: calendar) && !completedDays.contains(yesterday)
     }
 }
+
+/// The cue-then-title ordering the due list has always used, so both lists sort through one comparator.
+private protocol CueOrdered {
+    var cueTime: DateComponents? { get }
+    var title: String { get }
+}
+
+extension TodayHabit: CueOrdered {}
+extension OffScheduleHabit: CueOrdered {}

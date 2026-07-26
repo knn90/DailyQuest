@@ -1,6 +1,6 @@
 import Foundation
 
 public protocol TodayService: Sendable {
-    func todaysHabits() async -> [TodayHabit]
+    func todaysSnapshot() async -> TodaySnapshot
     func toggleCompletion(habitId: UUID) async
 }

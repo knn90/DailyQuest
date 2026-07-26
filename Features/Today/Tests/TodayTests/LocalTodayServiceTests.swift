@@ -12,17 +12,78 @@ struct LocalTodayServiceTests {
         let store = try makeStore()
         let service = makeService(store: store, today: day(4))
 
-        #expect(await service.todaysHabits().isEmpty)
+        #expect(await service.todaysSnapshot().dueToday.isEmpty)
     }
 
-    @Test("excludes habits not scheduled today")
-    func excludesUnscheduledHabits() async throws {
+    @Test("a habit not scheduled today is absent from the due list but present off-schedule")
+    func offScheduleHabitPartitionedOutOfDueList() async throws {
         let store = try makeStore()
         let mondayOnly = makeHabit(schedule: .weekdays([.monday]), createdAt: day(0))
         try await store.insert(mondayOnly)
         let service = makeService(store: store, today: day(4)) // Friday
 
-        #expect(await service.todaysHabits().isEmpty)
+        let snapshot = await service.todaysSnapshot()
+        #expect(snapshot.dueToday.isEmpty)
+        #expect(snapshot.notScheduledToday.map(\.id) == [mondayOnly.id])
+    }
+
+    @Test("a single read partitions habits into due and off-schedule")
+    func partitionsDueAndOffSchedule() async throws {
+        let store = try makeStore()
+        let due = makeHabit(schedule: .daily, createdAt: day(0), title: "Due")
+        let off = makeHabit(schedule: .weekdays([.monday]), createdAt: day(0), title: "Off")
+        try await store.insert(due)
+        try await store.insert(off)
+        let service = makeService(store: store, today: day(4)) // Friday
+
+        let snapshot = await service.todaysSnapshot()
+        #expect(snapshot.dueToday.map(\.id) == [due.id])
+        #expect(snapshot.notScheduledToday.map(\.id) == [off.id])
+    }
+
+    // MARK: - Off-schedule ordering & streak
+
+    @Test("off-schedule habits are ordered by cueTime ascending, untimed last, then by title")
+    func offScheduleOrdersByCueThenTitle() async throws {
+        let store = try makeStore()
+        // All Monday-only, so all off-schedule on the Friday under test.
+        let morning = makeHabit(schedule: .weekdays([.monday]), createdAt: day(0), title: "Morning run", cueTime: DateComponents(hour: 7))
+        let evening = makeHabit(schedule: .weekdays([.monday]), createdAt: day(0), title: "Read", cueTime: DateComponents(hour: 21))
+        let untimedB = makeHabit(schedule: .weekdays([.monday]), createdAt: day(0), title: "Brush teeth", cueTime: nil)
+        let untimedA = makeHabit(schedule: .weekdays([.monday]), createdAt: day(0), title: "Apple", cueTime: nil)
+        for entry in [evening, untimedB, morning, untimedA] { try await store.insert(entry) }
+        let service = makeService(store: store, today: day(4)) // Friday
+
+        let titles = await service.todaysSnapshot().notScheduledToday.map(\.title)
+        #expect(titles == ["Morning run", "Read", "Apple", "Brush teeth"])
+    }
+
+    @Test("off-schedule streak reports the run through the last scheduled day")
+    func offScheduleStreakCountsLastScheduledDay() async throws {
+        let store = try makeStore()
+        // Runs Mon/Thu; today is Saturday. Thursday (day 3) completed → streak 3 across Mon/Thu/last-Thu.
+        let habit = makeHabit(schedule: .weekdays([.monday, .thursday]), createdAt: day(0))
+        try await store.insert(habit)
+        for offset in [0, 3] { // the Monday and Thursday in range
+            try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habit.id, date: day(offset)))
+        }
+        let service = makeService(store: store, today: day(5)) // Saturday
+
+        let off = try #require(await service.todaysSnapshot().notScheduledToday.first)
+        #expect(off.currentStreak == 2) // Monday + Thursday, both scheduled+completed
+    }
+
+    @Test("off-schedule streak is zero when the last scheduled day was missed")
+    func offScheduleStreakZeroWhenLastScheduledDayMissed() async throws {
+        let store = try makeStore()
+        // Runs Mon/Thu; today is Saturday. Thursday (day 3) missed → streak 0, badge hides.
+        let habit = makeHabit(schedule: .weekdays([.monday, .thursday]), createdAt: day(0))
+        try await store.insert(habit)
+        try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habit.id, date: day(0))) // Monday only
+        let service = makeService(store: store, today: day(5)) // Saturday
+
+        let off = try #require(await service.todaysSnapshot().notScheduledToday.first)
+        #expect(off.currentStreak == 0)
     }
 
     // MARK: - All complete
@@ -39,7 +100,7 @@ struct LocalTodayServiceTests {
         }
         let service = makeService(store: store, today: day(4))
 
-        let today = try #require(await service.todaysHabits().first)
+        let today = try #require(await service.todaysSnapshot().dueToday.first)
         #expect(today.isCompletedToday)
         #expect(today.currentStreak == 5)
         #expect(!today.missedYesterday)
@@ -59,7 +120,7 @@ struct LocalTodayServiceTests {
         )
         let service = makeService(store: store, today: day(4))
 
-        let habits = await service.todaysHabits()
+        let habits = await service.todaysSnapshot().dueToday
         let doneToday = try #require(habits.first { $0.id == done.id })
         let pendingToday = try #require(habits.first { $0.id == pending.id })
         #expect(doneToday.isCompletedToday)
@@ -77,7 +138,7 @@ struct LocalTodayServiceTests {
         try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habit.id, date: day(3)))
         let service = makeService(store: store, today: day(4))
 
-        let today = try #require(await service.todaysHabits().first)
+        let today = try #require(await service.todaysSnapshot().dueToday.first)
         #expect(!today.isCompletedToday)
         #expect(today.currentStreak == 2)
     }
@@ -91,7 +152,7 @@ struct LocalTodayServiceTests {
         try await store.insert(habit)
         let service = makeService(store: store, today: day(4))
 
-        let today = try #require(await service.todaysHabits().first)
+        let today = try #require(await service.todaysSnapshot().dueToday.first)
         #expect(today.missedYesterday)
         #expect(today.currentStreak == 0)
     }
@@ -104,7 +165,7 @@ struct LocalTodayServiceTests {
         try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habit.id, date: day(3)))
         let service = makeService(store: store, today: day(4))
 
-        let today = try #require(await service.todaysHabits().first)
+        let today = try #require(await service.todaysSnapshot().dueToday.first)
         #expect(!today.missedYesterday)
     }
 
@@ -115,7 +176,7 @@ struct LocalTodayServiceTests {
         try await store.insert(habit)
         let service = makeService(store: store, today: day(4))
 
-        let today = try #require(await service.todaysHabits().first)
+        let today = try #require(await service.todaysSnapshot().dueToday.first)
         #expect(!today.missedYesterday)
         #expect(today.currentStreak == 0)
     }
@@ -134,7 +195,7 @@ struct LocalTodayServiceTests {
         }
         let service = makeService(store: store, today: day(4)) // Friday
 
-        let today = try #require(await service.todaysHabits().first)
+        let today = try #require(await service.todaysSnapshot().dueToday.first)
         #expect(today.isCompletedToday)
         #expect(today.currentStreak == 3)
         #expect(!today.missedYesterday) // Thursday is unscheduled
@@ -147,7 +208,7 @@ struct LocalTodayServiceTests {
         try await store.insert(habit)
         let service = makeService(store: store, today: day(4)) // Friday, Thursday skipped
 
-        let today = try #require(await service.todaysHabits().first)
+        let today = try #require(await service.todaysSnapshot().dueToday.first)
         #expect(today.missedYesterday)
     }
 
@@ -158,7 +219,7 @@ struct LocalTodayServiceTests {
         try await store.insert(habit)
         let service = makeService(store: store, today: day(4)) // Friday, Thursday unscheduled
 
-        let today = try #require(await service.todaysHabits().first)
+        let today = try #require(await service.todaysSnapshot().dueToday.first)
         #expect(!today.missedYesterday)
     }
 
@@ -179,7 +240,7 @@ struct LocalTodayServiceTests {
         // "Now" is one minute before midnight on Friday.
         let service = makeService(store: store, now: day(4).addingTimeInterval(86_340))
 
-        let today = try #require(await service.todaysHabits().first)
+        let today = try #require(await service.todaysSnapshot().dueToday.first)
         #expect(today.isCompletedToday)
         #expect(today.currentStreak == 2)
         #expect(!today.missedYesterday)
@@ -200,7 +261,7 @@ struct LocalTodayServiceTests {
         try await store.insert(untimedA)
         let service = makeService(store: store, today: day(4))
 
-        let titles = await service.todaysHabits().map(\.title)
+        let titles = await service.todaysSnapshot().dueToday.map(\.title)
         #expect(titles == ["Morning run", "Read", "Apple", "Brush teeth"])
     }
 
@@ -210,7 +271,7 @@ struct LocalTodayServiceTests {
         try await store.insert(habit(title: "Read", cueTime: DateComponents(hour: 8, minute: 30)))
         let service = makeService(store: store, today: day(4))
 
-        let today = try #require(await service.todaysHabits().first)
+        let today = try #require(await service.todaysSnapshot().dueToday.first)
         #expect(today.cueTime?.hour == 8)
         #expect(today.cueTime?.minute == 30)
     }
@@ -225,12 +286,12 @@ struct LocalTodayServiceTests {
         let service = makeService(store: store, today: day(4))
 
         await service.toggleCompletion(habitId: habit.id)
-        var today = try #require(await service.todaysHabits().first)
+        var today = try #require(await service.todaysSnapshot().dueToday.first)
         #expect(today.isCompletedToday)
         #expect(today.currentStreak == 1)
 
         await service.toggleCompletion(habitId: habit.id)
-        today = try #require(await service.todaysHabits().first)
+        today = try #require(await service.todaysSnapshot().dueToday.first)
         #expect(!today.isCompletedToday)
         #expect(today.currentStreak == 0)
     }
@@ -270,7 +331,7 @@ struct LocalTodayServiceTests {
 
         await service.toggleCompletion(habitId: habit.id)
 
-        let today = try #require(await service.todaysHabits().first)
+        let today = try #require(await service.todaysSnapshot().dueToday.first)
         #expect(!today.isCompletedToday)
     }
 
@@ -284,9 +345,10 @@ struct LocalTodayServiceTests {
     private func makeHabit(
         schedule: Schedule,
         createdAt: Date,
-        title: String = "Read"
+        title: String = "Read",
+        cueTime: DateComponents? = nil
     ) -> Habit {
-        Habit(id: UUID(), title: title, schedule: schedule, createdAt: createdAt)
+        Habit(id: UUID(), title: title, schedule: schedule, cueTime: cueTime, createdAt: createdAt)
     }
 
     private func habit(title: String, cueTime: DateComponents?) -> Habit {

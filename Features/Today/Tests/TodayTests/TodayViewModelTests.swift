@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import Core
 @testable import Today
 
 @Suite("TodayViewModel")
@@ -15,7 +16,7 @@ struct TodayViewModelTests {
 
         await sut.load()
 
-        #expect(sut.habits.map(\.title) == ["Read"])
+        #expect(sut.dueToday.map(\.title) == ["Read"])
         #expect(stub.loadCount == 1)
     }
 
@@ -29,7 +30,20 @@ struct TodayViewModelTests {
         stub.nextHabits = [makeHabit(title: "C")]
         await sut.load()
 
-        #expect(sut.habits.map(\.title) == ["C"])
+        #expect(sut.dueToday.map(\.title) == ["C"])
+    }
+
+    @Test("load() populates both the due and not-scheduled-today lists")
+    func loadPopulatesBothLists() async {
+        let stub = StubTodayService()
+        stub.nextHabits = [makeHabit(title: "Due")]
+        stub.nextOffSchedule = [makeOffScheduleHabit(title: "Off")]
+        let sut = TodayViewModel(service: stub)
+
+        await sut.load()
+
+        #expect(sut.dueToday.map(\.title) == ["Due"])
+        #expect(sut.notScheduledToday.map(\.title) == ["Off"])
     }
 
     // MARK: - toggle
@@ -43,7 +57,7 @@ struct TodayViewModelTests {
         await sut.load()
 
         var snapshotDuringToggle: [TodayHabit] = []
-        stub.toggleHook = { snapshotDuringToggle = sut.habits }
+        stub.toggleHook = { snapshotDuringToggle = sut.dueToday }
 
         await sut.toggle(habitId: id)
 
@@ -63,22 +77,35 @@ struct TodayViewModelTests {
 
         await sut.toggle(habitId: id)
 
-        #expect(sut.habits.first?.isCompletedToday == true)
-        #expect(sut.habits.first?.currentStreak == 7)
+        #expect(sut.dueToday.first?.isCompletedToday == true)
+        #expect(sut.dueToday.first?.currentStreak == 7)
         #expect(stub.toggleCount == 1)
         #expect(stub.toggledIds == [id])
     }
 
-    @Test("toggle() forwards to the service even when the id is not currently loaded")
-    func toggleUnknownIdStillForwardsToService() async {
+    @Test("toggle() of an id not in the due list persists nothing")
+    func toggleIdNotInDueListPersistsNothing() async {
         let stub = StubTodayService()
         let sut = TodayViewModel(service: stub)
         let id = UUID()
 
         await sut.toggle(habitId: id)
 
-        #expect(stub.toggledIds == [id])
-        #expect(sut.habits.isEmpty)
+        #expect(stub.toggledIds.isEmpty)
+        #expect(sut.dueToday.isEmpty)
+    }
+
+    @Test("toggle() of an off-schedule id persists nothing")
+    func toggleOffScheduleIdPersistsNothing() async {
+        let id = UUID()
+        let stub = StubTodayService()
+        stub.nextOffSchedule = [makeOffScheduleHabit(id: id)]
+        let sut = TodayViewModel(service: stub)
+        await sut.load()
+
+        await sut.toggle(habitId: id)
+
+        #expect(stub.toggledIds.isEmpty)
     }
 
     // MARK: - missed-yesterday nudge
@@ -139,19 +166,33 @@ struct TodayViewModelTests {
             missedYesterday: missedYesterday
         )
     }
+
+    private func makeOffScheduleHabit(
+        id: UUID = UUID(),
+        title: String = "Off-schedule",
+        currentStreak: Int = 0
+    ) -> OffScheduleHabit {
+        OffScheduleHabit(
+            id: id,
+            title: title,
+            schedule: .weekdays([.monday]),
+            currentStreak: currentStreak
+        )
+    }
 }
 
 @MainActor
 private final class StubTodayService: TodayService {
     var nextHabits: [TodayHabit] = []
+    var nextOffSchedule: [OffScheduleHabit] = []
     var toggleHook: (() -> Void)?
     private(set) var loadCount = 0
     private(set) var toggleCount = 0
     private(set) var toggledIds: [UUID] = []
 
-    func todaysHabits() async -> [TodayHabit] {
+    func todaysSnapshot() async -> TodaySnapshot {
         loadCount += 1
-        return nextHabits
+        return TodaySnapshot(dueToday: nextHabits, notScheduledToday: nextOffSchedule)
     }
 
     func toggleCompletion(habitId: UUID) async {

@@ -38,12 +38,18 @@ struct WidgetTodayParityTests {
         let service = LocalTodayService(store: store, calendar: calendar, now: { noonFriday })
         let reader = WidgetSnapshotReader(store: store, calendar: calendar)
 
-        let todayHabits = await service.todaysHabits()
+        let todaySnapshot = await service.todaysSnapshot()
+        let todayHabits = todaySnapshot.dueToday
         let snapshot = await reader.snapshot(asOf: noonFriday)
 
         // Same habits in the same order (also proves the unscheduled habit is absent from both).
         #expect(snapshot.habits.map(\.id) == todayHabits.map(\.id))
         #expect(snapshot.habits.map(\.title) == todayHabits.map(\.title))
+        #expect(!snapshot.habits.contains { $0.id == mondayOnly.id })
+
+        // The off-schedule habit surfaces in the app's not-scheduled-today list but stays out of the
+        // widget, which remains a glanceable due-now surface.
+        #expect(todaySnapshot.notScheduledToday.contains { $0.id == mondayOnly.id })
         #expect(!snapshot.habits.contains { $0.id == mondayOnly.id })
 
         // Same completion state, habit by habit. Counts are pinned above, so zip can't hide a gap.
@@ -68,7 +74,7 @@ struct WidgetTodayParityTests {
         let service = LocalTodayService(store: store, calendar: calendar, now: { noonFriday })
         let reader = WidgetSnapshotReader(store: store, calendar: calendar)
 
-        let todayHabits = await service.todaysHabits()
+        let todayHabits = await service.todaysSnapshot().dueToday
         let snapshot = await reader.snapshot(asOf: noonFriday)
 
         #expect(todayHabits.isEmpty)
@@ -94,18 +100,18 @@ struct WidgetTodayParityTests {
         // What the intent constructs, with the clock injected instead of `Date.init`.
         let toggler = HabitCompletionToggler(store: store, calendar: calendar, now: { noonFriday })
 
-        #expect(await service.todaysHabits().first?.isCompletedToday == false)
+        #expect(await service.todaysSnapshot().dueToday.first?.isCompletedToday == false)
         #expect(await reader.snapshot(asOf: noonFriday).habits.first?.isCompletedToday == false)
 
         await toggler.toggle(habitId: run.id)
 
-        #expect(await service.todaysHabits().first?.isCompletedToday == true)
+        #expect(await service.todaysSnapshot().dueToday.first?.isCompletedToday == true)
         #expect(await reader.snapshot(asOf: noonFriday).habits.first?.isCompletedToday == true)
         #expect(await reader.snapshot(asOf: noonFriday).currentStreak == 1)
 
         await toggler.toggle(habitId: run.id)
 
-        #expect(await service.todaysHabits().first?.isCompletedToday == false)
+        #expect(await service.todaysSnapshot().dueToday.first?.isCompletedToday == false)
         #expect(await reader.snapshot(asOf: noonFriday).habits.first?.isCompletedToday == false)
     }
 
