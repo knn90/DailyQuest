@@ -43,7 +43,8 @@ private struct TodayTab: View {
                         await viewModel.load()
                     }
                 },
-                onSelectHabit: { route = HabitRoute(mode: .edit($0.id)) }
+                onSelectHabit: { route = HabitRoute(mode: .edit($0.id)) },
+                onSelectOffScheduleHabit: { route = HabitRoute(mode: .edit($0.id)) }
             )
         }
         .sheet(item: $route, onDismiss: { Task { await viewModel.load() } }) { route in
