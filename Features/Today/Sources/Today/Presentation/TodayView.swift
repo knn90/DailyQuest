@@ -43,6 +43,8 @@ public struct TodayView: View {
                     EmptyTodayState()
                         .padding(.top, theme.spacing.lg)
                 } else {
+                    DayProgressBar(marked: viewModel.markedCount, total: viewModel.dueCount)
+
                     LazyVStack(spacing: theme.spacing.sm) {
                         ForEach(viewModel.dueToday) { habit in
                             TodayHabitRow(
