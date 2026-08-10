@@ -1,0 +1,238 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-08-09T00:00:00Z",
+  "title": "Design System: DailyQuest",
+  "extensions": {
+    "colorMeta": {
+      "ink-slate": {
+        "role": "neutral",
+        "displayName": "Ink Slate",
+        "canonical": "#2B3440",
+        "darkValue": "#F4F6F8",
+        "tonalRamp": [
+          "#0E1116",
+          "#1A202A",
+          "#2B3440",
+          "#3F4A59",
+          "#5A6675",
+          "#8B95A3",
+          "#BFC6CF",
+          "#EDF0F3"
+        ]
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "#6B7683",
+        "darkValue": "#8A93A0",
+        "tonalRamp": [
+          "#171B1F",
+          "#282E35",
+          "#3C444D",
+          "#525C67",
+          "#6B7683",
+          "#98A1AC",
+          "#C3C9D0",
+          "#EBEEF1"
+        ]
+      },
+      "warm-paper": {
+        "role": "neutral",
+        "displayName": "Warm Paper",
+        "canonical": "#FAF7F2",
+        "darkValue": "#14171C",
+        "tonalRamp": [
+          "#14171C",
+          "#2A2723",
+          "#453F37",
+          "#635A4D",
+          "#8A7F6E",
+          "#B5AA97",
+          "#DCD4C6",
+          "#FAF7F2"
+        ]
+      },
+      "ledger-green": {
+        "role": "secondary",
+        "displayName": "Ledger Green",
+        "canonical": "#52B583",
+        "darkValue": "#52B583",
+        "tonalRamp": [
+          "#0D2419",
+          "#153B29",
+          "#1F5A3D",
+          "#2C8055",
+          "#3D9E6D",
+          "#52B583",
+          "#8ACFAB",
+          "#D3EEE0"
+        ]
+      },
+      "marker-orange": {
+        "role": "primary",
+        "displayName": "Marker Orange",
+        "canonical": "#F26834",
+        "darkValue": "#F26834",
+        "tonalRamp": [
+          "#2E1105",
+          "#4C1D0A",
+          "#733012",
+          "#A2461C",
+          "#CC5726",
+          "#F26834",
+          "#F79A73",
+          "#FDDCCE"
+        ]
+      },
+      "correction-red": {
+        "role": "tertiary",
+        "displayName": "Correction Red",
+        "canonical": "#D64545",
+        "darkValue": "#F26D6D",
+        "tonalRamp": [
+          "#2B0C0C",
+          "#471414",
+          "#6E1F1F",
+          "#9C2E2E",
+          "#D64545",
+          "#F26D6D",
+          "#F7A0A0",
+          "#FCDCDC"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "largeTitle": {
+        "displayName": "Large Title",
+        "purpose": "Navigation large titles on top-level screens."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Onboarding headlines and the empty-state headline."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Stat-tile values and section headers."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Habit titles, button labels, banner copy — the readable default."
+      },
+      "bodyEmphasized": {
+        "displayName": "Body Emphasized",
+        "purpose": "Section toggles, chevrons, widget remaining-count."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Cue times, schedule summaries, streak counts, validation errors."
+      },
+      "footnote": {
+        "displayName": "Footnote",
+        "purpose": "Smallest supporting text."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "symbol-bounce",
+        "value": ".symbolEffect(.bounce, value:)",
+        "purpose": "Check icon acknowledges a completion without changing layout."
+      },
+      {
+        "name": "symbol-replace",
+        "value": ".contentTransition(.symbolEffect(.replace))",
+        "purpose": "Swaps circle → checkmark.circle.fill on toggle."
+      },
+      {
+        "name": "disclosure-rotate",
+        "value": "rotationEffect(.degrees(isExpanded ? 0 : -90))",
+        "purpose": "Chevron rotation on the not-scheduled-today section."
+      },
+      {
+        "name": "page-slide",
+        "value": ".asymmetric(insertion: .move(edge: .trailing), removal: .move(edge: .leading)) + .easeInOut",
+        "purpose": "Onboarding page-to-page transition."
+      },
+      {
+        "name": "impact-medium",
+        "value": "UIImpactFeedbackGenerator(style: .medium)",
+        "purpose": "Haptic fired only when checking a habit ON, never when clearing it."
+      }
+    ],
+    "breakpoints": []
+  },
+  "components": [],
+  "narrative": {
+    "northStar": "The Warm Paper Ledger",
+    "overview": "DailyQuest is a hand-kept paper habit journal rendered in software. The ground is warm off-white paper, the text is ink slate, and structure comes from hairline rules — the way a ruled notebook divides a page. Nothing floats. Nothing glows. You come to the page twice a day, make a mark, and close it.\n\nThe type is SF Rounded end to end, which is what keeps the ledger from feeling clerical. Rounded terminals, generous vertical padding, and capsule shapes make the whole surface soft-edged and unhurried: a page that is patient with you. Two chromatic colors do all the emotional work — Ledger Green marks what is done, Marker Orange marks what to do next — against a palette that is otherwise entirely paper and ink.\n\nThe system explicitly rejects two neighboring worlds. It is not a gamified RPG: despite the product name, there are no XP bars, level badges, trophies, or confetti — accomplishment is shown as accumulated continuity, never as points awarded. And it does not apply loud streak pressure: no red alarm states, no countdowns, no shame-framing of a missed day. The one nudge in the product (\"Get back on track — don't miss twice.\") sits on a soft green banner, not a warning.",
+    "keyCharacteristics": [
+      "Warm paper ground (#FAF7F2), never pure white",
+      "SF Rounded at every level, always via text styles so Dynamic Type scales",
+      "Flat by default — hairline strokes and tonal fills instead of shadows",
+      "Exactly two chromatic colors: green means done, orange means do",
+      "Soft-edged geometry: 12pt cards, capsules for anything badge-shaped",
+      "Both appearances are first-class; every color carries a light and dark value"
+    ],
+    "rules": [
+      {
+        "name": "The Two-Signal Rule",
+        "body": "Green means done, orange means do. Neither color decorates. If a new element needs color and it is reporting neither completion nor the next action, it stays in the neutral ramp.",
+        "section": "colors"
+      },
+      {
+        "name": "The Same-Paper Rule",
+        "body": "Rows, cards, and banners are drawn on the same background value as the page. Separation is a 1pt Graphite stroke at 20% opacity — never a lighter or darker fill. A card that needs a different fill is either a stat tile (green at 40%) or it is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The No-Hex Rule",
+        "body": "Colors resolve per interface style through Color.dynamic(light:dark:) in DesignSystem+Color.swift and are read via @Environment(\\.theme). Never write a literal color at a call site; a hardcoded hex breaks Dark Mode silently.",
+        "section": "colors"
+      },
+      {
+        "name": "The Text-Style Rule",
+        "body": "Every font is .system(<text style>, design: .rounded) — a text style, never a fixed point size. Dynamic Type must scale the whole interface. The one deliberate exception is the check glyph in CheckBadge, which is sized to its 28pt circle.",
+        "section": "typography"
+      },
+      {
+        "name": "The One-Family Rule",
+        "body": "No second typeface, ever — not for numerals, not for a display moment. If something needs to feel different, change weight or size, not family.",
+        "section": "typography"
+      },
+      {
+        "name": "The 4pt Rule",
+        "body": "Every gap and inset comes from the spacing scale. If a value isn't on the scale, it is a bug — with two documented exceptions: the 2pt gap inside a row's title/subtitle stack, and the heatmap's 3pt cell gutter.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat-Ink Rule",
+        "body": "No custom shadow, no glow, no gradient, no glassmorphism on any surface the app draws itself. Depth is a stroke or a tonal fill. If a surface needs to lift, it should probably be a sheet.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Dashed-Absence Rule",
+        "body": "A dashed border means not in play today. It is the visual grammar for the not-scheduled-today rows, and it should not be borrowed for decoration.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do read every token from @Environment(\\.theme); it is available everywhere with no root wiring.",
+      "Do use text styles (.system(.body, design: .rounded)), so Dynamic Type scales the interface.",
+      "Do keep both appearances first-class — every new color needs a dynamic(light:dark:) pair, and both get eyeballed in DesignSystemCatalog.",
+      "Do honor The Two-Signal Rule: green for done, orange for do, neutral for everything else.",
+      "Do register new tokens in DesignSystemCatalog so the living catalog stays complete.",
+      "Do give every tappable region contentShape(Rectangle()) and a 44pt-minimum target, and label composite rows with .accessibilityElement(children: .combine).",
+      "Do reach for system components first — Form, Toggle, DatePicker, contextMenu, confirmationDialog, SF Symbols."
+    ],
+    "donts": [
+      "Don't add a custom shadow, gradient, glow, or blur to an app-drawn surface (The Flat-Ink Rule).",
+      "Don't write a literal color or a fixed point size at a call site (The No-Hex Rule, The Text-Style Rule).",
+      "Don't introduce a second typeface (The One-Family Rule).",
+      "Don't give a card a fill that differs from the page unless it is a green-tinted meaning surface (The Same-Paper Rule).",
+      "Don't add gamification chrome — XP bars, levels, trophies, confetti, quest-log framing. Continuity is the reward.",
+      "Don't use red, countdowns, or loss-framed copy for a missed day. The nudge is green and says \"don't miss twice.\"",
+      "Don't use a square corner or a non-.continuous radius.",
+      "Don't put a value off the 4pt spacing scale (The 4pt Rule)."
+    ]
+  }
+}

@@ -8,12 +8,20 @@ public extension DesignSystem {
         public let fonts: Fonts
         public let spacing: Spacing
         public let radius: Radius
+        public let opacities: Opacities
 
-        public init(colors: Colors, fonts: Fonts, spacing: Spacing, radius: Radius) {
+        public init(
+            colors: Colors,
+            fonts: Fonts,
+            spacing: Spacing,
+            radius: Radius,
+            opacities: Opacities = .default
+        ) {
             self.colors = colors
             self.fonts = fonts
             self.spacing = spacing
             self.radius = radius
+            self.opacities = opacities
         }
     }
 }
@@ -24,7 +32,8 @@ public extension DesignSystem.Theme {
         colors: .default,
         fonts: .default,
         spacing: .default,
-        radius: .default
+        radius: .default,
+        opacities: .default
     )
 }
 

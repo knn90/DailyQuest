@@ -132,8 +132,13 @@ private struct StarterRow: View {
             .padding(theme.spacing.md)
             .background(theme.colors.background)
             .overlay(
-                RoundedRectangle(cornerRadius: theme.radius.card)
-                    .stroke(isSelected ? theme.colors.accent : theme.colors.textSecondary.opacity(0.3), lineWidth: isSelected ? 2 : 1)
+                RoundedRectangle(cornerRadius: theme.radius.card, style: .continuous)
+                    .stroke(
+                        isSelected
+                            ? theme.colors.accent
+                            : theme.colors.textSecondary.opacity(theme.opacities.hairline),
+                        lineWidth: isSelected ? 2 : 1
+                    )
             )
         }
         .buttonStyle(.plain)
