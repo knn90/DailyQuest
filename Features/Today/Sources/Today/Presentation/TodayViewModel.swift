@@ -11,6 +11,16 @@ public final class TodayViewModel {
         dueToday.contains { $0.missedYesterday }
     }
 
+    /// Habits due today that are already marked. Counts only `dueToday` — the not-scheduled-today
+    /// habits are deliberately not in play, so they belong to neither side of the day's progress.
+    public var markedCount: Int {
+        dueToday.count { $0.isCompletedToday }
+    }
+
+    /// Habits due today, marked or not. Zero when nothing is scheduled, where Today shows its
+    /// empty state instead of a progress bar.
+    public var dueCount: Int { dueToday.count }
+
     private let service: TodayService
 
     public init(service: TodayService) {
