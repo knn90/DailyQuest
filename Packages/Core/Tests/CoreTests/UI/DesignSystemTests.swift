@@ -20,6 +20,14 @@ import UIKit
         #expect(theme.radius.card == 12)
     }
 
+    // Pins the values DESIGN.md's Same-Paper Rule names. These had already drifted apart by hand
+    // (a 30% hairline in onboarding against 20% everywhere else) before they were tokenised.
+    @Test func opacityValues() {
+        #expect(theme.opacities.hairline == 0.2)
+        #expect(theme.opacities.hairlineDashed == 0.4)
+        #expect(theme.opacities.tonalFill == 0.4)
+    }
+
     // Exercises the actual injectable seam: the environment key defaults to `.default`
     // and an override round-trips through it (also covers Theme's Equatable conformance).
     @Test func themeEnvironmentDefaultsAndOverrides() {

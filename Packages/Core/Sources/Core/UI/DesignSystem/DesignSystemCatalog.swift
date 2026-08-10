@@ -52,7 +52,7 @@ private struct DesignSystemCatalog: View {
                                 .frame(width: 44, height: 28)
                                 .overlay(
                                     RoundedRectangle(cornerRadius: theme.radius.small, style: .continuous)
-                                        .stroke(theme.colors.textSecondary.opacity(0.2), lineWidth: 1)
+                                        .stroke(theme.colors.textSecondary.opacity(theme.opacities.hairline), lineWidth: 1)
                                 )
                             Text(name).font(theme.fonts.body)
                         }
@@ -85,6 +85,27 @@ private struct DesignSystemCatalog: View {
                             Text("\(name) · \(Int(value))pt").font(theme.fonts.caption)
                         }
                     }
+                }
+
+                section("Surfaces") {
+                    Text("cardSurface()")
+                        .font(theme.fonts.caption)
+                        .padding(theme.spacing.md)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .cardSurface()
+                    Text("cardSurface(dashed: true)")
+                        .font(theme.fonts.caption)
+                        .padding(theme.spacing.md)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .cardSurface(dashed: true)
+                    Text("tonalFill · \(Int(theme.opacities.tonalFill * 100))%")
+                        .font(theme.fonts.caption)
+                        .padding(theme.spacing.md)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(
+                            RoundedRectangle(cornerRadius: theme.radius.card, style: .continuous)
+                                .fill(theme.colors.checkFill.opacity(theme.opacities.tonalFill))
+                        )
                 }
             }
             .padding(theme.spacing.lg)
