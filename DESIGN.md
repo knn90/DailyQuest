@@ -164,7 +164,7 @@ A paper-and-ink neutral base carrying exactly two chromatic signals, each with a
 
 **The Two-Signal Rule.** Green means *done*, orange means *do*. Neither color decorates. If a new element needs color and it is reporting neither completion nor the next action, it stays in the neutral ramp.
 
-**The Same-Paper Rule.** Rows, cards, and banners are drawn on the same background value as the page. Separation is a 1pt Graphite stroke at 20% opacity — never a lighter or darker fill. A card that needs a different fill is either a stat tile (green at 40%) or it is wrong.
+**The Same-Paper Rule.** Rows, cards, and banners are drawn on the same background value as the page. Separation is a 1pt Graphite stroke at 20% opacity — never a lighter or darker fill. A card that needs a different fill is either a stat tile (green at 40%) or it is wrong. Reach for `.cardSurface()` rather than hand-rolling the fill-plus-stroke; the reused opacities live on `theme.opacities` (`hairline`, `hairlineDashed`, `tonalFill`).
 
 **The No-Hex Rule.** Colors resolve per interface style through `Color.dynamic(light:dark:)` in `DesignSystem+Color.swift` and are read via `@Environment(\.theme)`. Never write a literal color at a call site; a hardcoded hex breaks Dark Mode silently.
 
@@ -269,7 +269,8 @@ The same tokens, rendered in miniature across four families (small, medium, circ
 - **Do** keep both appearances first-class — every new color needs a `dynamic(light:dark:)` pair, and both get eyeballed in `DesignSystemCatalog`.
 - **Do** honor **The Two-Signal Rule**: green for done, orange for do, neutral for everything else.
 - **Do** register new tokens in `DesignSystemCatalog` so the living catalog stays complete.
-- **Do** give every tappable region `contentShape(Rectangle())` and a 44pt-minimum target, and label composite rows with `.accessibilityElement(children: .combine)`.
+- **Do** give every tappable region `contentShape(Rectangle())` and a 44pt-minimum target — sized on the control's own frame, since a parent's padding lies outside its hit area — and label composite rows with `.accessibilityElement(children: .combine)`.
+- **Do** use `.cardSurface()` for any row or card, so the Same-Paper Rule can't drift by hand.
 - **Do** reach for system components first — `Form`, `Toggle`, `DatePicker`, `contextMenu`, `confirmationDialog`, SF Symbols.
 
 ### Don't:
