@@ -11,6 +11,31 @@ public final class TodayViewModel {
         dueToday.contains { $0.missedYesterday }
     }
 
+    /// The large empty state, reserved for the genuinely-zero-habits case so it never says the
+    /// same thing as the "nothing due today" line.
+    public var showsFullEmptyState: Bool {
+        dueToday.isEmpty && notScheduledToday.isEmpty
+    }
+
+    /// The small inline "nothing due today" line: nothing is due, but off-schedule habits exist
+    /// below — so the screen isn't actually empty.
+    public var showsNothingDueLine: Bool {
+        dueToday.isEmpty && !notScheduledToday.isEmpty
+    }
+
+    /// Whether the off-schedule section renders at all. There is no empty-but-present state, so its
+    /// header never appears over zero content.
+    public var showsOffScheduleSection: Bool {
+        !notScheduledToday.isEmpty
+    }
+
+    /// Derived seed for the disclosure: expanded when the due list is empty (so the habits below
+    /// aren't stranded under a closed section), collapsed otherwise. The view owns the live state
+    /// and re-seeds from this only when it flips.
+    public var offScheduleStartsExpanded: Bool {
+        dueToday.isEmpty
+    }
+
     /// Habits due today that are already marked. Counts only `dueToday` — the not-scheduled-today
     /// habits are deliberately not in play, so they belong to neither side of the day's progress.
     public var markedCount: Int {

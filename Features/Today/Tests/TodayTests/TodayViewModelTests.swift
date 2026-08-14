@@ -150,7 +150,60 @@ struct TodayViewModelTests {
         #expect(!sut.showsMissedYesterdayNudge)
     }
 
-    // MARK: - Helpers
+    // MARK: - empty-state matrix
+
+    @Test("no habits at all: full empty state, no inline line, section hidden")
+    func matrixNoHabits() async {
+        let sut = await loaded(due: [], off: [])
+
+        #expect(sut.showsFullEmptyState)
+        #expect(!sut.showsNothingDueLine)
+        #expect(!sut.showsOffScheduleSection)
+    }
+
+    @Test("nothing due but off-schedule exist: inline line, section shown and starts expanded")
+    func matrixNothingDueOffExists() async {
+        let sut = await loaded(due: [], off: [makeOffScheduleHabit()])
+
+        #expect(!sut.showsFullEmptyState)
+        #expect(sut.showsNothingDueLine)
+        #expect(sut.showsOffScheduleSection)
+        #expect(sut.offScheduleStartsExpanded)
+    }
+
+    @Test("habits due, none off-schedule: list only, section hidden")
+    func matrixDueNoneOff() async {
+        let sut = await loaded(due: [makeHabit()], off: [])
+
+        #expect(!sut.showsFullEmptyState)
+        #expect(!sut.showsNothingDueLine)
+        #expect(!sut.showsOffScheduleSection)
+    }
+
+    @Test("habits due and off-schedule exist: section shown and starts collapsed")
+    func matrixDueAndOff() async {
+        let sut = await loaded(due: [makeHabit()], off: [makeOffScheduleHabit()])
+
+        #expect(!sut.showsFullEmptyState)
+        #expect(!sut.showsNothingDueLine)
+        #expect(sut.showsOffScheduleSection)
+        #expect(!sut.offScheduleStartsExpanded)
+    }
+
+    @Test("derived expansion flips when the last due habit is edited off today")
+    func expansionFlipsWhenDueListEmpties() async {
+        let stub = StubTodayService()
+        stub.nextHabits = [makeHabit()]
+        stub.nextOffSchedule = [makeOffScheduleHabit()]
+        let sut = TodayViewModel(service: stub)
+        await sut.load()
+        #expect(!sut.offScheduleStartsExpanded)
+
+        stub.nextHabits = []
+        await sut.load()
+
+        #expect(sut.offScheduleStartsExpanded)
+    }
 
     // MARK: - Day progress
 
@@ -204,6 +257,17 @@ struct TodayViewModelTests {
 
         #expect(sut.markedCount == 1)
         #expect(sut.dueCount == 2)
+    }
+
+    // MARK: - Helpers
+
+    private func loaded(due: [TodayHabit], off: [OffScheduleHabit]) async -> TodayViewModel {
+        let stub = StubTodayService()
+        stub.nextHabits = due
+        stub.nextOffSchedule = off
+        let sut = TodayViewModel(service: stub)
+        await sut.load()
+        return sut
     }
 
     private func makeHabit(
