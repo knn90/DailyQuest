@@ -45,6 +45,8 @@ public struct TodayView: View {
                 } else if viewModel.showsNothingDueLine {
                     NothingDueTodayLine()
                 } else {
+                    DayProgressBar(marked: viewModel.markedCount, total: viewModel.dueCount)
+
                     LazyVStack(spacing: theme.spacing.sm) {
                         ForEach(viewModel.dueToday) { habit in
                             TodayHabitRow(
@@ -134,6 +136,7 @@ private struct TodayHabitRow: View {
                     }
                     Spacer(minLength: 0)
                 }
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -151,6 +154,9 @@ private struct TodayHabitRow: View {
                         .foregroundStyle(theme.colors.textSecondary)
                 }
                 .padding(.leading, theme.spacing.xs)
+                // The row's own padding sits outside both buttons, so this target has to reach
+                // 44pt itself — with no streak badge it is otherwise just a chevron glyph.
+                .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -160,14 +166,7 @@ private struct TodayHabitRow: View {
         }
         .padding(.vertical, theme.spacing.sm)
         .padding(.horizontal, theme.spacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: theme.radius.card, style: .continuous)
-                .fill(theme.colors.background)
-                .overlay(
-                    RoundedRectangle(cornerRadius: theme.radius.card, style: .continuous)
-                        .stroke(theme.colors.textSecondary.opacity(0.2), lineWidth: 1)
-                )
-        )
+        .cardSurface()
         .contextMenu {
             Button("Archive", systemImage: "archivebox", action: onArchive)
             Button("Delete", systemImage: "trash", role: .destructive) { confirmingDelete = true }
@@ -243,6 +242,7 @@ private struct OffScheduleSection: View {
                         .foregroundStyle(theme.colors.textSecondary)
                         .rotationEffect(.degrees(isExpanded ? 0 : -90))
                 }
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -287,20 +287,11 @@ private struct OffScheduleHabitRow: View {
             }
             .padding(.vertical, theme.spacing.sm)
             .padding(.horizontal, theme.spacing.md)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .background(
-            RoundedRectangle(cornerRadius: theme.radius.card, style: .continuous)
-                .fill(theme.colors.background)
-                .overlay(
-                    RoundedRectangle(cornerRadius: theme.radius.card, style: .continuous)
-                        .stroke(
-                            theme.colors.textSecondary.opacity(0.4),
-                            style: StrokeStyle(lineWidth: 1, dash: [4])
-                        )
-                )
-        )
+        .cardSurface(dashed: true)
         .accessibilityLabel(accessibilityLabel)
     }
 
@@ -346,7 +337,11 @@ private struct StreakBadge: View {
         .padding(.horizontal, theme.spacing.sm)
         .padding(.vertical, theme.spacing.xs)
         .background(
-            Capsule().fill(muted ? theme.colors.textSecondary.opacity(0.15) : theme.colors.checkFill.opacity(0.4))
+            Capsule().fill(
+                muted
+                    ? theme.colors.textSecondary.opacity(0.15)
+                    : theme.colors.checkFill.opacity(theme.opacities.tonalFill)
+            )
         )
     }
 }

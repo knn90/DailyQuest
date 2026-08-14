@@ -205,6 +205,60 @@ struct TodayViewModelTests {
         #expect(sut.offScheduleStartsExpanded)
     }
 
+    // MARK: - Day progress
+
+    @Test("markedCount and dueCount count only the habits due today")
+    func progressCountsOnlyDueHabits() async {
+        let stub = StubTodayService()
+        stub.nextHabits = [
+            makeHabit(title: "Done", isCompletedToday: true),
+            makeHabit(title: "Todo", isCompletedToday: false),
+            makeHabit(title: "Also todo", isCompletedToday: false),
+        ]
+        // Off-schedule habits share the screen but are not in play today, so neither count sees them.
+        stub.nextOffSchedule = [makeOffScheduleHabit(title: "Off")]
+        let sut = TodayViewModel(service: stub)
+
+        await sut.load()
+
+        #expect(sut.markedCount == 1)
+        #expect(sut.dueCount == 3)
+    }
+
+    @Test("progress counts are zero before a load and when nothing is due")
+    func progressCountsWithNothingDue() async {
+        let stub = StubTodayService()
+        let sut = TodayViewModel(service: stub)
+        #expect(sut.markedCount == 0)
+        #expect(sut.dueCount == 0)
+
+        await sut.load()
+
+        #expect(sut.markedCount == 0)
+        #expect(sut.dueCount == 0)
+    }
+
+    @Test("toggling a habit moves it between marked and unmarked")
+    func progressFollowsToggle() async {
+        let id = UUID()
+        let other = makeHabit()
+        let stub = StubTodayService()
+        stub.nextHabits = [makeHabit(id: id, isCompletedToday: false), other]
+        // The stub doesn't persist, so stand in for the store: the post-toggle re-read has to see
+        // the habit marked, or the view model's own re-read would revert it.
+        stub.toggleHook = { [weak stub] in
+            stub?.nextHabits = [self.makeHabit(id: id, isCompletedToday: true), other]
+        }
+        let sut = TodayViewModel(service: stub)
+        await sut.load()
+        #expect(sut.markedCount == 0)
+
+        await sut.toggle(habitId: id)
+
+        #expect(sut.markedCount == 1)
+        #expect(sut.dueCount == 2)
+    }
+
     // MARK: - Helpers
 
     private func loaded(due: [TodayHabit], off: [OffScheduleHabit]) async -> TodayViewModel {
@@ -215,7 +269,6 @@ struct TodayViewModelTests {
         await sut.load()
         return sut
     }
-
 
     private func makeHabit(
         id: UUID = UUID(),
