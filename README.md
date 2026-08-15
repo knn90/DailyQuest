@@ -1,49 +1,57 @@
-# iOS Exercise
+# DailyQuest
 
-## Github Explorer
+Identity-first habit tracking for iOS. Every habit carries an **identity tag** — the person this habit votes for — and a **tiny version**: the smallest action that still counts, so skipping is never the easier option.
 
-#### Your mission: Build a small iOS app that lets people browse public Github repos and dive into the details of any repo that catches their eye.
+The daily loop is two taps, twice a day: open Today to see what's due, check it off in the evening.
 
-### Must-have features
-1. Repositories screen
-	- Two-column grid of public repositories. Each column element (repository) should display name, owner avatar and short description.
-	- Top app-bar title: “Github Repositories”.
-	- Tapping an element navigates to the corresponding details screen.
+## Features
 
-2. Repository details screen
-	- Shows the selected repo’s info: name, description, statistics like stars and forks, last update, and anything else you find relevant.
-	- App-bar title = repo name (ellipsised if too long).
+- **Today** — habits due today, plus a collapsible *not scheduled today* section so every active habit stays reachable on any weekday.
+- **Habits** — create, edit, archive and delete in one screen, with inline validation, per-habit statistics and an 18-week completion heatmap.
+- **Streaks** — per-habit current streak, and an app-level streak on the widget.
+- **Reminders** — a local notification at each habit's cue time, rescheduled on launch.
+- **Home-screen widget** — today's habits, remaining count, next-up habit and streak, with one-tap completion via an App Intent and deep links back into the app.
 
-3. Search by language **OR** sort options (pick one)
-	<ol type="a">
-	<li>A search box at the top of the Repositories screen lets the user filter repos by programming language (e.g. “Swift”, “Rust”).</li>
-	<li>Toolbar button opens a menu/dialog letting users order the list by stars, last updated, forks—or combine them if you’d like.</li>
-	</ol>
+Data is local only: SwiftData inside an App Group. No account, no server, no network calls, no analytics.
 
-### Nice-to-have extras (pick any, all, or none)
-1. Pull-to-refresh on the list.
-2. Offline mode so the list still appears without network.
-3. Shared element transition from list to details screen.
+## Requirements
 
-### Ground rules and recommendations
-1. You can use the public Github API (either [REST](https://docs.github.com/en/rest?apiVersion=2022-11-28) or [GraphQL](https://docs.github.com/en/graphql)) with no authentication. Just be mindful that unauthenticated requests have rate limits ([REST](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api?apiVersion=2022-11-28&versionId=free-pro-team%40latest&category=repos&subcategory=repos) and [GraphQL](https://docs.github.com/en/graphql/overview/rate-limits-and-node-limits-for-the-graphql-api?versionId=free-pro-team%40latest&productId=graphql)).
-2. Use whatever libraries, patterns, and data-storage solutions you’re comfortable with. 
-3. Swift UI is encouraged but not mandatory. At least one screen with UIKit is mandatory. Showing both is great.
-4. Keep external dependencies reasonable.
-5. Time box yourself. Ship what you can; polish over breadth is preferred.
-6. It's OK to use AI – just be ready to walk us through any generated code or decisions. We also expect the app to be AI slop free! 
+- iOS 26+
+- Xcode 26+
+- Swift 6 (strict concurrency)
 
-### Why do we ask for this exercise?
-- Putting it simply, to understand your development and architecture skills. Please avoid "hammering" it as it might make us consider you are not fit to proceed.
+## Getting started
 
+```bash
+open DailyQuest.xcworkspace
+```
 
-### For the candidate (you) to fill:
+Select the `DailyQuest` scheme and run. Signing uses team `RR9SG6C2AJ` and App Group `group.co.kndev.DailyQuest`; point both at your own team and group to run on device.
 
-- Have you implemented all the features?
-- [ ] Yes
-- [ ] No
+## Project layout
 
+| Path | What lives there |
+|---|---|
+| `DailyQuest/` | App target — `RootCoordinator`, `MainTabView`, `ViewFactory` (manual DI) |
+| `DailyQuestWidget/` | Widget extension and its App Intent |
+| `Packages/Core/` | Shared kernel — SwiftData store, streak calculation, App Group access, design system |
+| `Features/` | Local SPM packages, one per feature: `Today`, `Habit`, `Reminders`, `Onboarding` |
 
-- Have you used AI? 
-- [ ] Yes
-- [ ] No
+Architecture is MVVM-C with `@Observable` view models and manual dependency injection through `ViewFactory`. Each feature package defines its own narrow service protocol over `Core`.
+
+## Tests
+
+Tests live in the packages, not the app target — run them per package, from the package directory:
+
+```bash
+for p in Packages/Core Features/Today Features/Habit Features/Onboarding Features/Reminders; do (cd "$p" && xcodebuild test -scheme "$(basename "$p")" -destination 'platform=iOS Simulator,name=iPhone 17'); done
+```
+
+Swift Testing throughout, at the store, service and view-model layers — 222 tests as of 1.0.
+
+## Product and design context
+
+- [`PRODUCT.md`](PRODUCT.md) — users, purpose, positioning, principles.
+- [`DESIGN.md`](DESIGN.md) — the design system: palette, typography, spacing, component specs.
+
+Both are the source of truth for anything that changes what the app says or how it looks.
