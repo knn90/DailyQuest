@@ -261,6 +261,13 @@ Seven equal-width circular chips carrying `veryShortStandaloneWeekdaySymbols`. S
 ### Widget
 The same tokens, rendered in miniature across four families (small, medium, circular, rectangular). `containerBackground(theme.colors.background, for: .widget)` puts the widget on the same warm paper as the app. It shows the streak badge and the remaining count — never a progress ring, never a percentage.
 
+### App Icon
+The ledger page itself: warm paper, graphite hairline ruling with a notebook margin rule, one row tinted Ledger Green, and an Ink Slate tick struck across it in a single stroke. The tick's long arm deliberately **exits the tinted row** — a mark made by hand does not respect the printed rule, and that overshoot is the idea. It carries no orange (the icon reports *done*, not *do next*), no ring, and no shadow.
+
+Both appearances ship as authored assets: light on Warm Paper with an Ink Slate tick, dark on Warm Paper Dark with the tick inverted to Ink Slate Dark. The green is identical in both, at 42% light and 62% dark — the higher dark value is what keeps the tint from reading as sludge over near-black.
+
+The source of truth is `Tools/AppIcon/render.swift`, a CoreGraphics renderer whose geometry is expressed as fractions of the canvas. Edit the fractions and re-render (`swift Tools/AppIcon/render.swift <out-dir>`) — never retouch the exported PNGs.
+
 ## Do's and Don'ts
 
 ### Do:
