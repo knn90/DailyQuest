@@ -262,11 +262,15 @@ Seven equal-width circular chips carrying `veryShortStandaloneWeekdaySymbols`. S
 The same tokens, rendered in miniature across four families (small, medium, circular, rectangular). `containerBackground(theme.colors.background, for: .widget)` puts the widget on the same warm paper as the app. It shows the streak badge and the remaining count — never a progress ring, never a percentage.
 
 ### App Icon
-The ledger page itself: warm paper, graphite hairline ruling with a notebook margin rule, one row tinted Ledger Green, and an Ink Slate tick struck across it in a single stroke. The tick's long arm deliberately **exits the tinted row** — a mark made by hand does not respect the printed rule, and that overshoot is the idea. It carries no orange (the icon reports *done*, not *do next*), no ring, and no shadow.
+A **Q monogram** — the product's initial as a heavy ring with a capsule tail cutting through its lower right. The ring is Ink Slate on Warm Paper; the tail is Marker Orange. It is the one mark in the system that is a letterform rather than an object, and the only place orange appears without meaning *do next* — on an icon it is the brand's warmest colour, not a signal.
 
-Both appearances ship as authored assets: light on Warm Paper with an Ink Slate tick, dark on Warm Paper Dark with the tick inverted to Ink Slate Dark. The green is identical in both, at 42% light and 62% dark — the higher dark value is what keeps the tint from reading as sludge over near-black.
+Three appearances ship as authored 1024pt assets, wired through the asset catalog's `luminosity` appearances rather than derived by iOS:
 
-The source of truth is `Tools/AppIcon/render.swift`, a CoreGraphics renderer whose geometry is expressed as fractions of the canvas. Edit the fractions and re-render (`swift Tools/AppIcon/render.swift <out-dir>`) — never retouch the exported PNGs.
+- **Light** — Ink Slate ring on Warm Paper, Marker Orange tail.
+- **Dark** — Ink Slate Dark ring on Warm Paper Dark, tail unchanged. The counter goes to the page colour, so the ring reads as drawn rather than filled.
+- **Tinted** — grayscale on black: white ring, mid-grey tail, so the system's tint keeps the tail distinct from the bowl.
+
+The mark carries no ruling, no tick and no shadow. Its geometry is externally authored; the PNGs in `AppIcon.appiconset` are the source of truth and must not be retouched or regenerated in code.
 
 ## Do's and Don'ts
 
