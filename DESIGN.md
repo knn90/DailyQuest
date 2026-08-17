@@ -261,6 +261,17 @@ Seven equal-width circular chips carrying `veryShortStandaloneWeekdaySymbols`. S
 ### Widget
 The same tokens, rendered in miniature across four families (small, medium, circular, rectangular). `containerBackground(theme.colors.background, for: .widget)` puts the widget on the same warm paper as the app. It shows the streak badge and the remaining count — never a progress ring, never a percentage.
 
+### App Icon
+A **Q monogram** — the product's initial as a heavy ring with a capsule tail cutting through its lower right. The ring is Ink Slate on Warm Paper; the tail is Marker Orange. It is the one mark in the system that is a letterform rather than an object, and the only place orange appears without meaning *do next* — on an icon it is the brand's warmest colour, not a signal.
+
+Three appearances ship as authored 1024pt assets, wired through the asset catalog's `luminosity` appearances rather than derived by iOS:
+
+- **Light** — Ink Slate ring on Warm Paper, Marker Orange tail.
+- **Dark** — Ink Slate Dark ring on Warm Paper Dark, tail unchanged. The counter goes to the page colour, so the ring reads as drawn rather than filled.
+- **Tinted** — grayscale on black: white ring, mid-grey tail, so the system's tint keeps the tail distinct from the bowl.
+
+The mark carries no ruling, no tick and no shadow. Its geometry is externally authored; the PNGs in `AppIcon.appiconset` are the source of truth and must not be retouched or regenerated in code.
+
 ## Do's and Don'ts
 
 ### Do:

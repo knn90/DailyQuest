@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		1C95AD6F21C708B7EA066005 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 41E9FB8EFDE1D551680EE225 /* PrivacyInfo.xcprivacy */; };
+		4AB1D331353649C3A0088C3A /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 396F344D5C359C523ADF9958 /* PrivacyInfo.xcprivacy */; };
 		A1000000000000000000A001 /* DailyQuestApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B001 /* DailyQuestApp.swift */; };
 		A1000000000000000000A002 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B002 /* Assets.xcassets */; };
 		A1000000000000000000A003 /* Core in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000030001 /* Core */; };
@@ -48,6 +50,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		396F344D5C359C523ADF9958 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		41E9FB8EFDE1D551680EE225 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A1000000000000000000B001 /* DailyQuestApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyQuestApp.swift; sourceTree = "<group>"; };
 		A1000000000000000000B002 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A1000000000000000000B004 /* RootCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootCoordinator.swift; sourceTree = "<group>"; };
@@ -105,6 +109,7 @@
 				A1000000000000000000B006 /* DebugSeed.swift */,
 				A1000000000000000000B002 /* Assets.xcassets */,
 				A1000000000000000000B009 /* DailyQuest.entitlements */,
+				396F344D5C359C523ADF9958 /* PrivacyInfo.xcprivacy */,
 			);
 			path = DailyQuest;
 			sourceTree = "<group>";
@@ -124,6 +129,7 @@
 				A1000000000000000000B010 /* DailyQuestWidget.swift */,
 				A1000000000000000000B011 /* DailyQuestWidget.entitlements */,
 				A1000000000000000000B012 /* Info.plist */,
+				41E9FB8EFDE1D551680EE225 /* PrivacyInfo.xcprivacy */,
 			);
 			path = DailyQuestWidget;
 			sourceTree = "<group>";
@@ -228,6 +234,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1000000000000000000A002 /* Assets.xcassets in Resources */,
+				4AB1D331353649C3A0088C3A /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -235,6 +242,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1C95AD6F21C708B7EA066005 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -410,6 +418,7 @@
 				DEVELOPMENT_TEAM = RR9SG6C2AJ;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -441,6 +450,7 @@
 				DEVELOPMENT_TEAM = RR9SG6C2AJ;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -471,6 +481,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = DailyQuestWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = DailyQuest;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -496,6 +507,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = DailyQuestWidget/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = DailyQuest;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
