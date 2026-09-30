@@ -16,9 +16,9 @@ Data is local only: SwiftData inside an App Group. No account, no server, no net
 
 ## Requirements
 
-- iOS 26+
-- Xcode 26+
-- Swift 6 (strict concurrency)
+- iOS 18+ (deployment target)
+- Xcode 26+ (`swift-tools-version: 6.2`)
+- Swift 6 language mode (strict concurrency)
 
 ## Getting started
 
