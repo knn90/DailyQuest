@@ -1,5 +1,5 @@
 import { readyForAgent, type Issue, type Tracker } from "./afk-loop.js";
-import { configDir, gh, hostGit, hostGitWithGitHub, repo, repoUrl } from "./host.js";
+import { gh, hostGitWithGitHub, lines, repo, repoUrl } from "./host.js";
 
 interface RestIssue {
   number: number;
@@ -26,7 +26,7 @@ function openIssues(): Issue[] {
     }));
 }
 
-function openPullRequestsCloses(): number[] {
+function issuesWithOpenPullRequest(): number[] {
   const pullRequests: { closingIssuesReferences: { number: number }[] }[] = JSON.parse(
     gh("pr", "list", "-R", repo, "--state", "open", "--limit", "200", "--json", "closingIssuesReferences"),
   );
@@ -34,30 +34,12 @@ function openPullRequestsCloses(): number[] {
 }
 
 function pushedBranches(): string[] {
-  return gh("api", "--paginate", `repos/${repo}/branches?per_page=100`, "--jq", ".[].name").split("\n").filter(Boolean);
-}
-
-function worktreePath(branch: string): string | undefined {
-  const entries = hostGit("worktree", "list", "--porcelain").split("\n\n");
-  const entry = entries.find((e) => e.includes(`\nbranch refs/heads/${branch}`));
-  return entry?.match(/^worktree (.+)$/m)?.[1];
+  return lines(gh("api", "--paginate", `repos/${repo}/branches?per_page=100`, "--jq", ".[].name"));
 }
 
 export const githubTracker: Tracker = {
   async backlog() {
-    return { issues: openIssues(), openPullRequestsCloses: openPullRequestsCloses(), pushedBranches: pushedBranches() };
-  },
-
-  async localBranches(issueNumber) {
-    return hostGit("branch", "--list", `issue/${issueNumber}-*`, "--format=%(refname:short)").split("\n").filter(Boolean);
-  },
-
-  async discardLeftover(branch) {
-    hostGit("worktree", "prune");
-    const path = worktreePath(branch);
-    if (path && !path.startsWith(`${configDir}worktrees/`)) throw new Error(`${branch} is checked out at ${path}, not a Leftover`);
-    if (path) hostGit("worktree", "remove", "--force", path);
-    hostGit("branch", "-D", branch);
+    return { issues: openIssues(), issuesWithOpenPullRequest: issuesWithOpenPullRequest(), pushedBranches: pushedBranches() };
   },
 
   async pushBranch(branch) {

@@ -1,10 +1,10 @@
 import { parseArgs } from "node:util";
-import { runAfkLoop, type HostTestRunner } from "./loop/afk-loop.js";
+import { defaultCap, runAfkLoop, type HostTestRunner } from "./loop/afk-loop.js";
 import { githubTracker } from "./loop/github-tracker.js";
 import { check, checkDocker, loadHostEnv } from "./loop/host.js";
 import { sandcastleAgents } from "./loop/sandcastle-agents.js";
 
-const { values } = parseArgs({ options: { cap: { type: "string", default: "5" } } });
+const { values } = parseArgs({ options: { cap: { type: "string", default: String(defaultCap) } } });
 const cap = Number(values.cap);
 check(Number.isInteger(cap) && cap > 0, "--cap must be a positive integer");
 

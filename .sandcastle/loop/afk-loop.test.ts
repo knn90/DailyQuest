@@ -7,19 +7,19 @@ import {
   type Backlog,
   type HostTestRunner,
   type Issue,
+  type LocalBranch,
   type PullRequest,
   type Tracker,
 } from "./afk-loop.js";
 
 describe("runAfkLoop", () => {
   test("empty backlog is a clean no-op", async () => {
-    const { sut, tracker, agents } = makeSUT({ issues: [] });
+    const { sut, calls } = makeSUT({ issues: [] });
 
     const outcomes = await sut.run();
 
     assert.deepEqual(outcomes, []);
-    assert.deepEqual(agents.started, []);
-    assert.deepEqual(tracker.pushed, []);
+    assert.deepEqual(calls, []);
   });
 
   test("only an Eligible issue is worked", async () => {
@@ -31,7 +31,7 @@ describe("runAfkLoop", () => {
         issue(4),
         issue(5),
       ],
-      openPullRequestsCloses: [3],
+      issuesWithOpenPullRequest: [3],
       pushedBranches: ["issue/4-earlier-work"],
     });
 
@@ -57,37 +57,51 @@ describe("runAfkLoop", () => {
   });
 
   test("a green Attempt pushes the branch and opens a ready-for-human PR closing the issue", async () => {
-    const { sut, tracker, agents } = makeSUT({ issues: [issue(12, { title: "[#9] AFK loop tracer: pick issue → PR" })] });
+    const { sut, tracker, calls } = makeSUT({ issues: [issue(12, { title: "[#9] - AFK loop tracer: pick issue → PR" })] });
     const branch = "issue/12-afk-loop-tracer-pick";
 
     const outcomes = await sut.run();
 
     assert.deepEqual(outcomes, [{ issue: 12, kind: "pull-request", branch }]);
-    assert.deepEqual(agents.started, [{ issue: 12, branch }]);
-    assert.deepEqual(agents.closed, [12]);
-    assert.deepEqual(tracker.pushed, [branch]);
-    assert.equal(tracker.pullRequests.length, 1);
-    assert.equal(tracker.pullRequests[0]?.branch, branch);
+    assert.deepEqual(calls, [
+      `start ${branch}`,
+      `close ${branch}`,
+      `push ${branch}`,
+      `open PR ${branch}`,
+      "remove ready-for-agent from #12",
+    ]);
+    assert.equal(tracker.pullRequests[0]?.title, "[#12] - AFK loop tracer: pick issue → PR");
     assert.equal(tracker.pullRequests[0]?.label, "ready-for-human");
-    assert.match(tracker.pullRequests[0]?.title ?? "", /^\[#12\] - AFK loop tracer: pick issue → PR$/);
     assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #12\./);
-    assert.deepEqual(tracker.removedLabels, [{ issue: 12, label: "ready-for-agent" }]);
   });
 
-  test("a Leftover is discarded and the issue redone", async () => {
-    const { sut, tracker, agents } = makeSUT({
+  test("a Leftover is discarded before the issue is redone", async () => {
+    const { sut, calls } = makeSUT({
       issues: [issue(7, { title: "Fix streak" })],
-      localBranches: { 7: ["issue/7-fix-streak"] },
+      localBranches: { 7: [{ name: "issue/7-fix-streak", leftover: true }] },
     });
 
     const outcomes = await sut.run();
 
-    assert.deepEqual(agents.started, [{ issue: 7, branch: "issue/7-fix-streak", leftoversDiscarded: ["issue/7-fix-streak"] }]);
+    assert.deepEqual(calls.slice(0, 2), ["discard issue/7-fix-streak", "start issue/7-fix-streak"]);
     assert.equal(outcomes[0]?.kind, "pull-request");
   });
 
+  test("a local branch that isn't a Leftover is kept and its issue skipped", async () => {
+    const { sut, agents, calls } = makeSUT({
+      issues: [issue(1), issue(2)],
+      localBranches: { 1: [{ name: "issue/1-my-work", leftover: false }] },
+    });
+
+    const outcomes = await sut.run();
+
+    assert.deepEqual(outcomes[0], { issue: 1, kind: "local-branch", branch: "issue/1-my-work" });
+    assert.ok(!calls.some((call) => call.startsWith("discard")));
+    assert.deepEqual(agents.startedIssues, [2]);
+  });
+
   test("an Implementer with no commits opens no PR and the issue isn't picked again", async () => {
-    const { sut, tracker, agents } = makeSUT({ issues: [issue(1), issue(2)], commits: { 1: 0 } });
+    const { sut, agents, tracker } = makeSUT({ issues: [issue(1), issue(2)], commits: { 1: 0 } });
 
     const outcomes = await sut.run();
 
@@ -99,6 +113,15 @@ describe("runAfkLoop", () => {
     assert.deepEqual(tracker.pushed, ["issue/2-issue-2"]);
   });
 
+  test("a dirty worktree after the Implementer opens no PR", async () => {
+    const { sut, tracker } = makeSUT({ issues: [issue(1)], dirty: [1] });
+
+    const outcomes = await sut.run();
+
+    assert.deepEqual(outcomes, [{ issue: 1, kind: "dirty-worktree" }]);
+    assert.deepEqual(tracker.pushed, []);
+  });
+
   test("a failed Host test run opens no PR", async () => {
     const { sut, tracker } = makeSUT({ issues: [issue(1)], hostTestLog: "error: boom" });
 
@@ -106,6 +129,15 @@ describe("runAfkLoop", () => {
 
     assert.deepEqual(outcomes, [{ issue: 1, kind: "host-test-failed", log: "error: boom" }]);
     assert.deepEqual(tracker.pushed, []);
+  });
+
+  test("an adapter error is reported and stops the loop", async () => {
+    const { sut, agents } = makeSUT({ issues: [issue(1), issue(2)], pushFails: true });
+
+    const outcomes = await sut.run();
+
+    assert.deepEqual(outcomes, [{ issue: 1, kind: "error", message: "Error: push rejected" }]);
+    assert.deepEqual(agents.startedIssues, [1]);
   });
 
   test("the loop stops at the cap, 5 by default", async () => {
@@ -125,67 +157,64 @@ describe("runAfkLoop", () => {
 
 interface Fixture {
   issues: Issue[];
-  openPullRequestsCloses?: number[];
+  issuesWithOpenPullRequest?: number[];
   pushedBranches?: string[];
-  localBranches?: Record<number, string[]>;
+  localBranches?: Record<number, LocalBranch[]>;
   commits?: Record<number, number>;
+  dirty?: number[];
   hostTestLog?: string;
+  pushFails?: boolean;
 }
 
 function makeSUT(fixture: Fixture) {
-  const tracker = new FakeTracker(fixture);
-  const agents = new SpyAgents(fixture.commits ?? {}, tracker);
-  const hostTests: HostTestRunner = {
-    run: async () => (fixture.hostTestLog ? { passed: false, log: fixture.hostTestLog } : { passed: true, log: "" }),
-  };
+  const calls: string[] = [];
+  const tracker = new SpyTracker(fixture, calls);
+  const agents = new SpyAgents(fixture, calls);
+  const hostTests = new StubHostTestRunner(fixture.hostTestLog);
   const sut = { run: (cap?: number) => runAfkLoop({ tracker, agents, hostTests, cap }) };
-  return { sut, tracker, agents };
+  return { sut, tracker, agents, calls };
 }
 
 function issue(number: number, overrides: Partial<Issue> = {}): Issue {
   return { number, title: `Issue ${number}`, body: "", labels: ["ready-for-agent"], openBlockers: 0, ...overrides };
 }
 
-class FakeTracker implements Tracker {
+class SpyTracker implements Tracker {
   issues: Issue[];
-  openPullRequestsCloses: number[];
   pushedBranches: string[];
-  local: Record<number, string[]>;
-  discarded: string[] = [];
   pushed: string[] = [];
   pullRequests: PullRequest[] = [];
-  removedLabels: { issue: number; label: string }[] = [];
 
-  constructor(fixture: Fixture) {
+  constructor(
+    private readonly fixture: Fixture,
+    private readonly calls: string[],
+  ) {
     this.issues = fixture.issues;
-    this.openPullRequestsCloses = fixture.openPullRequestsCloses ?? [];
-    this.pushedBranches = fixture.pushedBranches ?? [];
-    this.local = fixture.localBranches ?? {};
+    this.pushedBranches = [...(fixture.pushedBranches ?? [])];
   }
 
   async backlog(): Promise<Backlog> {
-    return { issues: this.issues, openPullRequestsCloses: this.openPullRequestsCloses, pushedBranches: this.pushedBranches };
-  }
-
-  async localBranches(issueNumber: number) {
-    return this.local[issueNumber] ?? [];
-  }
-
-  async discardLeftover(branch: string) {
-    this.discarded.push(branch);
+    return {
+      issues: this.issues,
+      issuesWithOpenPullRequest: this.fixture.issuesWithOpenPullRequest ?? [],
+      pushedBranches: this.pushedBranches,
+    };
   }
 
   async pushBranch(branch: string) {
+    if (this.fixture.pushFails) throw new Error("push rejected");
+    this.calls.push(`push ${branch}`);
     this.pushed.push(branch);
     this.pushedBranches.push(branch);
   }
 
   async openPullRequest(pullRequest: PullRequest) {
+    this.calls.push(`open PR ${pullRequest.branch}`);
     this.pullRequests.push(pullRequest);
   }
 
   async removeLabel(issueNumber: number, label: string) {
-    this.removedLabels.push({ issue: issueNumber, label });
+    this.calls.push(`remove ${label} from #${issueNumber}`);
     this.issues = this.issues.map((i) =>
       i.number === issueNumber ? { ...i, labels: i.labels.filter((l) => l !== label) } : i,
     );
@@ -193,27 +222,41 @@ class FakeTracker implements Tracker {
 }
 
 class SpyAgents implements Agents {
-  started: { issue: number; branch: string; leftoversDiscarded?: string[] }[] = [];
-  closed: number[] = [];
+  startedIssues: number[] = [];
 
   constructor(
-    private readonly commits: Record<number, number>,
-    private readonly tracker: FakeTracker,
+    private readonly fixture: Fixture,
+    private readonly calls: string[],
   ) {}
 
-  get startedIssues() {
-    return this.started.map((s) => s.issue);
+  async localBranches(issueNumber: number) {
+    return this.fixture.localBranches?.[issueNumber] ?? [];
+  }
+
+  async discardLeftover(branch: string) {
+    this.calls.push(`discard ${branch}`);
   }
 
   async start(issue: Issue, branch: string): Promise<AgentSession> {
-    const leftoversDiscarded = this.tracker.discarded.length ? [...this.tracker.discarded] : undefined;
-    this.started.push({ issue: issue.number, branch, ...(leftoversDiscarded && { leftoversDiscarded }) });
+    this.calls.push(`start ${branch}`);
+    this.startedIssues.push(issue.number);
     return {
       worktreePath: `/worktrees/${branch}`,
-      implement: async () => ({ commits: this.commits[issue.number] ?? 1 }),
+      implement: async () => ({
+        commits: this.fixture.commits?.[issue.number] ?? 1,
+        dirty: this.fixture.dirty?.includes(issue.number) ?? false,
+      }),
       close: async () => {
-        this.closed.push(issue.number);
+        this.calls.push(`close ${branch}`);
       },
     };
+  }
+}
+
+class StubHostTestRunner implements HostTestRunner {
+  constructor(private readonly failureLog?: string) {}
+
+  async run() {
+    return this.failureLog ? { passed: false, log: this.failureLog } : { passed: true, log: "" };
   }
 }
