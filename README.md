@@ -16,9 +16,9 @@ Data is local only: SwiftData inside an App Group. No account, no server, no net
 
 ## Requirements
 
-- iOS 26+
+- iOS 18+ (deployment target)
 - Xcode 26+
-- Swift 6 (strict concurrency)
+- Swift 6 language mode (strict concurrency)
 
 ## Getting started
 
@@ -41,17 +41,10 @@ Architecture is MVVM-C with `@Observable` view models and manual dependency inje
 
 ## Tests
 
-Tests live in the packages, not the app target — run them per package, from the package directory:
-
-```bash
-for p in Packages/Core Features/Today Features/Habit Features/Onboarding Features/Reminders; do (cd "$p" && xcodebuild test -scheme "$(basename "$p")" -destination 'platform=iOS Simulator,name=iPhone 17'); done
-```
-
-Swift Testing throughout, at the store, service and view-model layers — 222 tests as of 1.0.
+Tests live in the packages, not the app target, and use Swift Testing throughout. The command to run them all is in [`docs/agents/coding-standards.md`](docs/agents/coding-standards.md#verifying-a-change).
 
 ## Product and design context
 
 - [`PRODUCT.md`](PRODUCT.md) — users, purpose, positioning, principles.
 - [`DESIGN.md`](DESIGN.md) — the design system: palette, typography, spacing, component specs.
 
-Both are the source of truth for anything that changes what the app says or how it looks.

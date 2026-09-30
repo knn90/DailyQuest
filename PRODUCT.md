@@ -49,16 +49,10 @@ This framing is durable product truth. Future work must preserve it — identity
 **Constraints**
 
 - **Local-only for now.** No account, no server, no network calls, no analytics. Data lives in SwiftData inside an App Group. This is the current state, *not* a stated forever-principle — sync and backup are undecided, so do not design as if either exists, and do not present "on-device only" as a permanent product promise.
-- iOS 26 minimum, SwiftUI, Swift 6 strict concurrency.
+- iOS 18 minimum, SwiftUI, Swift 6 strict concurrency.
 - No localization today; copy is English-only.
 
-**Terminology (use these words, not synonyms)**
-
-- *Habit* — the tracked commitment.
-- *Identity tag* — who this habit votes for.
-- *Tiny version* — the smallest action that still counts.
-- *Cue time* — when the reminder fires.
-- *Streak*, *Today*, *not scheduled today*.
+**Terminology**: use the glossary in `CONTEXT.md`.
 
 ## Brand Commitments
 
@@ -71,7 +65,6 @@ This framing is durable product truth. Future work must preserve it — identity
 
 - **No social proof of any kind exists.** No testimonials, users, ratings, reviews, download counts, benchmarks, press, or case studies. Never fabricate them, and never invent a metric.
 - Aspirational and motivational voice copy *is* acceptable — the line is between how the product speaks and claims presented as fact.
-- **`README.md` is stale.** It is a leftover iOS coding-exercise template about a GitHub repository browser and has nothing to do with DailyQuest. Do not treat it as product truth.
 - Real content available for design work: the fixed starter-habit catalog (`StarterHabit.catalog`), existing onboarding and editor copy, and seeded debug data.
 
 ## Product Principles
