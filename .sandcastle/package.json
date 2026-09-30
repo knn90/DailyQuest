@@ -1,0 +1,17 @@
+{
+  "name": "dailyquest-sandcastle",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build-image": "cd .. && sandcastle docker build-image --image-name sandcastle:dailyquest"
+  },
+  "dependencies": {
+    "@ai-hero/sandcastle": "0.12.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "tsx": "^4",
+    "typescript": "^5"
+  }
+}
