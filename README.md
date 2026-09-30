@@ -36,6 +36,7 @@ Select the `DailyQuest` scheme and run. Signing uses team `RR9SG6C2AJ` and App G
 | `DailyQuestWidget/` | Widget extension and its App Intent |
 | `Packages/Core/` | Shared kernel — SwiftData store, streak calculation, App Group access, design system |
 | `Features/` | Local SPM packages, one per feature: `Today`, `Habit`, `Reminders`, `Onboarding` |
+| `.sandcastle/` | AFK loop tooling (Node, Docker): see [`.sandcastle/README.md`](.sandcastle/README.md) |
 
 Architecture is MVVM-C with `@Observable` view models and manual dependency injection through `ViewFactory`. Each feature package defines its own narrow service protocol over `Core`.
 
