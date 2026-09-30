@@ -64,5 +64,5 @@ try {
   console.log("Smoke passed");
 } finally {
   await sandbox.close();
-  hostGit("branch", "-D", branch);
+  if (hostGit("branch", "--list", branch).trim()) hostGit("branch", "-D", branch);
 }

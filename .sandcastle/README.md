@@ -15,8 +15,7 @@ cp .sandcastle/.env.example .sandcastle/.env
 cp .sandcastle/host.env.example .sandcastle/host.env
 ```
 
-- `.sandcastle/.env` is the container's env; every key in it is injected. Only `CLAUDE_CODE_OAUTH_TOKEN`, from `claude setup-token`.
-- `.sandcastle/host.env` is the host orchestrator's env. Only `GH_TOKEN`: a fine-grained PAT on `knn90/DailyQuest` with Issues, Pull requests and Contents read/write.
+Fill both from the comments in each file. `.env` is the container's env (Sandcastle injects every key in it); `host.env` stays on the host.
 
 Rebuild the image after changing `Dockerfile`.
 
