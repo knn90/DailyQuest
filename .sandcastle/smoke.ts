@@ -9,9 +9,19 @@ const repo = "knn90/DailyQuest";
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const configDir = fileURLToPath(new URL(".", import.meta.url));
 const branch = "sandcastle/smoke";
+const imageName = "sandcastle:dailyquest";
 
 function check(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(`Smoke failed: ${message}`);
+}
+
+function succeeds(command: string, args: string[]): boolean {
+  try {
+    execFileSync(command, args, { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function hostGit(...args: string[]): string {
@@ -19,6 +29,10 @@ function hostGit(...args: string[]): string {
     cwd: repoRoot,
     encoding: "utf8",
   });
+}
+
+function deleteSmokeBranch() {
+  if (hostGit("branch", "--list", branch).trim()) hostGit("branch", "-D", branch);
 }
 
 check(existsSync(`${configDir}.env`), "missing .sandcastle/.env (copy .env.example)");
@@ -36,10 +50,16 @@ const issue = execFileSync("gh", ["issue", "view", "171", "-R", repo, "--json", 
 }).trim();
 console.log(`Host gh: ${issue}`);
 
+check(succeeds("docker", ["info"]), "Docker isn't running (start Docker Desktop)");
+check(succeeds("docker", ["image", "inspect", imageName]), `image ${imageName} missing (npm --prefix .sandcastle run build-image)`);
+
 const sandbox = await createSandbox({
   branch,
   cwd: repoRoot,
-  sandbox: docker({ imageName: "sandcastle:dailyquest" }),
+  sandbox: docker({ imageName }),
+}).catch((error) => {
+  deleteSmokeBranch();
+  throw error;
 });
 
 try {
@@ -64,5 +84,5 @@ try {
   console.log("Smoke passed");
 } finally {
   await sandbox.close();
-  if (hostGit("branch", "--list", branch).trim()) hostGit("branch", "-D", branch);
+  deleteSmokeBranch();
 }
