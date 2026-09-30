@@ -28,3 +28,19 @@ npx --prefix .sandcastle tsx .sandcastle/smoke.ts
 ```
 
 Passes when the host reads an issue with `GH_TOKEN`, the container has no GitHub token, and an Opus agent in the container reads the repo and lists its mattpocock-skills.
+
+## AFK loop
+
+From the repo root:
+
+```bash
+npx --prefix .sandcastle tsx .sandcastle/afk.ts [--cap 5]
+```
+
+Works Eligible issues one at a time, up to the cap: an Opus Implementer in Docker on `issue/<n>-<slug>`, then the host pushes and opens a `ready-for-human` PR. Implementer logs: `.sandcastle/logs/`.
+
+## Tests
+
+```bash
+npm --prefix .sandcastle test
+```

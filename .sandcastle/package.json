@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "test": "tsx --test loop/*.test.ts",
     "build-image": "cd .. && sandcastle docker build-image --image-name sandcastle:dailyquest"
   },
   "dependencies": {
