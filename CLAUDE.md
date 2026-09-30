@@ -10,4 +10,4 @@
 
 - Issue tracker: GitHub Issues on `knn90/DailyQuest`. Run `gh auth switch --user knn90` first; the default `gh` account can't see the repo. See `docs/agents/issue-tracker.md`.
 - Triage labels: `docs/agents/triage-labels.md`.
-- Domain vocabulary: `CONTEXT-MAP.md`; see `docs/agents/domain.md`.
+- Before naming a domain concept: `CONTEXT-MAP.md`, `docs/agents/domain.md`.

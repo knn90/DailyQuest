@@ -41,11 +41,10 @@ Architecture is MVVM-C with `@Observable` view models and manual dependency inje
 
 ## Tests
 
-Tests live in the packages, not the app target, and use Swift Testing throughout: 222 tests as of 1.0. The command to run them all is in [`docs/agents/coding-standards.md`](docs/agents/coding-standards.md#verifying-a-change).
+Tests live in the packages, not the app target, and use Swift Testing throughout. The command to run them all is in [`docs/agents/coding-standards.md`](docs/agents/coding-standards.md#verifying-a-change).
 
 ## Product and design context
 
 - [`PRODUCT.md`](PRODUCT.md) — users, purpose, positioning, principles.
 - [`DESIGN.md`](DESIGN.md) — the design system: palette, typography, spacing, component specs.
 
-Both are the source of truth for anything that changes what the app says or how it looks.

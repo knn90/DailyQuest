@@ -1,11 +1,11 @@
 # Coding Standards
 
-The rules code in this repo follows. Reviewers check changes against this doc; `DESIGN.md` is the authority for anything visual, and `CONTEXT.md` for naming domain concepts.
+The rules code in this repo follows. Reviewers check changes against this doc.
 
 ## Package layout
 
 - `Packages/Core`: the shared kernel. `Domain/` (Habit, Schedule, streak math), `Persistence/` (SwiftData `@Model` types and the store), `UI/` (shared views and `DesignSystem/`), `Widget/`, `Helpers/`.
-- `Features/<Name>` (Habit, Today, Onboarding, Reminders): one SPM package per feature, each depending on Core alone.
+- `Features/<Name>`: one SPM package per feature, each depending on Core alone.
 - `DailyQuest/`: the app target and composition root (`DailyQuestApp`, `RootCoordinator`, `MainTabView`, `ViewFactory`). `DailyQuestWidget/` depends on Core alone.
 - Inside a feature, `Sources/<Name>/` splits into:
   - `Domain/`: the feature's protocols and models.
@@ -25,7 +25,7 @@ The rules code in this repo follows. Reviewers check changes against this doc; `
 ## MVVM-C and dependency injection
 
 - View models: `@MainActor @Observable public final class`, state as `public private(set) var`, dependencies as `private let` injected through `init`.
-- Views: `@MainActor public struct`. A screen that owns its view model holds it as `@State private var viewModel` (set via `State(initialValue:)` in `init`); a view handed a parent's view model holds `@Bindable var viewModel`. Split large screens into `private struct` subviews in the same file.
+- Views: `@MainActor public struct`. A screen that owns its view model holds it as `@State private var viewModel` (set via `State(initialValue:)` in `init`); a view handed a parent's view model takes it as `let viewModel`, or `@Bindable var viewModel` when it needs bindings. Split large screens into `private struct` subviews in the same file.
 - Navigation is closures: views take `onAddHabit`, `onSelectHabit`, `onClose` and similar, with `{}` defaults. `RootCoordinator` and `MainTabView` own routes and present them.
 - `ViewFactory` is the only composition root. It builds the store, services and view models with constructor injection. When one feature needs another's capability, the feature declares a protocol and `ViewFactory` adapts it with a private struct (e.g. `OnboardingReminders`).
 - Every dependency arrives through `init`. Framework singletons (`WidgetCenter.shared`, `UNUserNotificationCenter`) are touched only in the app/widget targets or a feature's `Data/` adapter.
@@ -49,12 +49,13 @@ Follow `DESIGN.md`. In short:
 
 ## Naming and style
 
-- Use `CONTEXT.md` terms in type, method and test names.
-- One file per type, named after the type. Extensions go in `Type+Topic.swift`. View files may also hold their private subviews and previews.
+- One file per type, named after the type; a protocol and its sole implementation may share a file. Extensions go in `Type+Topic.swift`. View files may also hold their private subviews and previews.
 - Code explains itself; a `///` doc comment on public API says *why* when the code can't.
 - `// MARK: -` sparingly in source.
 
 ## Tests
+
+New and changed tests follow these rules; older suites converge as they're touched.
 
 - Swift Testing: `import Testing`, `@Suite`, `@Test`, `#expect`, `#require`.
 - `@Suite("<TypeName>")` on a `struct <TypeName>Tests` (`@MainActor` when testing view models).
@@ -64,14 +65,13 @@ Follow `DESIGN.md`. In short:
 - Test doubles are `private final class`es in the test file that uses them, named by role: `Stub…`, `Spy…`, `Fake…`.
 - Test behaviour through each type's API, via `@testable import`: view models against stubbed services, `Local…Service` against a real in-memory store (`ModelContainerFactory.make(inMemory: true)`).
 - Deterministic time: a fixed Gregorian calendar in UTC, fixed `Date(timeIntervalSince1970:)` values passed through `now:`.
-- In CoreTests, check reference types for retain cycles with `trackForMemoryLeaks`.
 
 ## Verifying a change
 
 Run each package's tests, then build the app scheme, on the iPhone 17 simulator:
 
 ```bash
-for p in Packages/Core Features/Today Features/Habit Features/Onboarding Features/Reminders; do
+for p in Packages/Core Features/*; do
   (cd "$p" && xcodebuild test -scheme "$(basename "$p")" -destination 'platform=iOS Simulator,name=iPhone 17') || exit 1
 done
 xcodebuild build -workspace DailyQuest.xcworkspace -scheme DailyQuest -destination 'platform=iOS Simulator,name=iPhone 17'

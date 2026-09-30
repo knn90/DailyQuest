@@ -18,29 +18,20 @@ gh auth switch --user knn90
 gh auth switch --user khoinguyenaxpara
 ```
 
-If a `gh` command returns "Could not resolve to a Repository", this is almost certainly the cause — switch the account rather than assuming the issue or repo doesn't exist.
-
 The git remote uses the SSH host alias `github-knn90` (see `~/.ssh/config`), so `gh` cannot always infer the repo from `git remote -v`. Pass `-R knn90/DailyQuest` explicitly when in doubt.
 
 ## Conventions
 
-- **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
+- **Create an issue**: `gh issue create --title "..." --body "..."`.
 - **Read an issue**: `gh issue view <number> --comments`, filtering comments by `jq` and also fetching labels.
 - **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: `gh issue close <number> --comment "..."`
 
-## Existing label taxonomy
+## Labels
 
-Reuse these rather than inventing new labels:
-
-- Type: `bug`, `enhancement` (the `/triage` categories), `type:chore`, `type:docs`
-- Area: `area:core`, `area:habit`, `area:today`, `area:onboarding`, `area:reminders`, `area:app-shell`
-- Priority: `priority:p0`, `priority:p1`, `priority:p2`
-- Wayfinder: `wayfinder:map`, `wayfinder:research`, `wayfinder:prototype`, `wayfinder:grilling`, `wayfinder:task`
-
-Triage roles: `docs/agents/triage-labels.md`. Parent/roadmap issues are `/wayfinder` maps (`wayfinder:map`).
+Pick from `gh label list -R knn90/DailyQuest`: one type, one `area:*`, optionally one `priority:*`. Triage roles: `docs/agents/triage-labels.md`. Parent/roadmap issues are `/wayfinder` maps (`wayfinder:map`).
 
 ## Sandcastle containers (planned, #169)
 
