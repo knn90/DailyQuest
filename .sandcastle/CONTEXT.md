@@ -1,6 +1,6 @@
 # AFK Loop
 
-The Sandcastle loop that takes `ready-for-agent` issues, has Docker agents implement and review them, tests the result on the Mac host, and hands back a PR.
+The Sandcastle loop that takes `ready-for-agent` issues, has Docker agents implement and review them, tests the result on the Mac host, and hands back a PR. The tooling is being built under #169; terms here are settled ahead of the code.
 
 ## Language
 
@@ -9,7 +9,7 @@ An open `ready-for-agent` issue with no open blocker, no linked open PR and no p
 _Avoid_: candidate, ticket, task
 
 **Implementer**:
-The Docker agent that writes the tests and code for one Eligible issue, without being able to build.
+The Docker agent that writes the tests and code for one Eligible issue.
 
 **Reviewer**:
 The Docker agent that reviews the Implementer's branch against the issue and coding standards, and fixes what it finds.

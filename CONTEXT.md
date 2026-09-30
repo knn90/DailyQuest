@@ -11,7 +11,7 @@ A recurring commitment the person tracks, with a title, a Schedule and optionall
 _Avoid_: task, quest, goal, routine
 
 **Identity tag**:
-The kind of person a Habit votes for ("a reader"). Core to the product, not decorative metadata.
+The kind of person a Habit votes for ("a reader").
 _Avoid_: label, category, tag
 
 **Tiny version**:
@@ -28,6 +28,7 @@ _Avoid_: template, preset
 
 **Active habit**:
 A Habit that is not archived.
+_Avoid_: current, enabled
 
 **Archived habit**:
 A Habit retired from Today and the Widget while its history is kept.
