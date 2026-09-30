@@ -9,14 +9,14 @@ The rules code in this repo follows. Reviewers check changes against this doc; `
 - `DailyQuest/`: the app target and composition root (`DailyQuestApp`, `RootCoordinator`, `MainTabView`, `ViewFactory`). `DailyQuestWidget/` depends only on Core.
 - Every package: `swift-tools-version: 6.2`, `platforms: [.iOS(.v18)]`, `swiftLanguageModes: [.v6]`.
 - Inside a feature, `Sources/<Name>/` splits into:
-  - `Domain/`: the feature's service protocol and its models.
-  - `Data/`: the Core-backed implementation (`Local<Name>Service`) or the system-framework adapter.
-  - `Presentation/`: views, view models, formatters.
+  - `Domain/`: the feature's protocols and models.
+  - `Data/`: Core-backed implementations (`Local…Service`) and system-framework adapters.
+  - `Presentation/`: views, view models, formatters (only in features with UI).
 - Anything used across modules is `public`; everything else stays internal or `private`.
 
 ## Swift 6 concurrency
 
-- Strict concurrency, no warnings. Don't reach for `@unchecked Sendable` or `nonisolated(unsafe)`. The few existing uses wrap framework callbacks and each carries a comment saying why it's safe; new ones need the same.
+- Strict concurrency, no warnings. In production code, don't reach for `@unchecked Sendable` or `nonisolated(unsafe)`; the rare exception wraps a framework callback and carries a comment saying why it's safe. Test doubles may use `@unchecked Sendable` guarded by a lock.
 - SwiftData stays inside `SwiftDataHabitStore`, a `@ModelActor` actor. `@Model` types (`LocalHabit`, `LocalHabitCompletion`) never leave it; the store returns `Sendable` domain structs.
 - Domain models are `Equatable, Sendable` structs or enums.
 - Service protocols are `Sendable` with `async` / `async throws` methods; implementations are structs.
@@ -26,7 +26,7 @@ The rules code in this repo follows. Reviewers check changes against this doc; `
 ## MVVM-C and dependency injection
 
 - View models: `@MainActor @Observable public final class`, state as `public private(set) var`, dependencies as `private let` injected through `init`.
-- Views: `@MainActor public struct`, holding `@Bindable private var viewModel`. Split large screens into `private struct` subviews in the same file rather than computed properties.
+- Views: `@MainActor public struct`. A screen that owns its view model holds it as `@State private var viewModel` (set via `State(initialValue:)` in `init`); a view handed a parent's view model holds `@Bindable var viewModel`. Split large screens into `private struct` subviews in the same file rather than computed properties.
 - Navigation is closures, not view-model knowledge: views take `onAddHabit`, `onSelectHabit`, `onClose` and similar, with `{}` defaults. `RootCoordinator` and `MainTabView` own routes and present them.
 - `ViewFactory` is the only composition root. It builds the store, services and view models with constructor injection. When one feature needs another's capability, the feature declares a protocol and `ViewFactory` adapts it with a private struct (e.g. `OnboardingReminders`).
 - No app-defined singletons or service locators, and no services passed through the SwiftUI environment. Framework singletons (`WidgetCenter.shared`, `UNUserNotificationCenter`) are touched only in the app/widget targets or a feature's `Data/` adapter.
@@ -63,7 +63,7 @@ Follow `DESIGN.md`. In short:
 - `@Test("sentence describing the behaviour") func camelCaseName()`.
 - The subject is `sut`, built by a `makeSUT(...)` helper under `// MARK: - Helpers`.
 - Arrange / act / assert, separated by blank lines.
-- Test doubles are `private final class` at the bottom of the test file, named by role: `Stub…`, `Spy…`, `Fake…`.
+- Test doubles are `private final class`es in the test file that uses them, named by role: `Stub…`, `Spy…`, `Fake…`.
 - Test through the public interface: view models against stubbed services, `Local*Service` against a real in-memory store (`ModelContainerFactory.make(inMemory: true)`).
 - Deterministic time: a fixed Gregorian calendar in UTC, fixed `Date(timeIntervalSince1970:)` values passed through `now:`.
 - For reference types that could retain cycles, use `trackForMemoryLeaks` (CoreTests helper).

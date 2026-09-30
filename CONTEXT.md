@@ -45,7 +45,7 @@ _Avoid_: active on, scheduled today
 
 **Not scheduled today**:
 An Active habit whose Schedule excludes today; still reachable and completable on Today.
-_Avoid_: off-schedule, skipped, inactive
+_Avoid_: skipped, inactive
 
 ### Progress
 
