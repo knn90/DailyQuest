@@ -1,4 +1,4 @@
-import type { Issue, Tracker } from "./afk-loop.js";
+import { readyForAgent, type Issue, type Tracker } from "./afk-loop.js";
 import { configDir, gh, hostGit, hostGitWithGitHub, repo, repoUrl } from "./host.js";
 
 interface RestIssue {
@@ -12,7 +12,7 @@ interface RestIssue {
 
 function openIssues(): Issue[] {
   const pages: RestIssue[][] = JSON.parse(
-    gh("api", "--paginate", "--slurp", `repos/${repo}/issues?state=open&labels=ready-for-agent&per_page=100`),
+    gh("api", "--paginate", "--slurp", `repos/${repo}/issues?state=open&labels=${readyForAgent}&per_page=100`),
   );
   return pages
     .flat()

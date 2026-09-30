@@ -13,9 +13,9 @@ import {
 
 describe("runAfkLoop", () => {
   test("empty backlog is a clean no-op", async () => {
-    const { tracker, agents, run } = makeSUT({ issues: [] });
+    const { sut, tracker, agents } = makeSUT({ issues: [] });
 
-    const outcomes = await run();
+    const outcomes = await sut.run();
 
     assert.deepEqual(outcomes, []);
     assert.deepEqual(agents.started, []);
@@ -23,7 +23,7 @@ describe("runAfkLoop", () => {
   });
 
   test("only an Eligible issue is worked", async () => {
-    const { agents, run } = makeSUT({
+    const { sut, agents } = makeSUT({
       issues: [
         issue(1, { labels: ["needs-triage"] }),
         issue(2, { openBlockers: 1 }),
@@ -35,13 +35,13 @@ describe("runAfkLoop", () => {
       pushedBranches: ["issue/4-earlier-work"],
     });
 
-    await run();
+    await sut.run();
 
     assert.deepEqual(agents.startedIssues, [5]);
   });
 
   test("Eligible issues go by priority, unlabelled last, then lowest number", async () => {
-    const { agents, run } = makeSUT({
+    const { sut, agents } = makeSUT({
       issues: [
         issue(1),
         issue(2, { labels: ["ready-for-agent", "priority:p2"] }),
@@ -51,17 +51,17 @@ describe("runAfkLoop", () => {
       ],
     });
 
-    await run();
+    await sut.run();
 
     assert.deepEqual(agents.startedIssues, [3, 5, 4, 2, 1]);
   });
 
   test("a green Attempt pushes the branch and opens a ready-for-human PR closing the issue", async () => {
-    const { tracker, agents, run } = makeSUT({ issues: [issue(12, { title: "[#169] AFK loop tracer: pick issue → PR" })] });
-
-    const outcomes = await run();
-
+    const { sut, tracker, agents } = makeSUT({ issues: [issue(12, { title: "[#9] AFK loop tracer: pick issue → PR" })] });
     const branch = "issue/12-afk-loop-tracer-pick";
+
+    const outcomes = await sut.run();
+
     assert.deepEqual(outcomes, [{ issue: 12, kind: "pull-request", branch }]);
     assert.deepEqual(agents.started, [{ issue: 12, branch }]);
     assert.deepEqual(agents.closed, [12]);
@@ -75,22 +75,21 @@ describe("runAfkLoop", () => {
   });
 
   test("a Leftover is discarded and the issue redone", async () => {
-    const { tracker, agents, run } = makeSUT({
+    const { sut, tracker, agents } = makeSUT({
       issues: [issue(7, { title: "Fix streak" })],
       localBranches: { 7: ["issue/7-fix-streak"] },
     });
 
-    const outcomes = await run();
+    const outcomes = await sut.run();
 
-    assert.deepEqual(tracker.discarded, ["issue/7-fix-streak"]);
-    assert.deepEqual(agents.startedIssues, [7]);
+    assert.deepEqual(agents.started, [{ issue: 7, branch: "issue/7-fix-streak", leftoversDiscarded: ["issue/7-fix-streak"] }]);
     assert.equal(outcomes[0]?.kind, "pull-request");
   });
 
   test("an Implementer with no commits opens no PR and the issue isn't picked again", async () => {
-    const { tracker, agents, run } = makeSUT({ issues: [issue(1), issue(2)], commits: { 1: 0 } });
+    const { sut, tracker, agents } = makeSUT({ issues: [issue(1), issue(2)], commits: { 1: 0 } });
 
-    const outcomes = await run();
+    const outcomes = await sut.run();
 
     assert.deepEqual(outcomes.map((o) => [o.issue, o.kind]), [
       [1, "no-commits"],
@@ -101,9 +100,9 @@ describe("runAfkLoop", () => {
   });
 
   test("a failed Host test run opens no PR", async () => {
-    const { tracker, run } = makeSUT({ issues: [issue(1)], hostTestLog: "error: boom" });
+    const { sut, tracker } = makeSUT({ issues: [issue(1)], hostTestLog: "error: boom" });
 
-    const outcomes = await run();
+    const outcomes = await sut.run();
 
     assert.deepEqual(outcomes, [{ issue: 1, kind: "host-test-failed", log: "error: boom" }]);
     assert.deepEqual(tracker.pushed, []);
@@ -111,11 +110,11 @@ describe("runAfkLoop", () => {
 
   test("the loop stops at the cap, 5 by default", async () => {
     const issues = Array.from({ length: 7 }, (_, i) => issue(i + 1));
-
     const byDefault = makeSUT({ issues });
-    await byDefault.run();
     const capped = makeSUT({ issues });
-    await capped.run(2);
+
+    await byDefault.sut.run();
+    await capped.sut.run(2);
 
     assert.deepEqual(byDefault.agents.startedIssues, [1, 2, 3, 4, 5]);
     assert.deepEqual(capped.agents.startedIssues, [1, 2]);
@@ -135,12 +134,12 @@ interface Fixture {
 
 function makeSUT(fixture: Fixture) {
   const tracker = new FakeTracker(fixture);
-  const agents = new SpyAgents(fixture.commits ?? {});
+  const agents = new SpyAgents(fixture.commits ?? {}, tracker);
   const hostTests: HostTestRunner = {
     run: async () => (fixture.hostTestLog ? { passed: false, log: fixture.hostTestLog } : { passed: true, log: "" }),
   };
-  const run = (cap?: number) => runAfkLoop({ tracker, agents, hostTests, cap });
-  return { tracker, agents, run };
+  const sut = { run: (cap?: number) => runAfkLoop({ tracker, agents, hostTests, cap }) };
+  return { sut, tracker, agents };
 }
 
 function issue(number: number, overrides: Partial<Issue> = {}): Issue {
@@ -194,17 +193,21 @@ class FakeTracker implements Tracker {
 }
 
 class SpyAgents implements Agents {
-  started: { issue: number; branch: string }[] = [];
+  started: { issue: number; branch: string; leftoversDiscarded?: string[] }[] = [];
   closed: number[] = [];
 
-  constructor(private readonly commits: Record<number, number>) {}
+  constructor(
+    private readonly commits: Record<number, number>,
+    private readonly tracker: FakeTracker,
+  ) {}
 
   get startedIssues() {
     return this.started.map((s) => s.issue);
   }
 
   async start(issue: Issue, branch: string): Promise<AgentSession> {
-    this.started.push({ issue: issue.number, branch });
+    const leftoversDiscarded = this.tracker.discarded.length ? [...this.tracker.discarded] : undefined;
+    this.started.push({ issue: issue.number, branch, ...(leftoversDiscarded && { leftoversDiscarded }) });
     return {
       worktreePath: `/worktrees/${branch}`,
       implement: async () => ({ commits: this.commits[issue.number] ?? 1 }),

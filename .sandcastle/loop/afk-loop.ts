@@ -54,7 +54,7 @@ export interface AfkLoopOptions {
   readonly cap?: number;
 }
 
-const readyForAgent = "ready-for-agent";
+export const readyForAgent = "ready-for-agent";
 const readyForHuman = "ready-for-human";
 const priorities = ["priority:p0", "priority:p1", "priority:p2"];
 
@@ -111,7 +111,7 @@ async function openPullRequest(issue: Issue, branch: string, tracker: Tracker) {
   await tracker.openPullRequest({
     branch,
     title: `[#${issue.number}] - ${summary(issue)}`,
-    body: `Closes #${issue.number}.\n\nImplemented by the AFK loop.`,
+    body: `Closes #${issue.number}.\n\nImplemented by the AFK loop's Implementer in Docker. Host test run is a pass-through until #173; review arrives in #175.`,
     label: readyForHuman,
   });
   await tracker.removeLabel(issue.number, readyForAgent);
