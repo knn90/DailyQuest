@@ -40,21 +40,15 @@ Reuse these rather than inventing new labels:
 - Priority: `priority:p0`, `priority:p1`, `priority:p2`
 - Wayfinder: `wayfinder:map`, `wayfinder:research`, `wayfinder:prototype`, `wayfinder:grilling`, `wayfinder:task`
 
-Triage labels are documented separately in `docs/agents/triage-labels.md`. Parent/roadmap issues use `/wayfinder` maps (`wayfinder:map`), not an `epic` label.
+Triage roles: `docs/agents/triage-labels.md`. Parent/roadmap issues are `/wayfinder` maps (`wayfinder:map`).
 
-## Sandcastle containers
+## Sandcastle containers (planned, #169)
 
-`gh auth switch` applies on the host only. Inside a Sandcastle container there is no `gh` auth and no GitHub token: all pushes, PRs, labels and comments are done by the host orchestrator using `GH_TOKEN`.
+`gh auth switch` is a host-only step. Sandcastle containers get no GitHub token; the host orchestrator does every push, PR, label and comment using `GH_TOKEN`.
 
 ## Pull requests as a triage surface
 
-**PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
-
-When set to `yes`, PRs run through the same labels and states as issues, using the `gh pr` equivalents:
-
-- **Read a PR**: `gh pr view <number> --comments` and `gh pr diff <number>` for the diff.
-- **List external PRs for triage**: `gh pr list --state open --json number,title,body,labels,author,authorAssociation,comments` then keep only `authorAssociation` of `CONTRIBUTOR`, `FIRST_TIME_CONTRIBUTOR`, or `NONE` (drop `OWNER`/`MEMBER`/`COLLABORATOR`).
-- **Comment / label / close**: `gh pr comment`, `gh pr edit --add-label`/`--remove-label`, `gh pr close`.
+**PRs as a request surface: no.** `/triage` reads this flag; only issues are triaged.
 
 GitHub shares one number space across issues and PRs, so a bare `#42` may be either: resolve with `gh pr view 42` and fall back to `gh issue view 42`.
 

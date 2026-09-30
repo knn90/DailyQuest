@@ -11,8 +11,6 @@ Every change starts from a GitHub issue on `knn90/DailyQuest` and lands on `main
 
 Example: `issue/165-day-progress-bar`.
 
-Older history also has `feat/`, `chore/` and `claude/` prefixes. Don't create new ones.
-
 ## Commits
 
 ```
@@ -29,5 +27,4 @@ Older history also has `feat/`, `chore/` and `claude/` prefixes. Don't create ne
 - Base: `main`. Title: same format as a commit, `[#<n>] - Imperative summary`.
 - Body opens with `Closes #<n>.` so merging closes the issue; one `Closes` line per issue when a PR covers several.
 - Then a short *what & why*, notable decisions, and how it was verified (tests run, simulator checks).
-- Only the maintainer merges. Merge commits are kept; don't squash or rebase shared branches.
-- Never force-push `main`, and never commit directly to it.
+- Only the maintainer merges, keeping merge commits. Pushed branches only move forward.
