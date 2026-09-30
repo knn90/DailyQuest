@@ -57,8 +57,7 @@ Follow `DESIGN.md`. In short:
 
 New and changed tests follow these rules; older suites converge as they're touched.
 
-- Swift Testing: `import Testing`, `@Suite`, `@Test`, `#expect`, `#require`.
-- `@Suite("<TypeName>")` on a `struct <TypeName>Tests` (`@MainActor` when testing view models).
+- Swift Testing (`import Testing`, `#expect`, `#require`), with `@Suite("<TypeName>")` on a `struct <TypeName>Tests` (`@MainActor` when testing view models).
 - `@Test("sentence describing the behaviour") func camelCaseName()`.
 - The subject is `sut`, built by a `makeSUT(...)` helper under `// MARK: - Helpers`.
 - Arrange / act / assert, separated by blank lines.

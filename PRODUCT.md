@@ -52,13 +52,7 @@ This framing is durable product truth. Future work must preserve it — identity
 - iOS 18 minimum, SwiftUI, Swift 6 strict concurrency.
 - No localization today; copy is English-only.
 
-**Terminology (use these words, not synonyms)**
-
-- *Habit* — the tracked commitment.
-- *Identity tag* — who this habit votes for.
-- *Tiny version* — the smallest action that still counts.
-- *Cue time* — when the reminder fires.
-- *Streak*, *Today*, *not scheduled today*.
+**Terminology**: use the glossary in `CONTEXT.md`.
 
 ## Brand Commitments
 

@@ -17,8 +17,7 @@ Example: `issue/165-day-progress-bar`.
 [#<n>] - Imperative summary
 ```
 
-- Imperative mood, sentence case, no trailing period, under ~72 characters: `[#165] - Show the day's progress on Today as a segmented bar`.
-- Describe the behaviour or intent.
+- An imperative summary of the behaviour or intent, sentence case, no trailing period, under ~72 characters: `[#165] - Show the day's progress on Today as a segmented bar`.
 - One logical change per commit. Tests go in the same commit as the code they cover.
 - Add a body only when the *why* isn't obvious from the summary.
 

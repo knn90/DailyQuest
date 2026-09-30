@@ -8,6 +8,6 @@
 
 ## Agent skills
 
-- Issue tracker: GitHub Issues on `knn90/DailyQuest`. Run `gh auth switch --user knn90` first; the default `gh` account can't see the repo. See `docs/agents/issue-tracker.md`.
-- Triage labels: `docs/agents/triage-labels.md`.
+- Before any `gh` or issue work: run `gh auth switch --user knn90` (the default account can't see the repo); see `docs/agents/issue-tracker.md`.
+- Before labelling an issue: `docs/agents/triage-labels.md`.
 - Before naming a domain concept: `CONTEXT-MAP.md`, `docs/agents/domain.md`.
