@@ -37,7 +37,7 @@ From the repo root:
 npx --prefix .sandcastle tsx .sandcastle/afk.ts [--cap 5]
 ```
 
-Works Eligible issues one at a time, up to the cap: an Opus Implementer in Docker on `issue/<n>-<slug>`, then the host pushes and opens a `ready-for-human` PR. Host test runs and review aren't wired in yet (#173, #175). Implementer logs: `.sandcastle/logs/`.
+Works Eligible issues one at a time, up to the cap: an Opus Implementer in Docker on `issue/<n>-<slug>`, then the host pushes and opens a `ready-for-human` PR. Implementer logs: `.sandcastle/logs/`.
 
 ## Tests
 

@@ -15,10 +15,10 @@ ${issue.body}
 How to work:
 
 - Read CONTEXT.md and use its vocabulary. Follow docs/agents/coding-standards.md and docs/agents/git-conventions.md.
-- Test-first: write Swift Testing tests that pin the behaviour the issue asks for, then the code that makes them pass.
+- Red first: for each behaviour the issue asks for, write a Swift Testing test that would fail without it, then the code that makes it pass.
 - You cannot build or run tests: this container has no Swift toolchain or simulator. Skip xcodebuild and swift. The Mac host runs the full suite after you finish and returns any failures.
-- Commit every change on this branch as \`[#${issue.number}] - Imperative summary\`, leaving the worktree clean.
+- Commit every change on this branch as \`[#${issue.number}] - Imperative summary\`.
 - You have no GitHub access. The host pushes, opens the PR and updates the issue.
 
-When the work is committed, reply with ${completionSignal}.`;
+Done means every acceptance criterion in the issue has a test and the code for it, all committed, and \`git status\` is clean. Then reply with ${completionSignal}.`;
 }
