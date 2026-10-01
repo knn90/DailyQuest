@@ -24,6 +24,10 @@ function packageDirs(worktreePath: string): string[] {
   );
 }
 
+function rawLogName(branch: string): string {
+  return `logs/${branchFileName(branch)}-host-tests.log`;
+}
+
 function derivedDataPath(branch: string): string {
   return `${homedir()}/Library/Caches/DailyQuest-sandcastle/${branch}`;
 }
@@ -62,7 +66,7 @@ function xcodebuild(step: Step): Promise<{ passed: boolean; output: string }> {
 
 export const xcodeHostTests: HostTestRunner = {
   async run(worktreePath, branch) {
-    const rawLog = `${configDir}logs/${branchFileName(branch)}-host-tests.log`;
+    const rawLog = `${configDir}${rawLogName(branch)}`;
     mkdirSync(`${configDir}logs`, { recursive: true });
     console.log(`Host test run on ${branch}, log: ${rawLog}`);
     appendFileSync(rawLog, `\n##### Host test run ${new Date().toISOString()}\n`);
@@ -75,6 +79,10 @@ export const xcodeHostTests: HostTestRunner = {
     }
 
     return failures.length > 0 ? { passed: false, log: failedStepsSummary(failures) } : { passed: true, log: "" };
+  },
+
+  rawLogPath(branch) {
+    return `.sandcastle/${rawLogName(branch)}`;
   },
 
   async release(branch) {

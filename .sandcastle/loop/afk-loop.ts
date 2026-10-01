@@ -62,12 +62,13 @@ export interface Agents {
 
 export interface HostTestRunner {
   run(worktreePath: string, branch: string): Promise<{ passed: boolean; log: string }>;
+  rawLogPath(branch: string): string;
   release(branch: string): Promise<void>;
 }
 
 export type HandoffOutcome = { readonly issue: number; readonly kind: "handoff"; readonly branch: string; readonly hasCommits: boolean } & (
   | { readonly reason: "diff-guard"; readonly files: string[] }
-  | { readonly reason: "attempt-budget"; readonly log: string }
+  | { readonly reason: "attempt-budget"; readonly log: string; readonly rawLog?: string }
 );
 
 export type Outcome =
@@ -92,6 +93,7 @@ const priorities = ["priority:p0", "priority:p1", "priority:p2"];
 const attemptBudget = 3;
 export const dirtyFeedback = "Your last run left uncommitted changes. Commit all changes: the host only tests a clean HEAD.";
 const unchangedHeadFeedback = "Your last run made no new commits, so these failures still stand:";
+const maxFencedChars = 60_000;
 
 export function issueBranchPrefix(issueNumber: number): string {
   return `issue/${issueNumber}-`;
@@ -186,7 +188,9 @@ async function spendAttempts(issue: Issue, branch: string, session: AgentSession
     lastFailure = { head: worktree.head, log: testRun.log };
     feedback = testRun.log;
   }
-  return { issue: issue.number, kind: "handoff", branch, hasCommits, reason: "attempt-budget", log: feedback ?? "" };
+  const log = feedback === dirtyFeedback && lastFailure ? `${dirtyFeedback}\n\nLast Host test run failure:\n\n${lastFailure.log}` : (feedback ?? "");
+  const rawLog = lastFailure ? hostTests.rawLogPath(branch) : undefined;
+  return { issue: issue.number, kind: "handoff", branch, hasCommits, reason: "attempt-budget", log, ...(rawLog ? { rawLog } : {}) };
 }
 
 function isGuarded(path: string): boolean {
@@ -194,6 +198,7 @@ function isGuarded(path: string): boolean {
   const file = segments.at(-1) ?? "";
   return (
     segments[0] === ".sandcastle" ||
+    segments[0] === ".github" ||
     /^Package(@swift-[\d.]+)?\.(swift|resolved)$/.test(file) ||
     [".pbxproj", ".xcconfig", ".sh"].some((extension) => file.endsWith(extension)) ||
     segments.slice(0, -1).some((dir) => dir === ".swiftpm" || dir === "scripts" || dir.endsWith(".xcodeproj") || dir.endsWith(".xcworkspace"))
@@ -217,12 +222,15 @@ async function openPullRequest(issue: Issue, branch: string, tracker: Tracker) {
 }
 
 async function handOff(issue: Issue, handoff: HandoffOutcome, tracker: Tracker) {
-  const [why, details] =
-    handoff.reason === "diff-guard"
-      ? ["the Diff guard kept the branch off the host, so it was never host-tested", `Guarded files:\n\n${fenced(handoff.files.join("\n"))}`]
-      : [`the Attempt budget (${attemptBudget}) ran out without a green Host test run`, `Last failure:\n\n${fenced(handoff.log)}`];
-  const headline = `Handed off to a human: ${why}.`;
-  if (handoff.hasCommits) {
+  await tracker.relabel(issue.number, { remove: readyForAgent, add: readyForHuman });
+  const headline = `Handed off to a human: ${handoffReason(handoff)}.`;
+  const details = handoffDetails(handoff);
+  if (!handoff.hasCommits) {
+    const noPullRequest = `No commits on \`${handoff.branch}\`, so no PR. Uncommitted work stays in its local worktree (\`git worktree list\`).`;
+    await tracker.comment(issue.number, [headline, noPullRequest, details].join("\n\n"));
+    return;
+  }
+  try {
     await tracker.pushBranch(handoff.branch);
     const url = await tracker.openPullRequest({
       branch: handoff.branch,
@@ -232,16 +240,30 @@ async function handOff(issue: Issue, handoff: HandoffOutcome, tracker: Tracker) 
       draft: true,
     });
     await tracker.comment(issue.number, `${headline}\n\nDraft PR: ${url}`);
-  } else {
-    await tracker.comment(issue.number, [headline, `No commits on \`${handoff.branch}\`, so no PR.`, details].join("\n\n"));
+  } catch (error) {
+    console.error(`Draft PR for #${issue.number} failed:`, error);
+    const noPullRequest = `The draft PR for \`${handoff.branch}\` failed (see the loop's output on the host), so the details are here.`;
+    await tracker.comment(issue.number, [headline, noPullRequest, details].join("\n\n"));
   }
-  await tracker.relabel(issue.number, { remove: readyForAgent, add: readyForHuman });
+}
+
+function handoffReason(handoff: HandoffOutcome): string {
+  return handoff.reason === "diff-guard"
+    ? "the Diff guard kept the branch off the host, so it was never host-tested"
+    : `the Attempt budget (${attemptBudget}) ran out without a green Host test run`;
+}
+
+function handoffDetails(handoff: HandoffOutcome): string {
+  if (handoff.reason === "diff-guard") return `Guarded files:\n\n${fenced(handoff.files.join("\n"))}`;
+  const rawLog = handoff.rawLog ? ` (filtered; raw log on the host: \`${handoff.rawLog}\`)` : "";
+  return `Last failure${rawLog}:\n\n${fenced(handoff.log)}`;
 }
 
 function fenced(text: string): string {
-  const longestBacktickRun = Math.max(2, ...(text.match(/`+/g) ?? []).map((run) => run.length));
+  const bounded = text.length > maxFencedChars ? `${text.slice(0, maxFencedChars)}\n… truncated` : text;
+  const longestBacktickRun = Math.max(2, ...(bounded.match(/`+/g) ?? []).map((run) => run.length));
   const fence = "`".repeat(longestBacktickRun + 1);
-  return `${fence}text\n${text}\n${fence}`;
+  return `${fence}text\n${bounded}\n${fence}`;
 }
 
 function pullRequestTitle(issue: Issue): string {
