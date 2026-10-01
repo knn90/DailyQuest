@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
+  dirtyFeedback,
   runAfkLoop,
   type AgentSession,
   type Agents,
@@ -66,9 +67,10 @@ describe("runAfkLoop", () => {
     assert.deepEqual(calls, [
       `start ${branch}`,
       "implement",
-      "prepare host test",
+      "inspect",
       `host test ${branch}`,
       `close ${branch}`,
+      `release ${branch}`,
       `push ${branch}`,
       `open PR ${branch}`,
       "remove ready-for-agent from #12",
@@ -123,7 +125,7 @@ describe("runAfkLoop", () => {
 
     assert.deepEqual(outcomes, [{ issue: 1, kind: "pull-request", branch: "issue/1-issue-1" }]);
     assert.deepEqual(agents.feedback, [undefined, "error: boom"]);
-    assert.equal(calls.filter((call) => call.startsWith("host test")).length, 2);
+    assert.equal(hostTestRuns(calls), 2);
   });
 
   test("a dirty worktree is a failed Attempt that asks for a commit and skips the Host test run", async () => {
@@ -132,8 +134,8 @@ describe("runAfkLoop", () => {
     const outcomes = await sut.run();
 
     assert.equal(outcomes[0]?.kind, "pull-request");
-    assert.match(agents.feedback[1] ?? "", /commit all changes/i);
-    assert.equal(calls.filter((call) => call.startsWith("host test")).length, 1);
+    assert.equal(agents.feedback[1], dirtyFeedback);
+    assert.equal(hostTestRuns(calls), 1);
   });
 
   test("three failed Attempts hand the issue off without a PR", async () => {
@@ -155,12 +157,11 @@ describe("runAfkLoop", () => {
 
     const outcomes = await sut.run();
 
-    assert.equal(outcomes[0]?.kind, "handoff");
-    assert.match(outcomes[0]?.kind === "handoff" && outcomes[0].reason === "attempt-budget" ? outcomes[0].log : "", /commit all changes/i);
+    assert.deepEqual(outcomes, [{ issue: 1, kind: "handoff", reason: "attempt-budget", log: dirtyFeedback }]);
   });
 
-  test("an Attempt with no new commits after a failed Host test run fails without rerunning the tests", async () => {
-    const { sut, calls } = makeSUT({
+  test("an unchanged HEAD after a failed Host test run fails without rerunning the tests and says so", async () => {
+    const { sut, agents, calls } = makeSUT({
       issues: [issue(1)],
       runs: { 1: [{}, { commits: 0 }, { commits: 0 }] },
       hostTestFailures: ["error: one"],
@@ -168,14 +169,38 @@ describe("runAfkLoop", () => {
 
     const outcomes = await sut.run();
 
-    assert.deepEqual(outcomes, [{ issue: 1, kind: "handoff", reason: "attempt-budget", log: "error: one" }]);
-    assert.equal(calls.filter((call) => call.startsWith("host test")).length, 1);
+    assert.equal(outcomes[0]?.kind, "handoff");
+    assert.match(agents.feedback[2] ?? "", /no new commits[\s\S]*error: one/i);
+    assert.equal(hostTestRuns(calls), 1);
+  });
+
+  test("a HEAD moved without new commits after a failed Host test run is tested again", async () => {
+    const { sut, calls } = makeSUT({
+      issues: [issue(1)],
+      runs: { 1: [{}, { commits: 0, movesHead: true }] },
+      hostTestFailures: ["error: one"],
+    });
+
+    const outcomes = await sut.run();
+
+    assert.equal(outcomes[0]?.kind, "pull-request");
+    assert.equal(hostTestRuns(calls), 2);
+  });
+
+  test("the Host test run's resources are released whatever the outcome", async () => {
+    const { sut, calls } = makeSUT({ issues: [issue(1)], runs: { 1: [{ dirty: true }, { dirty: true }, { dirty: true }] } });
+
+    await sut.run();
+
+    assert.deepEqual(calls.slice(-2), ["close issue/1-issue-1", "release issue/1-issue-1"]);
   });
 
   test("the Diff guard hands off a branch touching build configuration or loop tooling without a Host test run", async () => {
     const changedFiles = [
       "Features/Today/Sources/Today/TodayView.swift",
+      "Features/Today/Sources/Today/PackageView.swift",
       "Packages/Core/Package.swift",
+      "Packages/Core/Package@swift-6.0.swift",
       "Features/Today/Package.resolved",
       "DailyQuest.xcodeproj/project.pbxproj",
       "DailyQuest.xcworkspace/contents.xcworkspacedata",
@@ -188,8 +213,8 @@ describe("runAfkLoop", () => {
 
     const outcomes = await sut.run();
 
-    assert.deepEqual(outcomes, [{ issue: 1, kind: "handoff", reason: "diff-guard", files: changedFiles.slice(1) }]);
-    assert.ok(!calls.some((call) => call.startsWith("host test")));
+    assert.deepEqual(outcomes, [{ issue: 1, kind: "handoff", reason: "diff-guard", files: changedFiles.slice(2) }]);
+    assert.equal(hostTestRuns(calls), 0);
     assert.deepEqual(tracker.pushed, []);
   });
 
@@ -199,7 +224,7 @@ describe("runAfkLoop", () => {
     const outcomes = await sut.run();
 
     assert.deepEqual(outcomes, [{ issue: 1, kind: "git-changed" }]);
-    assert.deepEqual(calls, ["start issue/1-issue-1", "implement", "abandon issue/1-issue-1"]);
+    assert.deepEqual(calls, ["start issue/1-issue-1", "implement", "abandon issue/1-issue-1", "release issue/1-issue-1"]);
     assert.deepEqual(agents.startedIssues, [1]);
   });
 
@@ -239,6 +264,7 @@ interface Fixture {
 
 interface Run {
   commits?: number;
+  movesHead?: boolean;
   dirty?: boolean;
   changedFiles?: string[];
   changesGit?: boolean;
@@ -251,6 +277,10 @@ function makeSUT(fixture: Fixture) {
   const hostTests = new SpyHostTestRunner(fixture.hostTestFailures ?? [], calls);
   const sut = { run: (cap?: number) => runAfkLoop({ tracker, agents, hostTests, cap }) };
   return { sut, tracker, agents, calls };
+}
+
+function hostTestRuns(calls: string[]): number {
+  return calls.filter((call) => call.startsWith("host test")).length;
 }
 
 function issue(number: number, overrides: Partial<Issue> = {}): Issue {
@@ -322,6 +352,8 @@ class SpyAgents implements Agents {
     const runs = this.fixture.runs?.[issue.number] ?? [];
     let runIndex = -1;
     let gitState = 0;
+    let commitsAhead = 0;
+    let headVersion = 0;
     const run = (): Run => runs[runIndex] ?? {};
     return {
       worktreePath: `/worktrees/${branch}`,
@@ -330,12 +362,14 @@ class SpyAgents implements Agents {
         this.calls.push("implement");
         this.feedback.push(feedback);
         runIndex += 1;
+        const commits = run().commits ?? 1;
+        commitsAhead += commits;
+        if (commits > 0 || run().movesHead) headVersion += 1;
         if (run().changesGit) gitState += 1;
-        return { commits: run().commits ?? 1 };
       },
-      prepareHostTest: async () => {
-        this.calls.push("prepare host test");
-        return { dirty: run().dirty ?? false, changedFiles: run().changedFiles ?? [] };
+      inspect: async () => {
+        this.calls.push("inspect");
+        return { dirty: run().dirty ?? false, changedFiles: run().changedFiles ?? [], head: `head-${headVersion}`, commitsAhead };
       },
       close: async () => {
         this.calls.push(`close ${branch}`);
@@ -357,5 +391,9 @@ class SpyHostTestRunner implements HostTestRunner {
     this.calls.push(`host test ${branch}`);
     const log = this.failureLogs.shift();
     return log ? { passed: false, log } : { passed: true, log: "" };
+  }
+
+  async release(branch: string) {
+    this.calls.push(`release ${branch}`);
   }
 }

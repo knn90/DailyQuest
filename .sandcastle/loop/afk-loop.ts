@@ -31,11 +31,18 @@ export interface LocalBranch {
   readonly leftover: boolean;
 }
 
+export interface WorktreeState {
+  readonly dirty: boolean;
+  readonly changedFiles: string[];
+  readonly head: string;
+  readonly commitsAhead: number;
+}
+
 export interface AgentSession {
   readonly worktreePath: string;
   gitSnapshot(): Promise<string>;
-  implement(feedback?: string): Promise<{ commits: number }>;
-  prepareHostTest(): Promise<{ dirty: boolean; changedFiles: string[] }>;
+  implement(feedback?: string): Promise<void>;
+  inspect(): Promise<WorktreeState>;
   close(): Promise<void>;
   abandon(): Promise<void>;
 }
@@ -48,6 +55,7 @@ export interface Agents {
 
 export interface HostTestRunner {
   run(worktreePath: string, branch: string): Promise<{ passed: boolean; log: string }>;
+  release(branch: string): Promise<void>;
 }
 
 export type Outcome =
@@ -71,7 +79,8 @@ export const readyForAgent = "ready-for-agent";
 const readyForHuman = "ready-for-human";
 const priorities = ["priority:p0", "priority:p1", "priority:p2"];
 const attemptBudget = 3;
-const dirtyFeedback = "Your last run left uncommitted changes. Commit all changes: the host only tests a clean HEAD.";
+export const dirtyFeedback = "Your last run left uncommitted changes. Commit all changes: the host only tests a clean HEAD.";
+const unchangedHeadFeedback = "Your last run made no new commits, so these failures still stand:";
 
 export function issueBranchPrefix(issueNumber: number): string {
   return `issue/${issueNumber}-`;
@@ -128,35 +137,39 @@ async function runSession(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> 
     outcome = await spendAttempts(issue, branch, session, loop.hostTests);
     return outcome;
   } finally {
-    if (outcome?.kind === "git-changed") await session.abandon();
-    else await session.close();
+    try {
+      if (outcome?.kind === "git-changed") await session.abandon();
+      else await session.close();
+    } finally {
+      await loop.hostTests.release(branch);
+    }
   }
 }
 
 async function spendAttempts(issue: Issue, branch: string, session: AgentSession, hostTests: HostTestRunner): Promise<Outcome> {
-  let commits = 0;
-  let headFailedHostTests = false;
+  let lastFailure: { head: string; log: string } | undefined;
   let feedback: string | undefined;
   for (let failures = 0; failures < attemptBudget; failures++) {
     const snapshot = await session.gitSnapshot();
-    const newCommits = (await session.implement(feedback)).commits;
+    await session.implement(feedback);
     if ((await session.gitSnapshot()) !== snapshot) return { issue: issue.number, kind: "git-changed" };
-    commits += newCommits;
-    if (newCommits > 0) headFailedHostTests = false;
 
-    const { dirty, changedFiles } = await session.prepareHostTest();
-    if (dirty) {
+    const worktree = await session.inspect();
+    if (worktree.dirty) {
       feedback = dirtyFeedback;
       continue;
     }
-    if (commits === 0) return { issue: issue.number, kind: "no-commits" };
-    const guarded = changedFiles.filter(isGuarded);
+    if (worktree.commitsAhead === 0) return { issue: issue.number, kind: "no-commits" };
+    const guarded = worktree.changedFiles.filter(isGuarded);
     if (guarded.length > 0) return { issue: issue.number, kind: "handoff", reason: "diff-guard", files: guarded };
-    if (headFailedHostTests) continue;
+    if (worktree.head === lastFailure?.head) {
+      feedback = `${unchangedHeadFeedback}\n\n${lastFailure.log}`;
+      continue;
+    }
 
     const testRun = await hostTests.run(session.worktreePath, branch);
     if (testRun.passed) return { issue: issue.number, kind: "pull-request", branch };
-    headFailedHostTests = true;
+    lastFailure = { head: worktree.head, log: testRun.log };
     feedback = testRun.log;
   }
   return { issue: issue.number, kind: "handoff", reason: "attempt-budget", log: feedback ?? "" };
@@ -167,7 +180,7 @@ function isGuarded(path: string): boolean {
   const file = segments.at(-1) ?? "";
   return (
     segments[0] === ".sandcastle" ||
-    ["Package.swift", "Package.resolved"].includes(file) ||
+    /^Package(@swift-[\d.]+)?\.(swift|resolved)$/.test(file) ||
     [".pbxproj", ".xcconfig", ".sh"].some((extension) => file.endsWith(extension)) ||
     segments.slice(0, -1).some((dir) => dir === ".swiftpm" || dir === "scripts" || dir.endsWith(".xcodeproj") || dir.endsWith(".xcworkspace"))
   );

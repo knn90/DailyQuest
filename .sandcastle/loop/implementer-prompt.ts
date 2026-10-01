@@ -4,13 +4,24 @@ import { repo } from "./host.js";
 export const completionSignal = "<promise>COMPLETE</promise>";
 
 export function implementerPrompt(issue: Issue, branch: string, feedback?: string): string {
-  const prompt = `You are the Implementer for issue #${issue.number} of ${repo}, working on branch \`${branch}\`.
+  const hostFeedback = feedback
+    ? `
+
+Your last run failed on the Mac host. Fix this first:
+
+<host-feedback>
+${feedback}
+</host-feedback>`
+    : "";
+  const feedbackDone = feedback ? ", every failure in <host-feedback> is fixed" : "";
+
+  return `You are the Implementer for issue #${issue.number} of ${repo}, working on branch \`${branch}\`.
 
 <issue>
 # ${issue.title}
 
 ${issue.body}
-</issue>
+</issue>${hostFeedback}
 
 How to work:
 
@@ -20,13 +31,5 @@ How to work:
 - Commit every change on this branch as \`[#${issue.number}] - Imperative summary\`.
 - You have no GitHub access. The host pushes, opens the PR and updates the issue.
 
-Done means every acceptance criterion in the issue has a test and the code for it, all committed, and \`git status\` is clean. Then reply with ${completionSignal}.`;
-  if (!feedback) return prompt;
-  return `${prompt}
-
-Your last Attempt failed on the Mac host. Fix this first:
-
-<host-feedback>
-${feedback}
-</host-feedback>`;
+Done means every acceptance criterion in the issue has a test and the code for it${feedbackDone}, all committed, and \`git status\` is clean. Then reply with ${completionSignal}.`;
 }
