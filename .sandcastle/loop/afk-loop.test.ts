@@ -150,7 +150,16 @@ describe("runAfkLoop", () => {
     const outcomes = await sut.run();
 
     assert.deepEqual(outcomes, [
-      { issue: 1, kind: "handoff", branch, hasCommits: true, reason: "attempt-budget", log: "error: three", rawLog: `raw/${branch}` },
+      {
+        issue: 1,
+        kind: "handoff",
+        branch,
+        reason: "attempt-budget",
+        hasCommits: true,
+        log: "error: three",
+        rawLog: `raw/${branch}`,
+        pullRequest: `https://pr/${branch}`,
+      },
     ]);
     assert.equal(agents.feedback.length, 3);
     assert.deepEqual(calls.slice(-6), [
@@ -161,7 +170,9 @@ describe("runAfkLoop", () => {
       `open PR ${branch}`,
       "comment on #1",
     ]);
-    assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #1\.[\s\S]*Attempt budget[\s\S]*raw\/issue\/1-issue-1[\s\S]*error: three/);
+    assert.equal(tracker.pullRequests[0]?.title, "[#1] - Handoff: Issue 1");
+    assert.match(tracker.pullRequests[0]?.body ?? "", /^Refs #1\.[\s\S]*Attempt budget[\s\S]*raw\/issue\/1-issue-1[\s\S]*error: three/);
+    assert.match(tracker.comments[0] ?? "", /To requeue for the loop: close the PR, delete `issue\/1-issue-1` on GitHub, remove the local/);
     assert.match(tracker.comments[0] ?? "", /Attempt budget[\s\S]*https:\/\/pr\/issue\/1-issue-1/);
     assert.doesNotMatch(tracker.comments[0] ?? "", /error: three/);
   });
@@ -175,12 +186,12 @@ describe("runAfkLoop", () => {
     const outcomes = await sut.run();
 
     assert.deepEqual(outcomes, [
-      { issue: 1, kind: "handoff", branch: "issue/1-issue-1", hasCommits: false, reason: "attempt-budget", log: dirtyFeedback },
+      { issue: 1, kind: "handoff", branch: "issue/1-issue-1", reason: "attempt-budget", hasCommits: false, log: dirtyFeedback },
     ]);
     assert.deepEqual(tracker.pushed, []);
     assert.deepEqual(tracker.pullRequests, []);
     assert.deepEqual(calls.slice(-2), ["relabel #1: -ready-for-agent +ready-for-human", "comment on #1"]);
-    assert.match(tracker.comments[0] ?? "", /no PR[\s\S]*local worktree[\s\S]*Commit all changes/);
+    assert.match(tracker.comments[0] ?? "", /uncommitted work, in its local worktree[\s\S]*Commit all changes[\s\S]*To requeue for the loop: remove the local/);
   });
 
   test("a dirty last Attempt hands off with the commit feedback", async () => {
@@ -189,7 +200,15 @@ describe("runAfkLoop", () => {
     const outcomes = await sut.run();
 
     assert.deepEqual(outcomes, [
-      { issue: 1, kind: "handoff", branch: "issue/1-issue-1", hasCommits: true, reason: "attempt-budget", log: dirtyFeedback },
+      {
+        issue: 1,
+        kind: "handoff",
+        branch: "issue/1-issue-1",
+        reason: "attempt-budget",
+        hasCommits: true,
+        log: dirtyFeedback,
+        pullRequest: "https://pr/issue/1-issue-1",
+      },
     ]);
   });
 
@@ -203,15 +222,16 @@ describe("runAfkLoop", () => {
         issue: 1,
         kind: "handoff",
         branch: "issue/1-issue-1",
-        hasCommits: true,
         reason: "attempt-budget",
-        log: `${dirtyFeedback}\n\nLast Host test run failure:\n\nerror: two`,
+        hasCommits: true,
+        log: `${dirtyFeedback}\n\nThe Host test run before it reported:\n\nerror: two`,
         rawLog: "raw/issue/1-issue-1",
+        pullRequest: "https://pr/issue/1-issue-1",
       },
     ]);
   });
 
-  test("a failed PR still comments the details, and the loop moves on", async () => {
+  test("a failed Handoff PR still comments the details and the pushed branch, and the loop moves on", async () => {
     const { sut, agents, tracker, calls } = makeSUT({
       issues: [issue(1), issue(2)],
       runs: { 1: [{ dirty: true }, { dirty: true }, { dirty: true }] },
@@ -222,7 +242,7 @@ describe("runAfkLoop", () => {
 
     assert.equal(outcomes[0]?.kind, "handoff");
     assert.ok(calls.includes("relabel #1: -ready-for-agent +ready-for-human"));
-    assert.match(tracker.comments[0] ?? "", /PR[\s\S]*failed[\s\S]*Commit all changes/);
+    assert.match(tracker.comments[0] ?? "", /is pushed; opening its PR failed[\s\S]*Commit all changes[\s\S]*To requeue for the loop: delete/);
     assert.deepEqual(agents.startedIssues, [1, 2]);
   });
 
@@ -234,7 +254,7 @@ describe("runAfkLoop", () => {
 
     const body = tracker.pullRequests[0]?.body ?? "";
     assert.ok(body.length < 65_536);
-    assert.match(body, /… truncated\n```$/);
+    assert.match(body, /… truncated\n```\n/);
   });
 
   test("a Handoff log is fenced past any backticks it holds", async () => {
@@ -297,7 +317,7 @@ describe("runAfkLoop", () => {
     assert.deepEqual(calls.slice(closed, closed + 2), ["close issue/1-issue-1", "release issue/1-issue-1"]);
   });
 
-  test("the Diff guard hands off a branch touching build configuration or loop tooling without a Host test run", async () => {
+  test("the Diff guard hands off a branch touching build configuration or loop tooling, unpushed and without a Host test run", async () => {
     const changedFiles = [
       "Features/Today/Sources/Today/TodayView.swift",
       "Features/Today/Sources/Today/PackageView.swift",
@@ -317,12 +337,13 @@ describe("runAfkLoop", () => {
     const outcomes = await sut.run();
 
     assert.deepEqual(outcomes, [
-      { issue: 1, kind: "handoff", branch: "issue/1-issue-1", hasCommits: true, reason: "diff-guard", files: changedFiles.slice(2) },
+      { issue: 1, kind: "handoff", branch: "issue/1-issue-1", reason: "diff-guard", files: changedFiles.slice(2) },
     ]);
     assert.equal(hostTestRuns(calls), 0);
-    assert.deepEqual(tracker.pushed, ["issue/1-issue-1"]);
-    assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #1\.[\s\S]*Diff guard[\s\S]*\.sandcastle\/afk\.ts/);
-    assert.deepEqual(calls.slice(-1), ["comment on #1"]);
+    assert.deepEqual(tracker.pushed, []);
+    assert.deepEqual(tracker.pullRequests, []);
+    assert.deepEqual(calls.slice(-2), ["relabel #1: -ready-for-agent +ready-for-human", "comment on #1"]);
+    assert.match(tracker.comments[0] ?? "", /Diff guard[\s\S]*stays local[\s\S]*\.sandcastle\/afk\.ts[\s\S]*To requeue for the loop: remove the local/);
   });
 
   test("a .git change aborts the loop before any host git or Host test run", async () => {

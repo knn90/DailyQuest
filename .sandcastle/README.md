@@ -41,7 +41,10 @@ Works Eligible issues one at a time, up to the cap: an Opus Implementer in Docke
 
 - Diff guard: a branch touching a package manifest (`Package.swift`, `Package@swift-*.swift`), `Package.resolved`, Xcode project/scheme/config files, `.swiftpm/`, scripts, `.github/` or `.sandcastle/` is handed off untested.
 - The container is paused whenever the host runs git or tests. A change to `.git/config`, `.git/hooks` or worktree git pointers during a run aborts the loop: the container is removed, the worktree left for inspection, and `.sandcastle/git-changed` blocks the next run. Once `.git` is checked, delete the flag and the issue's branch.
-- Handoff: the issue moves from `ready-for-agent` to `ready-for-human`, then the branch is pushed as a PR holding the filtered last failure log (or the guarded files) and the issue gets a comment linking it. With no commits, or if the PR fails, the details go in the comment instead. The loop moves on.
+- Handoff: the issue moves from `ready-for-agent` to `ready-for-human` and gets a comment, then the loop moves on.
+  - Attempt budget spent: the branch is pushed as a `[#n] - Handoff: …` PR that `Refs` the issue and holds the last Attempt's filtered feedback. With no commits, or if the PR fails, the feedback goes in the comment.
+  - Diff guard: the branch stays local and the comment lists the guarded files.
+  - To requeue: close the PR, delete the branch on GitHub and locally (with its worktree), relabel the issue `ready-for-agent`.
 - Logs: `.sandcastle/logs/` (Implementer runs, raw Host test output). DerivedData: `~/Library/Caches/DailyQuest-sandcastle/<branch>/`, deleted when the issue's run ends.
 
 ## Tests
