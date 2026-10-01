@@ -22,7 +22,7 @@ _Avoid_: CI, build
 One agent run followed by its Host test run.
 
 **Attempt budget**:
-The 3 failed Attempts an issue may spend, shared by Implementer and Reviewer. A dirty worktree after an agent run counts as a failure.
+The 3 failed Attempts an issue may spend, shared by Implementer and Reviewer. A dirty worktree after an agent run counts as a failure. The Implementer's green Attempt and a Reviewer run with no new commits spend none.
 _Avoid_: retries, max tries
 
 **Diff guard**:

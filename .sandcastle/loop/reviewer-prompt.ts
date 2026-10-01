@@ -1,8 +1,8 @@
 import type { Issue } from "./afk-loop.js";
 import { repo } from "./host.js";
-import { completionSignal, hostFeedbackBlock } from "./implementer-prompt.js";
+import { completionSignal, hostFeedbackBlock, hostFeedbackDone } from "./prompt-parts.js";
 
-export interface Review {
+export interface ReviewBrief {
   readonly issue: Issue;
   readonly branch: string;
   readonly base: string;
@@ -10,9 +10,7 @@ export interface Review {
   readonly feedback?: string;
 }
 
-export function reviewerPrompt({ issue, branch, base, standards, feedback }: Review): string {
-  const feedbackDone = feedback ? ", every failure in <host-feedback> is fixed" : "";
-
+export function reviewerPrompt({ issue, branch, base, standards, feedback }: ReviewBrief): string {
   return `You are the Reviewer for issue #${issue.number} of ${repo}, working on branch \`${branch}\`. The Implementer's work on it passed the Mac host's full test suite.
 
 <issue>
@@ -37,5 +35,5 @@ How to work:
 - Commit every fix on this branch as \`[#${issue.number}] - Imperative summary\`.
 - You have no GitHub access. The host pushes, opens the PR and updates the issue.
 
-Done means every finding is fixed or answered${feedbackDone}, all committed, and \`git status\` is clean. Then reply with ${completionSignal}.`;
+Done means every finding is fixed or answered${hostFeedbackDone(feedback)}, all committed, and \`git status\` is clean. Then reply with ${completionSignal}.`;
 }

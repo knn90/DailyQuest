@@ -95,7 +95,7 @@ export const dirtyFeedback = "Your last run left uncommitted changes. Commit all
 const unchangedHeadFeedback = "Your last run made no new commits, so these failures still stand:";
 const maxFencedChars = 60_000;
 const implementedBy = "Implemented by the AFK loop's Implementer in Docker.";
-const reviewedBy = "Reviewed and fixed by the loop's Reviewer.";
+const reviewedBy = "Reviewed by the AFK loop's Reviewer in Docker; its fixes, if any, are on the branch.";
 
 export function issueBranchPrefix(issueNumber: number): string {
   return `issue/${issueNumber}-`;
@@ -180,7 +180,12 @@ async function spendAttempts(issue: Issue, branch: string, session: AgentSession
       failures += 1;
       continue;
     }
-    if (worktree.commitsAhead === 0) return { issue: issue.number, kind: "no-commits" };
+    if (worktree.commitsAhead === 0) {
+      if (!lastGreen) return { issue: issue.number, kind: "no-commits" };
+      feedback = lostCommitsFeedback(lastGreen);
+      failures += 1;
+      continue;
+    }
     const guarded = worktree.changedFiles.filter(isGuarded);
     if (guarded.length > 0) return { issue: issue.number, kind: "handoff", branch, reason: "diff-guard", files: guarded };
     if (worktree.head === lastGreen) return { issue: issue.number, kind: "pull-request", branch };
@@ -194,6 +199,7 @@ async function spendAttempts(issue: Issue, branch: string, session: AgentSession
     if (testRun.passed) {
       if (lastGreen) return { issue: issue.number, kind: "pull-request", branch };
       lastGreen = worktree.head;
+      lastFailure = undefined;
       feedback = undefined;
       continue;
     }
@@ -213,6 +219,10 @@ async function spendAttempts(issue: Issue, branch: string, session: AgentSession
     ...(lastFailure ? { rawLog: hostTests.rawLogPath(branch) } : {}),
     ...(lastGreen ? { lastGreen } : {}),
   };
+}
+
+function lostCommitsFeedback(lastGreen: string): string {
+  return `Your last run removed the branch's commits. Restore them: the last commit that passed on the host is ${lastGreen}.`;
 }
 
 function isGuarded(path: string): boolean {
@@ -236,7 +246,7 @@ async function openPullRequest(issue: Issue, branch: string, tracker: Tracker) {
       `Closes #${issue.number}.`,
       implementedBy,
       reviewedBy,
-      "Verified: the Host test run passed after review (every package's tests and the app build on the iPhone 17 simulator).",
+      "Verified: the Host test run passed on the reviewed commit (every package's tests and the app build on the iPhone 17 simulator).",
     ].join("\n\n"),
     label: readyForHuman,
   });
@@ -282,7 +292,7 @@ export function describeHandoff(handoff: HandoffOutcome): { why: string; details
   }
   const rawLog = handoff.rawLog ? `; raw log on the host: \`${handoff.rawLog}\`` : "";
   const why = handoff.lastGreen
-    ? `the Attempt budget (${attemptBudget}) ran out with the Reviewer's fixes failing the Host test run (last green at \`${handoff.lastGreen}\`)`
+    ? `the Attempt budget (${attemptBudget}) ran out in review, after the Implementer's green Host test run (last green at \`${handoff.lastGreen}\`)`
     : `the Attempt budget (${attemptBudget}) ran out without a green Host test run`;
   return {
     why,

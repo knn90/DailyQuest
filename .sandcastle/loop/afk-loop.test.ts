@@ -193,7 +193,39 @@ describe("runAfkLoop", () => {
         pullRequest: `https://pr/${branch}`,
       },
     ]);
-    assert.match(tracker.pullRequests[0]?.body ?? "", /Reviewer[\s\S]*last green at `head-1`[\s\S]*error: three/);
+    assert.match(tracker.pullRequests[0]?.body ?? "", /in review[\s\S]*last green at `head-1`[\s\S]*error: three/);
+  });
+
+  test("an Attempt budget spent on a dirty Reviewer hands off without the Implementer's fixed failure", async () => {
+    const { sut } = makeSUT({
+      issues: [issue(1)],
+      runs: { 1: [{}, {}, { dirty: true }, { dirty: true }] },
+      hostTestFailures: ["error: implementer"],
+    });
+
+    const outcomes = await sut.run();
+
+    assert.deepEqual(outcomes, [
+      {
+        issue: 1,
+        kind: "handoff",
+        branch: "issue/1-issue-1",
+        reason: "attempt-budget",
+        hasCommits: true,
+        log: dirtyFeedback,
+        lastGreen: "head-2",
+        pullRequest: "https://pr/issue/1-issue-1",
+      },
+    ]);
+  });
+
+  test("a Reviewer that removes the branch's commits is a failed Attempt pointed at the last green commit", async () => {
+    const { sut, agents } = makeSUT({ issues: [issue(1)], runs: { 1: [{}, { commits: -1 }, {}] } });
+
+    const outcomes = await sut.run();
+
+    assert.equal(outcomes[0]?.kind, "pull-request");
+    assert.match(agents.reviewFeedback[1] ?? "", /removed the branch's commits[\s\S]*head-1/);
   });
 
   test("a Reviewer leaving a dirty worktree is a failed Attempt that asks it for a commit", async () => {
@@ -585,7 +617,7 @@ class SpyAgents implements Agents {
       runIndex += 1;
       const commits = run().commits ?? 1;
       commitsAhead += commits;
-      if (commits > 0 || run().movesHead) headVersion += 1;
+      if (commits !== 0 || run().movesHead) headVersion += 1;
       if (run().changesGit) gitState += 1;
     };
     return {
