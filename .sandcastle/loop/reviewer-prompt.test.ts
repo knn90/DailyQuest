@@ -24,6 +24,15 @@ describe("reviewerPrompt", () => {
     assert.match(prompt, /Commit every fix on this branch as `\[#7\] - Imperative summary`/);
   });
 
+  test("a run with host feedback fixes only that, without another review", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt("error: boom");
+
+    assert.ok(!prompt.includes("code-review"));
+    assert.match(prompt, /Fix only what <host-feedback> reports/);
+  });
+
   test("a first run carries no host feedback", () => {
     const sut = makeSUT();
 
