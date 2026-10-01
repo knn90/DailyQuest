@@ -9,7 +9,6 @@ import Foundation
         id: id,
         title: "Read",
         details: "I am a reader",
-        tinyVersion: "Read one page",
         schedule: .weekdays([.monday, .wednesday, .friday]),
         cueTime: DateComponents(hour: 7, minute: 30),
         createdAt: createdAt
@@ -18,7 +17,6 @@ import Foundation
         id: id,
         title: "Read",
         details: "I am a reader",
-        tinyVersion: "Read one page",
         schedule: .weekdays([.friday, .monday, .wednesday]),
         cueTime: DateComponents(hour: 7, minute: 30),
         createdAt: createdAt

@@ -77,11 +77,6 @@ public final class HabitViewModel {
         set { draft.details = newValue.isEmpty ? nil : newValue }
     }
 
-    public var tinyVersion: String {
-        get { draft.tinyVersion ?? "" }
-        set { draft.tinyVersion = newValue.isEmpty ? nil : newValue }
-    }
-
     public var isDaily: Bool {
         get { draft.schedule == .daily }
         set {
@@ -159,7 +154,6 @@ public final class HabitViewModel {
         draft = HabitDraft(
             title: habit.title,
             details: habit.details,
-            tinyVersion: habit.tinyVersion,
             schedule: habit.schedule,
             cueTime: habit.cueTime
         )
@@ -214,7 +208,6 @@ public final class HabitViewModel {
                         id: id,
                         title: draft.title.trimmingCharacters(in: .whitespacesAndNewlines),
                         details: draft.details,
-                        tinyVersion: draft.tinyVersion,
                         schedule: draft.schedule,
                         cueTime: draft.cueTime,
                         createdAt: base.createdAt,

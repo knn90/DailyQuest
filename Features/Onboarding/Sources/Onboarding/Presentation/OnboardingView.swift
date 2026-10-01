@@ -117,14 +117,9 @@ private struct StarterRow: View {
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: theme.spacing.md) {
-                VStack(alignment: .leading, spacing: theme.spacing.xs) {
-                    Text(starter.title)
-                        .font(theme.fonts.body)
-                        .foregroundStyle(theme.colors.textPrimary)
-                    Text(starter.tinyVersion)
-                        .font(theme.fonts.caption)
-                        .foregroundStyle(theme.colors.textSecondary)
-                }
+                Text(starter.title)
+                    .font(theme.fonts.body)
+                    .foregroundStyle(theme.colors.textPrimary)
                 Spacer()
                 CheckBadge(isChecked: isSelected)
                     .accessibilityHidden(true)

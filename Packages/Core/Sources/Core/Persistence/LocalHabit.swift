@@ -6,7 +6,6 @@ public final class LocalHabit {
     @Attribute(.unique) public var id: UUID
     public var title: String
     public var details: String?
-    public var tinyVersion: String?
     public var scheduleKindRaw: String
     public var scheduleWeekdays: [Int]
     public var cueHour: Int?
@@ -21,7 +20,6 @@ public final class LocalHabit {
         id: UUID,
         title: String,
         details: String? = nil,
-        tinyVersion: String? = nil,
         scheduleKindRaw: String,
         scheduleWeekdays: [Int] = [],
         cueHour: Int? = nil,
@@ -32,7 +30,6 @@ public final class LocalHabit {
         self.id = id
         self.title = title
         self.details = details
-        self.tinyVersion = tinyVersion
         self.scheduleKindRaw = scheduleKindRaw
         self.scheduleWeekdays = scheduleWeekdays
         self.cueHour = cueHour
@@ -58,7 +55,6 @@ public extension LocalHabit {
             id: habit.id,
             title: habit.title,
             details: habit.details,
-            tinyVersion: habit.tinyVersion,
             scheduleKindRaw: kind,
             scheduleWeekdays: weekdays,
             cueHour: habit.cueTime?.hour,
@@ -83,7 +79,6 @@ public extension LocalHabit {
             id: id,
             title: title,
             details: details,
-            tinyVersion: tinyVersion,
             schedule: schedule,
             cueTime: cue,
             createdAt: createdAt,

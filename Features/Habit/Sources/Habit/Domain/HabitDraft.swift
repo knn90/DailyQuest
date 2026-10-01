@@ -6,20 +6,17 @@ public struct HabitDraft: Equatable, Sendable {
 
     public var title: String
     public var details: String?
-    public var tinyVersion: String?
     public var schedule: Schedule
     public var cueTime: DateComponents?
 
     public init(
         title: String = "",
         details: String? = nil,
-        tinyVersion: String? = nil,
         schedule: Schedule = .daily,
         cueTime: DateComponents? = nil
     ) {
         self.title = title
         self.details = details
-        self.tinyVersion = tinyVersion
         self.schedule = schedule
         self.cueTime = cueTime
     }

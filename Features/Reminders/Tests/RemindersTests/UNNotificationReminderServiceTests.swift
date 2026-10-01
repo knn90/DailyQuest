@@ -38,6 +38,25 @@ struct UNNotificationReminderServiceTests {
         #expect(trigger.dateComponents.weekday == nil)
     }
 
+    @Test("a request without a body leaves the notification body empty")
+    func requestWithoutBodyLeavesBodyEmpty() async throws {
+        let spy = SpyNotificationScheduler()
+        let service = UNNotificationReminderService(scheduler: spy)
+        let request = ReminderRequest(
+            habitId: UUID(),
+            title: "Read",
+            body: nil,
+            schedule: .daily,
+            cueTime: DateComponents(hour: 8, minute: 30)
+        )
+
+        try await service.schedule(request)
+
+        let notification = try #require(spy.added.first)
+        #expect(notification.content.title == "Read")
+        #expect(notification.content.body.isEmpty)
+    }
+
     @Test("an empty weekday set schedules nothing (but still clears existing reminders)")
     func emptyWeekdaysSchedulesNothing() async throws {
         let id = UUID()

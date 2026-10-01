@@ -35,7 +35,6 @@ struct LocalHabitRoundTripTests {
             id: UUID(),
             title: "Read",
             details: "I am a reader",
-            tinyVersion: "Read one page",
             schedule: .weekdays([.monday, .wednesday, .friday]),
             cueTime: DateComponents(hour: 7, minute: 30),
             createdAt: Date(timeIntervalSince1970: 0)

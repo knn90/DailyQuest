@@ -29,8 +29,6 @@ public struct LocalOnboardingService: OnboardingService {
             let habit = Habit(
                 id: makeID(),
                 title: starter.title,
-                details: starter.details,
-                tinyVersion: starter.tinyVersion,
                 schedule: .daily,
                 cueTime: starter.cueTime,
                 createdAt: now()

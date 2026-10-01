@@ -28,7 +28,6 @@ public struct HabitView: View {
                     HeatmapSection(points: viewModel.heatmapPoints)
                 }
                 DetailsSection(viewModel: viewModel)
-                TinyVersionSection(viewModel: viewModel)
                 ScheduleSection(viewModel: viewModel)
                 CueSection(viewModel: viewModel)
                 if viewModel.isEditing {
@@ -130,16 +129,6 @@ private struct DetailsSection: View {
             TextField("Title", text: $viewModel.title)
             ValidationLabel(errors: viewModel.validationErrors, candidates: [.emptyTitle, .titleTooLong])
             TextField("I am the type of person who…", text: $viewModel.details)
-        }
-    }
-}
-
-private struct TinyVersionSection: View {
-    @Bindable var viewModel: HabitViewModel
-
-    var body: some View {
-        Section("2-minute version") {
-            TextField("What's the 2-minute version?", text: $viewModel.tinyVersion)
         }
     }
 }

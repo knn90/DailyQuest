@@ -27,19 +27,15 @@ struct HabitViewModelTests {
         #expect(sut.validationErrors.isEmpty)
     }
 
-    @Test("identity tag and tiny version map empty strings to nil")
-    func optionalTextMapsEmptyToNil() {
+    @Test("details maps empty strings to nil")
+    func detailsMapsEmptyToNil() {
         let sut = makeSUT(mode: .create)
 
         sut.details = "Reader"
-        sut.tinyVersion = "One page"
         #expect(sut.draft.details == "Reader")
-        #expect(sut.draft.tinyVersion == "One page")
 
         sut.details = ""
-        sut.tinyVersion = ""
         #expect(sut.draft.details == nil)
-        #expect(sut.draft.tinyVersion == nil)
     }
 
     // MARK: - schedule
@@ -546,11 +542,10 @@ struct HabitViewModelTests {
     private func makeHabit(
         title: String = "Read",
         details: String? = nil,
-        tinyVersion: String? = nil,
         schedule: Schedule,
         createdAt: Date = Date(timeIntervalSince1970: 0)
     ) -> Habit {
-        Habit(id: UUID(), title: title, details: details, tinyVersion: tinyVersion, schedule: schedule, createdAt: createdAt)
+        Habit(id: UUID(), title: title, details: details, schedule: schedule, createdAt: createdAt)
     }
 
     private func completion(_ habit: Habit, _ date: Date) -> HabitCompletion {

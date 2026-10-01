@@ -28,7 +28,6 @@ struct SwiftDataHabitStoreTests {
             id: original.id,
             title: "Read more",
             details: "Reader",
-            tinyVersion: "One page",
             schedule: .weekdays([.monday, .friday]),
             cueTime: DateComponents(hour: 7, minute: 30),
             createdAt: original.createdAt

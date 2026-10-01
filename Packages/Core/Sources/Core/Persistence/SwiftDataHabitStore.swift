@@ -16,7 +16,6 @@ public actor SwiftDataHabitStore {
         let local = try requireLocalHabit(id: habit.id)
         local.title = habit.title
         local.details = habit.details
-        local.tinyVersion = habit.tinyVersion
         switch habit.schedule {
         case .daily:
             local.scheduleKindRaw = "daily"

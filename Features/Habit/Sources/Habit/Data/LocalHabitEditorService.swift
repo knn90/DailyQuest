@@ -32,7 +32,6 @@ public struct LocalHabitEditorService: HabitEditorService {
             id: makeID(),
             title: draft.title.trimmingCharacters(in: .whitespacesAndNewlines),
             details: draft.details,
-            tinyVersion: draft.tinyVersion,
             schedule: draft.schedule,
             cueTime: draft.cueTime,
             createdAt: now()

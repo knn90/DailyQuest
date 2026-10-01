@@ -27,7 +27,6 @@ enum DebugSeed {
             id: demoHabitId,
             title: "Meditate",
             details: "shows up for themselves every day",
-            tinyVersion: "Take one deep breath",
             schedule: .daily,
             createdAt: createdAt
         )

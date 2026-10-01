@@ -51,7 +51,9 @@ extension UNNotificationReminderService {
     static func notificationRequests(for request: ReminderRequest) -> [UNNotificationRequest] {
         let content = UNMutableNotificationContent()
         content.title = request.title
-        content.body = request.body
+        if let body = request.body {
+            content.body = body
+        }
         content.sound = .default
 
         let prefix = identifierPrefix(for: request.habitId)
