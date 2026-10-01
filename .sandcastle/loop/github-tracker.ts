@@ -46,9 +46,8 @@ export const githubTracker: Tracker = {
     hostGitWithGitHub("push", repoUrl, `refs/heads/${branch}:refs/heads/${branch}`);
   },
 
-  async openPullRequest({ branch, title, body, label, draft }) {
-    const args = ["pr", "create", "-R", repo, "--base", "main", "--head", branch, "--title", title, "--body", body, "--label", label];
-    return gh(...args, ...(draft ? ["--draft"] : [])).trim();
+  async openPullRequest({ branch, title, body, label }) {
+    return gh("pr", "create", "-R", repo, "--base", "main", "--head", branch, "--title", title, "--body", body, "--label", label).trim();
   },
 
   async comment(issueNumber, body) {

@@ -18,7 +18,7 @@ function report(outcome: Outcome): string {
   switch (outcome.kind) {
     case "handoff": {
       const reason = outcome.reason === "diff-guard" ? `Diff guard: ${outcome.files.join(", ")}` : "Attempt budget spent";
-      return `handoff (${outcome.hasCommits ? "draft PR" : "no commits, no PR"}), ${reason}`;
+      return `handoff (${outcome.hasCommits ? "PR" : "no commits, no PR"}), ${reason}`;
     }
     case "git-changed":
       return ".git changed, loop aborted";

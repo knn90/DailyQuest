@@ -17,7 +17,6 @@ export interface PullRequest {
   readonly title: string;
   readonly body: string;
   readonly label: string;
-  readonly draft: boolean;
 }
 
 export interface Relabel {
@@ -216,7 +215,6 @@ async function openPullRequest(issue: Issue, branch: string, tracker: Tracker) {
       "Verified: the Host test run passed (every package's tests and the app build on the iPhone 17 simulator). No Reviewer yet (#175).",
     ].join("\n\n"),
     label: readyForHuman,
-    draft: false,
   });
   await tracker.relabel(issue.number, { remove: readyForAgent });
 }
@@ -237,12 +235,11 @@ async function handOff(issue: Issue, handoff: HandoffOutcome, tracker: Tracker) 
       title: pullRequestTitle(issue),
       body: [`Closes #${issue.number}.`, headline, details].join("\n\n"),
       label: readyForHuman,
-      draft: true,
     });
-    await tracker.comment(issue.number, `${headline}\n\nDraft PR: ${url}`);
+    await tracker.comment(issue.number, `${headline}\n\nPR: ${url}`);
   } catch (error) {
-    console.error(`Draft PR for #${issue.number} failed:`, error);
-    const noPullRequest = `The draft PR for \`${handoff.branch}\` failed (see the loop's output on the host), so the details are here.`;
+    console.error(`PR for #${issue.number} failed:`, error);
+    const noPullRequest = `The PR for \`${handoff.branch}\` failed (see the loop's output on the host), so the details are here.`;
     await tracker.comment(issue.number, [headline, noPullRequest, details].join("\n\n"));
   }
 }

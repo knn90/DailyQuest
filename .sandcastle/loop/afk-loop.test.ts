@@ -79,7 +79,6 @@ describe("runAfkLoop", () => {
     assert.equal(tracker.pullRequests[0]?.title, "[#12] - AFK loop tracer: pick issue → PR");
     assert.equal(tracker.pullRequests[0]?.label, "ready-for-human");
     assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #12\./);
-    assert.equal(tracker.pullRequests[0]?.draft, false);
   });
 
   test("a Leftover is discarded before the issue is redone", async () => {
@@ -140,7 +139,7 @@ describe("runAfkLoop", () => {
     assert.equal(hostTestRuns(calls), 1);
   });
 
-  test("three failed Attempts hand off: draft PR with the last failure log, comment, relabel", async () => {
+  test("three failed Attempts hand off: PR with the last failure log, comment, relabel", async () => {
     const { sut, agents, tracker, calls } = makeSUT({
       issues: [issue(1)],
       runs: { 1: [{}, { dirty: true }, {}] },
@@ -159,7 +158,7 @@ describe("runAfkLoop", () => {
       `release ${branch}`,
       "relabel #1: -ready-for-agent +ready-for-human",
       `push ${branch}`,
-      `open draft PR ${branch}`,
+      `open PR ${branch}`,
       "comment on #1",
     ]);
     assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #1\.[\s\S]*Attempt budget[\s\S]*raw\/issue\/1-issue-1[\s\S]*error: three/);
@@ -212,7 +211,7 @@ describe("runAfkLoop", () => {
     ]);
   });
 
-  test("a failed draft PR still comments the details, and the loop moves on", async () => {
+  test("a failed PR still comments the details, and the loop moves on", async () => {
     const { sut, agents, tracker, calls } = makeSUT({
       issues: [issue(1), issue(2)],
       runs: { 1: [{ dirty: true }, { dirty: true }, { dirty: true }] },
@@ -223,7 +222,7 @@ describe("runAfkLoop", () => {
 
     assert.equal(outcomes[0]?.kind, "handoff");
     assert.ok(calls.includes("relabel #1: -ready-for-agent +ready-for-human"));
-    assert.match(tracker.comments[0] ?? "", /draft PR[\s\S]*failed[\s\S]*Commit all changes/);
+    assert.match(tracker.comments[0] ?? "", /PR[\s\S]*failed[\s\S]*Commit all changes/);
     assert.deepEqual(agents.startedIssues, [1, 2]);
   });
 
@@ -322,7 +321,6 @@ describe("runAfkLoop", () => {
     ]);
     assert.equal(hostTestRuns(calls), 0);
     assert.deepEqual(tracker.pushed, ["issue/1-issue-1"]);
-    assert.equal(tracker.pullRequests[0]?.draft, true);
     assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #1\.[\s\S]*Diff guard[\s\S]*\.sandcastle\/afk\.ts/);
     assert.deepEqual(calls.slice(-1), ["comment on #1"]);
   });
@@ -429,7 +427,7 @@ class SpyTracker implements Tracker {
 
   async openPullRequest(pullRequest: PullRequest) {
     if (this.fixture.pullRequestFails) throw new Error("pull request rejected");
-    this.calls.push(`open ${pullRequest.draft ? "draft " : ""}PR ${pullRequest.branch}`);
+    this.calls.push(`open PR ${pullRequest.branch}`);
     this.pullRequests.push(pullRequest);
     return `https://pr/${pullRequest.branch}`;
   }
