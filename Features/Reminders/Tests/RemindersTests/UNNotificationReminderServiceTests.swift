@@ -41,7 +41,7 @@ struct UNNotificationReminderServiceTests {
     @Test("a request without a body leaves the notification body empty")
     func requestWithoutBodyLeavesBodyEmpty() async throws {
         let spy = SpyNotificationScheduler()
-        let service = UNNotificationReminderService(scheduler: spy)
+        let sut = makeSUT(scheduler: spy)
         let request = ReminderRequest(
             habitId: UUID(),
             title: "Read",
@@ -50,7 +50,7 @@ struct UNNotificationReminderServiceTests {
             cueTime: DateComponents(hour: 8, minute: 30)
         )
 
-        try await service.schedule(request)
+        try await sut.schedule(request)
 
         let notification = try #require(spy.added.first)
         #expect(notification.content.title == "Read")
@@ -197,6 +197,12 @@ struct UNNotificationReminderServiceTests {
 
         #expect(granted == false)
         #expect(spy.requestedOptions == [.alert, .sound, .badge])
+    }
+
+    // MARK: - Helpers
+
+    private func makeSUT(scheduler: SpyNotificationScheduler) -> UNNotificationReminderService {
+        UNNotificationReminderService(scheduler: scheduler)
     }
 }
 

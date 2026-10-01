@@ -36,14 +36,22 @@ struct HabitViewModelTests {
         #expect(sut.validationErrors.isEmpty)
     }
 
-    @Test("details maps empty strings to nil")
-    func detailsMapsEmptyToNil() {
+    @Test("details sets the draft's details")
+    func detailsSetsDraftDetails() {
         let sut = makeSUT(mode: .create)
 
         sut.details = "Reader"
+
         #expect(sut.draft.details == "Reader")
+    }
+
+    @Test("clearing details leaves the draft without details")
+    func detailsMapsEmptyToNil() {
+        let sut = makeSUT(mode: .create)
+        sut.details = "Reader"
 
         sut.details = ""
+
         #expect(sut.draft.details == nil)
     }
 

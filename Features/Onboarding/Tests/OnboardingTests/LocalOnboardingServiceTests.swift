@@ -60,9 +60,9 @@ struct LocalOnboardingServiceTests {
     @Test("seeds every catalog starter without details")
     func seedsCatalogWithoutDetails() async throws {
         let store = try makeStore()
-        let service = LocalOnboardingService(store: store, preferences: FakePreferencesStore())
+        let sut = makeSUT(store: store)
 
-        try await service.completeOnboarding(with: StarterHabit.catalog)
+        try await sut.completeOnboarding(with: StarterHabit.catalog)
 
         let habits = try await store.fetchActiveHabits()
         #expect(habits.count == StarterHabit.catalog.count)
@@ -102,5 +102,11 @@ struct LocalOnboardingServiceTests {
 
         #expect(try await store.fetchActiveHabits().isEmpty)
         #expect(prefs.hasOnboarded)
+    }
+
+    // MARK: - Helpers
+
+    private func makeSUT(store: SwiftDataHabitStore) -> LocalOnboardingService {
+        LocalOnboardingService(store: store, preferences: FakePreferencesStore())
     }
 }

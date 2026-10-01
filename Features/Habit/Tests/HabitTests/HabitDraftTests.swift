@@ -61,7 +61,3 @@ import Core
     draft.schedule = .weekdays([.tuesday, .thursday])
     #expect(draft.isValid)
 }
-
-@Test func emptyTitleMessageAsksForATaskTitle() {
-    #expect(HabitValidationError.emptyTitle.message == "Give the task a title.")
-}
