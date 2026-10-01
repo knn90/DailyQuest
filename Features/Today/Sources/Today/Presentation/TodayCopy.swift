@@ -1,4 +1,4 @@
-/// Today's user-facing wording, kept in one place so the views read it rather than inline it.
+/// Today's wording, and its preview names, kept in one place so the views read it rather than inline it.
 enum TodayCopy {
     static let addTaskAccessibilityLabel = "Add task"
     static let emptyStateTitle = "No tasks yet"
