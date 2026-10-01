@@ -1,16 +1,16 @@
 # DailyQuest
 
-Identity-first habit tracking for iOS. Every habit carries an **identity tag** — the person this habit votes for — and a **tiny version**: the smallest action that still counts, so skipping is never the easier option.
+A daily checklist for iOS: tasks on a schedule, a reminder at the right time, and a streak for showing up.
 
 The daily loop is two taps, twice a day: open Today to see what's due, check it off in the evening.
 
 ## Features
 
-- **Today** — habits due today, plus a collapsible *not scheduled today* section so every active habit stays reachable on any weekday.
-- **Habits** — create, edit, archive and delete in one screen, with inline validation, per-habit statistics and an 18-week completion heatmap.
-- **Streaks** — per-habit current streak, and an app-level streak on the widget.
-- **Reminders** — a local notification at each habit's cue time, rescheduled on launch.
-- **Home-screen widget** — today's habits, remaining count, next-up habit and streak, with one-tap completion via an App Intent and deep links back into the app.
+- **Today** — tasks due today, plus a collapsible *not scheduled today* section so every active task stays reachable on any weekday.
+- **Tasks** — create, edit, archive and delete in one screen, with inline validation, per-task statistics and an 18-week completion heatmap.
+- **Streaks** — per-task current streak, and an app-level streak on the widget.
+- **Reminders** — a local notification at each task's cue time, rescheduled on launch.
+- **Home-screen widget** — today's tasks, remaining count, next-up task and streak, with one-tap completion via an App Intent and deep links back into the app.
 
 Data is local only: SwiftData inside an App Group. No account, no server, no network calls, no analytics.
 

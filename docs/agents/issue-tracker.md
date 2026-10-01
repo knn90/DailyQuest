@@ -33,7 +33,7 @@ The git remote uses the SSH host alias `github-knn90` (see `~/.ssh/config`), so 
 
 Pick from `gh label list -R knn90/DailyQuest`: one type, one `area:*`, optionally one `priority:*`. Triage roles: `docs/agents/triage-labels.md`. Parent/roadmap issues are `/wayfinder` maps (`wayfinder:map`).
 
-## Sandcastle containers (planned, #169)
+## Sandcastle containers
 
 `gh auth switch` is a host-only step. Sandcastle containers get no GitHub token; the host orchestrator does every push, PR, label and comment using `GH_TOKEN`.
 
