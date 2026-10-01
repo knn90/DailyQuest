@@ -11,7 +11,7 @@ struct HabitCopyTests {
 
     @Test("details section reads Task, Title and Description")
     func detailsSection() {
-        #expect(HabitCopy.detailsHeader == "Task")
+        #expect(HabitCopy.taskSectionHeader == "Task")
         #expect(HabitCopy.titlePlaceholder == "Title")
         #expect(HabitCopy.detailsPlaceholder == "Description")
     }

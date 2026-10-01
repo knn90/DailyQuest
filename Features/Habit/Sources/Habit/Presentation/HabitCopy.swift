@@ -3,7 +3,7 @@ enum HabitCopy {
     static let newTitle = "New Task"
     static let editTitle = "Edit Task"
 
-    static let detailsHeader = "Task"
+    static let taskSectionHeader = "Task"
     static let titlePlaceholder = "Title"
     static let detailsPlaceholder = "Description"
 

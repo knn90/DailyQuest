@@ -1,6 +1,6 @@
 import Foundation
 
-/// A curated, ready-to-seed habit shown during onboarding. Unlike `Core.Habit`, the cue time is
+/// A curated, ready-to-seed starter task shown during onboarding. Unlike `Core.Habit`, the cue time is
 /// always present, so `cueTime` is non-optional here.
 public struct StarterHabit: Identifiable, Equatable, Sendable {
     public let id: String

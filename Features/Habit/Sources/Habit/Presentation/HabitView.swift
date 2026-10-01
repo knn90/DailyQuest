@@ -125,7 +125,7 @@ private struct DetailsSection: View {
     @Bindable var viewModel: HabitViewModel
 
     var body: some View {
-        Section(HabitCopy.detailsHeader) {
+        Section(HabitCopy.taskSectionHeader) {
             TextField(HabitCopy.titlePlaceholder, text: $viewModel.title)
             ValidationLabel(errors: viewModel.validationErrors, candidates: [.emptyTitle, .titleTooLong])
             TextField(HabitCopy.detailsPlaceholder, text: $viewModel.details)
