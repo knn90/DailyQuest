@@ -3,8 +3,8 @@ import { repo } from "./host.js";
 
 export const completionSignal = "<promise>COMPLETE</promise>";
 
-export function implementerPrompt(issue: Issue, branch: string): string {
-  return `You are the Implementer for issue #${issue.number} of ${repo}, working on branch \`${branch}\`.
+export function implementerPrompt(issue: Issue, branch: string, feedback?: string): string {
+  const prompt = `You are the Implementer for issue #${issue.number} of ${repo}, working on branch \`${branch}\`.
 
 <issue>
 # ${issue.title}
@@ -21,4 +21,12 @@ How to work:
 - You have no GitHub access. The host pushes, opens the PR and updates the issue.
 
 Done means every acceptance criterion in the issue has a test and the code for it, all committed, and \`git status\` is clean. Then reply with ${completionSignal}.`;
+  if (!feedback) return prompt;
+  return `${prompt}
+
+Your last Attempt failed on the Mac host. Fix this first:
+
+<host-feedback>
+${feedback}
+</host-feedback>`;
 }

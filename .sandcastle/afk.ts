@@ -1,18 +1,32 @@
+import { existsSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { defaultCap, runAfkLoop, type HostTestRunner } from "./loop/afk-loop.js";
+import { defaultCap, runAfkLoop, type Outcome } from "./loop/afk-loop.js";
 import { githubTracker } from "./loop/github-tracker.js";
 import { check, checkDocker, loadHostEnv } from "./loop/host.js";
-import { sandcastleAgents } from "./loop/sandcastle-agents.js";
+import { gitChangedFlag, sandcastleAgents } from "./loop/sandcastle-agents.js";
+import { xcodeHostTests } from "./loop/xcode-host-tests.js";
 
 const { values } = parseArgs({ options: { cap: { type: "string", default: String(defaultCap) } } });
 const cap = Number(values.cap);
 check(Number.isInteger(cap) && cap > 0, "--cap must be a positive integer");
 
+check(!existsSync(gitChangedFlag), `.git changed in an earlier run: check .git/config and .git/hooks, then delete ${gitChangedFlag}`);
 loadHostEnv();
 checkDocker();
 
-const passThroughHostTests: HostTestRunner = { run: async () => ({ passed: true, log: "" }) };
+function report(outcome: Outcome): string {
+  switch (outcome.kind) {
+    case "handoff":
+      return outcome.reason === "diff-guard" ? `handoff, Diff guard: ${outcome.files.join(", ")}` : "handoff, Attempt budget spent";
+    case "git-changed":
+      return ".git changed, loop aborted";
+    case "error":
+      return `error: ${outcome.message}`;
+    default:
+      return outcome.kind;
+  }
+}
 
-const outcomes = await runAfkLoop({ tracker: githubTracker, agents: sandcastleAgents, hostTests: passThroughHostTests, cap });
+const outcomes = await runAfkLoop({ tracker: githubTracker, agents: sandcastleAgents, hostTests: xcodeHostTests, cap });
 if (outcomes.length === 0) console.log("No Eligible issue");
-for (const outcome of outcomes) console.log(`#${outcome.issue}: ${outcome.kind}`);
+for (const outcome of outcomes) console.log(`#${outcome.issue}: ${report(outcome)}`);
