@@ -2,8 +2,8 @@
 
 ## Contexts
 
-- [DailyQuest](./CONTEXT.md): the habit-tracking product: habits, schedules, the Today screen
-- [AFK Loop](./.sandcastle/CONTEXT.md) (planned, #169): the Sandcastle loop that works `ready-for-agent` issues in Docker and tests them on the Mac host
+- [DailyQuest](./CONTEXT.md): the daily-checklist product: tasks, schedules, the Today screen
+- [AFK Loop](./.sandcastle/CONTEXT.md): the Sandcastle loop that works `ready-for-agent` issues in Docker and tests them on the Mac host
 
 ## Relationships
 

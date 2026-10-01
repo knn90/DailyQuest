@@ -1,6 +1,6 @@
 ---
 name: DailyQuest
-description: A warm paper ledger for habits — mark the day, keep the chain.
+description: A warm paper ledger for the day's tasks — mark the day, keep the streak.
 colors:
   ink-slate: "#2B3440"
   ink-slate-dark: "#F4F6F8"
@@ -128,7 +128,7 @@ components:
 
 **Creative North Star: "The Warm Paper Ledger"**
 
-DailyQuest is a hand-kept paper habit journal rendered in software. The ground is warm off-white paper, the text is ink slate, and structure comes from hairline rules — the way a ruled notebook divides a page. Nothing floats. Nothing glows. You come to the page twice a day, make a mark, and close it.
+DailyQuest is a hand-kept paper checklist rendered in software. The ground is warm off-white paper, the text is ink slate, and structure comes from hairline rules — the way a ruled notebook divides a page. Nothing floats. Nothing glows. You come to the page twice a day, make a mark, and close it.
 
 The type is SF Rounded end to end, which is what keeps the ledger from feeling clerical. Rounded terminals, generous vertical padding, and capsule shapes make the whole surface soft-edged and unhurried: a page that is patient with you. Two chromatic colors do all the emotional work — Ledger Green marks what is done, Marker Orange marks what to do next — against a palette that is otherwise entirely paper and ink.
 
@@ -180,7 +180,7 @@ A paper-and-ink neutral base carrying exactly two chromatic signals, each with a
 - **Large Title** (bold, `.largeTitle`): navigation large titles on top-level screens.
 - **Title** (semibold, `.title`): onboarding screen headlines and the empty-state headline.
 - **Headline** (semibold, `.headline`): stat-tile values and section headers in the catalog.
-- **Body** (regular, `.body`): habit titles, button labels, banner copy — the default for everything readable.
+- **Body** (regular, `.body`): task titles, button labels, banner copy — the default for everything readable.
 - **Body Emphasized** (semibold, `.body`): section toggles ("Not scheduled today"), chevrons, and the widget's remaining-count line.
 - **Caption** (regular, `.caption`): cue times, schedule summaries, streak counts, stat-tile labels, validation errors.
 - **Footnote** (regular, `.footnote`): the smallest supporting text.
@@ -230,9 +230,9 @@ The implementation in `Packages/Core/Sources/Core/UI/DesignSystem` is the source
 - **Primary:** Marker Orange fill, Warm Paper label, Body type, full width, 12pt vertical padding. One per screen, and only for the forward action.
 - **Secondary:** no fill, no border — Ink Slate text with 8pt vertical padding. Used for skip/dismiss beneath a primary.
 - **Toolbar:** SF Symbols glyphs only (`plus`), no label text, always with an accessibility label.
-- **States:** no hover model. Confirmation is haptic and symbolic, not chromatic — a medium impact haptic on completing a habit, and the SF Symbol's own `.bounce` effect.
+- **States:** no hover model. Confirmation is haptic and symbolic, not chromatic — a medium impact haptic on completing a task, and the SF Symbol's own `.bounce` effect.
 
-### Habit Row (signature component)
+### Task Row (signature component)
 The product's core object. A borderless capsule-free 12pt card on the same paper as the page, outlined by a 1pt Graphite stroke at 20%. It carries **two independent tap targets**: the whole left region (check icon + title + cue time) toggles completion, and the trailing region (streak badge + chevron) opens the editor. Both are `.plain` buttons with `contentShape(Rectangle())` so the target is the full region, not the glyph.
 
 Off-schedule rows are the same card with three changes: a dashed 40% stroke, Graphite title text instead of Ink Slate, no check icon at all, and a muted streak badge. They are visibly still yours, visibly not today's.
@@ -244,7 +244,7 @@ Two variants exist. `CheckBadge` in Core is a 28pt circle stroked in Ink Slate, 
 A caption-size capsule pairing `flame.fill` with the count. Active: Ledger Green at 40% with Ink Slate text. Muted (off-schedule rows, where nothing is at stake today): Graphite at 15% with Graphite text. The flame is the only metaphorical icon in the system.
 
 ### Stat Tiles
-Three equal-width 12pt cards on Ledger Green at 40%, each a Headline value over a Caption label, centered. Used only in the habit editor's progress section. An unavailable value renders as an em dash (—), never as `0`.
+Three equal-width 12pt cards on Ledger Green at 40%, each a Headline value over a Caption label, centered. Used only in the task editor's progress section. An unavailable value renders as an em dash (—), never as `0`.
 
 ### Heatmap
 A GitHub-style contribution grid: seven fixed rows (one per weekday), weeks flowing left to right as columns. 16pt cells, 3pt gutters, 3pt corners. Completed days fill Marker Orange; a scheduled-but-missed day is Graphite at 25%; an unscheduled day is Graphite at 8%. Three states, one dimension — the grid never encodes intensity by shade.
