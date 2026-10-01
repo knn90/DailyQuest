@@ -105,14 +105,14 @@ struct DailyQuestProvider: TimelineProvider {
 /// toggle rule itself still lives in Core (`HabitCompletionToggler`), shared with the Today
 /// feature; this type is only the widget's tap target.
 struct ToggleHabitCompletionIntent: AppIntent {
-    static let title: LocalizedStringResource = "Toggle Habit Completion"
+    static let title: LocalizedStringResource = "Toggle Task Completion"
 
     /// A tap target, not a Shortcuts action: surfacing it would need a `HabitEntity: AppEntity`,
     /// which hits the same package-metadata limitation described above.
     static let isDiscoverable = false
 
     /// `UUID` isn't a supported parameter type, so the id round-trips as a string.
-    @Parameter(title: "Habit ID")
+    @Parameter(title: "Task ID")
     var habitId: String
 
     init() {}
@@ -237,8 +237,8 @@ struct CircularHabitView: View {
             }
         }
         .containerBackground(.clear, for: .widget)
-        .accessibilityLabel(snapshot.isEmpty ? "No habits today" : "Streak \(snapshot.currentStreak) days")
-        .accessibilityValue(snapshot.isEmpty ? "" : "\(snapshot.remainingCount) habits left today")
+        .accessibilityLabel(snapshot.isEmpty ? "No tasks today" : "Streak \(snapshot.currentStreak) days")
+        .accessibilityValue(snapshot.isEmpty ? "" : "\(snapshot.remainingCount) tasks left today")
     }
 }
 
@@ -249,7 +249,7 @@ struct RectangularHabitView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Self.lineSpacing) {
             if snapshot.isEmpty {
-                Text("No habits today").font(.headline)
+                Text("No tasks today").font(.headline)
             } else {
                 Label("\(snapshot.currentStreak) day streak", systemImage: "flame.fill")
                     .font(.headline)
@@ -329,7 +329,7 @@ private struct HabitRow: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityLabel(habit.title)
         .accessibilityValue(habit.isCompletedToday ? "Completed" : "Not completed")
-        .accessibilityHint(habit.isCompletedToday ? "Marks the habit as not completed" : "Marks the habit as completed")
+        .accessibilityHint(habit.isCompletedToday ? "Marks the task as not completed" : "Marks the task as completed")
     }
 }
 
@@ -341,7 +341,7 @@ private struct EmptyTodayView: View {
             Image(systemName: "checkmark.circle")
                 .foregroundStyle(theme.colors.textSecondary)
                 .accessibilityHidden(true)
-            Text("No habits today")
+            Text("No tasks today")
                 .font(theme.fonts.headline)
                 .foregroundStyle(theme.colors.textPrimary)
         }
@@ -364,7 +364,7 @@ struct DailyQuestWidget: Widget {
             DailyQuestWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("DailyQuest")
-        .description("Today's habits and your current streak.")
+        .description("Today's tasks and your current streak.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
 }
