@@ -47,10 +47,14 @@ export const githubTracker: Tracker = {
   },
 
   async openPullRequest({ branch, title, body, label }) {
-    gh("pr", "create", "-R", repo, "--base", "main", "--head", branch, "--title", title, "--body", body, "--label", label);
+    return gh("pr", "create", "-R", repo, "--base", "main", "--head", branch, "--title", title, "--body", body, "--label", label).trim();
   },
 
-  async removeLabel(issueNumber, label) {
-    gh("issue", "edit", String(issueNumber), "-R", repo, "--remove-label", label);
+  async comment(issueNumber, body) {
+    gh("issue", "comment", String(issueNumber), "-R", repo, "--body", body);
+  },
+
+  async relabel(issueNumber, { remove, add }) {
+    gh("issue", "edit", String(issueNumber), "-R", repo, "--remove-label", remove, ...(add ? ["--add-label", add] : []));
   },
 };

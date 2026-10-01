@@ -1,9 +1,10 @@
 import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
+import { relative } from "node:path";
 import type { HostTestRunner } from "./afk-loop.js";
 import { failedStepsSummary, type StepOutput } from "./host-test-log.js";
-import { branchFileName, configDir } from "./host.js";
+import { branchFileName, configDir, repoRoot } from "./host.js";
 
 const destination = "platform=iOS Simulator,name=iPhone 17";
 const packageParents = ["Packages", "Features"];
@@ -22,6 +23,10 @@ function packageDirs(worktreePath: string): string[] {
       .map((name) => `${parent}/${name}`)
       .filter((path) => existsSync(`${worktreePath}/${path}/Package.swift`)),
   );
+}
+
+function rawLogFile(branch: string): string {
+  return `${configDir}logs/${branchFileName(branch)}-host-tests.log`;
 }
 
 function derivedDataPath(branch: string): string {
@@ -62,7 +67,7 @@ function xcodebuild(step: Step): Promise<{ passed: boolean; output: string }> {
 
 export const xcodeHostTests: HostTestRunner = {
   async run(worktreePath, branch) {
-    const rawLog = `${configDir}logs/${branchFileName(branch)}-host-tests.log`;
+    const rawLog = rawLogFile(branch);
     mkdirSync(`${configDir}logs`, { recursive: true });
     console.log(`Host test run on ${branch}, log: ${rawLog}`);
     appendFileSync(rawLog, `\n##### Host test run ${new Date().toISOString()}\n`);
@@ -75,6 +80,10 @@ export const xcodeHostTests: HostTestRunner = {
     }
 
     return failures.length > 0 ? { passed: false, log: failedStepsSummary(failures) } : { passed: true, log: "" };
+  },
+
+  rawLogPath(branch) {
+    return relative(repoRoot, rawLogFile(branch));
   },
 
   async release(branch) {

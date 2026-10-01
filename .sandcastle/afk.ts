@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { defaultCap, runAfkLoop, type Outcome } from "./loop/afk-loop.js";
+import { defaultCap, describeHandoff, runAfkLoop, type Outcome } from "./loop/afk-loop.js";
 import { githubTracker } from "./loop/github-tracker.js";
 import { check, checkDocker, loadHostEnv } from "./loop/host.js";
 import { gitChangedFlag, sandcastleAgents } from "./loop/sandcastle-agents.js";
@@ -17,7 +17,7 @@ checkDocker();
 function report(outcome: Outcome): string {
   switch (outcome.kind) {
     case "handoff":
-      return outcome.reason === "diff-guard" ? `handoff, Diff guard: ${outcome.files.join(", ")}` : "handoff, Attempt budget spent";
+      return `handoff (${outcome.pullRequest ?? "no PR"}): ${describeHandoff(outcome).why}`;
     case "git-changed":
       return ".git changed, loop aborted";
     case "error":
