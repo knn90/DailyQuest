@@ -8,7 +8,7 @@ The daily loop is two taps, twice a day: open Today to see what's due, check it 
 
 - **Today** — tasks due today, plus a collapsible *not scheduled today* section so every active task stays reachable on any weekday.
 - **Tasks** — create, edit, archive and delete in one screen, with inline validation, per-task statistics and an 18-week completion heatmap.
-- **Streaks** — per-task current streak, and an app-level streak on the widget.
+- **Streaks** — per-task current streak, and an app streak on the widget.
 - **Reminders** — a local notification at each task's cue time, rescheduled on launch.
 - **Home-screen widget** — today's tasks, remaining count, next-up task and streak, with one-tap completion via an App Intent and deep links back into the app.
 

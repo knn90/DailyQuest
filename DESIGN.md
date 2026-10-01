@@ -1,6 +1,6 @@
 ---
 name: DailyQuest
-description: A warm paper ledger for the day's tasks — mark the day, keep the chain.
+description: A warm paper ledger for the day's tasks — mark the day, keep the streak.
 colors:
   ink-slate: "#2B3440"
   ink-slate-dark: "#F4F6F8"

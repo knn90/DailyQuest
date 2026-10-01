@@ -2,19 +2,19 @@
 
 A daily checklist: tasks on a schedule, a reminder at the right time, and a streak for showing up.
 
-Code still names these concepts `Habit`, `identityTag` and `tinyVersion` until #182 lands; write new prose and UI copy in the language below.
+This is the target language; write new prose and UI copy in it. Until #182 lands, code says `Habit` for `ChecklistItem` and `identityTag` for `details`, and keeps a `tinyVersion` field (editor, reminder body, starter catalog) that #182 removes.
 
 ## Language
 
 ### Tasks
 
 **Task**:
-A recurring item the person clears on its scheduled days, with a title, a Schedule and optionally a Description and a Cue time. Code name `ChecklistItem`, because Swift reserves `Task`.
-_Avoid_: habit, quest, goal, routine, item
+Something the person does on its scheduled days, with a title, a Schedule and optionally a Description and a Cue time. Code name `ChecklistItem`, because Swift reserves `Task`.
+_Avoid_: habit, quest, goal, routine
 
 **Description**:
-Optional free text about a Task.
-_Avoid_: identity tag, note, label
+Free text about a Task. Code name `details`.
+_Avoid_: identity tag, tiny version, 2-minute version, note, label
 
 **Cue time**:
 The time of day a Task's Reminder fires.
