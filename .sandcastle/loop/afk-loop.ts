@@ -48,6 +48,7 @@ export interface AgentSession {
   readonly worktreePath: string;
   gitSnapshot(): Promise<string>;
   implement(feedback?: string): Promise<void>;
+  review(feedback?: string): Promise<void>;
   inspect(): Promise<WorktreeState>;
   close(): Promise<void>;
   abandon(): Promise<void>;
@@ -67,7 +68,7 @@ export interface HostTestRunner {
 
 export type HandoffOutcome = { readonly issue: number; readonly kind: "handoff"; readonly branch: string; readonly pullRequest?: string } & (
   | { readonly reason: "diff-guard"; readonly files: string[] }
-  | { readonly reason: "attempt-budget"; readonly hasCommits: boolean; readonly log: string; readonly rawLog?: string }
+  | { readonly reason: "attempt-budget"; readonly hasCommits: boolean; readonly log: string; readonly rawLog?: string; readonly lastGreen?: string }
 );
 
 export type Outcome =
@@ -94,6 +95,7 @@ export const dirtyFeedback = "Your last run left uncommitted changes. Commit all
 const unchangedHeadFeedback = "Your last run made no new commits, so these failures still stand:";
 const maxFencedChars = 60_000;
 const implementedBy = "Implemented by the AFK loop's Implementer in Docker.";
+const reviewedBy = "Reviewed and fixed by the loop's Reviewer.";
 
 export function issueBranchPrefix(issueNumber: number): string {
   return `issue/${issueNumber}-`;
@@ -164,33 +166,53 @@ async function spendAttempts(issue: Issue, branch: string, session: AgentSession
   let lastFailure: { head: string; log: string } | undefined;
   let feedback: string | undefined;
   let worktree: WorktreeState | undefined;
-  for (let failures = 0; failures < attemptBudget; failures++) {
+  let lastGreen: string | undefined;
+  let failures = 0;
+  while (failures < attemptBudget) {
     const snapshot = await session.gitSnapshot();
-    await session.implement(feedback);
+    if (lastGreen) await session.review(feedback);
+    else await session.implement(feedback);
     if ((await session.gitSnapshot()) !== snapshot) return { issue: issue.number, kind: "git-changed" };
 
     worktree = await session.inspect();
     if (worktree.dirty) {
       feedback = dirtyFeedback;
+      failures += 1;
       continue;
     }
     if (worktree.commitsAhead === 0) return { issue: issue.number, kind: "no-commits" };
     const guarded = worktree.changedFiles.filter(isGuarded);
     if (guarded.length > 0) return { issue: issue.number, kind: "handoff", branch, reason: "diff-guard", files: guarded };
+    if (worktree.head === lastGreen) return { issue: issue.number, kind: "pull-request", branch };
     if (worktree.head === lastFailure?.head) {
       feedback = `${unchangedHeadFeedback}\n\n${lastFailure.log}`;
+      failures += 1;
       continue;
     }
 
     const testRun = await hostTests.run(session.worktreePath, branch);
-    if (testRun.passed) return { issue: issue.number, kind: "pull-request", branch };
+    if (testRun.passed) {
+      if (lastGreen) return { issue: issue.number, kind: "pull-request", branch };
+      lastGreen = worktree.head;
+      feedback = undefined;
+      continue;
+    }
     lastFailure = { head: worktree.head, log: testRun.log };
     feedback = testRun.log;
+    failures += 1;
   }
   const log = worktree?.dirty && lastFailure ? `${dirtyFeedback}\n\nThe Host test run before it reported:\n\n${lastFailure.log}` : (feedback ?? "");
   const hasCommits = (worktree?.commitsAhead ?? 0) > 0;
-  const rawLog = lastFailure ? { rawLog: hostTests.rawLogPath(branch) } : {};
-  return { issue: issue.number, kind: "handoff", branch, reason: "attempt-budget", hasCommits, log, ...rawLog };
+  return {
+    issue: issue.number,
+    kind: "handoff",
+    branch,
+    reason: "attempt-budget",
+    hasCommits,
+    log,
+    ...(lastFailure ? { rawLog: hostTests.rawLogPath(branch) } : {}),
+    ...(lastGreen ? { lastGreen } : {}),
+  };
 }
 
 function isGuarded(path: string): boolean {
@@ -213,7 +235,8 @@ async function openPullRequest(issue: Issue, branch: string, tracker: Tracker) {
     body: [
       `Closes #${issue.number}.`,
       implementedBy,
-      "Verified: the Host test run passed (every package's tests and the app build on the iPhone 17 simulator). No Reviewer yet (#175).",
+      reviewedBy,
+      "Verified: the Host test run passed after review (every package's tests and the app build on the iPhone 17 simulator).",
     ].join("\n\n"),
     label: readyForHuman,
   });
@@ -252,14 +275,17 @@ export function describeHandoff(handoff: HandoffOutcome): { why: string; details
   const { branch } = handoff;
   if (handoff.reason === "diff-guard") {
     return {
-      why: "the branch touches files the Diff guard protects, so it was never host-tested",
+      why: "the branch touches files the Diff guard protects, so the host won't test it",
       details: `Guarded files:\n\n${fenced(handoff.files.join("\n"))}`,
       keptLocal: `\`${branch}\` stays local until a human has read the guarded files.`,
     };
   }
   const rawLog = handoff.rawLog ? `; raw log on the host: \`${handoff.rawLog}\`` : "";
+  const why = handoff.lastGreen
+    ? `the Attempt budget (${attemptBudget}) ran out with the Reviewer's fixes failing the Host test run (last green at \`${handoff.lastGreen}\`)`
+    : `the Attempt budget (${attemptBudget}) ran out without a green Host test run`;
   return {
-    why: `the Attempt budget (${attemptBudget}) ran out without a green Host test run`,
+    why,
     details: `Feedback from the last Attempt (Host test run output filtered${rawLog}):\n\n${fenced(handoff.log)}`,
     ...(handoff.hasCommits ? {} : { keptLocal: `\`${branch}\` has only uncommitted work, in its local worktree (\`git worktree list\`).` }),
   };

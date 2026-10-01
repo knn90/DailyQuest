@@ -6,9 +6,11 @@ import { issueBranchPrefix, type Agents } from "./afk-loop.js";
 import { gitControlFingerprint } from "./git-control.js";
 import { branchFileName, configDir, hostGit, hostGitWithGitHub, imageName, lines, model, repoRoot, repoUrl } from "./host.js";
 import { completionSignal, implementerPrompt } from "./implementer-prompt.js";
+import { reviewerPrompt } from "./reviewer-prompt.js";
 
 const worktreesDir = `${configDir}worktrees/`;
 const runsDir = `${configDir}runs/`;
+const codingStandards = "docs/agents/coding-standards.md";
 export const gitChangedFlag = `${configDir}git-changed`;
 
 function runMarker(branch: string): string {
@@ -78,7 +80,24 @@ export const sandcastleAgents: Agents = {
       writeFileSync(gitChangedFlag, `${branch}\n`);
       return `.git changed during the run: container removed, worktree left at ${sandbox.worktreePath}. Check .git/config and .git/hooks, then delete ${gitChangedFlag} and the ${branch} branch.`;
     };
-    let attempts = 0;
+    const standards = hostGit("show", `${base}:${codingStandards}`);
+    const agentRuns = { implementer: 0, reviewer: 0 };
+    let paused = false;
+    const runAgent = async (role: keyof typeof agentRuns, prompt: string) => {
+      agentRuns[role] += 1;
+      const logPath = `${configDir}logs/issue-${issue.number}-${role}-${agentRuns[role]}.log`;
+      console.log(`${role} on #${issue.number}, run ${agentRuns[role]}, log: ${logPath}`);
+      if (paused) container("unpause");
+      await sandbox.run({
+        agent: claudeCode(model),
+        name: `${role}-${issue.number}`,
+        logging: { type: "file", path: logPath },
+        prompt,
+        completionSignal,
+      });
+      container("pause");
+      paused = true;
+    };
 
     return {
       worktreePath: sandbox.worktreePath,
@@ -86,18 +105,10 @@ export const sandcastleAgents: Agents = {
         return gitControlFingerprint(sandbox.worktreePath);
       },
       async implement(feedback) {
-        attempts += 1;
-        const logPath = `${configDir}logs/issue-${issue.number}-implementer-${attempts}.log`;
-        console.log(`Implementer on #${issue.number}, run ${attempts}, log: ${logPath}`);
-        if (attempts > 1) container("unpause");
-        await sandbox.run({
-          agent: claudeCode(model),
-          name: `implementer-${issue.number}`,
-          logging: { type: "file", path: logPath },
-          prompt: implementerPrompt(issue, branch, feedback),
-          completionSignal,
-        });
-        container("pause");
+        await runAgent("implementer", implementerPrompt(issue, branch, feedback));
+      },
+      async review(feedback) {
+        await runAgent("reviewer", reviewerPrompt({ issue, branch, base, standards, feedback }));
       },
       async inspect() {
         worktree("clean", "-ffdX");

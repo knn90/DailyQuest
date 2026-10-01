@@ -58,7 +58,7 @@ describe("runAfkLoop", () => {
     assert.deepEqual(agents.startedIssues, [3, 5, 4, 2, 1]);
   });
 
-  test("a green Attempt pushes the branch and opens a ready-for-human PR closing the issue", async () => {
+  test("a green Attempt is reviewed and re-tested, then pushed as a ready-for-human PR closing the issue", async () => {
     const { sut, tracker, calls } = makeSUT({ issues: [issue(12, { title: "[#9] - AFK loop tracer: pick issue → PR" })] });
     const branch = "issue/12-afk-loop-tracer-pick";
 
@@ -68,6 +68,9 @@ describe("runAfkLoop", () => {
     assert.deepEqual(calls, [
       `start ${branch}`,
       "implement",
+      "inspect",
+      `host test ${branch}`,
+      "review",
       "inspect",
       `host test ${branch}`,
       `close ${branch}`,
@@ -126,7 +129,7 @@ describe("runAfkLoop", () => {
 
     assert.deepEqual(outcomes, [{ issue: 1, kind: "pull-request", branch: "issue/1-issue-1" }]);
     assert.deepEqual(agents.feedback, [undefined, "error: boom"]);
-    assert.equal(hostTestRuns(calls), 2);
+    assert.equal(hostTestRuns(calls), 3);
   });
 
   test("a dirty worktree is a failed Attempt that asks for a commit and skips the Host test run", async () => {
@@ -136,7 +139,90 @@ describe("runAfkLoop", () => {
 
     assert.equal(outcomes[0]?.kind, "pull-request");
     assert.equal(agents.feedback[1], dirtyFeedback);
+    assert.equal(hostTestRuns(calls), 2);
+  });
+
+  test("a Reviewer with no new commits opens the PR without another Host test run", async () => {
+    const { sut, calls } = makeSUT({ issues: [issue(1)], runs: { 1: [{}, { commits: 0 }] } });
+
+    const outcomes = await sut.run();
+
+    assert.equal(outcomes[0]?.kind, "pull-request");
     assert.equal(hostTestRuns(calls), 1);
+  });
+
+  test("a Reviewer that breaks the Host test run gets its log and fixes it on the shared Attempt budget", async () => {
+    const { sut, agents, calls } = makeSUT({
+      issues: [issue(1)],
+      hostTestFailures: ["error: implementer", green, "error: reviewer", "error: reviewer again"],
+    });
+
+    const outcomes = await sut.run();
+
+    assert.equal(outcomes[0]?.kind, "handoff");
+    assert.deepEqual(agents.feedback, [undefined, "error: implementer"]);
+    assert.deepEqual(agents.reviewFeedback, [undefined, "error: reviewer"]);
+    assert.equal(hostTestRuns(calls), 4);
+  });
+
+  test("a Reviewer that fixes its own breakage opens the PR", async () => {
+    const { sut, agents } = makeSUT({ issues: [issue(1)], hostTestFailures: [green, "error: reviewer"] });
+
+    const outcomes = await sut.run();
+
+    assert.equal(outcomes[0]?.kind, "pull-request");
+    assert.deepEqual(agents.reviewFeedback, [undefined, "error: reviewer"]);
+  });
+
+  test("an Attempt budget spent in review hands off with the last green commit", async () => {
+    const { sut, tracker } = makeSUT({ issues: [issue(1)], hostTestFailures: [green, "error: one", "error: two", "error: three"] });
+    const branch = "issue/1-issue-1";
+
+    const outcomes = await sut.run();
+
+    assert.deepEqual(outcomes, [
+      {
+        issue: 1,
+        kind: "handoff",
+        branch,
+        reason: "attempt-budget",
+        hasCommits: true,
+        log: "error: three",
+        rawLog: `raw/${branch}`,
+        lastGreen: "head-1",
+        pullRequest: `https://pr/${branch}`,
+      },
+    ]);
+    assert.match(tracker.pullRequests[0]?.body ?? "", /Reviewer[\s\S]*last green at `head-1`[\s\S]*error: three/);
+  });
+
+  test("a Reviewer leaving a dirty worktree is a failed Attempt that asks it for a commit", async () => {
+    const { sut, agents, calls } = makeSUT({ issues: [issue(1)], runs: { 1: [{}, { dirty: true }, {}] } });
+
+    const outcomes = await sut.run();
+
+    assert.equal(outcomes[0]?.kind, "pull-request");
+    assert.deepEqual(agents.reviewFeedback, [undefined, dirtyFeedback]);
+    assert.equal(hostTestRuns(calls), 2);
+  });
+
+  test("the Diff guard hands off a reviewed branch touching guarded files without another Host test run", async () => {
+    const { sut, tracker, calls } = makeSUT({ issues: [issue(1)], runs: { 1: [{}, { changedFiles: ["scripts/ci.sh"] }] } });
+
+    const outcomes = await sut.run();
+
+    assert.deepEqual(outcomes, [{ issue: 1, kind: "handoff", branch: "issue/1-issue-1", reason: "diff-guard", files: ["scripts/ci.sh"] }]);
+    assert.equal(hostTestRuns(calls), 1);
+    assert.deepEqual(tracker.pushed, []);
+  });
+
+  test("a .git change during review aborts the loop", async () => {
+    const { sut, calls } = makeSUT({ issues: [issue(1), issue(2)], runs: { 1: [{}, { changesGit: true }] } });
+
+    const outcomes = await sut.run();
+
+    assert.deepEqual(outcomes, [{ issue: 1, kind: "git-changed" }]);
+    assert.deepEqual(calls.slice(-3), ["review", "abandon issue/1-issue-1", "release issue/1-issue-1"]);
   });
 
   test("three failed Attempts hand off: PR with the last failure log, comment, relabel", async () => {
@@ -305,7 +391,7 @@ describe("runAfkLoop", () => {
     const outcomes = await sut.run();
 
     assert.equal(outcomes[0]?.kind, "pull-request");
-    assert.equal(hostTestRuns(calls), 2);
+    assert.equal(hostTestRuns(calls), 3);
   });
 
   test("the Host test run's resources are released whatever the outcome", async () => {
@@ -408,6 +494,8 @@ function makeSUT(fixture: Fixture) {
   return { sut, tracker, agents, calls };
 }
 
+const green = "";
+
 function hostTestRuns(calls: string[]): number {
   return calls.filter((call) => call.startsWith("host test")).length;
 }
@@ -469,6 +557,7 @@ class SpyTracker implements Tracker {
 class SpyAgents implements Agents {
   startedIssues: number[] = [];
   feedback: (string | undefined)[] = [];
+  reviewFeedback: (string | undefined)[] = [];
 
   constructor(
     private readonly fixture: Fixture,
@@ -492,17 +581,25 @@ class SpyAgents implements Agents {
     let commitsAhead = 0;
     let headVersion = 0;
     const run = (): Run => runs[runIndex] ?? {};
+    const agentRun = () => {
+      runIndex += 1;
+      const commits = run().commits ?? 1;
+      commitsAhead += commits;
+      if (commits > 0 || run().movesHead) headVersion += 1;
+      if (run().changesGit) gitState += 1;
+    };
     return {
       worktreePath: `/worktrees/${branch}`,
       gitSnapshot: async () => `git-${gitState}`,
       implement: async (feedback) => {
         this.calls.push("implement");
         this.feedback.push(feedback);
-        runIndex += 1;
-        const commits = run().commits ?? 1;
-        commitsAhead += commits;
-        if (commits > 0 || run().movesHead) headVersion += 1;
-        if (run().changesGit) gitState += 1;
+        agentRun();
+      },
+      review: async (feedback) => {
+        this.calls.push("review");
+        this.reviewFeedback.push(feedback);
+        agentRun();
       },
       inspect: async () => {
         this.calls.push("inspect");

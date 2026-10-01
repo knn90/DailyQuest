@@ -3,8 +3,8 @@ import { repo } from "./host.js";
 
 export const completionSignal = "<promise>COMPLETE</promise>";
 
-export function implementerPrompt(issue: Issue, branch: string, feedback?: string): string {
-  const hostFeedback = feedback
+export function hostFeedbackBlock(feedback?: string): string {
+  return feedback
     ? `
 
 Your last run failed on the Mac host. Fix this first:
@@ -13,6 +13,9 @@ Your last run failed on the Mac host. Fix this first:
 ${feedback}
 </host-feedback>`
     : "";
+}
+
+export function implementerPrompt(issue: Issue, branch: string, feedback?: string): string {
   const feedbackDone = feedback ? ", every failure in <host-feedback> is fixed" : "";
 
   return `You are the Implementer for issue #${issue.number} of ${repo}, working on branch \`${branch}\`.
@@ -21,7 +24,7 @@ ${feedback}
 # ${issue.title}
 
 ${issue.body}
-</issue>${hostFeedback}
+</issue>${hostFeedbackBlock(feedback)}
 
 How to work:
 
