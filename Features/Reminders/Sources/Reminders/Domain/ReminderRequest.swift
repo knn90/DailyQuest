@@ -14,7 +14,7 @@ public struct ReminderRequest: Equatable, Sendable {
     public init(
         habitId: UUID,
         title: String,
-        body: String? = nil,
+        body: String?,
         schedule: Schedule,
         cueTime: DateComponents
     ) {
