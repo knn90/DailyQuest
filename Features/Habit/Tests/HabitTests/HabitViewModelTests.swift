@@ -17,6 +17,15 @@ struct HabitViewModelTests {
         #expect(!sut.isEditing)
     }
 
+    @Test("an empty title asks for a task title")
+    func emptyTitleMessageSaysTask() {
+        let sut = makeSUT(mode: .create)
+
+        let error = sut.validationErrors.first
+
+        #expect(error?.message == "Give the task a title.")
+    }
+
     @Test("a non-empty title makes the draft valid")
     func titleMakesValid() {
         let sut = makeSUT(mode: .create)

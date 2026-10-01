@@ -32,10 +32,10 @@ public struct HabitView: View {
                 CueSection(viewModel: viewModel)
                 if viewModel.isEditing {
                     Section {
-                        Button("Archive habit", action: archive)
+                        Button(HabitCopy.archiveButton, action: archive)
                     }
                     Section {
-                        Button("Delete habit", role: .destructive) { confirmingDelete = true }
+                        Button(HabitCopy.deleteButton, role: .destructive) { confirmingDelete = true }
                     }
                 }
             }
@@ -46,19 +46,19 @@ public struct HabitView: View {
                 isPresented: $confirmingDelete,
                 titleVisibility: .visible
             ) {
-                Button("Delete", role: .destructive, action: delete)
-                Button("Cancel", role: .cancel) {}
+                Button(HabitCopy.confirmDeleteButton, role: .destructive, action: delete)
+                Button(HabitCopy.cancelButton, role: .cancel) {}
             } message: {
                 Text(DeleteHabitConfirmation.message)
             }
-            .navigationTitle(viewModel.isEditing ? "Edit Habit" : "New Habit")
+            .navigationTitle(viewModel.isEditing ? HabitCopy.editTitle : HabitCopy.newTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", action: onClose)
+                    Button(HabitCopy.cancelButton, action: onClose)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save", action: save)
+                    Button(HabitCopy.saveButton, action: save)
                         .disabled(!viewModel.isValid)
                 }
             }
@@ -101,9 +101,9 @@ private struct StatsSection: View {
     var body: some View {
         Section {
             HStack(spacing: theme.spacing.md) {
-                StatTile(value: "\(currentStreak)", label: "Current streak")
-                StatTile(value: "\(bestStreak)", label: "Best streak")
-                StatTile(value: weeklyCompletionPercent.map { "\($0)%" } ?? "—", label: "Last 7 days")
+                StatTile(value: "\(currentStreak)", label: HabitCopy.currentStreak)
+                StatTile(value: "\(bestStreak)", label: HabitCopy.bestStreak)
+                StatTile(value: weeklyCompletionPercent.map { "\($0)%" } ?? HabitCopy.noCompletionRate, label: HabitCopy.lastSevenDays)
             }
         }
     }
@@ -113,7 +113,7 @@ private struct HeatmapSection: View {
     let points: [HeatmapDataPoint]
 
     var body: some View {
-        Section("Last 18 weeks") {
+        Section(HabitCopy.heatmapHeader) {
             HeatmapView(points: points)
                 // Full-bleed: the grid gets the sheet's whole width instead of the inset row gutter.
                 .listRowInsets(EdgeInsets())
@@ -125,10 +125,10 @@ private struct DetailsSection: View {
     @Bindable var viewModel: HabitViewModel
 
     var body: some View {
-        Section("Habit") {
-            TextField("Title", text: $viewModel.title)
+        Section(HabitCopy.detailsHeader) {
+            TextField(HabitCopy.titlePlaceholder, text: $viewModel.title)
             ValidationLabel(errors: viewModel.validationErrors, candidates: [.emptyTitle, .titleTooLong])
-            TextField("I am the type of person who…", text: $viewModel.details)
+            TextField(HabitCopy.detailsPlaceholder, text: $viewModel.details)
         }
     }
 }
@@ -138,8 +138,8 @@ private struct ScheduleSection: View {
     @Bindable var viewModel: HabitViewModel
 
     var body: some View {
-        Section("Schedule") {
-            Toggle("Every day", isOn: $viewModel.isDaily)
+        Section(HabitCopy.scheduleHeader) {
+            Toggle(HabitCopy.everyDayToggle, isOn: $viewModel.isDaily)
             if !viewModel.isDaily {
                 WeekdayPicker(
                     isSelected: viewModel.isSelected,
@@ -148,7 +148,7 @@ private struct ScheduleSection: View {
                 ValidationLabel(errors: viewModel.validationErrors, candidates: [.noWeekdaySelected])
             }
             if viewModel.isNotScheduledToday {
-                Text("Not scheduled today")
+                Text(HabitCopy.notScheduledToday)
                     .font(theme.fonts.caption)
                     .foregroundStyle(theme.colors.textSecondary)
             }
@@ -160,11 +160,11 @@ private struct CueSection: View {
     @Bindable var viewModel: HabitViewModel
 
     var body: some View {
-        Section("Reminder") {
-            Toggle("Remind me", isOn: $viewModel.hasCueTime)
+        Section(HabitCopy.reminderHeader) {
+            Toggle(HabitCopy.remindMeToggle, isOn: $viewModel.hasCueTime)
             if viewModel.hasCueTime {
                 DatePicker(
-                    "Time",
+                    HabitCopy.reminderTimeLabel,
                     selection: $viewModel.cueDate,
                     displayedComponents: .hourAndMinute
                 )
