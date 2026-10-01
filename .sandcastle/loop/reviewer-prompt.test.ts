@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import type { Issue } from "./afk-loop.js";
+import { reviewerPrompt } from "./reviewer-prompt.js";
+
+describe("reviewerPrompt", () => {
+  test("names the code-review skill and inlines its Spec, Standards and diff range", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /`mattpocock-skills:code-review` skill/);
+    assert.ok(!prompt.includes("/code-review"));
+    assert.match(prompt, /<issue>\n# Fix streak\n\nBody\n<\/issue>/);
+    assert.match(prompt, /<coding-standards>\nPrefer value types\.\n<\/coding-standards>/);
+    assert.match(prompt, /`git diff abc123\.\.\.HEAD`/);
+  });
+
+  test("asks for fixes committed in the issue's commit format", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /Commit every fix on this branch as `\[#7\] - Imperative summary`/);
+  });
+
+  test("a run with host feedback fixes only that, without another review", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt("error: boom");
+
+    assert.ok(!prompt.includes("code-review"));
+    assert.match(prompt, /Fix only what <host-feedback> reports/);
+  });
+
+  test("a first run carries no host feedback", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.ok(!prompt.includes("<host-feedback>"));
+  });
+
+  test("host feedback precedes the instructions and its fixes are part of done", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt("error: boom");
+
+    assert.ok(prompt.indexOf("<host-feedback>\nerror: boom\n</host-feedback>") < prompt.indexOf("How to work:"));
+    assert.match(prompt, /Done means[^\n]*every failure in <host-feedback> is fixed/);
+  });
+});
+
+// MARK: - Helpers
+
+function makeSUT() {
+  const issue: Issue = { number: 7, title: "Fix streak", body: "Body", labels: [], openBlockers: 0 };
+  return {
+    prompt: (feedback?: string) =>
+      reviewerPrompt({ issue, branch: "issue/7-fix-streak", base: "abc123", standards: "Prefer value types.", feedback }),
+  };
+}
