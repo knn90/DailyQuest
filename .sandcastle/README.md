@@ -41,7 +41,7 @@ Works Eligible issues one at a time, up to the cap: an Opus Implementer in Docke
 
 - Diff guard: a branch touching a package manifest (`Package.swift`, `Package@swift-*.swift`), `Package.resolved`, Xcode project/scheme/config files, `.swiftpm/`, scripts or `.sandcastle/` is handed off untested.
 - The container is paused whenever the host runs git or tests. A change to `.git/config`, `.git/hooks` or worktree git pointers during a run aborts the loop: the container is removed, the worktree left for inspection, and `.sandcastle/git-changed` blocks the next run. Once `.git` is checked, delete the flag and the issue's branch.
-- A handed-off branch stays local, so later runs skip its issue until it's dealt with (Handoff proper lands with #174).
+- Handoff: the branch is pushed as a draft PR holding the last failure log or the guarded files; with no commits there's no PR and the log goes in the issue comment. Either way the issue gets a comment and moves from `ready-for-agent` to `ready-for-human`, and the loop moves on.
 - Logs: `.sandcastle/logs/` (Implementer runs, raw Host test output). DerivedData: `~/Library/Caches/DailyQuest-sandcastle/<branch>/`, deleted when the issue's run ends.
 
 ## Tests

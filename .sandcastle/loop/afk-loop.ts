@@ -17,13 +17,20 @@ export interface PullRequest {
   readonly title: string;
   readonly body: string;
   readonly label: string;
+  readonly draft: boolean;
+}
+
+export interface Relabel {
+  readonly remove: string;
+  readonly add?: string;
 }
 
 export interface Tracker {
   backlog(): Promise<Backlog>;
   pushBranch(branch: string): Promise<void>;
-  openPullRequest(pullRequest: PullRequest): Promise<void>;
-  removeLabel(issueNumber: number, label: string): Promise<void>;
+  openPullRequest(pullRequest: PullRequest): Promise<string>;
+  comment(issueNumber: number, body: string): Promise<void>;
+  relabel(issueNumber: number, relabel: Relabel): Promise<void>;
 }
 
 export interface LocalBranch {
@@ -58,11 +65,15 @@ export interface HostTestRunner {
   release(branch: string): Promise<void>;
 }
 
+export type HandoffOutcome = { readonly issue: number; readonly kind: "handoff"; readonly branch: string; readonly hasCommits: boolean } & (
+  | { readonly reason: "diff-guard"; readonly files: string[] }
+  | { readonly reason: "attempt-budget"; readonly log: string }
+);
+
 export type Outcome =
   | { readonly issue: number; readonly kind: "pull-request"; readonly branch: string }
   | { readonly issue: number; readonly kind: "no-commits" }
-  | { readonly issue: number; readonly kind: "handoff"; readonly reason: "diff-guard"; readonly files: string[] }
-  | { readonly issue: number; readonly kind: "handoff"; readonly reason: "attempt-budget"; readonly log: string }
+  | HandoffOutcome
   | { readonly issue: number; readonly kind: "git-changed" }
   | { readonly issue: number; readonly kind: "local-branch"; readonly branch: string }
   | { readonly issue: number; readonly kind: "error"; readonly message: string };
@@ -126,6 +137,7 @@ async function work(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> {
 
   const outcome = await runSession(issue, loop);
   if (outcome.kind === "pull-request") await openPullRequest(issue, outcome.branch, loop.tracker);
+  if (outcome.kind === "handoff") await handOff(issue, outcome, loop.tracker);
   return outcome;
 }
 
@@ -149,19 +161,21 @@ async function runSession(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> 
 async function spendAttempts(issue: Issue, branch: string, session: AgentSession, hostTests: HostTestRunner): Promise<Outcome> {
   let lastFailure: { head: string; log: string } | undefined;
   let feedback: string | undefined;
+  let hasCommits = false;
   for (let failures = 0; failures < attemptBudget; failures++) {
     const snapshot = await session.gitSnapshot();
     await session.implement(feedback);
     if ((await session.gitSnapshot()) !== snapshot) return { issue: issue.number, kind: "git-changed" };
 
     const worktree = await session.inspect();
+    hasCommits = worktree.commitsAhead > 0;
     if (worktree.dirty) {
       feedback = dirtyFeedback;
       continue;
     }
-    if (worktree.commitsAhead === 0) return { issue: issue.number, kind: "no-commits" };
+    if (!hasCommits) return { issue: issue.number, kind: "no-commits" };
     const guarded = worktree.changedFiles.filter(isGuarded);
-    if (guarded.length > 0) return { issue: issue.number, kind: "handoff", reason: "diff-guard", files: guarded };
+    if (guarded.length > 0) return { issue: issue.number, kind: "handoff", branch, hasCommits, reason: "diff-guard", files: guarded };
     if (worktree.head === lastFailure?.head) {
       feedback = `${unchangedHeadFeedback}\n\n${lastFailure.log}`;
       continue;
@@ -172,7 +186,7 @@ async function spendAttempts(issue: Issue, branch: string, session: AgentSession
     lastFailure = { head: worktree.head, log: testRun.log };
     feedback = testRun.log;
   }
-  return { issue: issue.number, kind: "handoff", reason: "attempt-budget", log: feedback ?? "" };
+  return { issue: issue.number, kind: "handoff", branch, hasCommits, reason: "attempt-budget", log: feedback ?? "" };
 }
 
 function isGuarded(path: string): boolean {
@@ -190,15 +204,48 @@ async function openPullRequest(issue: Issue, branch: string, tracker: Tracker) {
   await tracker.pushBranch(branch);
   await tracker.openPullRequest({
     branch,
-    title: `[#${issue.number}] - ${summary(issue)}`,
+    title: pullRequestTitle(issue),
     body: [
       `Closes #${issue.number}.`,
       "Implemented by the AFK loop's Implementer in Docker.",
       "Verified: the Host test run passed (every package's tests and the app build on the iPhone 17 simulator). No Reviewer yet (#175).",
     ].join("\n\n"),
     label: readyForHuman,
+    draft: false,
   });
-  await tracker.removeLabel(issue.number, readyForAgent);
+  await tracker.relabel(issue.number, { remove: readyForAgent });
+}
+
+async function handOff(issue: Issue, handoff: HandoffOutcome, tracker: Tracker) {
+  const [why, details] =
+    handoff.reason === "diff-guard"
+      ? ["the Diff guard kept the branch off the host, so it was never host-tested", `Guarded files:\n\n${fenced(handoff.files.join("\n"))}`]
+      : [`the Attempt budget (${attemptBudget}) ran out without a green Host test run`, `Last failure:\n\n${fenced(handoff.log)}`];
+  const headline = `Handed off to a human: ${why}.`;
+  if (handoff.hasCommits) {
+    await tracker.pushBranch(handoff.branch);
+    const url = await tracker.openPullRequest({
+      branch: handoff.branch,
+      title: pullRequestTitle(issue),
+      body: [`Closes #${issue.number}.`, headline, details].join("\n\n"),
+      label: readyForHuman,
+      draft: true,
+    });
+    await tracker.comment(issue.number, `${headline}\n\nDraft PR: ${url}`);
+  } else {
+    await tracker.comment(issue.number, [headline, `No commits on \`${handoff.branch}\`, so no PR.`, details].join("\n\n"));
+  }
+  await tracker.relabel(issue.number, { remove: readyForAgent, add: readyForHuman });
+}
+
+function fenced(text: string): string {
+  const longestBacktickRun = Math.max(2, ...(text.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = "`".repeat(longestBacktickRun + 1);
+  return `${fence}text\n${text}\n${fence}`;
+}
+
+function pullRequestTitle(issue: Issue): string {
+  return `[#${issue.number}] - ${summary(issue)}`;
 }
 
 function summary(issue: Issue): string {

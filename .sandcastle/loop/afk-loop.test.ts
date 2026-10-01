@@ -10,6 +10,7 @@ import {
   type Issue,
   type LocalBranch,
   type PullRequest,
+  type Relabel,
   type Tracker,
 } from "./afk-loop.js";
 
@@ -73,11 +74,12 @@ describe("runAfkLoop", () => {
       `release ${branch}`,
       `push ${branch}`,
       `open PR ${branch}`,
-      "remove ready-for-agent from #12",
+      "relabel #12: -ready-for-agent",
     ]);
     assert.equal(tracker.pullRequests[0]?.title, "[#12] - AFK loop tracer: pick issue → PR");
     assert.equal(tracker.pullRequests[0]?.label, "ready-for-human");
     assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #12\./);
+    assert.equal(tracker.pullRequests[0]?.draft, false);
   });
 
   test("a Leftover is discarded before the issue is redone", async () => {
@@ -138,18 +140,46 @@ describe("runAfkLoop", () => {
     assert.equal(hostTestRuns(calls), 1);
   });
 
-  test("three failed Attempts hand the issue off without a PR", async () => {
-    const { sut, agents, tracker } = makeSUT({
+  test("three failed Attempts hand off: draft PR with the last failure log, comment, relabel", async () => {
+    const { sut, agents, tracker, calls } = makeSUT({
       issues: [issue(1)],
       runs: { 1: [{}, { dirty: true }, {}] },
       hostTestFailures: ["error: one", "error: three"],
     });
+    const branch = "issue/1-issue-1";
 
     const outcomes = await sut.run();
 
-    assert.deepEqual(outcomes, [{ issue: 1, kind: "handoff", reason: "attempt-budget", log: "error: three" }]);
+    assert.deepEqual(outcomes, [{ issue: 1, kind: "handoff", branch, hasCommits: true, reason: "attempt-budget", log: "error: three" }]);
     assert.equal(agents.feedback.length, 3);
+    assert.deepEqual(calls.slice(-6), [
+      `close ${branch}`,
+      `release ${branch}`,
+      `push ${branch}`,
+      `open draft PR ${branch}`,
+      "comment on #1",
+      "relabel #1: -ready-for-agent +ready-for-human",
+    ]);
+    assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #1\.[\s\S]*Attempt budget[\s\S]*error: three/);
+    assert.match(tracker.comments[0] ?? "", /Attempt budget[\s\S]*https:\/\/pr\/issue\/1-issue-1/);
+    assert.doesNotMatch(tracker.comments[0] ?? "", /error: three/);
+  });
+
+  test("three failed Attempts with no commits hand off with the log in the comment and no PR", async () => {
+    const { sut, tracker, calls } = makeSUT({
+      issues: [issue(1)],
+      runs: { 1: [{ dirty: true, commits: 0 }, { dirty: true, commits: 0 }, { dirty: true, commits: 0 }] },
+    });
+
+    const outcomes = await sut.run();
+
+    assert.deepEqual(outcomes, [
+      { issue: 1, kind: "handoff", branch: "issue/1-issue-1", hasCommits: false, reason: "attempt-budget", log: dirtyFeedback },
+    ]);
     assert.deepEqual(tracker.pushed, []);
+    assert.deepEqual(tracker.pullRequests, []);
+    assert.deepEqual(calls.slice(-2), ["comment on #1", "relabel #1: -ready-for-agent +ready-for-human"]);
+    assert.match(tracker.comments[0] ?? "", /no PR[\s\S]*Commit all changes/);
   });
 
   test("a dirty last Attempt hands off with the commit feedback", async () => {
@@ -157,7 +187,33 @@ describe("runAfkLoop", () => {
 
     const outcomes = await sut.run();
 
-    assert.deepEqual(outcomes, [{ issue: 1, kind: "handoff", reason: "attempt-budget", log: dirtyFeedback }]);
+    assert.deepEqual(outcomes, [
+      { issue: 1, kind: "handoff", branch: "issue/1-issue-1", hasCommits: true, reason: "attempt-budget", log: dirtyFeedback },
+    ]);
+  });
+
+  test("a Handoff log is fenced past any backticks it holds", async () => {
+    const log = "error: ```swift\n@someone ``` mention";
+    const { sut, tracker } = makeSUT({ issues: [issue(1)], hostTestFailures: [log, log, log] });
+
+    await sut.run();
+
+    assert.match(tracker.pullRequests[0]?.body ?? "", /\n````text\nerror: ```swift\n@someone ``` mention\n````/);
+  });
+
+  test("the loop moves on to the next Eligible issue after a Handoff", async () => {
+    const { sut, agents } = makeSUT({
+      issues: [issue(1), issue(2)],
+      runs: { 1: [{ dirty: true }, { dirty: true }, { dirty: true }] },
+    });
+
+    const outcomes = await sut.run();
+
+    assert.deepEqual(outcomes.map((o) => [o.issue, o.kind]), [
+      [1, "handoff"],
+      [2, "pull-request"],
+    ]);
+    assert.deepEqual(agents.startedIssues, [1, 2]);
   });
 
   test("an unchanged HEAD after a failed Host test run fails without rerunning the tests and says so", async () => {
@@ -192,7 +248,8 @@ describe("runAfkLoop", () => {
 
     await sut.run();
 
-    assert.deepEqual(calls.slice(-2), ["close issue/1-issue-1", "release issue/1-issue-1"]);
+    const closed = calls.indexOf("close issue/1-issue-1");
+    assert.deepEqual(calls.slice(closed, closed + 2), ["close issue/1-issue-1", "release issue/1-issue-1"]);
   });
 
   test("the Diff guard hands off a branch touching build configuration or loop tooling without a Host test run", async () => {
@@ -213,9 +270,14 @@ describe("runAfkLoop", () => {
 
     const outcomes = await sut.run();
 
-    assert.deepEqual(outcomes, [{ issue: 1, kind: "handoff", reason: "diff-guard", files: changedFiles.slice(2) }]);
+    assert.deepEqual(outcomes, [
+      { issue: 1, kind: "handoff", branch: "issue/1-issue-1", hasCommits: true, reason: "diff-guard", files: changedFiles.slice(2) },
+    ]);
     assert.equal(hostTestRuns(calls), 0);
-    assert.deepEqual(tracker.pushed, []);
+    assert.deepEqual(tracker.pushed, ["issue/1-issue-1"]);
+    assert.equal(tracker.pullRequests[0]?.draft, true);
+    assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #1\.[\s\S]*Diff guard[\s\S]*\.sandcastle\/afk\.ts/);
+    assert.deepEqual(calls.slice(-2), ["comment on #1", "relabel #1: -ready-for-agent +ready-for-human"]);
   });
 
   test("a .git change aborts the loop before any host git or Host test run", async () => {
@@ -292,6 +354,7 @@ class SpyTracker implements Tracker {
   pushedBranches: string[];
   pushed: string[] = [];
   pullRequests: PullRequest[] = [];
+  comments: string[] = [];
 
   constructor(
     private readonly fixture: Fixture,
@@ -317,14 +380,20 @@ class SpyTracker implements Tracker {
   }
 
   async openPullRequest(pullRequest: PullRequest) {
-    this.calls.push(`open PR ${pullRequest.branch}`);
+    this.calls.push(`open ${pullRequest.draft ? "draft " : ""}PR ${pullRequest.branch}`);
     this.pullRequests.push(pullRequest);
+    return `https://pr/${pullRequest.branch}`;
   }
 
-  async removeLabel(issueNumber: number, label: string) {
-    this.calls.push(`remove ${label} from #${issueNumber}`);
+  async comment(issueNumber: number, body: string) {
+    this.calls.push(`comment on #${issueNumber}`);
+    this.comments.push(body);
+  }
+
+  async relabel(issueNumber: number, { remove, add }: Relabel) {
+    this.calls.push(`relabel #${issueNumber}: -${remove}${add ? ` +${add}` : ""}`);
     this.issues = this.issues.map((i) =>
-      i.number === issueNumber ? { ...i, labels: i.labels.filter((l) => l !== label) } : i,
+      i.number === issueNumber ? { ...i, labels: [...i.labels.filter((l) => l !== remove), ...(add ? [add] : [])] } : i,
     );
   }
 }

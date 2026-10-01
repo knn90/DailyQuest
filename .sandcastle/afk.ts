@@ -16,8 +16,10 @@ checkDocker();
 
 function report(outcome: Outcome): string {
   switch (outcome.kind) {
-    case "handoff":
-      return outcome.reason === "diff-guard" ? `handoff, Diff guard: ${outcome.files.join(", ")}` : "handoff, Attempt budget spent";
+    case "handoff": {
+      const reason = outcome.reason === "diff-guard" ? `Diff guard: ${outcome.files.join(", ")}` : "Attempt budget spent";
+      return `handoff (${outcome.hasCommits ? "draft PR" : "no commits, no PR"}), ${reason}`;
+    }
     case "git-changed":
       return ".git changed, loop aborted";
     case "error":
