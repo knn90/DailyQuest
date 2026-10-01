@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { relative } from "node:path";
 import { claudeCode, createSandbox } from "@ai-hero/sandcastle";
 import { docker } from "@ai-hero/sandcastle/sandboxes/docker";
 import { issueBranchPrefix, type Agents } from "./afk-loop.js";
@@ -59,7 +60,6 @@ export const sandcastleAgents: Agents = {
     hostGitWithGitHub("fetch", repoUrl, "+refs/heads/main:refs/remotes/origin/main");
     mkdirSync(runsDir, { recursive: true });
     const base = hostGit("rev-parse", "refs/remotes/origin/main").trim();
-    const standards = hostGit("show", `${base}:${codingStandards}`);
     writeFileSync(runMarker(branch), `#${issue.number}\n`);
     const sandbox = await createSandbox({
       branch,
@@ -82,22 +82,23 @@ export const sandcastleAgents: Agents = {
       writeFileSync(gitChangedFlag, `${branch}\n`);
       return `.git changed during the run: container removed, worktree left at ${sandbox.worktreePath}. Check .git/config and .git/hooks, then delete ${gitChangedFlag} and the ${branch} branch.`;
     };
-    const agentRuns = { Implementer: 0, Reviewer: 0 };
+    const agentRuns = { implementer: 0, reviewer: 0 };
     let paused = false;
     const runAgent = async (role: keyof typeof agentRuns, prompt: string) => {
       agentRuns[role] += 1;
-      const logPath = `${configDir}logs/issue-${issue.number}-${role.toLowerCase()}-${agentRuns[role]}.log`;
-      console.log(`${role} on #${issue.number}, run ${agentRuns[role]}, log: ${logPath}`);
+      const logPath = `${configDir}logs/issue-${issue.number}-${role}-${agentRuns[role]}.log`;
+      console.log(`${role === "reviewer" ? "Reviewer" : "Implementer"} on #${issue.number}, run ${agentRuns[role]}, log: ${logPath}`);
       if (paused) container("unpause");
       await sandbox.run({
         agent: claudeCode(model),
-        name: `${role.toLowerCase()}-${issue.number}`,
+        name: `${role}-${issue.number}`,
         logging: { type: "file", path: logPath },
         prompt,
         completionSignal,
       });
       container("pause");
       paused = true;
+      return relative(repoRoot, logPath);
     };
 
     return {
@@ -106,10 +107,11 @@ export const sandcastleAgents: Agents = {
         return gitControlFingerprint(sandbox.worktreePath);
       },
       async implement(feedback) {
-        await runAgent("Implementer", implementerPrompt(issue, branch, feedback));
+        await runAgent("implementer", implementerPrompt(issue, branch, feedback));
       },
       async review(feedback) {
-        await runAgent("Reviewer", reviewerPrompt({ issue, branch, base, standards, feedback }));
+        const standards = hostGit("show", `${base}:${codingStandards}`);
+        return runAgent("reviewer", reviewerPrompt({ issue, branch, base, standards, feedback }));
       },
       async inspect() {
         worktree("clean", "-ffdX");

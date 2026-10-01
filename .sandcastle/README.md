@@ -37,14 +37,14 @@ From the repo root:
 npx --prefix .sandcastle tsx .sandcastle/afk.ts [--cap 5]
 ```
 
-Works Eligible issues one at a time, up to the cap: an Opus Implementer in Docker on `issue/<n>-<slug>`, then a Host test run (every package under `Packages/` and `Features/`, then the app build, iPhone 17 simulator) on the worktree. Failures go back to the Implementer. Once green, an Opus Reviewer in the same container runs the code-review skill against the issue and `docs/agents/coding-standards.md` (as on `main`), commits its fixes, and the host re-tests; failures go back to the Reviewer. Both agents share the Attempt budget. The reviewed, green branch is pushed as a `ready-for-human` PR.
+Works Eligible issues one at a time, up to the cap: an Opus Implementer in Docker on `issue/<n>-<slug>`, then a Host test run (every package under `Packages/` and `Features/`, then the app build, iPhone 17 simulator) on the worktree. Failures go back to the Implementer. Once green, an Opus Reviewer in the same container runs the code-review skill against the issue and `docs/agents/coding-standards.md` (as on `main`), commits its fixes, and the host re-tests; failures go back to the Reviewer, which then fixes only those. Both agents share the Attempt budget. The reviewed, green branch is pushed as a `ready-for-human` PR naming the Reviewer's logs, where findings it declined are explained.
 
 - A Reviewer with no new commits skips the re-test: that commit is already green.
 - Diff guard: after every agent run, a branch touching a package manifest (`Package.swift`, `Package@swift-*.swift`), `Package.resolved`, Xcode project/scheme/config files, `.swiftpm/`, scripts, `.github/` or `.sandcastle/` is handed off untested.
 - The container is paused whenever the host runs git or tests. A change to `.git/config`, `.git/hooks` or worktree git pointers during a run aborts the loop: the container is removed, the worktree left for inspection, and `.sandcastle/git-changed` blocks the next run. Once `.git` is checked, delete the flag and the issue's branch.
 - Handoff: the issue moves from `ready-for-agent` to `ready-for-human` and gets a comment, then the loop moves on.
   - Attempt budget spent: the branch is pushed as a `[#n] - Handoff: …` PR that `Refs` the issue and holds the last Attempt's filtered feedback; if it ran out in review, the last green commit too. With no commits, or if the PR fails, the feedback goes in the comment.
-  - Diff guard: the branch stays local and the comment lists the guarded files.
+  - Diff guard: the branch stays local and the comment lists the guarded files, plus the last green commit if it tripped in review.
   - To requeue: close the PR, delete the branch on GitHub and locally (with its worktree), relabel the issue `ready-for-agent`.
 - Logs: `.sandcastle/logs/` (Implementer and Reviewer runs, raw Host test output). DerivedData: `~/Library/Caches/DailyQuest-sandcastle/<branch>/`, deleted when the issue's run ends.
 

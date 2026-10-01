@@ -64,7 +64,7 @@ describe("runAfkLoop", () => {
 
     const outcomes = await sut.run();
 
-    assert.deepEqual(outcomes, [{ issue: 12, kind: "pull-request", branch }]);
+    assert.deepEqual(outcomes, [{ issue: 12, kind: "pull-request", branch, reviewLogs: ["logs/review-1"] }]);
     assert.deepEqual(calls, [
       `start ${branch}`,
       "implement",
@@ -81,7 +81,7 @@ describe("runAfkLoop", () => {
     ]);
     assert.equal(tracker.pullRequests[0]?.title, "[#12] - AFK loop tracer: pick issue → PR");
     assert.equal(tracker.pullRequests[0]?.label, "ready-for-human");
-    assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #12\./);
+    assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #12\.[\s\S]*Reviewer[\s\S]*`logs\/review-1`/);
   });
 
   test("a Leftover is discarded before the issue is redone", async () => {
@@ -123,11 +123,11 @@ describe("runAfkLoop", () => {
   });
 
   test("a failed Host test run sends its log to the next Attempt, and a green one opens the PR", async () => {
-    const { sut, agents, calls } = makeSUT({ issues: [issue(1)], hostTestFailures: ["error: boom"] });
+    const { sut, agents, calls } = makeSUT({ issues: [issue(1)], hostTestResults: ["error: boom"] });
 
     const outcomes = await sut.run();
 
-    assert.deepEqual(outcomes, [{ issue: 1, kind: "pull-request", branch: "issue/1-issue-1" }]);
+    assert.deepEqual(outcomes, [{ issue: 1, kind: "pull-request", branch: "issue/1-issue-1", reviewLogs: ["logs/review-1"] }]);
     assert.deepEqual(agents.feedback, [undefined, "error: boom"]);
     assert.equal(hostTestRuns(calls), 3);
   });
@@ -151,10 +151,10 @@ describe("runAfkLoop", () => {
     assert.equal(hostTestRuns(calls), 1);
   });
 
-  test("a Reviewer that breaks the Host test run gets its log and fixes it on the shared Attempt budget", async () => {
+  test("a Reviewer that breaks the Host test run gets its log, and its failures spend the shared Attempt budget", async () => {
     const { sut, agents, calls } = makeSUT({
       issues: [issue(1)],
-      hostTestFailures: ["error: implementer", green, "error: reviewer", "error: reviewer again"],
+      hostTestResults: ["error: implementer", green, "error: reviewer", "error: reviewer again"],
     });
 
     const outcomes = await sut.run();
@@ -166,7 +166,7 @@ describe("runAfkLoop", () => {
   });
 
   test("a Reviewer that fixes its own breakage opens the PR", async () => {
-    const { sut, agents } = makeSUT({ issues: [issue(1)], hostTestFailures: [green, "error: reviewer"] });
+    const { sut, agents } = makeSUT({ issues: [issue(1)], hostTestResults: [green, "error: reviewer"] });
 
     const outcomes = await sut.run();
 
@@ -175,7 +175,7 @@ describe("runAfkLoop", () => {
   });
 
   test("an Attempt budget spent in review hands off with the last green commit", async () => {
-    const { sut, tracker } = makeSUT({ issues: [issue(1)], hostTestFailures: [green, "error: one", "error: two", "error: three"] });
+    const { sut, tracker, agents } = makeSUT({ issues: [issue(1)], hostTestResults: [green, "error: one", "error: two", "error: three"] });
     const branch = "issue/1-issue-1";
 
     const outcomes = await sut.run();
@@ -189,18 +189,20 @@ describe("runAfkLoop", () => {
         hasCommits: true,
         log: "error: three",
         rawLog: `raw/${branch}`,
-        lastGreen: "head-1",
+        lastGreenHead: "head-1",
         pullRequest: `https://pr/${branch}`,
       },
     ]);
+    assert.equal(agents.reviewFeedback.length, 3);
     assert.match(tracker.pullRequests[0]?.body ?? "", /in review[\s\S]*last green at `head-1`[\s\S]*error: three/);
+    assert.match(tracker.comments[0] ?? "", /in review[\s\S]*last green at `head-1`[\s\S]*https:\/\/pr\//);
   });
 
   test("an Attempt budget spent on a dirty Reviewer hands off without the Implementer's fixed failure", async () => {
     const { sut } = makeSUT({
       issues: [issue(1)],
       runs: { 1: [{}, {}, { dirty: true }, { dirty: true }] },
-      hostTestFailures: ["error: implementer"],
+      hostTestResults: ["error: implementer"],
     });
 
     const outcomes = await sut.run();
@@ -213,13 +215,13 @@ describe("runAfkLoop", () => {
         reason: "attempt-budget",
         hasCommits: true,
         log: dirtyFeedback,
-        lastGreen: "head-2",
+        lastGreenHead: "head-2",
         pullRequest: "https://pr/issue/1-issue-1",
       },
     ]);
   });
 
-  test("a Reviewer that removes the branch's commits is a failed Attempt pointed at the last green commit", async () => {
+  test("a Reviewer that removes the branch's commits is pointed at the last green commit", async () => {
     const { sut, agents } = makeSUT({ issues: [issue(1)], runs: { 1: [{}, { commits: -1 }, {}] } });
 
     const outcomes = await sut.run();
@@ -228,7 +230,22 @@ describe("runAfkLoop", () => {
     assert.match(agents.reviewFeedback[1] ?? "", /removed the branch's commits[\s\S]*head-1/);
   });
 
-  test("a Reviewer leaving a dirty worktree is a failed Attempt that asks it for a commit", async () => {
+  test("an Attempt budget spent by a Reviewer removing the branch's commits hands off unpushed, naming the last green commit", async () => {
+    const { sut, tracker, agents } = makeSUT({
+      issues: [issue(1)],
+      runs: { 1: [{}, { commits: -1 }, { commits: 0 }, { commits: 0 }] },
+    });
+
+    const outcomes = await sut.run();
+
+    assert.equal(outcomes[0]?.kind, "handoff");
+    assert.equal(agents.reviewFeedback.length, 3);
+    assert.deepEqual(tracker.pushed, []);
+    assert.match(tracker.comments[0] ?? "", /lost its commits in review; `head-1` is still in the local repository/);
+    assert.doesNotMatch(tracker.comments[0] ?? "", /uncommitted work|Host test run output filtered/);
+  });
+
+  test("a Reviewer leaving a dirty worktree is asked for a commit before any Host test run", async () => {
     const { sut, agents, calls } = makeSUT({ issues: [issue(1)], runs: { 1: [{}, { dirty: true }, {}] } });
 
     const outcomes = await sut.run();
@@ -243,9 +260,12 @@ describe("runAfkLoop", () => {
 
     const outcomes = await sut.run();
 
-    assert.deepEqual(outcomes, [{ issue: 1, kind: "handoff", branch: "issue/1-issue-1", reason: "diff-guard", files: ["scripts/ci.sh"] }]);
+    assert.deepEqual(outcomes, [
+      { issue: 1, kind: "handoff", branch: "issue/1-issue-1", reason: "diff-guard", files: ["scripts/ci.sh"], lastGreenHead: "head-1" },
+    ]);
     assert.equal(hostTestRuns(calls), 1);
     assert.deepEqual(tracker.pushed, []);
+    assert.match(tracker.comments[0] ?? "", /Implementer's commit `head-1` passed the Host test run/);
   });
 
   test("a .git change during review aborts the loop", async () => {
@@ -261,7 +281,7 @@ describe("runAfkLoop", () => {
     const { sut, agents, tracker, calls } = makeSUT({
       issues: [issue(1)],
       runs: { 1: [{}, { dirty: true }, {}] },
-      hostTestFailures: ["error: one", "error: three"],
+      hostTestResults: ["error: one", "error: three"],
     });
     const branch = "issue/1-issue-1";
 
@@ -331,7 +351,7 @@ describe("runAfkLoop", () => {
   });
 
   test("a dirty last Attempt keeps the last Host test run failure in the Handoff log", async () => {
-    const { sut } = makeSUT({ issues: [issue(1)], runs: { 1: [{}, {}, { dirty: true }] }, hostTestFailures: ["error: one", "error: two"] });
+    const { sut } = makeSUT({ issues: [issue(1)], runs: { 1: [{}, {}, { dirty: true }] }, hostTestResults: ["error: one", "error: two"] });
 
     const outcomes = await sut.run();
 
@@ -366,7 +386,7 @@ describe("runAfkLoop", () => {
 
   test("a Handoff log too long for GitHub is truncated", async () => {
     const log = `error: ${"x".repeat(70_000)}`;
-    const { sut, tracker } = makeSUT({ issues: [issue(1)], hostTestFailures: [log, log, log] });
+    const { sut, tracker } = makeSUT({ issues: [issue(1)], hostTestResults: [log, log, log] });
 
     await sut.run();
 
@@ -377,7 +397,7 @@ describe("runAfkLoop", () => {
 
   test("a Handoff log is fenced past any backticks it holds", async () => {
     const log = "error: ```swift\n@someone ``` mention";
-    const { sut, tracker } = makeSUT({ issues: [issue(1)], hostTestFailures: [log, log, log] });
+    const { sut, tracker } = makeSUT({ issues: [issue(1)], hostTestResults: [log, log, log] });
 
     await sut.run();
 
@@ -403,7 +423,7 @@ describe("runAfkLoop", () => {
     const { sut, agents, calls } = makeSUT({
       issues: [issue(1)],
       runs: { 1: [{}, { commits: 0 }, { commits: 0 }] },
-      hostTestFailures: ["error: one"],
+      hostTestResults: ["error: one"],
     });
 
     const outcomes = await sut.run();
@@ -417,7 +437,7 @@ describe("runAfkLoop", () => {
     const { sut, calls } = makeSUT({
       issues: [issue(1)],
       runs: { 1: [{}, { commits: 0, movesHead: true }] },
-      hostTestFailures: ["error: one"],
+      hostTestResults: ["error: one"],
     });
 
     const outcomes = await sut.run();
@@ -504,7 +524,7 @@ interface Fixture {
   pushedBranches?: string[];
   localBranches?: Record<number, LocalBranch[]>;
   runs?: Record<number, Run[]>;
-  hostTestFailures?: string[];
+  hostTestResults?: (string | null)[];
   pushFails?: boolean;
   pullRequestFails?: boolean;
 }
@@ -521,12 +541,12 @@ function makeSUT(fixture: Fixture) {
   const calls: string[] = [];
   const tracker = new SpyTracker(fixture, calls);
   const agents = new SpyAgents(fixture, calls);
-  const hostTests = new SpyHostTestRunner(fixture.hostTestFailures ?? [], calls);
+  const hostTests = new SpyHostTestRunner(fixture.hostTestResults ?? [], calls);
   const sut = { run: (cap?: number) => runAfkLoop({ tracker, agents, hostTests, cap }) };
   return { sut, tracker, agents, calls };
 }
 
-const green = "";
+const green = null;
 
 function hostTestRuns(calls: string[]): number {
   return calls.filter((call) => call.startsWith("host test")).length;
@@ -632,6 +652,7 @@ class SpyAgents implements Agents {
         this.calls.push("review");
         this.reviewFeedback.push(feedback);
         agentRun();
+        return `logs/review-${this.reviewFeedback.length}`;
       },
       inspect: async () => {
         this.calls.push("inspect");
@@ -649,13 +670,13 @@ class SpyAgents implements Agents {
 
 class SpyHostTestRunner implements HostTestRunner {
   constructor(
-    private readonly failureLogs: string[],
+    private readonly results: (string | null)[],
     private readonly calls: string[],
   ) {}
 
   async run(_worktreePath: string, branch: string) {
     this.calls.push(`host test ${branch}`);
-    const log = this.failureLogs.shift();
+    const log = this.results.shift();
     return log ? { passed: false, log } : { passed: true, log: "" };
   }
 

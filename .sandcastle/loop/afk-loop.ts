@@ -48,7 +48,7 @@ export interface AgentSession {
   readonly worktreePath: string;
   gitSnapshot(): Promise<string>;
   implement(feedback?: string): Promise<void>;
-  review(feedback?: string): Promise<void>;
+  review(feedback?: string): Promise<string>;
   inspect(): Promise<WorktreeState>;
   close(): Promise<void>;
   abandon(): Promise<void>;
@@ -66,13 +66,19 @@ export interface HostTestRunner {
   release(branch: string): Promise<void>;
 }
 
-export type HandoffOutcome = { readonly issue: number; readonly kind: "handoff"; readonly branch: string; readonly pullRequest?: string } & (
+export type HandoffOutcome = {
+  readonly issue: number;
+  readonly kind: "handoff";
+  readonly branch: string;
+  readonly pullRequest?: string;
+  readonly lastGreenHead?: string;
+} & (
   | { readonly reason: "diff-guard"; readonly files: string[] }
-  | { readonly reason: "attempt-budget"; readonly hasCommits: boolean; readonly log: string; readonly rawLog?: string; readonly lastGreen?: string }
+  | { readonly reason: "attempt-budget"; readonly hasCommits: boolean; readonly log: string; readonly rawLog?: string }
 );
 
 export type Outcome =
-  | { readonly issue: number; readonly kind: "pull-request"; readonly branch: string }
+  | { readonly issue: number; readonly kind: "pull-request"; readonly branch: string; readonly reviewLogs: string[] }
   | { readonly issue: number; readonly kind: "no-commits" }
   | HandoffOutcome
   | { readonly issue: number; readonly kind: "git-changed" }
@@ -140,7 +146,7 @@ async function work(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> {
   for (const leftover of localBranches) await loop.agents.discardLeftover(leftover.name);
 
   const outcome = await runSession(issue, loop);
-  if (outcome.kind === "pull-request") await openPullRequest(issue, outcome.branch, loop.tracker);
+  if (outcome.kind === "pull-request") await openPullRequest(issue, outcome.branch, outcome.reviewLogs, loop.tracker);
   if (outcome.kind === "handoff") return handOff(issue, outcome, loop.tracker);
   return outcome;
 }
@@ -166,46 +172,50 @@ async function spendAttempts(issue: Issue, branch: string, session: AgentSession
   let lastFailure: { head: string; log: string } | undefined;
   let feedback: string | undefined;
   let worktree: WorktreeState | undefined;
-  let lastGreen: string | undefined;
+  let lastGreenHead: string | undefined;
   let failures = 0;
+  const reviewLogs: string[] = [];
+  const fail = (nextFeedback: string) => {
+    feedback = nextFeedback;
+    failures += 1;
+  };
   while (failures < attemptBudget) {
     const snapshot = await session.gitSnapshot();
-    if (lastGreen) await session.review(feedback);
+    if (lastGreenHead) reviewLogs.push(await session.review(feedback));
     else await session.implement(feedback);
     if ((await session.gitSnapshot()) !== snapshot) return { issue: issue.number, kind: "git-changed" };
 
     worktree = await session.inspect();
     if (worktree.dirty) {
-      feedback = dirtyFeedback;
-      failures += 1;
+      fail(dirtyFeedback);
       continue;
     }
     if (worktree.commitsAhead === 0) {
-      if (!lastGreen) return { issue: issue.number, kind: "no-commits" };
-      feedback = lostCommitsFeedback(lastGreen);
-      failures += 1;
+      if (!lastGreenHead) return { issue: issue.number, kind: "no-commits" };
+      fail(lostCommitsFeedback(lastGreenHead));
       continue;
     }
     const guarded = worktree.changedFiles.filter(isGuarded);
-    if (guarded.length > 0) return { issue: issue.number, kind: "handoff", branch, reason: "diff-guard", files: guarded };
-    if (worktree.head === lastGreen) return { issue: issue.number, kind: "pull-request", branch };
+    if (guarded.length > 0) {
+      return { issue: issue.number, kind: "handoff", branch, reason: "diff-guard", files: guarded, ...(lastGreenHead ? { lastGreenHead } : {}) };
+    }
+    const reviewed: Outcome = { issue: issue.number, kind: "pull-request", branch, reviewLogs };
+    if (worktree.head === lastGreenHead) return reviewed;
     if (worktree.head === lastFailure?.head) {
-      feedback = `${unchangedHeadFeedback}\n\n${lastFailure.log}`;
-      failures += 1;
+      fail(`${unchangedHeadFeedback}\n\n${lastFailure.log}`);
       continue;
     }
 
     const testRun = await hostTests.run(session.worktreePath, branch);
-    if (testRun.passed) {
-      if (lastGreen) return { issue: issue.number, kind: "pull-request", branch };
-      lastGreen = worktree.head;
-      lastFailure = undefined;
-      feedback = undefined;
+    if (!testRun.passed) {
+      lastFailure = { head: worktree.head, log: testRun.log };
+      fail(testRun.log);
       continue;
     }
-    lastFailure = { head: worktree.head, log: testRun.log };
-    feedback = testRun.log;
-    failures += 1;
+    if (lastGreenHead) return reviewed;
+    lastGreenHead = worktree.head;
+    lastFailure = undefined;
+    feedback = undefined;
   }
   const log = worktree?.dirty && lastFailure ? `${dirtyFeedback}\n\nThe Host test run before it reported:\n\n${lastFailure.log}` : (feedback ?? "");
   const hasCommits = (worktree?.commitsAhead ?? 0) > 0;
@@ -217,12 +227,12 @@ async function spendAttempts(issue: Issue, branch: string, session: AgentSession
     hasCommits,
     log,
     ...(lastFailure ? { rawLog: hostTests.rawLogPath(branch) } : {}),
-    ...(lastGreen ? { lastGreen } : {}),
+    ...(lastGreenHead ? { lastGreenHead } : {}),
   };
 }
 
-function lostCommitsFeedback(lastGreen: string): string {
-  return `Your last run removed the branch's commits. Restore them: the last commit that passed on the host is ${lastGreen}.`;
+function lostCommitsFeedback(lastGreenHead: string): string {
+  return `Your last run removed the branch's commits. Restore them: the last commit that passed the Host test run is ${lastGreenHead}.`;
 }
 
 function isGuarded(path: string): boolean {
@@ -237,7 +247,7 @@ function isGuarded(path: string): boolean {
   );
 }
 
-async function openPullRequest(issue: Issue, branch: string, tracker: Tracker) {
+async function openPullRequest(issue: Issue, branch: string, reviewLogs: string[], tracker: Tracker) {
   await tracker.pushBranch(branch);
   await tracker.openPullRequest({
     branch,
@@ -245,7 +255,7 @@ async function openPullRequest(issue: Issue, branch: string, tracker: Tracker) {
     body: [
       `Closes #${issue.number}.`,
       implementedBy,
-      reviewedBy,
+      `${reviewedBy} Findings it declined, with its reasons, are in its logs on the host: ${reviewLogs.map((log) => `\`${log}\``).join(", ")}.`,
       "Verified: the Host test run passed on the reviewed commit (every package's tests and the app build on the iPhone 17 simulator).",
     ].join("\n\n"),
     label: readyForHuman,
@@ -287,18 +297,26 @@ export function describeHandoff(handoff: HandoffOutcome): { why: string; details
     return {
       why: "the branch touches files the Diff guard protects, so the host won't test it",
       details: `Guarded files:\n\n${fenced(handoff.files.join("\n"))}`,
-      keptLocal: `\`${branch}\` stays local until a human has read the guarded files.`,
+      keptLocal: `\`${branch}\` stays local until a human has read the guarded files.${
+        handoff.lastGreenHead ? ` Before review, the Implementer's commit \`${handoff.lastGreenHead}\` passed the Host test run.` : ""
+      }`,
     };
   }
-  const rawLog = handoff.rawLog ? `; raw log on the host: \`${handoff.rawLog}\`` : "";
-  const why = handoff.lastGreen
-    ? `the Attempt budget (${attemptBudget}) ran out in review, after the Implementer's green Host test run (last green at \`${handoff.lastGreen}\`)`
+  const rawLog = handoff.rawLog ? ` (Host test run output filtered; raw log on the host: \`${handoff.rawLog}\`)` : "";
+  const why = handoff.lastGreenHead
+    ? `the Attempt budget (${attemptBudget}) ran out in review, after the Implementer's green Host test run (last green at \`${handoff.lastGreenHead}\`)`
     : `the Attempt budget (${attemptBudget}) ran out without a green Host test run`;
   return {
     why,
-    details: `Feedback from the last Attempt (Host test run output filtered${rawLog}):\n\n${fenced(handoff.log)}`,
-    ...(handoff.hasCommits ? {} : { keptLocal: `\`${branch}\` has only uncommitted work, in its local worktree (\`git worktree list\`).` }),
+    details: `Feedback from the last Attempt${rawLog}:\n\n${fenced(handoff.log)}`,
+    ...(handoff.hasCommits ? {} : { keptLocal: noCommitsNote(branch, handoff.lastGreenHead) }),
   };
+}
+
+function noCommitsNote(branch: string, lastGreenHead?: string): string {
+  return lastGreenHead
+    ? `\`${branch}\` lost its commits in review; \`${lastGreenHead}\` is still in the local repository.`
+    : `\`${branch}\` has only uncommitted work, in its local worktree (\`git worktree list\`).`;
 }
 
 function requeueSteps(branch: string, pushed: boolean, hasPullRequest: boolean): string {
