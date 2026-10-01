@@ -37,7 +37,12 @@ From the repo root:
 npx --prefix .sandcastle tsx .sandcastle/afk.ts [--cap 5]
 ```
 
-Works Eligible issues one at a time, up to the cap: an Opus Implementer in Docker on `issue/<n>-<slug>`, then the host pushes and opens a `ready-for-human` PR. Implementer logs: `.sandcastle/logs/`.
+Works Eligible issues one at a time, up to the cap: an Opus Implementer in Docker on `issue/<n>-<slug>`, then a Host test run (every package under `Packages/` and `Features/`, then the app build, iPhone 17 simulator) on the worktree. Failures go back to the Implementer, up to the Attempt budget; a green run is pushed as a `ready-for-human` PR.
+
+- Diff guard: a branch touching a package manifest (`Package.swift`, `Package@swift-*.swift`), `Package.resolved`, Xcode project/scheme/config files, `.swiftpm/`, scripts or `.sandcastle/` is handed off untested.
+- The container is paused whenever the host runs git or tests. A change to `.git/config`, `.git/hooks` or worktree git pointers during a run aborts the loop: the container is removed, the worktree left for inspection, and `.sandcastle/git-changed` blocks the next run. Once `.git` is checked, delete the flag and the issue's branch.
+- A handed-off branch stays local, so later runs skip its issue until it's dealt with (Handoff proper lands with #174).
+- Logs: `.sandcastle/logs/` (Implementer runs, raw Host test output). DerivedData: `~/Library/Caches/DailyQuest-sandcastle/<branch>/`, deleted when the issue's run ends.
 
 ## Tests
 

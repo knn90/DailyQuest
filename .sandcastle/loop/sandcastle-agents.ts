@@ -1,15 +1,30 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { claudeCode, createSandbox } from "@ai-hero/sandcastle";
 import { docker } from "@ai-hero/sandcastle/sandboxes/docker";
 import { issueBranchPrefix, type Agents } from "./afk-loop.js";
-import { configDir, hostGit, hostGitWithGitHub, imageName, lines, model, repoRoot, repoUrl } from "./host.js";
+import { gitControlFingerprint } from "./git-control.js";
+import { branchFileName, configDir, hostGit, hostGitWithGitHub, imageName, lines, model, repoRoot, repoUrl } from "./host.js";
 import { completionSignal, implementerPrompt } from "./implementer-prompt.js";
 
 const worktreesDir = `${configDir}worktrees/`;
 const runsDir = `${configDir}runs/`;
+export const gitChangedFlag = `${configDir}git-changed`;
 
 function runMarker(branch: string): string {
-  return `${runsDir}${branch.replaceAll("/", "-")}`;
+  return `${runsDir}${branchFileName(branch)}`;
+}
+
+function clearRunMarker(branch: string) {
+  rmSync(runMarker(branch), { force: true });
+}
+
+function containerMounting(path: string): string {
+  const ids = lines(execFileSync("docker", ["ps", "-q", "--filter", `ancestor=${imageName}`], { encoding: "utf8" }));
+  const mounts = (id: string) => lines(execFileSync("docker", ["inspect", "-f", "{{range .Mounts}}{{println .Source}}{{end}}", id], { encoding: "utf8" }));
+  const matches = ids.filter((id) => mounts(id).includes(path));
+  if (matches.length !== 1) throw new Error(`expected one container mounting ${path}, found ${matches.length}`);
+  return matches[0]!;
 }
 
 function worktreePath(branch: string): string | undefined {
@@ -34,12 +49,13 @@ export const sandcastleAgents: Agents = {
     const path = worktreePath(branch);
     if (path) hostGit("worktree", "remove", "--force", path);
     hostGit("branch", "-D", branch);
-    rmSync(runMarker(branch), { force: true });
+    clearRunMarker(branch);
   },
 
   async start(issue, branch) {
     hostGitWithGitHub("fetch", repoUrl, "+refs/heads/main:refs/remotes/origin/main");
     mkdirSync(runsDir, { recursive: true });
+    const base = hostGit("rev-parse", "refs/remotes/origin/main").trim();
     writeFileSync(runMarker(branch), `#${issue.number}\n`);
     const sandbox = await createSandbox({
       branch,
@@ -53,24 +69,57 @@ export const sandcastleAgents: Agents = {
       await sandbox.close();
       throw new Error("container env has a GitHub token");
     }
+    const containerId = containerMounting(sandbox.worktreePath);
+    const container = (...args: string[]) => execFileSync("docker", [...args, containerId], { stdio: "ignore" });
+    const worktree = (...args: string[]) => hostGit("-C", sandbox.worktreePath, ...args).trim();
+    const startFingerprint = gitControlFingerprint(sandbox.worktreePath);
+    const flagGitChanged = () => {
+      clearRunMarker(branch);
+      writeFileSync(gitChangedFlag, `${branch}\n`);
+      return `.git changed during the run: container removed, worktree left at ${sandbox.worktreePath}. Check .git/config and .git/hooks, then delete ${gitChangedFlag} and the ${branch} branch.`;
+    };
+    let attempts = 0;
 
     return {
       worktreePath: sandbox.worktreePath,
-      async implement() {
-        const logPath = `${configDir}logs/issue-${issue.number}-implementer.log`;
-        console.log(`Implementer on #${issue.number}, log: ${logPath}`);
-        const result = await sandbox.run({
+      async gitSnapshot() {
+        return gitControlFingerprint(sandbox.worktreePath);
+      },
+      async implement(feedback) {
+        attempts += 1;
+        const logPath = `${configDir}logs/issue-${issue.number}-implementer-${attempts}.log`;
+        console.log(`Implementer on #${issue.number}, run ${attempts}, log: ${logPath}`);
+        if (attempts > 1) container("unpause");
+        await sandbox.run({
           agent: claudeCode(model),
           name: `implementer-${issue.number}`,
           logging: { type: "file", path: logPath },
-          prompt: implementerPrompt(issue, branch),
+          prompt: implementerPrompt(issue, branch, feedback),
           completionSignal,
         });
-        const status = await sandbox.exec("git status --porcelain");
-        return { commits: result.commits.length, dirty: status.exitCode !== 0 || status.stdout.trim() !== "" };
+        container("pause");
+      },
+      async inspect() {
+        worktree("clean", "-ffdX");
+        const diff = worktree("diff", "--name-only", "--no-renames", "--no-ext-diff", "--no-textconv", "-z", base, "HEAD");
+        return {
+          dirty: worktree("status", "--porcelain", "--untracked-files=all") !== "",
+          changedFiles: diff.split("\0").filter(Boolean),
+          head: worktree("rev-parse", "HEAD"),
+          commitsAhead: Number(worktree("rev-list", "--count", `${base}..HEAD`)),
+        };
       },
       async close() {
+        container("rm", "--force");
+        if (gitControlFingerprint(sandbox.worktreePath) !== startFingerprint) throw new Error(flagGitChanged());
         await sandbox.close();
+        clearRunMarker(branch);
+        const noCommits = hostGit("rev-list", "--count", `${base}..refs/heads/${branch}`).trim() === "0";
+        if (noCommits && !worktreePath(branch)) hostGit("branch", "-D", branch);
+      },
+      async abandon() {
+        container("rm", "--force");
+        console.error(flagGitChanged());
       },
     };
   },

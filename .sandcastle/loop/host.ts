@@ -40,6 +40,10 @@ export function checkDocker() {
   check(succeeds("docker", ["image", "inspect", imageName]), `image ${imageName} missing (npm --prefix .sandcastle run build-image)`);
 }
 
+export function branchFileName(branch: string): string {
+  return branch.replaceAll("/", "-");
+}
+
 export function lines(output: string): string[] {
   return output.split("\n").filter(Boolean);
 }

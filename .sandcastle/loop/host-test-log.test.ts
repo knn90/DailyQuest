@@ -1,0 +1,91 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { failedStepsSummary, failureSummary } from "./host-test-log.js";
+
+describe("failureSummary", () => {
+  test("keeps compiler errors and failing tests, drops build noise", () => {
+    const sut = makeSUT();
+    const log = [
+      "CompileSwift normal arm64 /w/Features/Today/Sources/Today/TodayView.swift",
+      "/w/Features/Today/Sources/Today/TodayView.swift:12:5: error: cannot find 'streak' in scope",
+      "/w/Features/Today/Sources/Today/TodayView.swift:20:1: warning: unused variable",
+      "Test case 'TodayViewModelTests/showsProgress()' failed on 'iPhone 17' (0.002 seconds)",
+      "✘ Test showsProgress() recorded an issue at TodayViewModelTests.swift:30:9: Expectation failed: (progress → 0.5) == 1",
+      "Test case 'TodayViewModelTests/startsEmpty()' passed on 'iPhone 17' (0.001 seconds)",
+      "Failing tests:",
+      "\tTodayViewModelTests.showsProgress()",
+      "",
+      "** TEST FAILED **",
+    ].join("\n");
+
+    const summary = sut.failureSummary(log);
+
+    assert.deepEqual(summary.split("\n"), [
+      "/w/Features/Today/Sources/Today/TodayView.swift:12:5: error: cannot find 'streak' in scope",
+      "Test case 'TodayViewModelTests/showsProgress()' failed on 'iPhone 17' (0.002 seconds)",
+      "✘ Test showsProgress() recorded an issue at TodayViewModelTests.swift:30:9: Expectation failed: (progress → 0.5) == 1",
+      "Failing tests:",
+      "\tTodayViewModelTests.showsProgress()",
+      "** TEST FAILED **",
+    ]);
+  });
+
+  test("keeps the commands listed under a failed build", () => {
+    const sut = makeSUT();
+    const log = ["The following build commands failed:", "\tSwiftCompile normal arm64 /w/A.swift", "(1 failure)"].join("\n");
+
+    const summary = sut.failureSummary(log);
+
+    assert.deepEqual(summary.split("\n"), ["The following build commands failed:", "\tSwiftCompile normal arm64 /w/A.swift"]);
+  });
+
+  test("drops repeated lines", () => {
+    const sut = makeSUT();
+    const error = "/w/A.swift:1:1: error: boom";
+    const log = [error, "noise", error].join("\n");
+
+    const summary = sut.failureSummary(log);
+
+    assert.equal(summary, error);
+  });
+
+  test("caps the summary at 200 lines", () => {
+    const sut = makeSUT();
+    const log = errorLines("A", 300);
+
+    const summary = sut.failureSummary(log);
+
+    assert.equal(summary.split("\n").length, 200);
+  });
+
+  test("falls back to the log's tail when no failure line matches", () => {
+    const sut = makeSUT();
+    const log = Array.from({ length: 80 }, (_, i) => `line ${i}`).join("\n");
+
+    const summary = sut.failureSummary(log);
+
+    assert.deepEqual(summary.split("\n"), Array.from({ length: 50 }, (_, i) => `line ${i + 30}`));
+  });
+});
+
+describe("failedStepsSummary", () => {
+  test("gives each failing step an equal share of the 200 lines, under its name", () => {
+    const sut = makeSUT();
+    const steps = ["Core", "Today"].map((name) => ({ name, output: errorLines(name, 150) }));
+
+    const summary = sut.failedStepsSummary(steps).split("\n");
+
+    assert.equal(summary.length, 200);
+    assert.deepEqual([summary[0], summary[100]], ["## Core", "## Today"]);
+  });
+});
+
+// MARK: - Helpers
+
+function makeSUT() {
+  return { failureSummary, failedStepsSummary };
+}
+
+function errorLines(file: string, count: number): string {
+  return Array.from({ length: count }, (_, i) => `/w/${file}.swift:${i}:1: error: boom`).join("\n");
+}

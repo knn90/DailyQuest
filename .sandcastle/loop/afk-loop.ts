@@ -31,10 +31,20 @@ export interface LocalBranch {
   readonly leftover: boolean;
 }
 
+export interface WorktreeState {
+  readonly dirty: boolean;
+  readonly changedFiles: string[];
+  readonly head: string;
+  readonly commitsAhead: number;
+}
+
 export interface AgentSession {
   readonly worktreePath: string;
-  implement(): Promise<{ commits: number; dirty: boolean }>;
+  gitSnapshot(): Promise<string>;
+  implement(feedback?: string): Promise<void>;
+  inspect(): Promise<WorktreeState>;
   close(): Promise<void>;
+  abandon(): Promise<void>;
 }
 
 export interface Agents {
@@ -44,14 +54,16 @@ export interface Agents {
 }
 
 export interface HostTestRunner {
-  run(worktreePath: string): Promise<{ passed: boolean; log: string }>;
+  run(worktreePath: string, branch: string): Promise<{ passed: boolean; log: string }>;
+  release(branch: string): Promise<void>;
 }
 
 export type Outcome =
   | { readonly issue: number; readonly kind: "pull-request"; readonly branch: string }
   | { readonly issue: number; readonly kind: "no-commits" }
-  | { readonly issue: number; readonly kind: "dirty-worktree" }
-  | { readonly issue: number; readonly kind: "host-test-failed"; readonly log: string }
+  | { readonly issue: number; readonly kind: "handoff"; readonly reason: "diff-guard"; readonly files: string[] }
+  | { readonly issue: number; readonly kind: "handoff"; readonly reason: "attempt-budget"; readonly log: string }
+  | { readonly issue: number; readonly kind: "git-changed" }
   | { readonly issue: number; readonly kind: "local-branch"; readonly branch: string }
   | { readonly issue: number; readonly kind: "error"; readonly message: string };
 
@@ -66,6 +78,9 @@ export const defaultCap = 5;
 export const readyForAgent = "ready-for-agent";
 const readyForHuman = "ready-for-human";
 const priorities = ["priority:p0", "priority:p1", "priority:p2"];
+const attemptBudget = 3;
+export const dirtyFeedback = "Your last run left uncommitted changes. Commit all changes: the host only tests a clean HEAD.";
+const unchangedHeadFeedback = "Your last run made no new commits, so these failures still stand:";
 
 export function issueBranchPrefix(issueNumber: number): string {
   return `issue/${issueNumber}-`;
@@ -83,7 +98,7 @@ export async function runAfkLoop(loop: AfkLoopOptions): Promise<Outcome[]> {
       (error: unknown): Outcome => ({ issue: issue.number, kind: "error", message: String(error) }),
     );
     outcomes.push(outcome);
-    if (outcome.kind === "error") break;
+    if (outcome.kind === "error" || outcome.kind === "git-changed") break;
   }
   return outcomes;
 }
@@ -109,24 +124,66 @@ async function work(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> {
   if (kept) return { issue: issue.number, kind: "local-branch", branch: kept.name };
   for (const leftover of localBranches) await loop.agents.discardLeftover(leftover.name);
 
-  const outcome = await attempt(issue, loop);
+  const outcome = await runSession(issue, loop);
   if (outcome.kind === "pull-request") await openPullRequest(issue, outcome.branch, loop.tracker);
   return outcome;
 }
 
-async function attempt(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> {
+async function runSession(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> {
   const branch = branchName(issue);
   const session = await loop.agents.start(issue, branch);
+  let outcome: Outcome | undefined;
   try {
-    const { commits, dirty } = await session.implement();
-    if (commits === 0) return { issue: issue.number, kind: "no-commits" };
-    if (dirty) return { issue: issue.number, kind: "dirty-worktree" };
-    const testRun = await loop.hostTests.run(session.worktreePath);
-    if (!testRun.passed) return { issue: issue.number, kind: "host-test-failed", log: testRun.log };
-    return { issue: issue.number, kind: "pull-request", branch };
+    outcome = await spendAttempts(issue, branch, session, loop.hostTests);
+    return outcome;
   } finally {
-    await session.close();
+    try {
+      if (outcome?.kind === "git-changed") await session.abandon();
+      else await session.close();
+    } finally {
+      await loop.hostTests.release(branch);
+    }
   }
+}
+
+async function spendAttempts(issue: Issue, branch: string, session: AgentSession, hostTests: HostTestRunner): Promise<Outcome> {
+  let lastFailure: { head: string; log: string } | undefined;
+  let feedback: string | undefined;
+  for (let failures = 0; failures < attemptBudget; failures++) {
+    const snapshot = await session.gitSnapshot();
+    await session.implement(feedback);
+    if ((await session.gitSnapshot()) !== snapshot) return { issue: issue.number, kind: "git-changed" };
+
+    const worktree = await session.inspect();
+    if (worktree.dirty) {
+      feedback = dirtyFeedback;
+      continue;
+    }
+    if (worktree.commitsAhead === 0) return { issue: issue.number, kind: "no-commits" };
+    const guarded = worktree.changedFiles.filter(isGuarded);
+    if (guarded.length > 0) return { issue: issue.number, kind: "handoff", reason: "diff-guard", files: guarded };
+    if (worktree.head === lastFailure?.head) {
+      feedback = `${unchangedHeadFeedback}\n\n${lastFailure.log}`;
+      continue;
+    }
+
+    const testRun = await hostTests.run(session.worktreePath, branch);
+    if (testRun.passed) return { issue: issue.number, kind: "pull-request", branch };
+    lastFailure = { head: worktree.head, log: testRun.log };
+    feedback = testRun.log;
+  }
+  return { issue: issue.number, kind: "handoff", reason: "attempt-budget", log: feedback ?? "" };
+}
+
+function isGuarded(path: string): boolean {
+  const segments = path.split("/");
+  const file = segments.at(-1) ?? "";
+  return (
+    segments[0] === ".sandcastle" ||
+    /^Package(@swift-[\d.]+)?\.(swift|resolved)$/.test(file) ||
+    [".pbxproj", ".xcconfig", ".sh"].some((extension) => file.endsWith(extension)) ||
+    segments.slice(0, -1).some((dir) => dir === ".swiftpm" || dir === "scripts" || dir.endsWith(".xcodeproj") || dir.endsWith(".xcworkspace"))
+  );
 }
 
 async function openPullRequest(issue: Issue, branch: string, tracker: Tracker) {
@@ -137,7 +194,7 @@ async function openPullRequest(issue: Issue, branch: string, tracker: Tracker) {
     body: [
       `Closes #${issue.number}.`,
       "Implemented by the AFK loop's Implementer in Docker.",
-      "Verified: nothing yet. The Host test run is a pass-through (#173) and there's no Reviewer (#175).",
+      "Verified: the Host test run passed (every package's tests and the app build on the iPhone 17 simulator). No Reviewer yet (#175).",
     ].join("\n\n"),
     label: readyForHuman,
   });
