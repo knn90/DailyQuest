@@ -15,7 +15,7 @@ public actor SwiftDataHabitStore {
     public func update(_ habit: Habit) throws {
         let local = try requireLocalHabit(id: habit.id)
         local.title = habit.title
-        local.identityTag = habit.identityTag
+        local.details = habit.details
         local.tinyVersion = habit.tinyVersion
         switch habit.schedule {
         case .daily:

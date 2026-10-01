@@ -16,7 +16,7 @@ struct LocalHabitEditorServiceTests {
 
         let draft = HabitDraft(
             title: "  Read  ",
-            identityTag: "Reader",
+            details: "Reader",
             tinyVersion: "One page",
             schedule: .daily,
             cueTime: DateComponents(hour: 8, minute: 30)
@@ -25,7 +25,7 @@ struct LocalHabitEditorServiceTests {
 
         #expect(created.id == id)
         #expect(created.title == "Read") // trimmed
-        #expect(created.identityTag == "Reader")
+        #expect(created.details == "Reader")
         #expect(created.tinyVersion == "One page")
         #expect(created.createdAt == day(0))
 

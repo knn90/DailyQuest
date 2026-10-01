@@ -17,7 +17,7 @@ struct LocalOnboardingServiceTests {
     private let starter = StarterHabit(
         id: "read",
         title: "Read",
-        identityTag: "Reader",
+        details: "Reader",
         tinyVersion: "Read one page",
         cueTime: DateComponents(hour: 21, minute: 0)
     )
@@ -41,7 +41,7 @@ struct LocalOnboardingServiceTests {
         #expect(habits.count == 1)
         #expect(habit.id == id)
         #expect(habit.title == "Read")
-        #expect(habit.identityTag == "Reader")
+        #expect(habit.details == "Reader")
         #expect(habit.tinyVersion == "Read one page")
         #expect(habit.schedule == .daily)
         #expect(habit.cueTime == DateComponents(hour: 21, minute: 0))

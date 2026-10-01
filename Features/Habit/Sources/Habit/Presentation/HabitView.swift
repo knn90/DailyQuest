@@ -129,7 +129,7 @@ private struct DetailsSection: View {
         Section("Habit") {
             TextField("Title", text: $viewModel.title)
             ValidationLabel(errors: viewModel.validationErrors, candidates: [.emptyTitle, .titleTooLong])
-            TextField("I am the type of person who…", text: $viewModel.identityTag)
+            TextField("I am the type of person who…", text: $viewModel.details)
         }
     }
 }
@@ -292,7 +292,7 @@ private struct PreviewHabitDetailService: HabitDetailService {
     static let habitId = UUID()
 
     func habit(id: UUID) async -> Habit? {
-        Habit(id: Self.habitId, title: "Morning run", identityTag: "runs every morning", schedule: .daily, createdAt: Date(timeIntervalSinceNow: -120 * 86_400))
+        Habit(id: Self.habitId, title: "Morning run", details: "runs every morning", schedule: .daily, createdAt: Date(timeIntervalSinceNow: -120 * 86_400))
     }
 
     func completions(forHabitId id: UUID, from: Date, to: Date) async -> [HabitCompletion] {

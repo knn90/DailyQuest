@@ -72,9 +72,9 @@ public final class HabitViewModel {
         set { draft.title = newValue }
     }
 
-    public var identityTag: String {
-        get { draft.identityTag ?? "" }
-        set { draft.identityTag = newValue.isEmpty ? nil : newValue }
+    public var details: String {
+        get { draft.details ?? "" }
+        set { draft.details = newValue.isEmpty ? nil : newValue }
     }
 
     public var tinyVersion: String {
@@ -158,7 +158,7 @@ public final class HabitViewModel {
         loadedHabit = habit
         draft = HabitDraft(
             title: habit.title,
-            identityTag: habit.identityTag,
+            details: habit.details,
             tinyVersion: habit.tinyVersion,
             schedule: habit.schedule,
             cueTime: habit.cueTime
@@ -213,7 +213,7 @@ public final class HabitViewModel {
                     Habit(
                         id: id,
                         title: draft.title.trimmingCharacters(in: .whitespacesAndNewlines),
-                        identityTag: draft.identityTag,
+                        details: draft.details,
                         tinyVersion: draft.tinyVersion,
                         schedule: draft.schedule,
                         cueTime: draft.cueTime,

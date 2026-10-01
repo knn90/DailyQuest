@@ -18,7 +18,7 @@ struct ReminderRequestMappingTests {
         let habit = Habit(
             id: id,
             title: "Workout",
-            identityTag: "An athlete",
+            details: "An athlete",
             tinyVersion: "Just put your shoes on",
             schedule: .weekdays([.monday, .friday]),
             cueTime: DateComponents(hour: 7, minute: 0),
