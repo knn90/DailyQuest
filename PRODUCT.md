@@ -32,7 +32,7 @@ The wording and concepts stay general on purpose, so the same packages can be em
 - Used on iPhone, in short bursts, often one-handed, at the edges of the day.
 - The **home-screen widget** is a first-class surface: it shows today's tasks, remaining count, next-up task, and the app streak, and is frequently the only thing the user looks at.
 - **Local notifications** fire at each task's cue time and are often the entry point into the app.
-- Onboarding is a three-step first run: a framing screen → pick 1–3 starter tasks from a fixed catalog → notification permission (skippable). Its copy still speaks of habits; rewriting it is deferred, outside #182.
+- Onboarding is a three-step first run: a framing screen → pick 1–3 starter tasks from a fixed catalog → notification permission (skippable).
 - Tasks have a schedule (daily, or specific weekdays), so on any given day some tasks are due and others are deliberately not. Both states are visible on Today.
 
 ## Capabilities and Constraints
