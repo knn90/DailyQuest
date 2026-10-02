@@ -77,6 +77,7 @@ struct ChecklistItemDraftTests {
     @Test("editing the draft's title and schedule updates its validity")
     func draftIsMutableFormState() {
         var sut = makeSUT()
+
         #expect(sut.isValid == false)
 
         sut.title = "Meditate"
