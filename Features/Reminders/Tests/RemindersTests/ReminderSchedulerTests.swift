@@ -72,9 +72,9 @@ struct ReminderSchedulerTests {
 
     private func makeSUT(
         authResult: Result<Bool, Error> = .success(true)
-    ) -> (sut: ReminderScheduler, service: SpyReminderService) {
-        let service = SpyReminderService(authResult: authResult)
-        return (ReminderScheduler(service: service), service)
+    ) -> (sut: ReminderScheduler, spy: SpyReminderService) {
+        let spy = SpyReminderService(authResult: authResult)
+        return (ReminderScheduler(service: spy), spy)
     }
 
     private func makeChecklistItem(title: String, cueTime: DateComponents?) -> ChecklistItem {
