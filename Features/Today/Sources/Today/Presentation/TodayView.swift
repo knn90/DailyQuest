@@ -77,7 +77,7 @@ public struct TodayView: View {
                 Button(action: onAddHabit) {
                     Image(systemName: "plus")
                 }
-                .accessibilityLabel("Add habit")
+                .accessibilityLabel(TodayCopy.addTaskAccessibilityLabel)
             }
         }
         .task { await viewModel.load() }
@@ -246,7 +246,7 @@ private struct OffScheduleSection: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Not scheduled today, \(habits.count) \(habits.count == 1 ? "habit" : "habits")")
+            .accessibilityLabel(TodayCopy.notScheduledAccessibilityLabel(count: habits.count))
             .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
             .accessibilityHint(isExpanded ? "Collapse" : "Expand")
 
@@ -369,10 +369,10 @@ private struct EmptyTodayState: View {
     @Environment(\.theme) private var theme
     var body: some View {
         VStack(spacing: theme.spacing.sm) {
-            Text("No habits yet")
+            Text(TodayCopy.emptyStateTitle)
                 .font(theme.fonts.title)
                 .foregroundStyle(theme.colors.textPrimary)
-            Text("Add a habit to start a streak.")
+            Text(TodayCopy.emptyStateMessage)
                 .font(theme.fonts.body)
                 .foregroundStyle(theme.colors.textSecondary)
         }
@@ -394,7 +394,7 @@ private struct NothingDueTodayLine: View {
 }
 
 #if DEBUG
-#Preview("With habits") {
+#Preview(TodayCopy.previewWithTasks) {
     NavigationStack {
         TodayView(viewModel: TodayViewModel(service: PreviewTodayService(habits: [
             TodayHabit(id: UUID(), title: "Morning run", cueTime: DateComponents(hour: 7, minute: 0), isCompletedToday: true, currentStreak: 5, missedYesterday: false),
@@ -416,7 +416,7 @@ private struct NothingDueTodayLine: View {
     }
 }
 
-#Preview("No habits yet") {
+#Preview(TodayCopy.previewNoTasks) {
     NavigationStack {
         TodayView(viewModel: TodayViewModel(service: PreviewTodayService(habits: [])))
     }
