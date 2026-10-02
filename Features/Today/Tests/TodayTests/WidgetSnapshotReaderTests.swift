@@ -9,8 +9,8 @@ import Core
 /// deliberately duplicate the display ordering and the streak-call shape — the widget can't import
 /// the Today feature module. This suite is what detects those two paths drifting apart; without it,
 /// a change to Today's ordering would leave both suites green while the widget silently disagreed.
-@Suite("Widget/Today parity")
-struct WidgetTodayParityTests {
+@Suite("WidgetSnapshotReader")
+struct WidgetSnapshotReaderTests {
     @Test("widget snapshot matches the Today list: membership, order, completion and streak")
     func snapshotMatchesTodayList() async throws {
         let store = try makeStore()
@@ -33,14 +33,12 @@ struct WidgetTodayParityTests {
         try await store.insertCompletion(
             ChecklistItemCompletion(id: UUID(), checklistItemId: evening.id, date: day(3))
         )
-
         let noonFriday = day(4).addingTimeInterval(43_200)
-        let service = LocalTodayService(store: store, calendar: calendar, now: { noonFriday })
-        let reader = WidgetSnapshotReader(store: store, calendar: calendar)
+        let (sut, todayService) = makeSUT(store: store, now: noonFriday)
 
-        let todaySnapshot = await service.todaysSnapshot()
+        let todaySnapshot = await todayService.todaysSnapshot()
         let todayChecklistItems = todaySnapshot.dueToday
-        let snapshot = await reader.snapshot(asOf: noonFriday)
+        let snapshot = await sut.snapshot(asOf: noonFriday)
 
         // Same tasks in the same order (also proves the unscheduled task is absent from both).
         #expect(snapshot.checklistItems.map(\.id) == todayChecklistItems.map(\.id))
@@ -71,11 +69,10 @@ struct WidgetTodayParityTests {
         let store = try makeStore()
         try await store.insert(checklistItem(title: "Monday only", schedule: .weekdays([.monday]), cueTime: nil))
         let noonFriday = day(4).addingTimeInterval(43_200)
-        let service = LocalTodayService(store: store, calendar: calendar, now: { noonFriday })
-        let reader = WidgetSnapshotReader(store: store, calendar: calendar)
+        let (sut, todayService) = makeSUT(store: store, now: noonFriday)
 
-        let todayChecklistItems = await service.todaysSnapshot().dueToday
-        let snapshot = await reader.snapshot(asOf: noonFriday)
+        let todayChecklistItems = await todayService.todaysSnapshot().dueToday
+        let snapshot = await sut.snapshot(asOf: noonFriday)
 
         #expect(todayChecklistItems.isEmpty)
         #expect(snapshot.isEmpty)
@@ -93,29 +90,38 @@ struct WidgetTodayParityTests {
         let store = try makeStore()
         let run = checklistItem(title: "Run", schedule: .daily, cueTime: DateComponents(hour: 7))
         try await store.insert(run)
-
         let noonFriday = day(4).addingTimeInterval(43_200)
-        let service = LocalTodayService(store: store, calendar: calendar, now: { noonFriday })
-        let reader = WidgetSnapshotReader(store: store, calendar: calendar)
+        let (sut, todayService) = makeSUT(store: store, now: noonFriday)
         // What the intent constructs, with the clock injected instead of `Date.init`.
         let toggler = ChecklistItemCompletionToggler(store: store, calendar: calendar, now: { noonFriday })
 
-        #expect(await service.todaysSnapshot().dueToday.first?.isCompletedToday == false)
-        #expect(await reader.snapshot(asOf: noonFriday).checklistItems.first?.isCompletedToday == false)
+        #expect(await todayService.todaysSnapshot().dueToday.first?.isCompletedToday == false)
+        #expect(await sut.snapshot(asOf: noonFriday).checklistItems.first?.isCompletedToday == false)
 
         await toggler.toggle(checklistItemId: run.id)
 
-        #expect(await service.todaysSnapshot().dueToday.first?.isCompletedToday == true)
-        #expect(await reader.snapshot(asOf: noonFriday).checklistItems.first?.isCompletedToday == true)
-        #expect(await reader.snapshot(asOf: noonFriday).currentStreak == 1)
+        #expect(await todayService.todaysSnapshot().dueToday.first?.isCompletedToday == true)
+        #expect(await sut.snapshot(asOf: noonFriday).checklistItems.first?.isCompletedToday == true)
+        #expect(await sut.snapshot(asOf: noonFriday).currentStreak == 1)
 
         await toggler.toggle(checklistItemId: run.id)
 
-        #expect(await service.todaysSnapshot().dueToday.first?.isCompletedToday == false)
-        #expect(await reader.snapshot(asOf: noonFriday).checklistItems.first?.isCompletedToday == false)
+        #expect(await todayService.todaysSnapshot().dueToday.first?.isCompletedToday == false)
+        #expect(await sut.snapshot(asOf: noonFriday).checklistItems.first?.isCompletedToday == false)
     }
 
     // MARK: - Helpers
+
+    /// The reader under test, plus the in-app Today service over the same store as its oracle.
+    private func makeSUT(
+        store: SwiftDataChecklistItemStore,
+        now: Date
+    ) -> (sut: WidgetSnapshotReader, todayService: LocalTodayService) {
+        (
+            WidgetSnapshotReader(store: store, calendar: calendar),
+            LocalTodayService(store: store, calendar: calendar, now: { now })
+        )
+    }
 
     private func makeStore() throws -> SwiftDataChecklistItemStore {
         SwiftDataChecklistItemStore(modelContainer: try ModelContainerFactory.make(inMemory: true))

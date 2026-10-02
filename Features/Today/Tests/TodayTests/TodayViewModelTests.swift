@@ -12,7 +12,7 @@ struct TodayViewModelTests {
     func loadPopulatesChecklistItems() async {
         let stub = StubTodayService()
         stub.nextChecklistItems = [makeChecklistItem(title: "Read")]
-        let sut = TodayViewModel(service: stub)
+        let sut = makeSUT(service: stub)
 
         await sut.load()
 
@@ -24,7 +24,7 @@ struct TodayViewModelTests {
     func loadReplacesPreviousChecklistItems() async {
         let stub = StubTodayService()
         stub.nextChecklistItems = [makeChecklistItem(title: "A"), makeChecklistItem(title: "B")]
-        let sut = TodayViewModel(service: stub)
+        let sut = makeSUT(service: stub)
         await sut.load()
 
         stub.nextChecklistItems = [makeChecklistItem(title: "C")]
@@ -38,7 +38,7 @@ struct TodayViewModelTests {
         let stub = StubTodayService()
         stub.nextChecklistItems = [makeChecklistItem(title: "Due")]
         stub.nextOffSchedule = [makeOffScheduleChecklistItem(title: "Off")]
-        let sut = TodayViewModel(service: stub)
+        let sut = makeSUT(service: stub)
 
         await sut.load()
 
@@ -53,7 +53,7 @@ struct TodayViewModelTests {
         let id = UUID()
         let stub = StubTodayService()
         stub.nextChecklistItems = [makeChecklistItem(id: id, isCompletedToday: false)]
-        let sut = TodayViewModel(service: stub)
+        let sut = makeSUT(service: stub)
         await sut.load()
 
         var snapshotDuringToggle: [TodayChecklistItem] = []
@@ -69,7 +69,7 @@ struct TodayViewModelTests {
         let id = UUID()
         let stub = StubTodayService()
         stub.nextChecklistItems = [makeChecklistItem(id: id, isCompletedToday: false, currentStreak: 0)]
-        let sut = TodayViewModel(service: stub)
+        let sut = makeSUT(service: stub)
         await sut.load()
 
         // The reconciled streak (7) is something the optimistic flip cannot predict.
@@ -86,7 +86,7 @@ struct TodayViewModelTests {
     @Test("toggle() of an id not in the due list persists nothing")
     func toggleIdNotInDueListPersistsNothing() async {
         let stub = StubTodayService()
-        let sut = TodayViewModel(service: stub)
+        let sut = makeSUT(service: stub)
         let id = UUID()
 
         await sut.toggle(checklistItemId: id)
@@ -100,7 +100,7 @@ struct TodayViewModelTests {
         let id = UUID()
         let stub = StubTodayService()
         stub.nextOffSchedule = [makeOffScheduleChecklistItem(id: id)]
-        let sut = TodayViewModel(service: stub)
+        let sut = makeSUT(service: stub)
         await sut.load()
 
         await sut.toggle(checklistItemId: id)
@@ -118,7 +118,7 @@ struct TodayViewModelTests {
             makeChecklistItem(title: "A", missedYesterday: false),
             makeChecklistItem(title: "B", missedYesterday: true)
         ]
-        let sut = TodayViewModel(service: stub)
+        let sut = makeSUT(service: stub)
 
         await sut.load()
 
@@ -129,7 +129,7 @@ struct TodayViewModelTests {
     func nudgeHiddenWhenNoneMissed() async {
         let stub = StubTodayService()
         stub.nextChecklistItems = [makeChecklistItem(missedYesterday: false)]
-        let sut = TodayViewModel(service: stub)
+        let sut = makeSUT(service: stub)
 
         await sut.load()
 
@@ -140,8 +140,9 @@ struct TodayViewModelTests {
     func nudgeDisappearsAfterReload() async {
         let stub = StubTodayService()
         stub.nextChecklistItems = [makeChecklistItem(missedYesterday: true)]
-        let sut = TodayViewModel(service: stub)
+        let sut = makeSUT(service: stub)
         await sut.load()
+
         #expect(sut.showsMissedYesterdayNudge)
 
         stub.nextChecklistItems = [makeChecklistItem(missedYesterday: false)]
@@ -195,8 +196,9 @@ struct TodayViewModelTests {
         let stub = StubTodayService()
         stub.nextChecklistItems = [makeChecklistItem()]
         stub.nextOffSchedule = [makeOffScheduleChecklistItem()]
-        let sut = TodayViewModel(service: stub)
+        let sut = makeSUT(service: stub)
         await sut.load()
+
         #expect(!sut.offScheduleStartsExpanded)
 
         stub.nextChecklistItems = []
@@ -217,7 +219,7 @@ struct TodayViewModelTests {
         ]
         // Off-schedule tasks share the screen but are not in play today, so neither count sees them.
         stub.nextOffSchedule = [makeOffScheduleChecklistItem(title: "Off")]
-        let sut = TodayViewModel(service: stub)
+        let sut = makeSUT(service: stub)
 
         await sut.load()
 
@@ -228,7 +230,8 @@ struct TodayViewModelTests {
     @Test("progress counts are zero before a load and when nothing is due")
     func progressCountsWithNothingDue() async {
         let stub = StubTodayService()
-        let sut = TodayViewModel(service: stub)
+        let sut = makeSUT(service: stub)
+
         #expect(sut.markedCount == 0)
         #expect(sut.dueCount == 0)
 
@@ -249,8 +252,9 @@ struct TodayViewModelTests {
         stub.toggleHook = { [weak stub] in
             stub?.nextChecklistItems = [self.makeChecklistItem(id: id, isCompletedToday: true), other]
         }
-        let sut = TodayViewModel(service: stub)
+        let sut = makeSUT(service: stub)
         await sut.load()
+
         #expect(sut.markedCount == 0)
 
         await sut.toggle(checklistItemId: id)
@@ -261,11 +265,15 @@ struct TodayViewModelTests {
 
     // MARK: - Helpers
 
+    private func makeSUT(service: TodayService) -> TodayViewModel {
+        TodayViewModel(service: service)
+    }
+
     private func loaded(due: [TodayChecklistItem], off: [OffScheduleChecklistItem]) async -> TodayViewModel {
         let stub = StubTodayService()
         stub.nextChecklistItems = due
         stub.nextOffSchedule = off
-        let sut = TodayViewModel(service: stub)
+        let sut = makeSUT(service: stub)
         await sut.load()
         return sut
     }
