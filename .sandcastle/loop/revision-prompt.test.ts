@@ -20,7 +20,7 @@ describe("revisionPrompt", () => {
 
     assert.match(
       prompt,
-      /<comment id="C1" path="Sources\/Streak\.swift" line="12">\n<diff-hunk>\n@@ -1 \+1 @@\n<\/diff-hunk>\nknn90: Rename this\.\nAFK loop: Which name\?\nknn90: `current`\n<\/comment>/,
+      /<comment id="C1" path="Sources\/Streak\.swift" line="12">\n<diff-hunk>\n@@ -1 \+1 @@\n<\/diff-hunk>\n<said by="knn90">\nRename this\.\n<\/said>\n<said by="AFK loop">\nWhich name\?\n<\/said>\n<said by="knn90">\n`current`\n<\/said>\n<\/comment>/,
     );
   });
 
@@ -29,7 +29,7 @@ describe("revisionPrompt", () => {
 
     const prompt = sut.prompt();
 
-    assert.match(prompt, /<comment id="C2">\nknn90: Add a test for zero\.\n<\/comment>/);
+    assert.match(prompt, /<comment id="C2">\n<said by="knn90">\nAdd a test for zero\.\n<\/said>\n<\/comment>/);
   });
 
   test("every comment gets a verdict before any edit", () => {
@@ -49,9 +49,38 @@ describe("revisionPrompt", () => {
 
     const applies = prompt.indexOf("still applies to the current code");
     const agrees = prompt.indexOf("agrees with the <issue>, docs/agents/coding-standards.md and CONTEXT.md");
-    const fixable = prompt.indexOf("fixable within this PR's diff (`git diff abc123...HEAD`)");
+    const fixable = prompt.indexOf("belongs to this PR's change (`git diff abc123...HEAD`, plus any new file that change needs)");
     assert.ok(0 < applies && applies < agrees && agrees < fixable);
     assert.match(prompt, /contradicts them is `declined`, citing the rule/);
+    assert.match(prompt, /hands the whole Revision off to the maintainer/);
+  });
+
+  test("fixed means every ask in the comment is fixed", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /`fixed`: valid, and every ask in the comment is fixed on this branch/);
+    assert.match(prompt, /only some of them fixable: fix those, and give `declined` or `question` with a reply naming what remains/);
+  });
+
+  test("a run with host feedback keeps fixed for comments its earlier runs fixed", () => {
+    const sut = makeSUT();
+
+    const first = sut.prompt();
+    const second = sut.prompt("error: boom");
+
+    assert.ok(!first.includes("earlier runs"));
+    assert.match(second, /no longer applies because one of those commits fixed it keeps `fixed`/);
+  });
+
+  test("the host's part names the replies and the fixed threads, not a new PR", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /posts your replies on the PR and resolves the `fixed` threads once the branch is green/);
+    assert.ok(!prompt.includes("opens the PR"));
   });
 
   test("a declined or questioned comment leaves the others to be worked", () => {
@@ -78,8 +107,12 @@ describe("revisionPrompt", () => {
 
     const prompt = sut.prompt();
 
-    assert.match(prompt, /<replies>\n<id> \| <verdict> \| <one-line reply>\n<\/replies>\n<promise>COMPLETE<\/promise>$/);
-    assert.match(prompt, /one line for each of C1, C2/);
+    assert.ok(
+      prompt.endsWith(
+        "<replies>\nC1 | fixed, declined or question | your reply, on one line\nC2 | fixed, declined or question | your reply, on one line\n</replies>\n<promise>COMPLETE</promise>",
+      ),
+    );
+    assert.match(prompt, /one plain-text line for each of C1, C2/);
   });
 
   test("a first run carries no host feedback", () => {
@@ -108,6 +141,7 @@ function makeSUT() {
   const comments: NumberedComment[] = [
     {
       id: "C1",
+      kind: "inline",
       thread: "T1",
       author: "knn90",
       body: "Rename this.",
@@ -119,7 +153,7 @@ function makeSUT() {
         { author: "knn90", body: "`current`" },
       ],
     },
-    { id: "C2", author: "knn90", body: "Add a test for zero.", replies: [] },
+    { id: "C2", kind: "conversation", author: "knn90", body: "Add a test for zero.", replies: [] },
   ];
   return {
     prompt: (feedback?: string) =>

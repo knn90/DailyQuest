@@ -3,8 +3,8 @@ import { parseArgs } from "node:util";
 import { defaultCap, describeHandoff, runAfkLoop, type Outcome } from "./loop/afk-loop.js";
 import { githubTracker } from "./loop/github-tracker.js";
 import { check, checkDocker, loadHostEnv } from "./loop/host.js";
-import { gitChangedFlag, sandcastleAgents } from "./loop/sandcastle-agents.js";
 import { describeRevisionHandoff } from "./loop/revision.js";
+import { gitChangedFlag, sandcastleAgents } from "./loop/sandcastle-agents.js";
 import { xcodeHostTests } from "./loop/xcode-host-tests.js";
 
 const { values } = parseArgs({ options: { cap: { type: "string", default: String(defaultCap) } } });
@@ -21,8 +21,8 @@ function report(outcome: Outcome): string {
       return `handoff (${outcome.pullRequest ?? "no PR"}): ${describeHandoff(outcome).why}`;
     case "revised":
       return `PR #${outcome.pullRequest} revised, ${outcome.pushed ? "pushed" : "nothing to push"}`;
-    case "no-feedback":
-      return `PR #${outcome.pullRequest}: no feedback found`;
+    case "no-review-comments":
+      return `PR #${outcome.pullRequest}: no open review comments found`;
     case "revision-handoff":
       return `PR #${outcome.pullRequest} Revision handoff: ${describeRevisionHandoff(outcome).why}`;
     case "git-changed":

@@ -1,6 +1,7 @@
-import { issueBranchPattern, readyForAgent, type Issue, type RevisionPullRequest, type Tracker } from "./afk-loop.js";
+import { issueNumberOf, type Issue, type RevisionPullRequest, type Tracker } from "./afk-loop.js";
 import { gh, hostGitWithGitHub, lines, repo, repoUrl } from "./host.js";
-import { openFeedback, revisionNumber, type AuthoredComment } from "./review-feedback.js";
+import { readyForAgent } from "./loop-rules.js";
+import { openReviewComments, revisionNumber, type AuthoredComment } from "./review-comments.js";
 
 interface RestIssue {
   number: number;
@@ -12,10 +13,8 @@ interface RestIssue {
   issue_dependencies_summary?: { blocked_by: number };
 }
 
-function openIssues(): Issue[] {
-  const pages: RestIssue[][] = JSON.parse(
-    gh("api", "--paginate", "--slurp", `repos/${repo}/issues?state=open&labels=${readyForAgent}&per_page=100`),
-  );
+function openIssues(filter = ""): Issue[] {
+  const pages: RestIssue[][] = JSON.parse(gh("api", "--paginate", "--slurp", `repos/${repo}/issues?state=open${filter}&per_page=100`));
   return pages
     .flat()
     .filter((issue) => !issue.pull_request)
@@ -42,14 +41,14 @@ function graphql<Data>(query: string, variables: Record<string, string | number>
 const revisionPullRequestsQuery = `query($owner: String!, $name: String!, $label: String!) {
   repository(owner: $owner, name: $name) {
     pullRequests(states: OPEN, labels: [$label], first: 50, orderBy: { field: CREATED_AT, direction: ASC }) {
-      nodes { number headRefName isCrossRepository comments(last: 100) { nodes { body } } }
+      nodes { number headRefName isCrossRepository comments(last: 100) { nodes { authorAssociation body } } }
     }
   }
 }`;
 
 const authored = "author { login } authorAssociation body";
 
-const feedbackQuery = `query($owner: String!, $name: String!, $number: Int!) {
+const reviewCommentsQuery = `query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
       reviewThreads(first: 100) { nodes { id isResolved path line comments(first: 50) { nodes { ${authored} diffHunk } } } }
@@ -64,10 +63,10 @@ interface Nodes<Node> {
 }
 
 interface RevisionPullRequestsData {
-  repository: { pullRequests: Nodes<{ number: number; headRefName: string; isCrossRepository: boolean; comments: Nodes<{ body: string }> }> };
+  repository: { pullRequests: Nodes<{ number: number; headRefName: string; isCrossRepository: boolean; comments: Nodes<{ authorAssociation: string; body: string }> }> };
 }
 
-interface FeedbackData {
+interface ReviewCommentsData {
   repository: {
     pullRequest: {
       reviewThreads: Nodes<{
@@ -83,20 +82,15 @@ interface FeedbackData {
   };
 }
 
-function openIssue(number: number): Issue | undefined {
-  const issues: RestIssue[] = JSON.parse(gh("api", "--paginate", "--slurp", `repos/${repo}/issues?state=open&per_page=100`)).flat();
-  const issue = issues.find((issue) => issue.number === number && !issue.pull_request);
-  return issue && toIssue(issue);
-}
-
 function revisionPullRequests(): RevisionPullRequest[] {
   const data = graphql<RevisionPullRequestsData>(revisionPullRequestsQuery, { owner, name, label: readyForAgent });
-  return data.repository.pullRequests.nodes.flatMap((pullRequest) => {
-    const issueNumber = pullRequest.headRefName.match(issueBranchPattern)?.[1];
-    const issue = issueNumber && !pullRequest.isCrossRepository ? openIssue(Number(issueNumber)) : undefined;
+  const ownBranch = data.repository.pullRequests.nodes.filter((pullRequest) => !pullRequest.isCrossRepository);
+  const issues = ownBranch.length > 0 ? openIssues() : [];
+  return ownBranch.flatMap((pullRequest) => {
+    const issueNumber = issueNumberOf(pullRequest.headRefName);
+    const issue = issues.find((issue) => issue.number === issueNumber);
     if (!issue) return [];
-    const revision = revisionNumber(pullRequest.comments.nodes.map((comment) => comment.body));
-    return [{ number: pullRequest.number, branch: pullRequest.headRefName, issue, revision }];
+    return [{ number: pullRequest.number, branch: pullRequest.headRefName, issue, revision: revisionNumber(pullRequest.comments.nodes) }];
   });
 }
 
@@ -113,7 +107,7 @@ function pushedBranches(): string[] {
 
 export const githubTracker: Tracker = {
   async backlog() {
-    return { issues: openIssues(), issuesWithOpenPullRequest: issuesWithOpenPullRequest(), pushedBranches: pushedBranches() };
+    return { issues: openIssues(`&labels=${readyForAgent}`), issuesWithOpenPullRequest: issuesWithOpenPullRequest(), pushedBranches: pushedBranches() };
   },
 
   async revisionPullRequests() {
@@ -121,8 +115,8 @@ export const githubTracker: Tracker = {
   },
 
   async reviewComments(pullRequest) {
-    const { reviewThreads, comments, reviews } = graphql<FeedbackData>(feedbackQuery, { owner, name, number: pullRequest }).repository.pullRequest;
-    return openFeedback({
+    const { reviewThreads, comments, reviews } = graphql<ReviewCommentsData>(reviewCommentsQuery, { owner, name, number: pullRequest }).repository.pullRequest;
+    return openReviewComments({
       threads: reviewThreads.nodes.map((thread) => ({ ...thread, diffHunk: thread.comments.nodes[0]?.diffHunk ?? "", comments: thread.comments.nodes })),
       comments: comments.nodes,
       reviews: reviews.nodes,
@@ -148,11 +142,11 @@ export const githubTracker: Tracker = {
     return gh("pr", "create", "-R", repo, "--base", "main", "--head", branch, "--title", title, "--body", body, "--label", label).trim();
   },
 
-  async comment(number, body) {
-    gh("issue", "comment", String(number), "-R", repo, "--body", body);
+  async comment(issueOrPullRequest, body) {
+    gh("issue", "comment", String(issueOrPullRequest), "-R", repo, "--body", body);
   },
 
-  async relabel(number, { remove, add }) {
-    gh("issue", "edit", String(number), "-R", repo, "--remove-label", remove, ...(add ? ["--add-label", add] : []));
+  async relabel(issueOrPullRequest, { remove, add }) {
+    gh("issue", "edit", String(issueOrPullRequest), "-R", repo, "--remove-label", remove, ...(add ? ["--add-label", add] : []));
   },
 };

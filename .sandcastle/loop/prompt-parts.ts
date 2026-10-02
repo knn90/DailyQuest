@@ -14,7 +14,7 @@ export function hostFeedbackBlock(feedback?: string): string {
   return feedback
     ? `
 
-Your last run failed on the Mac host. Fix this first:
+Your last run was rejected. Fix this first:
 
 <host-feedback>
 ${feedback}
@@ -22,7 +22,13 @@ ${feedback}
     : "";
 }
 
-export const containerLimits = `- The Mac host builds and tests: this container has no Swift toolchain or simulator, so leave xcodebuild and swift to it. Its Host test run follows your run and returns any failures.
+const hostBuilds =
+  "- The Mac host builds and tests: this container has no Swift toolchain or simulator, so leave xcodebuild and swift to it. Its Host test run follows your run and returns any failures.";
+
+export const containerLimits = `${hostBuilds}
 - The host also pushes, opens the PR and updates the issue: this container has no GitHub access.`;
+
+export const revisionContainerLimits = `${hostBuilds}
+- The host also pushes, posts your replies on the PR and resolves the \`fixed\` threads once the branch is green: this container has no GitHub access.`;
 
 export const doneTail = `all committed, and \`git status\` is clean. Then reply with ${completionSignal}.`;

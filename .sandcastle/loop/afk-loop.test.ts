@@ -1,13 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  dirtyFeedback,
   runAfkLoop,
-  type AgentSession,
   type Agents,
   type Backlog,
   type HostTestRunner,
   type Issue,
+  type IssueSession,
   type LocalBranch,
   type PullRequest,
   type NumberedComment,
@@ -17,6 +16,7 @@ import {
   type RevisionStart,
   type Tracker,
 } from "./afk-loop.js";
+import { dirtyFeedback } from "./loop-rules.js";
 import { fixedWithoutCommitFeedback } from "./revision.js";
 
 describe("runAfkLoop", () => {
@@ -625,9 +625,9 @@ describe("runAfkLoop, Revision", () => {
 
     const outcomes = await sut.run();
 
-    assert.deepEqual(outcomes, [{ issue: 7, kind: "no-feedback", pullRequest: 21 }]);
+    assert.deepEqual(outcomes, [{ issue: 7, kind: "no-review-comments", pullRequest: 21 }]);
     assert.deepEqual(calls, ["comment on #21", "relabel #21: -ready-for-agent +ready-for-human"]);
-    assert.match(tracker.comments[0] ?? "", /^<!-- afk-loop -->\nRevision: no feedback found/);
+    assert.match(tracker.comments[0] ?? "", /^<!-- afk-loop -->\nRevision: no open review comments found/);
   });
 
   test("a merge conflict with main hands the PR off untouched", async () => {
@@ -743,6 +743,35 @@ describe("runAfkLoop, Revision", () => {
     assert.deepEqual(tracker.resolved, ["T1"]);
   });
 
+  test("a verdict line dressed as a bullet, in bold or capitals is read", async () => {
+    const { sut, tracker } = makeSUT({
+      issues: [],
+      revisionPullRequests: [pullRequest(21, 7)],
+      reviewComments: { 21: [thread("T1"), thread("T2")] },
+      revisions: { 21: { runs: [{ output: replies("- C1 | **Fixed** | Renamed.", "| C2 | declined | Stale. |") }] } },
+    });
+
+    await sut.run();
+
+    assert.deepEqual(tracker.replies.map((reply) => reply.body), ["<!-- afk-loop -->\n**fixed**: Renamed.", "<!-- afk-loop -->\n**declined**: Stale."]);
+    assert.deepEqual(tracker.resolved, ["T1"]);
+  });
+
+  test("a comment marked fixed after the run removed the merge of main spends an Attempt, as nothing would be pushed", async () => {
+    const { sut, tracker, agents } = makeSUT({
+      issues: [],
+      revisionPullRequests: [pullRequest(21, 7)],
+      reviewComments: { 21: [thread("T1")] },
+      revisions: { 21: { mergedMain: true, runs: [{ commits: -1 }, { commits: 0 }, { commits: 0 }] } },
+    });
+
+    const outcomes = await sut.run();
+
+    assert.equal(outcomes[0]?.kind, "revision-handoff");
+    assert.equal(agents.revisionFeedback[1], fixedWithoutCommitFeedback);
+    assert.deepEqual(tracker.resolved, []);
+  });
+
   test("a comment marked fixed without a commit spends an Attempt", async () => {
     const { sut, agents } = makeSUT({
       issues: [],
@@ -786,12 +815,12 @@ describe("runAfkLoop, Revision", () => {
     assert.deepEqual(tracker.replies, []);
   });
 
-  test("a stray label flip with no feedback doesn't count against the cap", async () => {
+  test("a stray label flip with no review comments doesn't count against the cap", async () => {
     const { sut } = makeSUT({ issues: [issue(1)], revisionPullRequests: [pullRequest(21, 7)] });
 
     const outcomes = await sut.run(1);
 
-    assert.deepEqual(outcomes.map((o) => o.kind), ["no-feedback", "pull-request"]);
+    assert.deepEqual(outcomes.map((o) => o.kind), ["no-review-comments", "pull-request"]);
   });
 
   test("a Revision PR that stops qualifying mid-run is skipped silently", async () => {
@@ -895,11 +924,11 @@ function pullRequest(number: number, issueNumber: number): RevisionPullRequest {
 }
 
 function thread(id: string): ReviewComment {
-  return { thread: id, author: "knn90", body: `Comment ${id}`, path: "Sources/Streak.swift", line: 12, diffHunk: "@@ -1 +1 @@", replies: [] };
+  return { kind: "inline", thread: id, author: "knn90", body: `Comment ${id}`, path: "Sources/Streak.swift", line: 12, diffHunk: "@@ -1 +1 @@", replies: [] };
 }
 
 function conversation(body: string): ReviewComment {
-  return { author: "knn90", body, replies: [] };
+  return { kind: "conversation", author: "knn90", body, replies: [] };
 }
 
 function replies(...lines: string[]): string {
@@ -1043,7 +1072,7 @@ class SpyAgents implements Agents {
     };
   }
 
-  async start(issue: Issue, branch: string): Promise<AgentSession> {
+  async start(issue: Issue, branch: string): Promise<IssueSession> {
     this.calls.push(`start ${branch}`);
     this.startedIssues.push(issue.number);
     const runs = this.fixture.runs?.[issue.number] ?? [];

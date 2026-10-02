@@ -1,7 +1,16 @@
-import { attemptBudget, dirtyFeedback, fenced, isGuarded, readyForAgent, readyForHuman, unchangedHeadFeedback } from "./loop-rules.js";
+import {
+  attemptBudget,
+  budgetSpentWhy,
+  diffGuardWhy,
+  dirtyFeedback,
+  guardedFilesDetails,
+  isGuarded,
+  lastAttemptDetails,
+  readyForAgent,
+  readyForHuman,
+  unchangedHeadFeedback,
+} from "./loop-rules.js";
 import { revise } from "./revision.js";
-
-export { dirtyFeedback, readyForAgent } from "./loop-rules.js";
 
 export interface Issue {
   readonly number: number;
@@ -41,17 +50,12 @@ export interface CommentLine {
   readonly body: string;
 }
 
-export interface ReviewComment extends CommentLine {
-  readonly thread?: string;
-  readonly path?: string;
-  readonly line?: number;
-  readonly diffHunk?: string;
-  readonly replies: readonly CommentLine[];
-}
+export type ReviewComment = CommentLine & { readonly replies: readonly CommentLine[] } & (
+    | { readonly kind: "inline"; readonly thread: string; readonly path: string; readonly line?: number; readonly diffHunk: string }
+    | { readonly kind: "conversation" }
+  );
 
-export interface NumberedComment extends ReviewComment {
-  readonly id: string;
-}
+export type NumberedComment = ReviewComment & { readonly id: string };
 
 export interface Tracker {
   backlog(): Promise<Backlog>;
@@ -61,8 +65,8 @@ export interface Tracker {
   resolveThread(thread: string): Promise<void>;
   pushBranch(branch: string): Promise<void>;
   openPullRequest(pullRequest: PullRequest): Promise<string>;
-  comment(number: number, body: string): Promise<void>;
-  relabel(number: number, relabel: Relabel): Promise<void>;
+  comment(issueOrPullRequest: number, body: string): Promise<void>;
+  relabel(issueOrPullRequest: number, relabel: Relabel): Promise<void>;
 }
 
 export interface LocalBranch {
@@ -85,7 +89,7 @@ export interface Session {
   abandon(): Promise<void>;
 }
 
-export interface AgentSession extends Session {
+export interface IssueSession extends Session {
   implement(feedback?: string): Promise<void>;
   review(feedback?: string): Promise<string>;
 }
@@ -108,7 +112,7 @@ export type RevisionStart =
 export interface Agents {
   localBranches(issueNumber: number): Promise<LocalBranch[]>;
   discardLeftover(branch: string): Promise<void>;
-  start(issue: Issue, branch: string): Promise<AgentSession>;
+  start(issue: Issue, branch: string): Promise<IssueSession>;
   startRevision(pullRequest: RevisionPullRequest, comments: readonly NumberedComment[]): Promise<RevisionStart>;
 }
 
@@ -143,7 +147,7 @@ export type Outcome =
   | { readonly issue: number; readonly kind: "no-commits" }
   | HandoffOutcome
   | { readonly issue: number; readonly kind: "revised"; readonly pullRequest: number; readonly pushed: boolean; readonly log: string }
-  | { readonly issue: number; readonly kind: "no-feedback"; readonly pullRequest: number }
+  | { readonly issue: number; readonly kind: "no-review-comments"; readonly pullRequest: number }
   | RevisionHandoffOutcome
   | { readonly issue: number; readonly kind: "git-changed" }
   | { readonly issue: number; readonly kind: "local-branch"; readonly branch: string }
@@ -161,21 +165,25 @@ const priorities = ["priority:p0", "priority:p1", "priority:p2"];
 const implementedBy = "Implemented by the AFK loop's Implementer in Docker.";
 const reviewedBy = "Reviewed by the AFK loop's Reviewer in Docker; its fixes, if any, are on the branch.";
 
-export const issueBranchPattern = /^issue\/(\d+)-/;
-
 export function issueBranchPrefix(issueNumber: number): string {
   return `issue/${issueNumber}-`;
+}
+
+export function issueNumberOf(branch: string): number | undefined {
+  const issueNumber = branch.match(/^issue\/(\d+)-/)?.[1];
+  return issueNumber ? Number(issueNumber) : undefined;
 }
 
 export async function runAfkLoop(loop: AfkLoopOptions): Promise<Outcome[]> {
   const cap = loop.cap ?? defaultCap;
   const outcomes: Outcome[] = [];
-  const worked = () => outcomes.filter((o) => o.kind !== "local-branch" && o.kind !== "no-feedback").length;
+  const worked = () => outcomes.filter((o) => o.kind !== "local-branch" && o.kind !== "no-review-comments").length;
   const revised = new Set<number>();
   while (worked() < cap) {
-    const next = (await nextRevisionPullRequest(loop.tracker, revised)) ?? nextEligibleIssue(await loop.tracker.backlog(), outcomes);
-    if (!next) break;
-    const [issue, working] = "revision" in next ? [next.issue, revise(next, loop)] : [next, work(next, loop)];
+    const pullRequest = await nextRevisionPullRequest(loop.tracker, revised);
+    const issue = pullRequest?.issue ?? nextEligibleIssue(await loop.tracker.backlog(), outcomes);
+    if (!issue) break;
+    const working = pullRequest ? revise(pullRequest, loop) : work(issue, loop);
     const outcome = await working.catch((error: unknown): Outcome => ({ issue: issue.number, kind: "error", message: String(error) }));
     outcomes.push(outcome);
     if (outcome.kind === "error" || outcome.kind === "git-changed") break;
@@ -235,7 +243,7 @@ async function runSession(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> 
   }
 }
 
-async function spendAttempts(issue: Issue, branch: string, session: AgentSession, hostTests: HostTestRunner): Promise<Outcome> {
+async function spendAttempts(issue: Issue, branch: string, session: IssueSession, hostTests: HostTestRunner): Promise<Outcome> {
   let lastFailure: { head: string; log: string } | undefined;
   let feedback: string | undefined;
   let worktree: WorktreeState | undefined;
@@ -350,20 +358,19 @@ export function describeHandoff(handoff: HandoffOutcome): { why: string; details
   const { branch } = handoff;
   if (handoff.reason === "diff-guard") {
     return {
-      why: "the branch touches files the Diff guard protects, so the host won't test it",
-      details: `Guarded files:\n\n${fenced(handoff.files.join("\n"))}`,
+      why: diffGuardWhy,
+      details: guardedFilesDetails(handoff.files),
       keptLocal: `\`${branch}\` stays local until a human has read the guarded files.${
         handoff.lastGreenHead ? ` Before review, the Implementer's commit \`${handoff.lastGreenHead}\` passed the Host test run.` : ""
       }`,
     };
   }
-  const rawLog = handoff.rawLog ? ` (Host test run output filtered; raw log on the host: \`${handoff.rawLog}\`)` : "";
   const why = handoff.lastGreenHead
     ? `the Attempt budget (${attemptBudget}) ran out in review, after the Implementer's green Host test run (last green at \`${handoff.lastGreenHead}\`)`
-    : `the Attempt budget (${attemptBudget}) ran out without a green Host test run`;
+    : budgetSpentWhy;
   return {
     why,
-    details: `Feedback from the last Attempt${rawLog}:\n\n${fenced(handoff.log)}`,
+    details: lastAttemptDetails(handoff.log, handoff.rawLog),
     ...(handoff.hasCommits ? {} : { keptLocal: noCommitsNote(branch, handoff.lastGreenHead) }),
   };
 }

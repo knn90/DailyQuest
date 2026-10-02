@@ -26,3 +26,15 @@ export function fenced(text: string): string {
 
 export const loopMarker = "<!-- afk-loop -->";
 export const revisionSummaryMarker = "<!-- afk-loop:revision-summary -->";
+
+export const diffGuardWhy = "the branch touches files the Diff guard protects, so the host won't test it";
+export const budgetSpentWhy = `the Attempt budget (${attemptBudget}) ran out without a green Host test run`;
+
+export function guardedFilesDetails(files: readonly string[]): string {
+  return `Guarded files:\n\n${fenced(files.join("\n"))}`;
+}
+
+export function lastAttemptDetails(log: string, rawLog?: string): string {
+  const rawLogNote = rawLog ? ` (Host test run output filtered; raw log on the host: \`${rawLog}\`)` : "";
+  return `Feedback from the last Attempt${rawLogNote}:\n\n${fenced(log)}`;
+}

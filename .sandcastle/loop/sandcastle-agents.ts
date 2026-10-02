@@ -13,6 +13,7 @@ import { revisionPrompt } from "./revision-prompt.js";
 
 const worktreesDir = `${configDir}worktrees/`;
 const runsDir = `${configDir}runs/`;
+const logsDir = `${configDir}logs/`;
 const codingStandards = "docs/agents/coding-standards.md";
 export const gitChangedFlag = `${configDir}git-changed`;
 
@@ -76,13 +77,13 @@ function mergeMain(issueNumber: number, branch: string, main: string): { conflic
   return { conflicts: [] };
 }
 
-interface Sandbox extends Omit<Session, "inspect"> {
+interface AgentContainer extends Omit<Session, "inspect"> {
   runAgent(name: string, logName: string, prompt: string): Promise<{ output: string; log: string }>;
   inspect(base: string, pushed: string): WorktreeState;
   remove(): Promise<void>;
 }
 
-async function openSandbox(issueNumber: number, branch: string): Promise<Sandbox> {
+async function openSandbox(issueNumber: number, branch: string): Promise<AgentContainer> {
   mkdirSync(runsDir, { recursive: true });
   writeFileSync(runMarker(branch), `#${issueNumber}\n`);
   const sandbox = await createSandbox({
@@ -117,7 +118,7 @@ async function openSandbox(issueNumber: number, branch: string): Promise<Sandbox
   return {
     worktreePath: sandbox.worktreePath,
     async runAgent(name, logName, prompt) {
-      const logPath = `${configDir}logs/${logName}.log`;
+      const logPath = `${logsDir}${logName}.log`;
       console.log(`${name} on #${issueNumber}, log: ${logPath}`);
       if (paused) container("unpause");
       const run = await sandbox.run({
@@ -225,7 +226,9 @@ export const sandcastleAgents: Agents = {
     if (conflicts.length > 0) return { kind: "merge-conflict", files: conflicts };
 
     const sandbox = await openSandbox(issue.number, branch);
+    const logName = (run: number) => `issue-${issue.number}-revision-${pullRequest.revision}-implementer-${run}`;
     let runs = 0;
+    while (existsSync(`${logsDir}${logName(runs + 1)}.log`)) runs += 1;
     return {
       kind: "session",
       session: {
@@ -236,7 +239,7 @@ export const sandcastleAgents: Agents = {
         async revise(feedback) {
           runs += 1;
           const prompt = revisionPrompt({ issue, pullRequest: pullRequest.number, branch, base, comments, feedback });
-          return sandbox.runAgent("Implementer", `issue-${issue.number}-revision-${pullRequest.revision}-implementer-${runs}`, prompt);
+          return sandbox.runAgent("Implementer", logName(runs), prompt);
         },
         async inspect() {
           return sandbox.inspect(base, pushed);

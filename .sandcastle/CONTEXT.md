@@ -1,6 +1,6 @@
 # AFK Loop
 
-The Sandcastle loop that takes `ready-for-agent` issues, has Docker agents implement and review them, tests the result on the Mac host, and hands back a PR; then takes that PR's review comments and revises it. The tooling is being built under #169; terms here are settled ahead of the code.
+The Sandcastle loop that takes `ready-for-agent` issues, has Docker agents implement and review them, tests the result on the Mac host, and hands back a PR; then takes that PR's review comments and revises it.
 
 ## Language
 
