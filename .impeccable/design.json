@@ -116,7 +116,7 @@
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Habit titles, button labels, banner copy — the readable default."
+        "purpose": "Task titles, button labels, banner copy — the readable default."
       },
       "bodyEmphasized": {
         "displayName": "Body Emphasized",
@@ -156,7 +156,7 @@
       {
         "name": "impact-medium",
         "value": "UIImpactFeedbackGenerator(style: .medium)",
-        "purpose": "Haptic fired only when checking a habit ON, never when clearing it."
+        "purpose": "Haptic fired only when checking a task ON, never when clearing it."
       }
     ],
     "breakpoints": []
@@ -164,7 +164,7 @@
   "components": [],
   "narrative": {
     "northStar": "The Warm Paper Ledger",
-    "overview": "DailyQuest is a hand-kept paper habit journal rendered in software. The ground is warm off-white paper, the text is ink slate, and structure comes from hairline rules — the way a ruled notebook divides a page. Nothing floats. Nothing glows. You come to the page twice a day, make a mark, and close it.\n\nThe type is SF Rounded end to end, which is what keeps the ledger from feeling clerical. Rounded terminals, generous vertical padding, and capsule shapes make the whole surface soft-edged and unhurried: a page that is patient with you. Two chromatic colors do all the emotional work — Ledger Green marks what is done, Marker Orange marks what to do next — against a palette that is otherwise entirely paper and ink.\n\nThe system explicitly rejects two neighboring worlds. It is not a gamified RPG: despite the product name, there are no XP bars, level badges, trophies, or confetti — accomplishment is shown as accumulated continuity, never as points awarded. And it does not apply loud streak pressure: no red alarm states, no countdowns, no shame-framing of a missed day. The one nudge in the product (\"Get back on track — don't miss twice.\") sits on a soft green banner, not a warning.",
+    "overview": "DailyQuest is a hand-kept paper checklist rendered in software. The ground is warm off-white paper, the text is ink slate, and structure comes from hairline rules — the way a ruled notebook divides a page. Nothing floats. Nothing glows. You come to the page twice a day, make a mark, and close it.\n\nThe type is SF Rounded end to end, which is what keeps the ledger from feeling clerical. Rounded terminals, generous vertical padding, and capsule shapes make the whole surface soft-edged and unhurried: a page that is patient with you. Two chromatic colors do all the emotional work — Ledger Green marks what is done, Marker Orange marks what to do next — against a palette that is otherwise entirely paper and ink.\n\nThe system explicitly rejects two neighboring worlds. It is not a gamified RPG: despite the product name, there are no XP bars, level badges, trophies, or confetti — accomplishment is shown as accumulated continuity, never as points awarded. And it does not apply loud streak pressure: no red alarm states, no countdowns, no shame-framing of a missed day. The one nudge in the product (\"Get back on track — don't miss twice.\") sits on a soft green banner, not a warning.",
     "keyCharacteristics": [
       "Warm paper ground (#FAF7F2), never pure white",
       "SF Rounded at every level, always via text styles so Dynamic Type scales",
