@@ -71,7 +71,7 @@ struct ReminderSchedulerTests {
     }
 
     private func makeHabit(title: String, cueTime: DateComponents?) -> Habit {
-        Habit(id: UUID(), title: title, tinyVersion: "tiny", schedule: .daily, cueTime: cueTime, createdAt: Date(timeIntervalSince1970: 0))
+        Habit(id: UUID(), title: title, schedule: .daily, cueTime: cueTime, createdAt: Date(timeIntervalSince1970: 0))
     }
 }
 

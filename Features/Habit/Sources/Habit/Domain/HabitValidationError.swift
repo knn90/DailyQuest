@@ -9,11 +9,11 @@ public enum HabitValidationError: Error, Equatable, Sendable {
     public var message: String {
         switch self {
         case .emptyTitle:
-            return "Give the habit a title."
+            return HabitCopy.emptyTitleMessage
         case .titleTooLong:
-            return "Keep the title to \(HabitDraft.titleMaxLength) characters or fewer."
+            return HabitCopy.titleTooLongMessage(maxLength: HabitDraft.titleMaxLength)
         case .noWeekdaySelected:
-            return "Pick at least one day."
+            return HabitCopy.noWeekdaySelectedMessage
         }
     }
 }

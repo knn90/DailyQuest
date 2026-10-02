@@ -17,8 +17,6 @@ struct LocalOnboardingServiceTests {
     private let starter = StarterHabit(
         id: "read",
         title: "Read",
-        identityTag: "Reader",
-        tinyVersion: "Read one page",
         cueTime: DateComponents(hour: 21, minute: 0)
     )
 
@@ -41,8 +39,7 @@ struct LocalOnboardingServiceTests {
         #expect(habits.count == 1)
         #expect(habit.id == id)
         #expect(habit.title == "Read")
-        #expect(habit.identityTag == "Reader")
-        #expect(habit.tinyVersion == "Read one page")
+        #expect(habit.details == nil)
         #expect(habit.schedule == .daily)
         #expect(habit.cueTime == DateComponents(hour: 21, minute: 0))
         #expect(habit.createdAt == createdAt)
@@ -58,6 +55,18 @@ struct LocalOnboardingServiceTests {
 
         #expect(seeded.map(\.title) == selection.map(\.title))
         #expect(seeded.map(\.cueTime) == selection.map(\.cueTime))
+    }
+
+    @Test("seeds every catalog starter without details")
+    func seedsCatalogWithoutDetails() async throws {
+        let store = try makeStore()
+        let sut = makeSUT(store: store)
+
+        try await sut.completeOnboarding(with: StarterHabit.catalog)
+
+        let habits = try await store.fetchActiveHabits()
+        #expect(habits.count == StarterHabit.catalog.count)
+        #expect(habits.allSatisfy { $0.details == nil })
     }
 
     @Test("marks onboarding complete after seeding")
@@ -93,5 +102,11 @@ struct LocalOnboardingServiceTests {
 
         #expect(try await store.fetchActiveHabits().isEmpty)
         #expect(prefs.hasOnboarded)
+    }
+
+    // MARK: - Helpers
+
+    private func makeSUT(store: SwiftDataHabitStore) -> LocalOnboardingService {
+        LocalOnboardingService(store: store, preferences: FakePreferencesStore())
     }
 }

@@ -30,12 +30,11 @@ struct LocalHabitRoundTripTests {
             schedule: .daily,
             createdAt: Date(timeIntervalSince1970: 0)
         ),
-        // weekdays + full cue + identity fields
+        // weekdays + full cue + details
         Habit(
             id: UUID(),
             title: "Read",
-            identityTag: "I am a reader",
-            tinyVersion: "Read one page",
+            details: "I am a reader",
             schedule: .weekdays([.monday, .wednesday, .friday]),
             cueTime: DateComponents(hour: 7, minute: 30),
             createdAt: Date(timeIntervalSince1970: 0)

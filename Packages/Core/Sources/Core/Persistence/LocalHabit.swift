@@ -5,8 +5,7 @@ import SwiftData
 public final class LocalHabit {
     @Attribute(.unique) public var id: UUID
     public var title: String
-    public var identityTag: String?
-    public var tinyVersion: String?
+    public var details: String?
     public var scheduleKindRaw: String
     public var scheduleWeekdays: [Int]
     public var cueHour: Int?
@@ -20,8 +19,7 @@ public final class LocalHabit {
     public init(
         id: UUID,
         title: String,
-        identityTag: String? = nil,
-        tinyVersion: String? = nil,
+        details: String? = nil,
         scheduleKindRaw: String,
         scheduleWeekdays: [Int] = [],
         cueHour: Int? = nil,
@@ -31,8 +29,7 @@ public final class LocalHabit {
     ) {
         self.id = id
         self.title = title
-        self.identityTag = identityTag
-        self.tinyVersion = tinyVersion
+        self.details = details
         self.scheduleKindRaw = scheduleKindRaw
         self.scheduleWeekdays = scheduleWeekdays
         self.cueHour = cueHour
@@ -57,8 +54,7 @@ public extension LocalHabit {
         self.init(
             id: habit.id,
             title: habit.title,
-            identityTag: habit.identityTag,
-            tinyVersion: habit.tinyVersion,
+            details: habit.details,
             scheduleKindRaw: kind,
             scheduleWeekdays: weekdays,
             cueHour: habit.cueTime?.hour,
@@ -82,8 +78,7 @@ public extension LocalHabit {
         return Habit(
             id: id,
             title: title,
-            identityTag: identityTag,
-            tinyVersion: tinyVersion,
+            details: details,
             schedule: schedule,
             cueTime: cue,
             createdAt: createdAt,

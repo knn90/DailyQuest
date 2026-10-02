@@ -17,6 +17,15 @@ struct HabitViewModelTests {
         #expect(!sut.isEditing)
     }
 
+    @Test("an empty title asks for a task title")
+    func emptyTitleMessageSaysTask() {
+        let sut = makeSUT(mode: .create)
+
+        let error = sut.validationErrors.first
+
+        #expect(error?.message == "Give the task a title.")
+    }
+
     @Test("a non-empty title makes the draft valid")
     func titleMakesValid() {
         let sut = makeSUT(mode: .create)
@@ -27,19 +36,23 @@ struct HabitViewModelTests {
         #expect(sut.validationErrors.isEmpty)
     }
 
-    @Test("identity tag and tiny version map empty strings to nil")
-    func optionalTextMapsEmptyToNil() {
+    @Test("details sets the draft's details")
+    func detailsSetsDraftDetails() {
         let sut = makeSUT(mode: .create)
 
-        sut.identityTag = "Reader"
-        sut.tinyVersion = "One page"
-        #expect(sut.draft.identityTag == "Reader")
-        #expect(sut.draft.tinyVersion == "One page")
+        sut.details = "Reader"
 
-        sut.identityTag = ""
-        sut.tinyVersion = ""
-        #expect(sut.draft.identityTag == nil)
-        #expect(sut.draft.tinyVersion == nil)
+        #expect(sut.draft.details == "Reader")
+    }
+
+    @Test("clearing details leaves the draft without details")
+    func detailsMapsEmptyToNil() {
+        let sut = makeSUT(mode: .create)
+        sut.details = "Reader"
+
+        sut.details = ""
+
+        #expect(sut.draft.details == nil)
     }
 
     // MARK: - schedule
@@ -197,14 +210,14 @@ struct HabitViewModelTests {
         let editor = StubHabitEditorService()
         let sut = makeSUT(mode: .create, editor: editor)
         sut.title = "Read"
-        sut.identityTag = "Reader"
+        sut.details = "Reader"
 
         let ok = await sut.save()
 
         #expect(ok)
         #expect(editor.created.count == 1)
         #expect(editor.created.first?.title == "Read")
-        #expect(editor.created.first?.identityTag == "Reader")
+        #expect(editor.created.first?.details == "Reader")
     }
 
     @Test("save does nothing when the draft is invalid")
@@ -234,7 +247,7 @@ struct HabitViewModelTests {
 
     @Test("edit-mode load seeds the draft and populates progress in a single pass")
     func editLoadPopulatesDraftAndProgress() async {
-        let habit = makeHabit(identityTag: "Reader", schedule: .daily, createdAt: day(0))
+        let habit = makeHabit(details: "Reader", schedule: .daily, createdAt: day(0))
         // Wed+Thu done, Fri (today) incomplete.
         let done = [day(2), day(3)].map { completion(habit, $0) }
         let (sut, detail) = makeEditSUT(habit: habit, completions: done, now: day(4))
@@ -243,7 +256,7 @@ struct HabitViewModelTests {
 
         // Draft seeded…
         #expect(sut.title == "Read")
-        #expect(sut.identityTag == "Reader")
+        #expect(sut.details == "Reader")
         // …and progress computed from the same load.
         #expect(!sut.heatmapPoints.isEmpty)
         #expect(sut.currentStreak == 2)
@@ -251,16 +264,16 @@ struct HabitViewModelTests {
         #expect(detail.requestedHabitIds == [habit.id])
     }
 
-    @Test("edit-mode load seeds schedule and identity from the fetched habit")
+    @Test("edit-mode load seeds schedule and details from the fetched habit")
     func loadSeedsDraft() async {
-        let habit = makeHabit(title: "Meditate", identityTag: "Calm", schedule: .weekdays([.tuesday]))
+        let habit = makeHabit(title: "Meditate", details: "Calm", schedule: .weekdays([.tuesday]))
         let (sut, detail) = makeEditSUT(habit: habit)
 
         await sut.load()
 
         #expect(sut.isEditing)
         #expect(sut.title == "Meditate")
-        #expect(sut.identityTag == "Calm")
+        #expect(sut.details == "Calm")
         #expect(!sut.isDaily)
         #expect(sut.isSelected(.tuesday))
         #expect(detail.requestedHabitIds == [habit.id])
@@ -545,12 +558,11 @@ struct HabitViewModelTests {
 
     private func makeHabit(
         title: String = "Read",
-        identityTag: String? = nil,
-        tinyVersion: String? = nil,
+        details: String? = nil,
         schedule: Schedule,
         createdAt: Date = Date(timeIntervalSince1970: 0)
     ) -> Habit {
-        Habit(id: UUID(), title: title, identityTag: identityTag, tinyVersion: tinyVersion, schedule: schedule, createdAt: createdAt)
+        Habit(id: UUID(), title: title, details: details, schedule: schedule, createdAt: createdAt)
     }
 
     private func completion(_ habit: Habit, _ date: Date) -> HabitCompletion {

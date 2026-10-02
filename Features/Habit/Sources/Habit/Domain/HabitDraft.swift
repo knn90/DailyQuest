@@ -5,21 +5,18 @@ public struct HabitDraft: Equatable, Sendable {
     public static let titleMaxLength = 80
 
     public var title: String
-    public var identityTag: String?
-    public var tinyVersion: String?
+    public var details: String?
     public var schedule: Schedule
     public var cueTime: DateComponents?
 
     public init(
         title: String = "",
-        identityTag: String? = nil,
-        tinyVersion: String? = nil,
+        details: String? = nil,
         schedule: Schedule = .daily,
         cueTime: DateComponents? = nil
     ) {
         self.title = title
-        self.identityTag = identityTag
-        self.tinyVersion = tinyVersion
+        self.details = details
         self.schedule = schedule
         self.cueTime = cueTime
     }

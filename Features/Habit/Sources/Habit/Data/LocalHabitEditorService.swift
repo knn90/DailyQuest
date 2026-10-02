@@ -31,8 +31,7 @@ public struct LocalHabitEditorService: HabitEditorService {
         let habit = Habit(
             id: makeID(),
             title: draft.title.trimmingCharacters(in: .whitespacesAndNewlines),
-            identityTag: draft.identityTag,
-            tinyVersion: draft.tinyVersion,
+            details: draft.details,
             schedule: draft.schedule,
             cueTime: draft.cueTime,
             createdAt: now()

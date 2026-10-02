@@ -72,14 +72,9 @@ public final class HabitViewModel {
         set { draft.title = newValue }
     }
 
-    public var identityTag: String {
-        get { draft.identityTag ?? "" }
-        set { draft.identityTag = newValue.isEmpty ? nil : newValue }
-    }
-
-    public var tinyVersion: String {
-        get { draft.tinyVersion ?? "" }
-        set { draft.tinyVersion = newValue.isEmpty ? nil : newValue }
+    public var details: String {
+        get { draft.details ?? "" }
+        set { draft.details = newValue.isEmpty ? nil : newValue }
     }
 
     public var isDaily: Bool {
@@ -158,8 +153,7 @@ public final class HabitViewModel {
         loadedHabit = habit
         draft = HabitDraft(
             title: habit.title,
-            identityTag: habit.identityTag,
-            tinyVersion: habit.tinyVersion,
+            details: habit.details,
             schedule: habit.schedule,
             cueTime: habit.cueTime
         )
@@ -213,8 +207,7 @@ public final class HabitViewModel {
                     Habit(
                         id: id,
                         title: draft.title.trimmingCharacters(in: .whitespacesAndNewlines),
-                        identityTag: draft.identityTag,
-                        tinyVersion: draft.tinyVersion,
+                        details: draft.details,
                         schedule: draft.schedule,
                         cueTime: draft.cueTime,
                         createdAt: base.createdAt,

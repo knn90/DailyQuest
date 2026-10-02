@@ -23,11 +23,9 @@ import Core
     ])
 }
 
-@Test func everyStarterPreFillsAllTextFields() {
+@Test func everyStarterHasATitle() {
     for starter in StarterHabit.catalog {
         #expect(!starter.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        #expect(!starter.identityTag.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        #expect(!starter.tinyVersion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
 }
 

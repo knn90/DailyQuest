@@ -8,8 +8,7 @@ import Foundation
     let a = Habit(
         id: id,
         title: "Read",
-        identityTag: "I am a reader",
-        tinyVersion: "Read one page",
+        details: "I am a reader",
         schedule: .weekdays([.monday, .wednesday, .friday]),
         cueTime: DateComponents(hour: 7, minute: 30),
         createdAt: createdAt
@@ -17,8 +16,7 @@ import Foundation
     let b = Habit(
         id: id,
         title: "Read",
-        identityTag: "I am a reader",
-        tinyVersion: "Read one page",
+        details: "I am a reader",
         schedule: .weekdays([.friday, .monday, .wednesday]),
         cueTime: DateComponents(hour: 7, minute: 30),
         createdAt: createdAt

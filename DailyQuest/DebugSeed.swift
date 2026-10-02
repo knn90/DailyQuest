@@ -26,8 +26,7 @@ enum DebugSeed {
         let habit = Habit(
             id: demoHabitId,
             title: "Meditate",
-            identityTag: "shows up for themselves every day",
-            tinyVersion: "Take one deep breath",
+            details: "Ten quiet minutes before the day starts",
             schedule: .daily,
             createdAt: createdAt
         )

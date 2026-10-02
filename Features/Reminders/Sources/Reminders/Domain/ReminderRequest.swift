@@ -7,14 +7,14 @@ import Foundation
 public struct ReminderRequest: Equatable, Sendable {
     public let habitId: UUID
     public let title: String
-    public let body: String
+    public let body: String?
     public let schedule: Schedule
     public let cueTime: DateComponents
 
     public init(
         habitId: UUID,
         title: String,
-        body: String,
+        body: String?,
         schedule: Schedule,
         cueTime: DateComponents
     ) {

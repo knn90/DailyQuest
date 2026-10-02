@@ -2,7 +2,7 @@
 
 A daily checklist: tasks on a schedule, a reminder at the right time, and a streak for showing up.
 
-This is the target language; write new prose and UI copy in it. Until #182 lands, code says `Habit` for `ChecklistItem` and `identityTag` for `details`, and keeps a `tinyVersion` field (editor, reminder body, starter catalog) that #182 removes.
+This is the target language; write new prose and UI copy in it. Until #182 lands, code says `Habit` for `ChecklistItem`.
 
 ## Language
 

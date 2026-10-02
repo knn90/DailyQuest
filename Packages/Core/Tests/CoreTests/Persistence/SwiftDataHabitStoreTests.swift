@@ -27,8 +27,7 @@ struct SwiftDataHabitStoreTests {
         let edited = Habit(
             id: original.id,
             title: "Read more",
-            identityTag: "Reader",
-            tinyVersion: "One page",
+            details: "Reader",
             schedule: .weekdays([.monday, .friday]),
             cueTime: DateComponents(hour: 7, minute: 30),
             createdAt: original.createdAt
