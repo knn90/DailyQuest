@@ -12,6 +12,14 @@ describe("implementerPrompt", () => {
     assert.ok(!prompt.includes("<host-feedback>"));
   });
 
+  test("the issue is worked through the tdd skill", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /Invoke the `mattpocock-skills:tdd` skill with the Skill tool/);
+  });
+
   test("host feedback follows the issue and its fixes are part of done", () => {
     const sut = makeSUT();
 
