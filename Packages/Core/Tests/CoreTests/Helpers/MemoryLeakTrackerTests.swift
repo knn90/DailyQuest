@@ -11,23 +11,19 @@ final class MemoryLeakTrackerTests {
 
     @Test("does not leak SwiftDataChecklistItemStore after a full test scope")
     func storeIsDeallocated() throws {
-        _ = try makeSUT()
+        let container = try ModelContainerFactory.make(inMemory: true)
+        let store = SwiftDataChecklistItemStore(modelContainer: container)
+
+        trackers.append(makeSUT(tracking: store))
+        trackers.append(makeSUT(tracking: container))
     }
 
     // MARK: - Helpers
 
-    private func makeSUT(sourceLocation: SourceLocation = #_sourceLocation) throws -> SwiftDataChecklistItemStore {
-        let container = try ModelContainerFactory.make(inMemory: true)
-        let sut = SwiftDataChecklistItemStore(modelContainer: container)
-        track(sut, sourceLocation: sourceLocation)
-        track(container, sourceLocation: sourceLocation)
-        return sut
-    }
-
-    private func track(
-        _ instance: AnyObject,
+    private func makeSUT(
+        tracking instance: AnyObject,
         sourceLocation: SourceLocation = #_sourceLocation
-    ) {
-        trackers.append(trackForMemoryLeaks(instance, sourceLocation: sourceLocation))
+    ) -> MemoryLeakTracker {
+        trackForMemoryLeaks(instance, sourceLocation: sourceLocation)
     }
 }
