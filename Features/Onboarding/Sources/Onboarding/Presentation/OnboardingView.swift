@@ -169,7 +169,7 @@ private struct PermissionScreen: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
             if viewModel.completionFailed {
-                Text(OnboardingCopy.completionFailed)
+                Text(OnboardingCopy.completionFailedMessage)
                     .font(theme.fonts.caption)
                     .foregroundStyle(theme.colors.error)
                     .multilineTextAlignment(.center)

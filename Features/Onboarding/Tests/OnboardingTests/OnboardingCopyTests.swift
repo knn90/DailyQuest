@@ -20,7 +20,7 @@ struct OnboardingCopyTests {
     }
 
     @Test("a failed save speaks of tasks")
-    func completionFailed() {
-        #expect(OnboardingCopy.completionFailed == "Something went wrong saving your tasks. Please try again.")
+    func completionFailedMessage() {
+        #expect(OnboardingCopy.completionFailedMessage == "Something went wrong saving your tasks. Please try again.")
     }
 }

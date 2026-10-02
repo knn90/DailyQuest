@@ -6,7 +6,7 @@ enum OnboardingCopy {
     static let pickerMessage = "Choose 1–3 to start. You can always add more later."
     static let permissionTitle = "A gentle nudge?"
     static let permissionMessage = "Reminders help you show up at the right moment. We'll only nudge you for the tasks you chose."
-    static let completionFailed = "Something went wrong saving your tasks. Please try again."
+    static let completionFailedMessage = "Something went wrong saving your tasks. Please try again."
     static let continueButton = "Continue"
     static let backButton = "Back"
     static let allowRemindersButton = "Allow reminders"
