@@ -64,13 +64,13 @@ components:
     textColor: "{colors.ink-slate}"
     typography: "{typography.body}"
     padding: "8pt 0"
-  habit-row:
+  checklist-item-row:
     backgroundColor: "{colors.warm-paper}"
     textColor: "{colors.ink-slate}"
     typography: "{typography.body}"
     rounded: "{rounded.card}"
     padding: "8pt 12pt"
-  habit-row-off-schedule:
+  checklist-item-row-off-schedule:
     backgroundColor: "{colors.warm-paper}"
     textColor: "{colors.graphite}"
     typography: "{typography.body}"
