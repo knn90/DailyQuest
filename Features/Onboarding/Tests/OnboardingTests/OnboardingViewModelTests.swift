@@ -150,7 +150,7 @@ struct OnboardingViewModelTests {
 
     @Test("a second complete while one is in flight is ignored")
     func completeIsNotReentrant() async {
-        let service = GatedOnboardingService()
+        let service = SpyGatedOnboardingService()
         let sut = makeSUT(service: service)
         sut.toggle(sut.starters[0])
 
@@ -215,7 +215,7 @@ private final class SpyReminders: OnboardingReminderScheduling {
 /// Suspends inside `completeOnboarding` until `release()` is called, so a second call can be made
 /// while the first is deterministically in flight.
 @MainActor
-private final class GatedOnboardingService: OnboardingService {
+private final class SpyGatedOnboardingService: OnboardingService {
     private(set) var callCount = 0
     var onEntered: (() -> Void)?
     private var gate: CheckedContinuation<Void, Never>?

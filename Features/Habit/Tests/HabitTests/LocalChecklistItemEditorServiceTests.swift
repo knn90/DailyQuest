@@ -11,7 +11,7 @@ struct LocalChecklistItemEditorServiceTests {
     func createPersistsChecklistItem() async throws {
         let store = try makeStore()
         let id = UUID()
-        let recorder = EventRecorder()
+        let recorder = SpyEventRecorder()
         let service = makeService(store: store, id: id, now: day(0), onEvent: recorder.record)
 
         let draft = ChecklistItemDraft(
@@ -36,7 +36,7 @@ struct LocalChecklistItemEditorServiceTests {
     @Test("create throws a validation error and persists nothing for an invalid draft")
     func createRejectsInvalidDraft() async throws {
         let store = try makeStore()
-        let recorder = EventRecorder()
+        let recorder = SpyEventRecorder()
         let service = makeService(store: store, now: day(0), onEvent: recorder.record)
 
         await #expect(throws: ChecklistItemValidationError.emptyTitle) {
@@ -72,7 +72,7 @@ struct LocalChecklistItemEditorServiceTests {
     @Test("update persists changes and emits an updated event")
     func updatePersistsChanges() async throws {
         let store = try makeStore()
-        let recorder = EventRecorder()
+        let recorder = SpyEventRecorder()
         let service = makeService(store: store, now: day(0), onEvent: recorder.record)
         let original = try await service.create(ChecklistItemDraft(title: "Read", schedule: .daily))
 
@@ -93,7 +93,7 @@ struct LocalChecklistItemEditorServiceTests {
     @Test("update throws when the task does not exist")
     func updateThrowsForMissingChecklistItem() async throws {
         let store = try makeStore()
-        let recorder = EventRecorder()
+        let recorder = SpyEventRecorder()
         let service = makeService(store: store, now: day(0), onEvent: recorder.record)
 
         let ghost = ChecklistItem(id: UUID(), title: "Ghost", schedule: .daily, createdAt: day(0))
@@ -108,7 +108,7 @@ struct LocalChecklistItemEditorServiceTests {
     @Test("archive removes the task from active results and emits an archived event")
     func archiveHidesChecklistItem() async throws {
         let store = try makeStore()
-        let recorder = EventRecorder()
+        let recorder = SpyEventRecorder()
         let service = makeService(store: store, now: day(0), onEvent: recorder.record)
         let checklistItem = try await service.create(ChecklistItemDraft(title: "Read", schedule: .daily))
 
@@ -121,7 +121,7 @@ struct LocalChecklistItemEditorServiceTests {
     @Test("archive throws when the task does not exist")
     func archiveThrowsForMissingChecklistItem() async throws {
         let store = try makeStore()
-        let recorder = EventRecorder()
+        let recorder = SpyEventRecorder()
         let service = makeService(store: store, now: day(0), onEvent: recorder.record)
 
         await #expect(throws: SwiftDataChecklistItemStore.StoreError.checklistItemNotFound) {
@@ -135,7 +135,7 @@ struct LocalChecklistItemEditorServiceTests {
     @Test("delete removes the task and emits a deleted event")
     func deleteRemovesChecklistItem() async throws {
         let store = try makeStore()
-        let recorder = EventRecorder()
+        let recorder = SpyEventRecorder()
         let service = makeService(store: store, now: day(0), onEvent: recorder.record)
         let checklistItem = try await service.create(ChecklistItemDraft(title: "Junk", schedule: .daily))
 
@@ -148,7 +148,7 @@ struct LocalChecklistItemEditorServiceTests {
     @Test("delete throws when the task does not exist")
     func deleteThrowsForMissingChecklistItem() async throws {
         let store = try makeStore()
-        let recorder = EventRecorder()
+        let recorder = SpyEventRecorder()
         let service = makeService(store: store, now: day(0), onEvent: recorder.record)
 
         await #expect(throws: SwiftDataChecklistItemStore.StoreError.checklistItemNotFound) {
@@ -179,7 +179,7 @@ struct LocalChecklistItemEditorServiceTests {
     }
 }
 
-private final class EventRecorder: @unchecked Sendable {
+private final class SpyEventRecorder: @unchecked Sendable {
     private let lock = NSLock()
     private var storage: [ChecklistItemEditorEvent] = []
 
