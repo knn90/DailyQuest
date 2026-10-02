@@ -214,7 +214,7 @@ struct ChecklistItemViewModelTests {
 
     @Test("save in create mode forwards the draft to the editor service and succeeds")
     func saveCreateForwardsDraft() async {
-        let editor = StubChecklistItemEditorService()
+        let editor = SpyChecklistItemEditorService()
         let sut = makeSUT(mode: .create, editor: editor)
         sut.title = "Read"
         sut.details = "Reader"
@@ -229,7 +229,7 @@ struct ChecklistItemViewModelTests {
 
     @Test("save does nothing when the draft is invalid")
     func saveBlockedWhenInvalid() async {
-        let editor = StubChecklistItemEditorService()
+        let editor = SpyChecklistItemEditorService()
         let sut = makeSUT(mode: .create, editor: editor)
 
         let ok = await sut.save()
@@ -240,7 +240,7 @@ struct ChecklistItemViewModelTests {
 
     @Test("save returns false when the editor service throws")
     func saveSurfacesServiceFailure() async {
-        let editor = StubChecklistItemEditorService()
+        let editor = SpyChecklistItemEditorService()
         editor.createError = SampleError.boom
         let sut = makeSUT(mode: .create, editor: editor)
         sut.title = "Read"
@@ -301,7 +301,7 @@ struct ChecklistItemViewModelTests {
 
     @Test("create mode load is a no-op: no progress, no fetch")
     func createLoadIsNoOp() async {
-        let detail = StubChecklistItemDetailService()
+        let detail = SpyChecklistItemDetailService()
         let sut = makeSUT(mode: .create, detail: detail)
 
         await sut.load()
@@ -462,7 +462,7 @@ struct ChecklistItemViewModelTests {
     func saveEditPreservesIdentity() async {
         let createdAt = Date(timeIntervalSince1970: 1000)
         let checklistItem = makeChecklistItem(title: "Meditate", schedule: .daily, createdAt: createdAt)
-        let editor = StubChecklistItemEditorService()
+        let editor = SpyChecklistItemEditorService()
         let detail = makeDetailService(returning: checklistItem)
         let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, editor: editor)
         await sut.load()
@@ -480,8 +480,8 @@ struct ChecklistItemViewModelTests {
 
     @Test("save in edit mode does nothing when no task was loaded")
     func saveEditWithoutLoadedChecklistItemFails() async {
-        let editor = StubChecklistItemEditorService()
-        let detail = StubChecklistItemDetailService() // checklistItemToReturn == nil → load leaves loadedChecklistItem nil
+        let editor = SpyChecklistItemEditorService()
+        let detail = SpyChecklistItemDetailService() // checklistItemToReturn == nil → load leaves loadedChecklistItem nil
         let sut = makeSUT(mode: .edit(UUID()), detail: detail, editor: editor)
         await sut.load()
 
@@ -498,7 +498,7 @@ struct ChecklistItemViewModelTests {
     @Test("archive forwards the id to the editor service in edit mode")
     func archiveForwardsId() async {
         let id = UUID()
-        let editor = StubChecklistItemEditorService()
+        let editor = SpyChecklistItemEditorService()
         let sut = makeSUT(mode: .edit(id), editor: editor)
 
         let ok = await sut.archive()
@@ -509,7 +509,7 @@ struct ChecklistItemViewModelTests {
 
     @Test("archive is a no-op in create mode")
     func archiveNoOpInCreate() async {
-        let editor = StubChecklistItemEditorService()
+        let editor = SpyChecklistItemEditorService()
         let sut = makeSUT(mode: .create, editor: editor)
 
         let ok = await sut.archive()
@@ -523,7 +523,7 @@ struct ChecklistItemViewModelTests {
     @Test("delete forwards the id to the editor service in edit mode")
     func deleteForwardsId() async {
         let id = UUID()
-        let editor = StubChecklistItemEditorService()
+        let editor = SpyChecklistItemEditorService()
         let sut = makeSUT(mode: .edit(id), editor: editor)
 
         let ok = await sut.delete()
@@ -534,7 +534,7 @@ struct ChecklistItemViewModelTests {
 
     @Test("delete is a no-op in create mode")
     func deleteNoOpInCreate() async {
-        let editor = StubChecklistItemEditorService()
+        let editor = SpyChecklistItemEditorService()
         let sut = makeSUT(mode: .create, editor: editor)
 
         let ok = await sut.delete()
@@ -547,8 +547,8 @@ struct ChecklistItemViewModelTests {
 
     private func makeSUT(
         mode: ChecklistItemViewModel.Mode,
-        detail: StubChecklistItemDetailService = StubChecklistItemDetailService(),
-        editor: StubChecklistItemEditorService = StubChecklistItemEditorService(),
+        detail: SpyChecklistItemDetailService = SpyChecklistItemDetailService(),
+        editor: SpyChecklistItemEditorService = SpyChecklistItemEditorService(),
         now: Date = Date(timeIntervalSince1970: 1_704_067_200),
         calendar cal: Calendar? = nil
     ) -> ChecklistItemViewModel {
@@ -564,8 +564,8 @@ struct ChecklistItemViewModelTests {
     private func makeDetailService(
         returning checklistItem: ChecklistItem,
         completions: [ChecklistItemCompletion] = []
-    ) -> StubChecklistItemDetailService {
-        let detail = StubChecklistItemDetailService()
+    ) -> SpyChecklistItemDetailService {
+        let detail = SpyChecklistItemDetailService()
         detail.checklistItemToReturn = checklistItem
         detail.completionsToReturn = completions
         return detail
@@ -598,7 +598,7 @@ struct ChecklistItemViewModelTests {
 private enum SampleError: Error { case boom }
 
 @MainActor
-private final class StubChecklistItemDetailService: ChecklistItemDetailService {
+private final class SpyChecklistItemDetailService: ChecklistItemDetailService {
     var checklistItemToReturn: ChecklistItem?
     var completionsToReturn: [ChecklistItemCompletion] = []
     private(set) var requestedChecklistItemIds: [UUID] = []
@@ -618,7 +618,7 @@ private final class StubChecklistItemDetailService: ChecklistItemDetailService {
 }
 
 @MainActor
-private final class StubChecklistItemEditorService: ChecklistItemEditorService {
+private final class SpyChecklistItemEditorService: ChecklistItemEditorService {
     var checklistItemToFetch: ChecklistItem?
     var createError: Error?
     var updateError: Error?

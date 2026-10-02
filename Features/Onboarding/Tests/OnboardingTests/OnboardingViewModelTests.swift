@@ -92,7 +92,7 @@ struct OnboardingViewModelTests {
 
     @Test("complete forwards the selected starters and returns true")
     func completeForwards() async {
-        let service = StubOnboardingService()
+        let service = SpyOnboardingService()
         let sut = makeSUT(service: service)
         sut.toggle(sut.starters[0])
         sut.toggle(sut.starters[1])
@@ -107,7 +107,7 @@ struct OnboardingViewModelTests {
     @Test("allowing reminders requests authorization and schedules the seeded tasks on grant")
     func remindersGranted() async {
         let seeded = [Self.checklistItem("read"), Self.checklistItem("walk")]
-        let service = StubOnboardingService(seededChecklistItems: seeded)
+        let service = SpyOnboardingService(seededChecklistItems: seeded)
         let reminders = SpyReminders(granted: true)
         let sut = makeSUT(service: service, reminders: reminders)
         sut.toggle(sut.starters[0])
@@ -121,7 +121,7 @@ struct OnboardingViewModelTests {
 
     @Test("allowing reminders but being denied does not schedule")
     func remindersDenied() async {
-        let service = StubOnboardingService(seededChecklistItems: [Self.checklistItem("read")])
+        let service = SpyOnboardingService(seededChecklistItems: [Self.checklistItem("read")])
         let reminders = SpyReminders(granted: false)
         let sut = makeSUT(service: service, reminders: reminders)
         sut.toggle(sut.starters[0])
@@ -135,7 +135,7 @@ struct OnboardingViewModelTests {
 
     @Test("choosing maybe later never asks for authorization but still seeds")
     func remindersSkipped() async {
-        let service = StubOnboardingService(seededChecklistItems: [Self.checklistItem("read")])
+        let service = SpyOnboardingService(seededChecklistItems: [Self.checklistItem("read")])
         let reminders = SpyReminders()
         let sut = makeSUT(service: service, reminders: reminders)
         sut.toggle(sut.starters[0])
@@ -150,7 +150,7 @@ struct OnboardingViewModelTests {
 
     @Test("complete returns false and flags failure when the service throws")
     func completeFailure() async {
-        let service = StubOnboardingService()
+        let service = SpyOnboardingService()
         service.error = StubError.boom
         let sut = makeSUT(service: service)
         sut.toggle(sut.starters[0])
@@ -163,7 +163,7 @@ struct OnboardingViewModelTests {
 
     @Test("complete with no selection returns false without calling the service")
     func completeWithoutSelection() async {
-        let service = StubOnboardingService()
+        let service = SpyOnboardingService()
         let reminders = SpyReminders()
         let sut = makeSUT(service: service, reminders: reminders)
 
@@ -197,7 +197,7 @@ struct OnboardingViewModelTests {
     // MARK: - Helpers
 
     private func makeSUT(
-        service: OnboardingService = StubOnboardingService(),
+        service: OnboardingService = SpyOnboardingService(),
         reminders: OnboardingReminderScheduling = SpyReminders()
     ) -> OnboardingViewModel {
         OnboardingViewModel(service: service, reminders: reminders)
@@ -211,7 +211,7 @@ struct OnboardingViewModelTests {
 private enum StubError: Error { case boom }
 
 @MainActor
-private final class StubOnboardingService: OnboardingService {
+private final class SpyOnboardingService: OnboardingService {
     var error: Error?
     let seededChecklistItems: [ChecklistItem]
     private(set) var completed: [[StarterChecklistItem]] = []
