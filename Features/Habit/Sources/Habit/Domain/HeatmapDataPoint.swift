@@ -1,7 +1,7 @@
 import Foundation
 
 /// One day in the heatmap grid. For MVP `intensity` is binary (0 = not done, 1 = done);
-/// `isScheduled` lets the view dim days the habit isn't due.
+/// `isScheduled` lets the view dim days the task isn't due.
 public struct HeatmapDataPoint: Identifiable, Equatable, Sendable {
     public var id: Date { date }
     public let date: Date

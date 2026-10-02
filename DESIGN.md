@@ -256,7 +256,7 @@ System `Form` rows: `TextField`, `Toggle`, `DatePicker`, all unstyled. The syste
 Seven equal-width circular chips carrying `veryShortStandaloneWeekdaySymbols`. Selected: Marker Orange fill with Warm Paper text. Unselected: clear fill with Ink Slate text. Each carries the full weekday name as its accessibility label and `.isSelected` when active.
 
 ### Navigation
-`NavigationStack` with a large title on Today; the editor is a sheet with an inline title and system `Cancel` / `Save` toolbar placements, Save disabled until valid. Destructive actions route through `confirmationDialog` with shared copy from `DeleteHabitConfirmation`. Row-level secondary actions (Archive, Delete) live in a `contextMenu`.
+`NavigationStack` with a large title on Today; the editor is a sheet with an inline title and system `Cancel` / `Save` toolbar placements, Save disabled until valid. Destructive actions route through `confirmationDialog` with shared copy from `DeleteChecklistItemConfirmation`. Row-level secondary actions (Archive, Delete) live in a `contextMenu`.
 
 ### Widget
 The same tokens, rendered in miniature across four families (small, medium, circular, rectangular). `containerBackground(theme.colors.background, for: .widget)` puts the widget on the same warm paper as the app. It shows the streak badge and the remaining count — never a progress ring, never a percentage.

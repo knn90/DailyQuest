@@ -17,7 +17,7 @@ struct ViewFactory {
     }
 
     func makeTodayViewModel() -> TodayViewModel {
-        let store = SwiftDataHabitStore(modelContainer: modelContainer)
+        let store = SwiftDataChecklistItemStore(modelContainer: modelContainer)
         let service = LocalTodayService(
             store: store,
             onCompletionChanged: { WidgetCenter.shared.reloadAllTimelines() }
@@ -27,9 +27,9 @@ struct ViewFactory {
 
     func makeOnboardingView(onFinish: @escaping () -> Void) -> some View {
         let service = LocalOnboardingService(
-            store: SwiftDataHabitStore(modelContainer: modelContainer),
+            store: SwiftDataChecklistItemStore(modelContainer: modelContainer),
             preferences: UserDefaultsPreferencesStore(),
-            onHabitsSeeded: { WidgetCenter.shared.reloadAllTimelines() }
+            onChecklistItemsSeeded: { WidgetCenter.shared.reloadAllTimelines() }
         )
         let viewModel = OnboardingViewModel(
             service: service,
@@ -38,63 +38,63 @@ struct ViewFactory {
         return OnboardingView(viewModel: viewModel, onFinish: onFinish)
     }
 
-    func makeHabitView(
-        mode: HabitViewModel.Mode,
+    func makeChecklistItemView(
+        mode: ChecklistItemViewModel.Mode,
         onClose: @escaping () -> Void
     ) -> some View {
-        let store = SwiftDataHabitStore(modelContainer: modelContainer)
-        let detailService = LocalHabitDetailService(store: store)
-        let editorService = LocalHabitEditorService(store: store, onEvent: makeHabitEditorOnEvent())
-        return HabitView(
-            viewModel: HabitViewModel(mode: mode, detailService: detailService, editorService: editorService),
+        let store = SwiftDataChecklistItemStore(modelContainer: modelContainer)
+        let detailService = LocalChecklistItemDetailService(store: store)
+        let editorService = LocalChecklistItemEditorService(store: store, onEvent: makeChecklistItemEditorOnEvent())
+        return ChecklistItemView(
+            viewModel: ChecklistItemViewModel(mode: mode, detailService: detailService, editorService: editorService),
             onClose: onClose
         )
     }
 
-    func archiveHabit(id: UUID) async {
-        let service = LocalHabitEditorService(
-            store: SwiftDataHabitStore(modelContainer: modelContainer),
-            onEvent: makeHabitEditorOnEvent()
+    func archiveChecklistItem(id: UUID) async {
+        let service = LocalChecklistItemEditorService(
+            store: SwiftDataChecklistItemStore(modelContainer: modelContainer),
+            onEvent: makeChecklistItemEditorOnEvent()
         )
         try? await service.archive(id: id)
     }
 
-    func deleteHabit(id: UUID) async {
-        let service = LocalHabitEditorService(
-            store: SwiftDataHabitStore(modelContainer: modelContainer),
-            onEvent: makeHabitEditorOnEvent()
+    func deleteChecklistItem(id: UUID) async {
+        let service = LocalChecklistItemEditorService(
+            store: SwiftDataChecklistItemStore(modelContainer: modelContainer),
+            onEvent: makeChecklistItemEditorOnEvent()
         )
         try? await service.delete(id: id)
     }
 
-    /// Requests notification authorization and reschedules reminders for every active habit.
+    /// Requests notification authorization and reschedules reminders for every active task.
     /// Runs once when the main flow appears (the OS can drop pending notifications).
     func syncRemindersOnLaunch() async {
         _ = await reminderScheduler.requestAuthorization()
-        let store = SwiftDataHabitStore(modelContainer: modelContainer)
-        let habits = (try? await store.fetchActiveHabits()) ?? []
-        await reminderScheduler.rescheduleAll(for: habits)
+        let store = SwiftDataChecklistItemStore(modelContainer: modelContainer)
+        let checklistItems = (try? await store.fetchActiveChecklistItems()) ?? []
+        await reminderScheduler.rescheduleAll(for: checklistItems)
     }
 
-    /// Routes habit-editor events to the reminder scheduler and refreshes the widget. Captures only
+    /// Routes task-editor events to the reminder scheduler and refreshes the widget. Captures only
     /// the `Sendable` scheduler (never `self`/`@MainActor` state), since the callback may fire off the
     /// main actor.
     ///
     /// Best-effort and unordered by design: `onEvent` is synchronous, so each event is handled in a
     /// detached `Task`. Scheduling is idempotent (cancel-then-add) and `syncRemindersOnLaunch` is the
     /// recovery path, so a dropped or out-of-order update self-heals on next launch. If strict
-    /// per-habit ordering is ever required, serialize reminder mutations behind an actor.
-    private func makeHabitEditorOnEvent() -> @Sendable (HabitEditorEvent) -> Void {
+    /// per-task ordering is ever required, serialize reminder mutations behind an actor.
+    private func makeChecklistItemEditorOnEvent() -> @Sendable (ChecklistItemEditorEvent) -> Void {
         let scheduler = reminderScheduler
         return { event in
             // Any create/update/archive/delete can change today's set — refresh the widget.
             WidgetCenter.shared.reloadAllTimelines()
             Task {
                 switch event {
-                case let .created(habit), let .updated(habit):
-                    await scheduler.schedule(for: habit)
+                case let .created(checklistItem), let .updated(checklistItem):
+                    await scheduler.schedule(for: checklistItem)
                 case let .archived(id), let .deleted(id):
-                    await scheduler.cancel(habitId: id)
+                    await scheduler.cancel(checklistItemId: id)
                 }
             }
         }
@@ -111,8 +111,8 @@ private struct OnboardingReminders: OnboardingReminderScheduling {
         await scheduler.requestAuthorization()
     }
 
-    func schedule(for habits: [Habit]) async {
-        await scheduler.rescheduleAll(for: habits)
+    func schedule(for checklistItems: [ChecklistItem]) async {
+        await scheduler.rescheduleAll(for: checklistItems)
     }
 }
 

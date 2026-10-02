@@ -88,10 +88,10 @@ struct OnboardingViewModelTests {
         #expect(service.completed.first?.map(\.id) == sut.selectedStarters.map(\.id))
     }
 
-    @Test("allowing reminders requests authorization and schedules the seeded habits on grant")
+    @Test("allowing reminders requests authorization and schedules the seeded tasks on grant")
     func remindersGranted() async {
-        let seeded = [Self.habit("read"), Self.habit("walk")]
-        let service = StubOnboardingService(seededHabits: seeded)
+        let seeded = [Self.checklistItem("read"), Self.checklistItem("walk")]
+        let service = StubOnboardingService(seededChecklistItems: seeded)
         let reminders = SpyReminders(granted: true)
         let sut = makeSUT(service: service, reminders: reminders)
         sut.toggle(sut.starters[0])
@@ -103,7 +103,7 @@ struct OnboardingViewModelTests {
 
     @Test("allowing reminders but being denied does not schedule")
     func remindersDenied() async {
-        let service = StubOnboardingService(seededHabits: [Self.habit("read")])
+        let service = StubOnboardingService(seededChecklistItems: [Self.checklistItem("read")])
         let reminders = SpyReminders(granted: false)
         let sut = makeSUT(service: service, reminders: reminders)
         sut.toggle(sut.starters[0])
@@ -115,7 +115,7 @@ struct OnboardingViewModelTests {
 
     @Test("choosing maybe later never asks for authorization but still seeds")
     func remindersSkipped() async {
-        let service = StubOnboardingService(seededHabits: [Self.habit("read")])
+        let service = StubOnboardingService(seededChecklistItems: [Self.checklistItem("read")])
         let reminders = SpyReminders()
         let sut = makeSUT(service: service, reminders: reminders)
         sut.toggle(sut.starters[0])
@@ -167,8 +167,8 @@ struct OnboardingViewModelTests {
         service.release()
     }
 
-    private static func habit(_ title: String) -> Habit {
-        Habit(id: UUID(), title: title, schedule: .daily, createdAt: Date(timeIntervalSince1970: 0))
+    private static func checklistItem(_ title: String) -> ChecklistItem {
+        ChecklistItem(id: UUID(), title: title, schedule: .daily, createdAt: Date(timeIntervalSince1970: 0))
     }
 }
 
@@ -177,18 +177,18 @@ private enum StubError: Error { case boom }
 @MainActor
 private final class StubOnboardingService: OnboardingService {
     var error: Error?
-    let seededHabits: [Habit]
-    private(set) var completed: [[StarterHabit]] = []
+    let seededChecklistItems: [ChecklistItem]
+    private(set) var completed: [[StarterChecklistItem]] = []
 
-    init(seededHabits: [Habit] = []) {
-        self.seededHabits = seededHabits
+    init(seededChecklistItems: [ChecklistItem] = []) {
+        self.seededChecklistItems = seededChecklistItems
     }
 
     @discardableResult
-    func completeOnboarding(with selection: [StarterHabit]) async throws -> [Habit] {
+    func completeOnboarding(with selection: [StarterChecklistItem]) async throws -> [ChecklistItem] {
         if let error { throw error }
         completed.append(selection)
-        return seededHabits
+        return seededChecklistItems
     }
 }
 
@@ -196,7 +196,7 @@ private final class StubOnboardingService: OnboardingService {
 private final class SpyReminders: OnboardingReminderScheduling {
     let granted: Bool
     private(set) var authorizationCallCount = 0
-    private(set) var scheduled: [[Habit]] = []
+    private(set) var scheduled: [[ChecklistItem]] = []
 
     init(granted: Bool = true) {
         self.granted = granted
@@ -207,8 +207,8 @@ private final class SpyReminders: OnboardingReminderScheduling {
         return granted
     }
 
-    func schedule(for habits: [Habit]) async {
-        scheduled.append(habits)
+    func schedule(for checklistItems: [ChecklistItem]) async {
+        scheduled.append(checklistItems)
     }
 }
 
@@ -221,7 +221,7 @@ private final class GatedOnboardingService: OnboardingService {
     private var gate: CheckedContinuation<Void, Never>?
 
     @discardableResult
-    func completeOnboarding(with selection: [StarterHabit]) async throws -> [Habit] {
+    func completeOnboarding(with selection: [StarterChecklistItem]) async throws -> [ChecklistItem] {
         callCount += 1
         await withCheckedContinuation { continuation in
             gate = continuation

@@ -13,13 +13,13 @@ struct MainTabView: View {
     }
 }
 
-/// Hosts the Today screen and owns presentation of the habit editor so it can
+/// Hosts the Today screen and owns presentation of the task editor so it can
 /// reload Today after a create / edit / archive.
 @MainActor
 private struct TodayTab: View {
     let viewFactory: ViewFactory
     @State private var viewModel: TodayViewModel
-    @State private var route: HabitRoute?
+    @State private var route: ChecklistItemRoute?
 
     init(viewFactory: ViewFactory) {
         self.viewFactory = viewFactory
@@ -30,32 +30,32 @@ private struct TodayTab: View {
         NavigationStack {
             TodayView(
                 viewModel: viewModel,
-                onAddHabit: { route = HabitRoute(mode: .create) },
-                onArchiveHabit: { habit in
+                onAddChecklistItem: { route = ChecklistItemRoute(mode: .create) },
+                onArchiveChecklistItem: { checklistItem in
                     Task {
-                        await viewFactory.archiveHabit(id: habit.id)
+                        await viewFactory.archiveChecklistItem(id: checklistItem.id)
                         await viewModel.load()
                     }
                 },
-                onDeleteHabit: { habit in
+                onDeleteChecklistItem: { checklistItem in
                     Task {
-                        await viewFactory.deleteHabit(id: habit.id)
+                        await viewFactory.deleteChecklistItem(id: checklistItem.id)
                         await viewModel.load()
                     }
                 },
-                onSelectHabit: { route = HabitRoute(mode: .edit($0.id)) },
-                onSelectOffScheduleHabit: { route = HabitRoute(mode: .edit($0.id)) }
+                onSelectChecklistItem: { route = ChecklistItemRoute(mode: .edit($0.id)) },
+                onSelectOffScheduleChecklistItem: { route = ChecklistItemRoute(mode: .edit($0.id)) }
             )
         }
         .sheet(item: $route, onDismiss: { Task { await viewModel.load() } }) { route in
-            viewFactory.makeHabitView(mode: route.mode) { self.route = nil }
+            viewFactory.makeChecklistItemView(mode: route.mode) { self.route = nil }
         }
     }
 }
 
-private struct HabitRoute: Identifiable {
+private struct ChecklistItemRoute: Identifiable {
     let id = UUID()
-    let mode: HabitViewModel.Mode
+    let mode: ChecklistItemViewModel.Mode
 }
 
 #if DEBUG

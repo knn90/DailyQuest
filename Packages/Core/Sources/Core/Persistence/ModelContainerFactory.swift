@@ -18,8 +18,8 @@ import SwiftData
 
 public enum ModelContainerFactory {
     public static let schema = Schema([
-        LocalHabit.self,
-        LocalHabitCompletion.self,
+        LocalChecklistItem.self,
+        LocalChecklistItemCompletion.self,
     ])
 
     public static func make(inMemory: Bool = false) throws -> ModelContainer {

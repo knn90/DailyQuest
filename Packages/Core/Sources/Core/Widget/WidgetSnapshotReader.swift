@@ -1,50 +1,50 @@
 import Foundation
 
-/// Reads the shared store into a `WidgetSnapshot`. Mirrors `LocalTodayService.todaysHabits()`'s
-/// fetch shape (same `fetchHabits(activeOn:)` filter, same completion bucketing, same
+/// Reads the shared store into a `WidgetSnapshot`. Mirrors `LocalTodayService.todaysChecklistItems()`'s
+/// fetch shape (same `fetchChecklistItems(activeOn:)` filter, same completion bucketing, same
 /// `StreakCalculator`) so the widget and the in-app Today list stay in agreement, but produces the
-/// compact widget value instead of the richer `TodayHabit`. Kept in Core so the whole read path is
+/// compact widget value instead of the richer `TodayChecklistItem`. Kept in Core so the whole read path is
 /// unit-testable against an in-memory container without pulling in the Today feature module.
 public struct WidgetSnapshotReader: Sendable {
-    private let store: SwiftDataHabitStore
+    private let store: SwiftDataChecklistItemStore
     private let calendar: Calendar
     private let streakCalculator = StreakCalculator()
 
-    public init(store: SwiftDataHabitStore, calendar: Calendar = .current) {
+    public init(store: SwiftDataChecklistItemStore, calendar: Calendar = .current) {
         self.store = store
         self.calendar = calendar
     }
 
-    /// Today's scheduled habits (with completion) plus the max per-habit current streak, as of `now`.
+    /// Today's scheduled tasks (with completion) plus the max per-task current streak, as of `now`.
     /// Degrades to an empty snapshot on any store error so the widget never crashes its process.
     public func snapshot(asOf now: Date) async -> WidgetSnapshot {
         let today = calendar.startOfDay(for: now)
-        guard let entries = try? await store.habitsWithCompletedDays(activeOn: today, calendar: calendar) else {
+        guard let entries = try? await store.checklistItemsWithCompletedDays(activeOn: today, calendar: calendar) else {
             return .empty
         }
 
-        var widgetHabits: [WidgetHabit] = []
+        var widgetChecklistItems: [WidgetChecklistItem] = []
         var maxStreak = 0
-        for entry in entries.sorted(by: { Self.displayOrder($0.habit, $1.habit) }) {
-            let habit = entry.habit
+        for entry in entries.sorted(by: { Self.displayOrder($0.checklistItem, $1.checklistItem) }) {
+            let checklistItem = entry.checklistItem
             let completedDays = entry.completedDays
             let streak = streakCalculator.currentStreak(
                 completedDays: completedDays,
-                schedule: habit.schedule,
+                schedule: checklistItem.schedule,
                 asOf: today,
-                createdAt: habit.createdAt,
+                createdAt: checklistItem.createdAt,
                 calendar: calendar
             )
             maxStreak = max(maxStreak, streak)
-            widgetHabits.append(
-                WidgetHabit(id: habit.id, title: habit.title, isCompletedToday: completedDays.contains(today))
+            widgetChecklistItems.append(
+                WidgetChecklistItem(id: checklistItem.id, title: checklistItem.title, isCompletedToday: completedDays.contains(today))
             )
         }
-        return WidgetSnapshot(currentStreak: maxStreak, habits: widgetHabits)
+        return WidgetSnapshot(currentStreak: maxStreak, checklistItems: widgetChecklistItems)
     }
 
     /// Same ordering as Today: earliest cue time first, untimed last, then title.
-    private static func displayOrder(_ lhs: Habit, _ rhs: Habit) -> Bool {
+    private static func displayOrder(_ lhs: ChecklistItem, _ rhs: ChecklistItem) -> Bool {
         let lhsMinutes = cueMinutes(lhs.cueTime)
         let rhsMinutes = cueMinutes(rhs.cueTime)
         if lhsMinutes != rhsMinutes { return lhsMinutes < rhsMinutes }

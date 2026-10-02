@@ -5,6 +5,6 @@ import Core
 public protocol OnboardingReminderScheduling: Sendable {
     /// Requests notification permission. Returns whether it was granted.
     func requestAuthorization() async -> Bool
-    /// Schedules reminders for the given habits (those with a cue time).
-    func schedule(for habits: [Habit]) async
+    /// Schedules reminders for the given tasks (those with a cue time).
+    func schedule(for checklistItems: [ChecklistItem]) async
 }

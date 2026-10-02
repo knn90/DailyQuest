@@ -4,7 +4,7 @@ import SwiftUI
 ///
 /// This is the Same-Paper Rule made mechanical: rows and cards never get a fill that differs
 /// from the background, so the only way to read them as distinct is the stroke. Passing
-/// `dashed: true` marks a surface as deliberately not in play (a habit not scheduled today).
+/// `dashed: true` marks a surface as deliberately not in play (a task not scheduled today).
 private struct CardSurface: ViewModifier {
     @Environment(\.theme) private var theme
     let dashed: Bool

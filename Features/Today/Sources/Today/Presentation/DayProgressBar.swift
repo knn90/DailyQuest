@@ -1,11 +1,11 @@
 import Core
 import SwiftUI
 
-/// The day's progress as one segment per habit due today.
+/// The day's progress as one segment per task due today.
 ///
-/// Segments are deliberate rather than a continuous fill: with a handful of habits, marking one
+/// Segments are deliberate rather than a continuous fill: with a handful of tasks, marking one
 /// visibly claims a whole pill, which a 1/N sliver would not. The trade-off is that segments get
-/// narrow as the list grows — the metaphor is per-habit, so it tracks the habit count by design.
+/// narrow as the list grows — the metaphor is per-task, so it tracks the task count by design.
 struct DayProgressBar: View {
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

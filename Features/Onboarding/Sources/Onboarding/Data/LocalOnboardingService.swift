@@ -2,44 +2,44 @@ import Core
 import Foundation
 
 public struct LocalOnboardingService: OnboardingService {
-    private let store: SwiftDataHabitStore
+    private let store: SwiftDataChecklistItemStore
     private let preferences: PreferencesStore
     private let now: @Sendable () -> Date
     private let makeID: @Sendable () -> UUID
-    private let onHabitsSeeded: (@Sendable () -> Void)?
+    private let onChecklistItemsSeeded: (@Sendable () -> Void)?
 
     public init(
-        store: SwiftDataHabitStore,
+        store: SwiftDataChecklistItemStore,
         preferences: PreferencesStore,
         now: @escaping @Sendable () -> Date = Date.init,
         makeID: @escaping @Sendable () -> UUID = UUID.init,
-        onHabitsSeeded: (@Sendable () -> Void)? = nil
+        onChecklistItemsSeeded: (@Sendable () -> Void)? = nil
     ) {
         self.store = store
         self.preferences = preferences
         self.now = now
         self.makeID = makeID
-        self.onHabitsSeeded = onHabitsSeeded
+        self.onChecklistItemsSeeded = onChecklistItemsSeeded
     }
 
     @discardableResult
-    public func completeOnboarding(with selection: [StarterHabit]) async throws -> [Habit] {
-        var seeded: [Habit] = []
+    public func completeOnboarding(with selection: [StarterChecklistItem]) async throws -> [ChecklistItem] {
+        var seeded: [ChecklistItem] = []
         for starter in selection {
-            let habit = Habit(
+            let checklistItem = ChecklistItem(
                 id: makeID(),
                 title: starter.title,
                 schedule: .daily,
                 cueTime: starter.cueTime,
                 createdAt: now()
             )
-            try await store.insert(habit)
-            seeded.append(habit)
+            try await store.insert(checklistItem)
+            seeded.append(checklistItem)
         }
         preferences.setHasOnboarded(true)
         // Seeding is the first data a freshly-installed widget can show; signal so the app layer can
         // refresh it (the widget may already be on the home screen before onboarding finishes).
-        onHabitsSeeded?()
+        onChecklistItemsSeeded?()
         return seeded
     }
 }

@@ -49,7 +49,7 @@ struct StreakCalculatorTests {
 
     @Test("weekday-only evaluated on an unscheduled day still counts prior scheduled completions")
     func weekdayOnUnscheduledDay() {
-        // Mon/Wed/Fri habit evaluated on Thursday(3, unscheduled); completed Mon(0), Wed(2).
+        // Mon/Wed/Fri task evaluated on Thursday(3, unscheduled); completed Mon(0), Wed(2).
         let done: Set<Date> = [day(0), day(2)]
         let schedule = Schedule.weekdays([.monday, .wednesday, .friday])
         #expect(sut.currentStreak(completedDays: done, schedule: schedule, asOf: day(3), createdAt: day(0), calendar: calendar) == 2)

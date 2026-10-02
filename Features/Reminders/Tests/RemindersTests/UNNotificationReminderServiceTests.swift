@@ -14,7 +14,7 @@ struct UNNotificationReminderServiceTests {
         let service = UNNotificationReminderService(scheduler: spy)
         let id = UUID()
         let request = ReminderRequest(
-            habitId: id,
+            checklistItemId: id,
             title: "Read",
             body: "One page",
             schedule: .daily,
@@ -43,7 +43,7 @@ struct UNNotificationReminderServiceTests {
         let spy = SpyNotificationScheduler()
         let sut = makeSUT(scheduler: spy)
         let request = ReminderRequest(
-            habitId: UUID(),
+            checklistItemId: UUID(),
             title: "Read",
             body: nil,
             schedule: .daily,
@@ -64,7 +64,7 @@ struct UNNotificationReminderServiceTests {
         let service = UNNotificationReminderService(scheduler: spy)
 
         try await service.schedule(
-            ReminderRequest(habitId: id, title: "Read", body: "One page", schedule: .weekdays([]), cueTime: DateComponents(hour: 8, minute: 0))
+            ReminderRequest(checklistItemId: id, title: "Read", body: "One page", schedule: .weekdays([]), cueTime: DateComponents(hour: 8, minute: 0))
         )
 
         #expect(spy.added.isEmpty)
@@ -79,7 +79,7 @@ struct UNNotificationReminderServiceTests {
         let service = UNNotificationReminderService(scheduler: spy)
         let id = UUID()
         let request = ReminderRequest(
-            habitId: id,
+            checklistItemId: id,
             title: "Workout",
             body: "Just put your shoes on",
             schedule: .weekdays([.monday, .wednesday, .friday]),
@@ -107,7 +107,7 @@ struct UNNotificationReminderServiceTests {
 
     // MARK: - schedule: idempotency
 
-    @Test("schedule removes the habit's existing reminders before adding new ones")
+    @Test("schedule removes the task's existing reminders before adding new ones")
     func scheduleIsIdempotent() async throws {
         let id = UUID()
         let spy = SpyNotificationScheduler(pending: [
@@ -117,7 +117,7 @@ struct UNNotificationReminderServiceTests {
         let service = UNNotificationReminderService(scheduler: spy)
 
         try await service.schedule(
-            ReminderRequest(habitId: id, title: "Read", body: "One page", schedule: .daily, cueTime: DateComponents(hour: 9, minute: 0))
+            ReminderRequest(checklistItemId: id, title: "Read", body: "One page", schedule: .daily, cueTime: DateComponents(hour: 9, minute: 0))
         )
 
         #expect(Set(spy.removed) == [
@@ -138,7 +138,7 @@ struct UNNotificationReminderServiceTests {
         let service = UNNotificationReminderService(scheduler: spy)
 
         try await service.schedule(
-            ReminderRequest(habitId: id, title: "Read", body: "One page", schedule: .daily, cueTime: DateComponents(hour: 9, minute: 0))
+            ReminderRequest(checklistItemId: id, title: "Read", body: "One page", schedule: .daily, cueTime: DateComponents(hour: 9, minute: 0))
         )
 
         #expect(Set(spy.removed) == [
@@ -151,24 +151,24 @@ struct UNNotificationReminderServiceTests {
 
     // MARK: - cancel
 
-    @Test("cancel removes only the given habit's pending reminders")
-    func cancelRemovesOnlyMatchingHabit() async {
-        let habitA = UUID()
-        let habitB = UUID()
+    @Test("cancel removes only the given task's pending reminders")
+    func cancelRemovesOnlyMatchingChecklistItem() async {
+        let checklistItemA = UUID()
+        let checklistItemB = UUID()
         let spy = SpyNotificationScheduler(pending: [
-            "reminder.\(habitA.uuidString).daily",
-            "reminder.\(habitA.uuidString).wd2",
-            "reminder.\(habitB.uuidString).daily",
+            "reminder.\(checklistItemA.uuidString).daily",
+            "reminder.\(checklistItemA.uuidString).wd2",
+            "reminder.\(checklistItemB.uuidString).daily",
         ])
         let service = UNNotificationReminderService(scheduler: spy)
 
-        await service.cancel(habitId: habitA)
+        await service.cancel(checklistItemId: checklistItemA)
 
         #expect(Set(spy.removed) == [
-            "reminder.\(habitA.uuidString).daily",
-            "reminder.\(habitA.uuidString).wd2",
+            "reminder.\(checklistItemA.uuidString).daily",
+            "reminder.\(checklistItemA.uuidString).wd2",
         ])
-        #expect(await spy.pendingRequestIdentifiers() == ["reminder.\(habitB.uuidString).daily"])
+        #expect(await spy.pendingRequestIdentifiers() == ["reminder.\(checklistItemB.uuidString).daily"])
     }
 
     // MARK: - pendingCount

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Pure streak math over a set of completed days. Unscheduled days are transparent (they neither
-/// count nor break a run), so weekday-only habits streak naturally across weekends.
+/// count nor break a run), so weekday-only tasks streak naturally across weekends.
 public struct StreakCalculator: Sendable {
     public init() {}
 
@@ -31,7 +31,7 @@ public struct StreakCalculator: Sendable {
         return streak
     }
 
-    /// Longest run of consecutive scheduled days completed over the habit's history.
+    /// Longest run of consecutive scheduled days completed over the task's history.
     public func bestStreak(
         completedDays: Set<Date>,
         schedule: Schedule,

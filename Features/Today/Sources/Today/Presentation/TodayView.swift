@@ -7,29 +7,29 @@ public struct TodayView: View {
     @Environment(\.theme) private var theme
     @Environment(\.scenePhase) private var scenePhase
     @Bindable private var viewModel: TodayViewModel
-    private let onAddHabit: () -> Void
-    private let onArchiveHabit: (TodayHabit) -> Void
-    private let onDeleteHabit: (TodayHabit) -> Void
-    private let onSelectHabit: (TodayHabit) -> Void
-    private let onSelectOffScheduleHabit: (OffScheduleHabit) -> Void
+    private let onAddChecklistItem: () -> Void
+    private let onArchiveChecklistItem: (TodayChecklistItem) -> Void
+    private let onDeleteChecklistItem: (TodayChecklistItem) -> Void
+    private let onSelectChecklistItem: (TodayChecklistItem) -> Void
+    private let onSelectOffScheduleChecklistItem: (OffScheduleChecklistItem) -> Void
 
     @State private var didEnterBackground = false
     @State private var offScheduleExpanded = false
 
     public init(
         viewModel: TodayViewModel,
-        onAddHabit: @escaping () -> Void = {},
-        onArchiveHabit: @escaping (TodayHabit) -> Void = { _ in },
-        onDeleteHabit: @escaping (TodayHabit) -> Void = { _ in },
-        onSelectHabit: @escaping (TodayHabit) -> Void = { _ in },
-        onSelectOffScheduleHabit: @escaping (OffScheduleHabit) -> Void = { _ in }
+        onAddChecklistItem: @escaping () -> Void = {},
+        onArchiveChecklistItem: @escaping (TodayChecklistItem) -> Void = { _ in },
+        onDeleteChecklistItem: @escaping (TodayChecklistItem) -> Void = { _ in },
+        onSelectChecklistItem: @escaping (TodayChecklistItem) -> Void = { _ in },
+        onSelectOffScheduleChecklistItem: @escaping (OffScheduleChecklistItem) -> Void = { _ in }
     ) {
         self.viewModel = viewModel
-        self.onAddHabit = onAddHabit
-        self.onArchiveHabit = onArchiveHabit
-        self.onDeleteHabit = onDeleteHabit
-        self.onSelectHabit = onSelectHabit
-        self.onSelectOffScheduleHabit = onSelectOffScheduleHabit
+        self.onAddChecklistItem = onAddChecklistItem
+        self.onArchiveChecklistItem = onArchiveChecklistItem
+        self.onDeleteChecklistItem = onDeleteChecklistItem
+        self.onSelectChecklistItem = onSelectChecklistItem
+        self.onSelectOffScheduleChecklistItem = onSelectOffScheduleChecklistItem
     }
 
     public var body: some View {
@@ -48,13 +48,13 @@ public struct TodayView: View {
                     DayProgressBar(marked: viewModel.markedCount, total: viewModel.dueCount)
 
                     LazyVStack(spacing: theme.spacing.sm) {
-                        ForEach(viewModel.dueToday) { habit in
-                            TodayHabitRow(
-                                habit: habit,
-                                onToggle: { Task { await viewModel.toggle(habitId: habit.id) } },
-                                onArchive: { onArchiveHabit(habit) },
-                                onDelete: { onDeleteHabit(habit) },
-                                onSelect: { onSelectHabit(habit) }
+                        ForEach(viewModel.dueToday) { checklistItem in
+                            TodayChecklistItemRow(
+                                checklistItem: checklistItem,
+                                onToggle: { Task { await viewModel.toggle(checklistItemId: checklistItem.id) } },
+                                onArchive: { onArchiveChecklistItem(checklistItem) },
+                                onDelete: { onDeleteChecklistItem(checklistItem) },
+                                onSelect: { onSelectChecklistItem(checklistItem) }
                             )
                         }
                     }
@@ -62,9 +62,9 @@ public struct TodayView: View {
 
                 if viewModel.showsOffScheduleSection {
                     OffScheduleSection(
-                        habits: viewModel.notScheduledToday,
+                        checklistItems: viewModel.notScheduledToday,
                         isExpanded: $offScheduleExpanded,
-                        onSelect: onSelectOffScheduleHabit
+                        onSelect: onSelectOffScheduleChecklistItem
                     )
                 }
             }
@@ -74,7 +74,7 @@ public struct TodayView: View {
         .navigationTitle("Today")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button(action: onAddHabit) {
+                Button(action: onAddChecklistItem) {
                     Image(systemName: "plus")
                 }
                 .accessibilityLabel(TodayCopy.addTaskAccessibilityLabel)
@@ -84,11 +84,11 @@ public struct TodayView: View {
         // The view owns the live expansion; the view model can interrupt it. Seed on first
         // appearance and re-seed only when the derived value itself flips — so toggling a
         // completion (which reloads but keeps the due list non-empty) never slams the section
-        // shut, while editing your last due habit off today (which empties it) does expand it.
+        // shut, while editing your last due task off today (which empties it) does expand it.
         .onChange(of: viewModel.offScheduleStartsExpanded, initial: true) { _, expanded in
             offScheduleExpanded = expanded
         }
-        // The widget can complete a habit while the app is backgrounded, and `task` won't re-run for
+        // The widget can complete a task while the app is backgrounded, and `task` won't re-run for
         // a view that never disappeared — without this, returning to a foregrounded Today shows the
         // pre-toggle state.
         //
@@ -109,9 +109,9 @@ public struct TodayView: View {
     }
 }
 
-private struct TodayHabitRow: View {
+private struct TodayChecklistItemRow: View {
     @Environment(\.theme) private var theme
-    let habit: TodayHabit
+    let checklistItem: TodayChecklistItem
     let onToggle: () -> Void
     let onArchive: () -> Void
     let onDelete: () -> Void
@@ -123,9 +123,9 @@ private struct TodayHabitRow: View {
         HStack(spacing: theme.spacing.sm) {
             Button(action: tapped) {
                 HStack(spacing: theme.spacing.md) {
-                    CheckIcon(isChecked: habit.isCompletedToday)
+                    CheckIcon(isChecked: checklistItem.isCompletedToday)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(habit.title)
+                        Text(checklistItem.title)
                             .font(theme.fonts.body)
                             .foregroundStyle(theme.colors.textPrimary)
                         if let subtitle = subtitle {
@@ -141,13 +141,13 @@ private struct TodayHabitRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(habit.isCompletedToday ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAddTraits(checklistItem.isCompletedToday ? [.isButton, .isSelected] : .isButton)
             .accessibilityLabel(accessibilityLabel)
 
             Button(action: onSelect) {
                 HStack(spacing: theme.spacing.sm) {
-                    if habit.currentStreak > 0 {
-                        StreakBadge(streak: habit.currentStreak)
+                    if checklistItem.currentStreak > 0 {
+                        StreakBadge(streak: checklistItem.currentStreak)
                     }
                     Image(systemName: "chevron.right")
                         .font(theme.fonts.bodyEmphasized)
@@ -172,43 +172,43 @@ private struct TodayHabitRow: View {
             Button("Delete", systemImage: "trash", role: .destructive) { confirmingDelete = true }
         }
         .confirmationDialog(
-            DeleteHabitConfirmation.title,
+            DeleteChecklistItemConfirmation.title,
             isPresented: $confirmingDelete,
             titleVisibility: .visible
         ) {
             Button("Delete", role: .destructive, action: onDelete)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text(DeleteHabitConfirmation.message)
+            Text(DeleteChecklistItemConfirmation.message)
         }
     }
 
     private func tapped() {
-        if !habit.isCompletedToday {
+        if !checklistItem.isCompletedToday {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         }
         onToggle()
     }
 
     private var subtitle: String? {
-        formattedCueTime(habit.cueTime)
+        formattedCueTime(checklistItem.cueTime)
     }
 
     private var accessibilityLabel: String {
-        var parts = [habit.title]
+        var parts = [checklistItem.title]
         if let subtitle { parts.append("at \(subtitle)") }
-        parts.append(habit.isCompletedToday ? "completed" : "not completed")
+        parts.append(checklistItem.isCompletedToday ? "completed" : "not completed")
         return parts.joined(separator: ", ")
     }
 
     private var editAccessibilityLabel: String {
-        var parts = ["Edit \(habit.title)"]
-        if habit.currentStreak > 0 { parts.append("streak \(habit.currentStreak)") }
+        var parts = ["Edit \(checklistItem.title)"]
+        if checklistItem.currentStreak > 0 { parts.append("streak \(checklistItem.currentStreak)") }
         return parts.joined(separator: ", ")
     }
 }
 
-/// Formats a habit's cue time for a row subtitle (e.g. `6:30 AM`), or nil when the habit is untimed.
+/// Formats a task's cue time for a row subtitle (e.g. `6:30 AM`), or nil when the task is untimed.
 private func formattedCueTime(_ cue: DateComponents?) -> String? {
     guard let cue, let hour = cue.hour else { return nil }
     var components = DateComponents()
@@ -220,9 +220,9 @@ private func formattedCueTime(_ cue: DateComponents?) -> String? {
 
 private struct OffScheduleSection: View {
     @Environment(\.theme) private var theme
-    let habits: [OffScheduleHabit]
+    let checklistItems: [OffScheduleChecklistItem]
     @Binding var isExpanded: Bool
-    let onSelect: (OffScheduleHabit) -> Void
+    let onSelect: (OffScheduleChecklistItem) -> Void
 
     var body: some View {
         VStack(spacing: theme.spacing.sm) {
@@ -233,7 +233,7 @@ private struct OffScheduleSection: View {
                     Text("Not scheduled today")
                         .font(theme.fonts.bodyEmphasized)
                         .foregroundStyle(theme.colors.textPrimary)
-                    Text("\(habits.count)")
+                    Text("\(checklistItems.count)")
                         .font(theme.fonts.caption)
                         .foregroundStyle(theme.colors.textSecondary)
                     Spacer(minLength: 0)
@@ -246,14 +246,14 @@ private struct OffScheduleSection: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(TodayCopy.notScheduledAccessibilityLabel(count: habits.count))
+            .accessibilityLabel(TodayCopy.notScheduledAccessibilityLabel(count: checklistItems.count))
             .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
             .accessibilityHint(isExpanded ? "Collapse" : "Expand")
 
             if isExpanded {
                 LazyVStack(spacing: theme.spacing.sm) {
-                    ForEach(habits) { habit in
-                        OffScheduleHabitRow(habit: habit, onSelect: { onSelect(habit) })
+                    ForEach(checklistItems) { checklistItem in
+                        OffScheduleChecklistItemRow(checklistItem: checklistItem, onSelect: { onSelect(checklistItem) })
                     }
                 }
             }
@@ -261,16 +261,16 @@ private struct OffScheduleSection: View {
     }
 }
 
-private struct OffScheduleHabitRow: View {
+private struct OffScheduleChecklistItemRow: View {
     @Environment(\.theme) private var theme
-    let habit: OffScheduleHabit
+    let checklistItem: OffScheduleChecklistItem
     let onSelect: () -> Void
 
     var body: some View {
         Button(action: onSelect) {
             HStack(spacing: theme.spacing.sm) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(habit.title)
+                    Text(checklistItem.title)
                         .font(theme.fonts.body)
                         .foregroundStyle(theme.colors.textSecondary)
                     Text(subtitle)
@@ -278,8 +278,8 @@ private struct OffScheduleHabitRow: View {
                         .foregroundStyle(theme.colors.textSecondary)
                 }
                 Spacer(minLength: 0)
-                if habit.currentStreak > 0 {
-                    StreakBadge(streak: habit.currentStreak, muted: true)
+                if checklistItem.currentStreak > 0 {
+                    StreakBadge(streak: checklistItem.currentStreak, muted: true)
                 }
                 Image(systemName: "chevron.right")
                     .font(theme.fonts.bodyEmphasized)
@@ -296,14 +296,14 @@ private struct OffScheduleHabitRow: View {
     }
 
     private var subtitle: String {
-        let summary = WeekdaySummaryFormatter.string(for: habit.schedule)
-        guard let cue = formattedCueTime(habit.cueTime) else { return summary }
+        let summary = WeekdaySummaryFormatter.string(for: checklistItem.schedule)
+        guard let cue = formattedCueTime(checklistItem.cueTime) else { return summary }
         return "\(summary) · \(cue)"
     }
 
     private var accessibilityLabel: String {
-        var parts = ["Edit \(habit.title)", subtitle]
-        if habit.currentStreak > 0 { parts.append("streak \(habit.currentStreak)") }
+        var parts = ["Edit \(checklistItem.title)", subtitle]
+        if checklistItem.currentStreak > 0 { parts.append("streak \(checklistItem.currentStreak)") }
         return parts.joined(separator: ", ")
     }
 }
@@ -381,7 +381,7 @@ private struct EmptyTodayState: View {
     }
 }
 
-/// Small inline line for the nothing-due-but-habits-exist state — no large title, no call to
+/// Small inline line for the nothing-due-but-tasks-exist state — no large title, no call to
 /// action, so it never reads like the full empty state.
 private struct NothingDueTodayLine: View {
     @Environment(\.theme) private var theme
@@ -396,47 +396,47 @@ private struct NothingDueTodayLine: View {
 #if DEBUG
 #Preview(TodayCopy.previewWithTasks) {
     NavigationStack {
-        TodayView(viewModel: TodayViewModel(service: PreviewTodayService(habits: [
-            TodayHabit(id: UUID(), title: "Morning run", cueTime: DateComponents(hour: 7, minute: 0), isCompletedToday: true, currentStreak: 5, missedYesterday: false),
-            TodayHabit(id: UUID(), title: "Read", cueTime: DateComponents(hour: 21, minute: 30), isCompletedToday: false, currentStreak: 2, missedYesterday: true),
-            TodayHabit(id: UUID(), title: "Stretch", cueTime: nil, isCompletedToday: false, currentStreak: 0, missedYesterday: false)
+        TodayView(viewModel: TodayViewModel(service: PreviewTodayService(checklistItems: [
+            TodayChecklistItem(id: UUID(), title: "Morning run", cueTime: DateComponents(hour: 7, minute: 0), isCompletedToday: true, currentStreak: 5, missedYesterday: false),
+            TodayChecklistItem(id: UUID(), title: "Read", cueTime: DateComponents(hour: 21, minute: 30), isCompletedToday: false, currentStreak: 2, missedYesterday: true),
+            TodayChecklistItem(id: UUID(), title: "Stretch", cueTime: nil, isCompletedToday: false, currentStreak: 0, missedYesterday: false)
         ], offSchedule: [
-            OffScheduleHabit(id: UUID(), title: "Gym", schedule: .weekdays([.monday, .thursday]), cueTime: DateComponents(hour: 6, minute: 30), currentStreak: 3),
-            OffScheduleHabit(id: UUID(), title: "Meal prep", schedule: .weekdays([.saturday]), cueTime: nil, currentStreak: 0)
+            OffScheduleChecklistItem(id: UUID(), title: "Gym", schedule: .weekdays([.monday, .thursday]), cueTime: DateComponents(hour: 6, minute: 30), currentStreak: 3),
+            OffScheduleChecklistItem(id: UUID(), title: "Meal prep", schedule: .weekdays([.saturday]), cueTime: nil, currentStreak: 0)
         ])))
     }
 }
 
 #Preview("Nothing due, off-schedule exist") {
     NavigationStack {
-        TodayView(viewModel: TodayViewModel(service: PreviewTodayService(habits: [], offSchedule: [
-            OffScheduleHabit(id: UUID(), title: "Gym", schedule: .weekdays([.monday, .thursday]), cueTime: DateComponents(hour: 6, minute: 30), currentStreak: 3),
-            OffScheduleHabit(id: UUID(), title: "Meal prep", schedule: .weekdays([.saturday]), cueTime: nil, currentStreak: 0)
+        TodayView(viewModel: TodayViewModel(service: PreviewTodayService(checklistItems: [], offSchedule: [
+            OffScheduleChecklistItem(id: UUID(), title: "Gym", schedule: .weekdays([.monday, .thursday]), cueTime: DateComponents(hour: 6, minute: 30), currentStreak: 3),
+            OffScheduleChecklistItem(id: UUID(), title: "Meal prep", schedule: .weekdays([.saturday]), cueTime: nil, currentStreak: 0)
         ])))
     }
 }
 
 #Preview(TodayCopy.previewNoTasks) {
     NavigationStack {
-        TodayView(viewModel: TodayViewModel(service: PreviewTodayService(habits: [])))
+        TodayView(viewModel: TodayViewModel(service: PreviewTodayService(checklistItems: [])))
     }
 }
 
 @MainActor
 private final class PreviewTodayService: TodayService {
-    private var habits: [TodayHabit]
-    private let offSchedule: [OffScheduleHabit]
-    init(habits: [TodayHabit], offSchedule: [OffScheduleHabit] = []) {
-        self.habits = habits
+    private var checklistItems: [TodayChecklistItem]
+    private let offSchedule: [OffScheduleChecklistItem]
+    init(checklistItems: [TodayChecklistItem], offSchedule: [OffScheduleChecklistItem] = []) {
+        self.checklistItems = checklistItems
         self.offSchedule = offSchedule
     }
     func todaysSnapshot() async -> TodaySnapshot {
-        TodaySnapshot(dueToday: habits, notScheduledToday: offSchedule)
+        TodaySnapshot(dueToday: checklistItems, notScheduledToday: offSchedule)
     }
-    func toggleCompletion(habitId: UUID) async {
-        guard let i = habits.firstIndex(where: { $0.id == habitId }) else { return }
-        let h = habits[i]
-        habits[i] = TodayHabit(id: h.id, title: h.title, cueTime: h.cueTime, isCompletedToday: !h.isCompletedToday, currentStreak: h.currentStreak, missedYesterday: h.missedYesterday)
+    func toggleCompletion(checklistItemId: UUID) async {
+        guard let i = checklistItems.firstIndex(where: { $0.id == checklistItemId }) else { return }
+        let h = checklistItems[i]
+        checklistItems[i] = TodayChecklistItem(id: h.id, title: h.title, cueTime: h.cueTime, isCompletedToday: !h.isCompletedToday, currentStreak: h.currentStreak, missedYesterday: h.missedYesterday)
     }
 }
 #endif

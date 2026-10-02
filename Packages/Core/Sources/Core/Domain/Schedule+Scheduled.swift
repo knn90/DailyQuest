@@ -1,7 +1,7 @@
 import Foundation
 
 public extension Schedule {
-    /// Whether the habit is due on `day` under this schedule. Daily is always due; weekday
+    /// Whether the task is due on `day` under this schedule. Daily is always due; weekday
     /// schedules match the day's `Calendar.weekday` against the selected `Weekday` raw values.
     func isScheduled(on day: Date, calendar: Calendar = .current) -> Bool {
         switch self {

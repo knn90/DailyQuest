@@ -7,7 +7,7 @@ import Core
 
 // MARK: - Timeline entry
 
-struct HabitEntry: TimelineEntry {
+struct ChecklistItemEntry: TimelineEntry {
     let date: Date
     let snapshot: WidgetSnapshot
 }
@@ -34,37 +34,37 @@ struct DailyQuestProvider: TimelineProvider {
     }()
 
     /// One store per widget process, for the same reason the container is shared — and because it's
-    /// what makes `ToggleHabitCompletionIntent` serialize against itself: two rapid taps hop through
+    /// what makes `ToggleChecklistItemCompletionIntent` serialize against itself: two rapid taps hop through
     /// a single isolation domain instead of racing on two contexts over the same file.
-    fileprivate static let sharedStore: SwiftDataHabitStore? = sharedContainer
-        .map(SwiftDataHabitStore.init(modelContainer:))
+    fileprivate static let sharedStore: SwiftDataChecklistItemStore? = sharedContainer
+        .map(SwiftDataChecklistItemStore.init(modelContainer:))
 
-    func placeholder(in context: Context) -> HabitEntry {
-        HabitEntry(date: .now, snapshot: .sample)
+    func placeholder(in context: Context) -> ChecklistItemEntry {
+        ChecklistItemEntry(date: .now, snapshot: .sample)
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (HabitEntry) -> Void) {
+    func getSnapshot(in context: Context, completion: @escaping (ChecklistItemEntry) -> Void) {
         // The gallery/preview wants representative content immediately; the live widget reads real data.
         if context.isPreview {
-            completion(HabitEntry(date: .now, snapshot: .sample))
+            completion(ChecklistItemEntry(date: .now, snapshot: .sample))
         } else {
             // WidgetKit's completion isn't Sendable; it's invoked exactly once from this single Task,
             // so opting it out of the sending check is safe (no concurrent access).
             nonisolated(unsafe) let complete = completion
-            Task { complete(HabitEntry(date: .now, snapshot: await Self.readSnapshot() ?? .empty)) }
+            Task { complete(ChecklistItemEntry(date: .now, snapshot: await Self.readSnapshot() ?? .empty)) }
         }
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<HabitEntry>) -> Void) {
+    func getTimeline(in context: Context, completion: @escaping (Timeline<ChecklistItemEntry>) -> Void) {
         nonisolated(unsafe) let complete = completion
         Task {
             let now = Date.now
             guard let snapshot = await Self.readSnapshot(asOf: now) else {
-                // Couldn't read the store (e.g. still locked after a reboot). Committing "no habits"
+                // Couldn't read the store (e.g. still locked after a reboot). Committing "no tasks"
                 // until midnight would be wrong all day, so retry shortly instead.
                 complete(
                     Timeline(
-                        entries: [HabitEntry(date: now, snapshot: .empty)],
+                        entries: [ChecklistItemEntry(date: now, snapshot: .empty)],
                         policy: .after(now.addingTimeInterval(Self.readRetryInterval))
                     )
                 )
@@ -74,14 +74,14 @@ struct DailyQuestProvider: TimelineProvider {
             // widget via WidgetCenter.reloadAllTimelines(), so this is the passive baseline.
             complete(
                 Timeline(
-                    entries: [HabitEntry(date: now, snapshot: snapshot)],
+                    entries: [ChecklistItemEntry(date: now, snapshot: snapshot)],
                     policy: .after(Self.nextMidnight(after: now))
                 )
             )
         }
     }
 
-    /// Today's habits + streak from the shared App Group store, or `nil` when the store can't be
+    /// Today's tasks + streak from the shared App Group store, or `nil` when the store can't be
     /// opened — the caller distinguishes "genuinely nothing scheduled" from "couldn't read", so a
     /// transient failure doesn't bake an empty state into a day-long timeline.
     private static func readSnapshot(asOf now: Date = .now) async -> WidgetSnapshot? {
@@ -98,36 +98,36 @@ struct DailyQuestProvider: TimelineProvider {
 
 // MARK: - Intents
 
-/// Completes/clears a habit from the widget, without launching the app.
+/// Completes/clears a task from the widget, without launching the app.
 ///
 /// Declared here rather than in Core because App Intents metadata is only extracted for app,
 /// app-extension, and framework targets — never for an SPM package, static or dynamic. The
-/// toggle rule itself still lives in Core (`HabitCompletionToggler`), shared with the Today
+/// toggle rule itself still lives in Core (`ChecklistItemCompletionToggler`), shared with the Today
 /// feature; this type is only the widget's tap target.
-struct ToggleHabitCompletionIntent: AppIntent {
+struct ToggleChecklistItemCompletionIntent: AppIntent {
     static let title: LocalizedStringResource = "Toggle Task Completion"
 
-    /// A tap target, not a Shortcuts action: surfacing it would need a `HabitEntity: AppEntity`,
+    /// A tap target, not a Shortcuts action: surfacing it would need a `ChecklistItemEntity: AppEntity`,
     /// which hits the same package-metadata limitation described above.
     static let isDiscoverable = false
 
     /// `UUID` isn't a supported parameter type, so the id round-trips as a string.
     @Parameter(title: "Task ID")
-    var habitId: String
+    var checklistItemId: String
 
     init() {}
 
-    init(habitId: UUID) {
-        self.habitId = habitId.uuidString
+    init(checklistItemId: UUID) {
+        self.checklistItemId = checklistItemId.uuidString
     }
 
     func perform() async throws -> some IntentResult {
-        guard let id = UUID(uuidString: habitId), let store = DailyQuestProvider.sharedStore else {
+        guard let id = UUID(uuidString: checklistItemId), let store = DailyQuestProvider.sharedStore else {
             // No surface to report on, and the next reload re-reads the store anyway — matching how
             // a failed container open degrades elsewhere in this file.
             return .result()
         }
-        await HabitCompletionToggler(store: store).toggle(habitId: id)
+        await ChecklistItemCompletionToggler(store: store).toggle(checklistItemId: id)
         // Belt-and-braces: WidgetKit already grants one guaranteed reload once `perform` returns, and
         // the `await` above means that reload observes committed state. This call is only a hint the
         // system may defer for minutes, so it must never be what correctness rests on — it earns its
@@ -141,15 +141,15 @@ struct ToggleHabitCompletionIntent: AppIntent {
 
 struct DailyQuestWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
-    let entry: HabitEntry
+    let entry: ChecklistItemEntry
 
     var body: some View {
         Group {
             switch family {
-            case .systemMedium: MediumHabitView(snapshot: entry.snapshot)
-            case .accessoryCircular: CircularHabitView(snapshot: entry.snapshot)
-            case .accessoryRectangular: RectangularHabitView(snapshot: entry.snapshot)
-            default: SmallHabitView(snapshot: entry.snapshot)
+            case .systemMedium: MediumChecklistItemView(snapshot: entry.snapshot)
+            case .accessoryCircular: CircularChecklistItemView(snapshot: entry.snapshot)
+            case .accessoryRectangular: RectangularChecklistItemView(snapshot: entry.snapshot)
+            default: SmallChecklistItemView(snapshot: entry.snapshot)
             }
         }
         .widgetURL(WidgetDeepLink.today)
@@ -158,7 +158,7 @@ struct DailyQuestWidgetEntryView: View {
 
 // MARK: - Home families
 
-struct SmallHabitView: View {
+struct SmallChecklistItemView: View {
     @Environment(\.theme) private var theme
     let snapshot: WidgetSnapshot
 
@@ -179,7 +179,7 @@ struct SmallHabitView: View {
     }
 }
 
-struct MediumHabitView: View {
+struct MediumChecklistItemView: View {
     @Environment(\.theme) private var theme
     private let maxRows = 4
     let snapshot: WidgetSnapshot
@@ -199,11 +199,11 @@ struct MediumHabitView: View {
                             .foregroundStyle(theme.colors.textSecondary)
                     }
                     VStack(alignment: .leading, spacing: theme.spacing.xs) {
-                        ForEach(snapshot.habits.prefix(maxRows)) { habit in
-                            HabitRow(habit: habit)
+                        ForEach(snapshot.checklistItems.prefix(maxRows)) { checklistItem in
+                            ChecklistItemRow(checklistItem: checklistItem)
                         }
-                        if snapshot.habits.count > maxRows {
-                            Text("+\(snapshot.habits.count - maxRows) more")
+                        if snapshot.checklistItems.count > maxRows {
+                            Text("+\(snapshot.checklistItems.count - maxRows) more")
                                 .font(theme.fonts.caption)
                                 .foregroundStyle(theme.colors.textSecondary)
                         }
@@ -218,7 +218,7 @@ struct MediumHabitView: View {
 
 // MARK: - Lock-screen accessory families
 
-struct CircularHabitView: View {
+struct CircularChecklistItemView: View {
     let snapshot: WidgetSnapshot
 
     var body: some View {
@@ -242,7 +242,7 @@ struct CircularHabitView: View {
     }
 }
 
-struct RectangularHabitView: View {
+struct RectangularChecklistItemView: View {
     private static let lineSpacing: CGFloat = 2
     let snapshot: WidgetSnapshot
 
@@ -253,8 +253,8 @@ struct RectangularHabitView: View {
             } else {
                 Label("\(snapshot.currentStreak) day streak", systemImage: "flame.fill")
                     .font(.headline)
-                if let next = snapshot.nextHabit {
-                    // Lock-screen widgets render while the device is locked; a habit title can be
+                if let next = snapshot.nextChecklistItem {
+                    // Lock-screen widgets render while the device is locked; a task title can be
                     // sensitive ("Take Lexapro"), so let the system redact it per the user's setting.
                     Text("Next: \(next.title)")
                         .lineLimit(1)
@@ -297,21 +297,21 @@ private struct StreakBadge: View {
     }
 }
 
-private struct HabitRow: View {
+private struct ChecklistItemRow: View {
     @Environment(\.theme) private var theme
-    let habit: WidgetHabit
+    let checklistItem: WidgetChecklistItem
 
     var body: some View {
-        Button(intent: ToggleHabitCompletionIntent(habitId: habit.id)) {
+        Button(intent: ToggleChecklistItemCompletionIntent(checklistItemId: checklistItem.id)) {
             HStack(spacing: theme.spacing.xs) {
-                Image(systemName: habit.isCompletedToday ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(habit.isCompletedToday ? theme.colors.checkFill : theme.colors.textSecondary)
+                Image(systemName: checklistItem.isCompletedToday ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(checklistItem.isCompletedToday ? theme.colors.checkFill : theme.colors.textSecondary)
                     // The tap can't repaint until WidgetKit reloads, so let the system redact this
                     // glyph in the meantime — otherwise `.plain` leaves the row with no feedback at
                     // all and the obvious response to that is to tap again.
                     .invalidatableContent()
                     .accessibilityHidden(true)
-                Text(habit.title)
+                Text(checklistItem.title)
                     .font(theme.fonts.body)
                     .foregroundStyle(theme.colors.textPrimary)
                     .lineLimit(1)
@@ -325,11 +325,11 @@ private struct HabitRow: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
         // `.ignore` discards the children's contributions; re-assert the trait so VoiceOver still
-        // announces an actionable row rather than static text. Matches TodayHabitRow.
+        // announces an actionable row rather than static text. Matches TodayChecklistItemRow.
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(habit.title)
-        .accessibilityValue(habit.isCompletedToday ? "Completed" : "Not completed")
-        .accessibilityHint(habit.isCompletedToday ? "Marks the task as not completed" : "Marks the task as completed")
+        .accessibilityLabel(checklistItem.title)
+        .accessibilityValue(checklistItem.isCompletedToday ? "Completed" : "Not completed")
+        .accessibilityHint(checklistItem.isCompletedToday ? "Marks the task as not completed" : "Marks the task as completed")
     }
 }
 
@@ -381,10 +381,10 @@ struct DailyQuestWidgetBundle: WidgetBundle {
 extension WidgetSnapshot {
     static let sample = WidgetSnapshot(
         currentStreak: 7,
-        habits: [
-            WidgetHabit(id: UUID(), title: "Morning run", isCompletedToday: true),
-            WidgetHabit(id: UUID(), title: "Read 10 pages", isCompletedToday: false),
-            WidgetHabit(id: UUID(), title: "Meditate", isCompletedToday: false),
+        checklistItems: [
+            WidgetChecklistItem(id: UUID(), title: "Morning run", isCompletedToday: true),
+            WidgetChecklistItem(id: UUID(), title: "Read 10 pages", isCompletedToday: false),
+            WidgetChecklistItem(id: UUID(), title: "Meditate", isCompletedToday: false),
         ]
     )
 }
@@ -393,27 +393,27 @@ extension WidgetSnapshot {
 #Preview("Small", as: .systemSmall) {
     DailyQuestWidget()
 } timeline: {
-    HabitEntry(date: .now, snapshot: .sample)
-    HabitEntry(date: .now, snapshot: .empty)
+    ChecklistItemEntry(date: .now, snapshot: .sample)
+    ChecklistItemEntry(date: .now, snapshot: .empty)
 }
 
 #Preview("Medium", as: .systemMedium) {
     DailyQuestWidget()
 } timeline: {
-    HabitEntry(date: .now, snapshot: .sample)
-    HabitEntry(date: .now, snapshot: .empty)
+    ChecklistItemEntry(date: .now, snapshot: .sample)
+    ChecklistItemEntry(date: .now, snapshot: .empty)
 }
 
 #Preview("Circular", as: .accessoryCircular) {
     DailyQuestWidget()
 } timeline: {
-    HabitEntry(date: .now, snapshot: .sample)
+    ChecklistItemEntry(date: .now, snapshot: .sample)
 }
 
 #Preview("Rectangular", as: .accessoryRectangular) {
     DailyQuestWidget()
 } timeline: {
-    HabitEntry(date: .now, snapshot: .sample)
-    HabitEntry(date: .now, snapshot: .empty)
+    ChecklistItemEntry(date: .now, snapshot: .sample)
+    ChecklistItemEntry(date: .now, snapshot: .empty)
 }
 #endif

@@ -7,7 +7,7 @@ import Core
 struct LocalTodayServiceTests {
     // MARK: - Empty state
 
-    @Test("returns no habits when the store is empty")
+    @Test("returns no tasks when the store is empty")
     func emptyStore() async throws {
         let store = try makeStore()
         let service = makeService(store: store, today: day(4))
@@ -15,10 +15,10 @@ struct LocalTodayServiceTests {
         #expect(await service.todaysSnapshot().dueToday.isEmpty)
     }
 
-    @Test("a habit not scheduled today is absent from the due list but present off-schedule")
-    func offScheduleHabitPartitionedOutOfDueList() async throws {
+    @Test("a task not scheduled today is absent from the due list but present off-schedule")
+    func offScheduleChecklistItemPartitionedOutOfDueList() async throws {
         let store = try makeStore()
-        let mondayOnly = makeHabit(schedule: .weekdays([.monday]), createdAt: day(0))
+        let mondayOnly = makeChecklistItem(schedule: .weekdays([.monday]), createdAt: day(0))
         try await store.insert(mondayOnly)
         let service = makeService(store: store, today: day(4)) // Friday
 
@@ -27,11 +27,11 @@ struct LocalTodayServiceTests {
         #expect(snapshot.notScheduledToday.map(\.id) == [mondayOnly.id])
     }
 
-    @Test("a single read partitions habits into due and off-schedule")
+    @Test("a single read partitions tasks into due and off-schedule")
     func partitionsDueAndOffSchedule() async throws {
         let store = try makeStore()
-        let due = makeHabit(schedule: .daily, createdAt: day(0), title: "Due")
-        let off = makeHabit(schedule: .weekdays([.monday]), createdAt: day(0), title: "Off")
+        let due = makeChecklistItem(schedule: .daily, createdAt: day(0), title: "Due")
+        let off = makeChecklistItem(schedule: .weekdays([.monday]), createdAt: day(0), title: "Off")
         try await store.insert(due)
         try await store.insert(off)
         let service = makeService(store: store, today: day(4)) // Friday
@@ -43,14 +43,14 @@ struct LocalTodayServiceTests {
 
     // MARK: - Off-schedule ordering & streak
 
-    @Test("off-schedule habits are ordered by cueTime ascending, untimed last, then by title")
+    @Test("off-schedule tasks are ordered by cueTime ascending, untimed last, then by title")
     func offScheduleOrdersByCueThenTitle() async throws {
         let store = try makeStore()
         // All Monday-only, so all off-schedule on the Friday under test.
-        let morning = makeHabit(schedule: .weekdays([.monday]), createdAt: day(0), title: "Morning run", cueTime: DateComponents(hour: 7))
-        let evening = makeHabit(schedule: .weekdays([.monday]), createdAt: day(0), title: "Read", cueTime: DateComponents(hour: 21))
-        let untimedB = makeHabit(schedule: .weekdays([.monday]), createdAt: day(0), title: "Brush teeth", cueTime: nil)
-        let untimedA = makeHabit(schedule: .weekdays([.monday]), createdAt: day(0), title: "Apple", cueTime: nil)
+        let morning = makeChecklistItem(schedule: .weekdays([.monday]), createdAt: day(0), title: "Morning run", cueTime: DateComponents(hour: 7))
+        let evening = makeChecklistItem(schedule: .weekdays([.monday]), createdAt: day(0), title: "Read", cueTime: DateComponents(hour: 21))
+        let untimedB = makeChecklistItem(schedule: .weekdays([.monday]), createdAt: day(0), title: "Brush teeth", cueTime: nil)
+        let untimedA = makeChecklistItem(schedule: .weekdays([.monday]), createdAt: day(0), title: "Apple", cueTime: nil)
         for entry in [evening, untimedB, morning, untimedA] { try await store.insert(entry) }
         let service = makeService(store: store, today: day(4)) // Friday
 
@@ -62,10 +62,10 @@ struct LocalTodayServiceTests {
     func offScheduleStreakCountsLastScheduledDay() async throws {
         let store = try makeStore()
         // Runs Mon/Thu; today is Saturday. Both scheduled days in range completed → streak 2 (Monday + Thursday).
-        let habit = makeHabit(schedule: .weekdays([.monday, .thursday]), createdAt: day(0))
-        try await store.insert(habit)
+        let checklistItem = makeChecklistItem(schedule: .weekdays([.monday, .thursday]), createdAt: day(0))
+        try await store.insert(checklistItem)
         for offset in [0, 3] { // the Monday and Thursday in range
-            try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habit.id, date: day(offset)))
+            try await store.insertCompletion(ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(offset)))
         }
         let service = makeService(store: store, today: day(5)) // Saturday
 
@@ -77,9 +77,9 @@ struct LocalTodayServiceTests {
     func offScheduleStreakZeroWhenLastScheduledDayMissed() async throws {
         let store = try makeStore()
         // Runs Mon/Thu; today is Saturday. Thursday (day 3) missed → streak 0, badge hides.
-        let habit = makeHabit(schedule: .weekdays([.monday, .thursday]), createdAt: day(0))
-        try await store.insert(habit)
-        try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habit.id, date: day(0))) // Monday only
+        let checklistItem = makeChecklistItem(schedule: .weekdays([.monday, .thursday]), createdAt: day(0))
+        try await store.insert(checklistItem)
+        try await store.insertCompletion(ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(0))) // Monday only
         let service = makeService(store: store, today: day(5)) // Saturday
 
         let off = try #require(await service.todaysSnapshot().notScheduledToday.first)
@@ -88,14 +88,14 @@ struct LocalTodayServiceTests {
 
     // MARK: - All complete
 
-    @Test("all complete: a daily habit completed every day reports the full streak")
+    @Test("all complete: a daily task completed every day reports the full streak")
     func allComplete() async throws {
         let store = try makeStore()
-        let habit = makeHabit(schedule: .daily, createdAt: day(0))
-        try await store.insert(habit)
+        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
+        try await store.insert(checklistItem)
         for offset in 0...4 {
             try await store.insertCompletion(
-                HabitCompletion(id: UUID(), habitId: habit.id, date: day(offset))
+                ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(offset))
             )
         }
         let service = makeService(store: store, today: day(4))
@@ -108,21 +108,21 @@ struct LocalTodayServiceTests {
 
     // MARK: - Partial
 
-    @Test("partial: completed and incomplete habits report independently")
+    @Test("partial: completed and incomplete tasks report independently")
     func partialCompletion() async throws {
         let store = try makeStore()
-        let done = makeHabit(schedule: .daily, createdAt: day(4), title: "Done")
-        let pending = makeHabit(schedule: .daily, createdAt: day(4), title: "Pending")
+        let done = makeChecklistItem(schedule: .daily, createdAt: day(4), title: "Done")
+        let pending = makeChecklistItem(schedule: .daily, createdAt: day(4), title: "Pending")
         try await store.insert(done)
         try await store.insert(pending)
         try await store.insertCompletion(
-            HabitCompletion(id: UUID(), habitId: done.id, date: day(4))
+            ChecklistItemCompletion(id: UUID(), checklistItemId: done.id, date: day(4))
         )
         let service = makeService(store: store, today: day(4))
 
-        let habits = await service.todaysSnapshot().dueToday
-        let doneToday = try #require(habits.first { $0.id == done.id })
-        let pendingToday = try #require(habits.first { $0.id == pending.id })
+        let checklistItems = await service.todaysSnapshot().dueToday
+        let doneToday = try #require(checklistItems.first { $0.id == done.id })
+        let pendingToday = try #require(checklistItems.first { $0.id == pending.id })
         #expect(doneToday.isCompletedToday)
         #expect(doneToday.currentStreak == 1)
         #expect(!pendingToday.isCompletedToday)
@@ -132,10 +132,10 @@ struct LocalTodayServiceTests {
     @Test("an incomplete today does not break the running streak")
     func incompleteTodayKeepsStreak() async throws {
         let store = try makeStore()
-        let habit = makeHabit(schedule: .daily, createdAt: day(0))
-        try await store.insert(habit)
-        try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habit.id, date: day(2)))
-        try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habit.id, date: day(3)))
+        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
+        try await store.insert(checklistItem)
+        try await store.insertCompletion(ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(2)))
+        try await store.insertCompletion(ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(3)))
         let service = makeService(store: store, today: day(4))
 
         let today = try #require(await service.todaysSnapshot().dueToday.first)
@@ -145,11 +145,11 @@ struct LocalTodayServiceTests {
 
     // MARK: - missedYesterday
 
-    @Test("missedYesterday is true when a scheduled habit was skipped yesterday")
+    @Test("missedYesterday is true when a scheduled task was skipped yesterday")
     func missedYesterdayWhenSkipped() async throws {
         let store = try makeStore()
-        let habit = makeHabit(schedule: .daily, createdAt: day(0))
-        try await store.insert(habit)
+        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
+        try await store.insert(checklistItem)
         let service = makeService(store: store, today: day(4))
 
         let today = try #require(await service.todaysSnapshot().dueToday.first)
@@ -160,20 +160,20 @@ struct LocalTodayServiceTests {
     @Test("missedYesterday is false when yesterday was completed")
     func notMissedWhenCompletedYesterday() async throws {
         let store = try makeStore()
-        let habit = makeHabit(schedule: .daily, createdAt: day(0))
-        try await store.insert(habit)
-        try await store.insertCompletion(HabitCompletion(id: UUID(), habitId: habit.id, date: day(3)))
+        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
+        try await store.insert(checklistItem)
+        try await store.insertCompletion(ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(3)))
         let service = makeService(store: store, today: day(4))
 
         let today = try #require(await service.todaysSnapshot().dueToday.first)
         #expect(!today.missedYesterday)
     }
 
-    @Test("missedYesterday is false for a habit created today")
-    func notMissedForNewHabit() async throws {
+    @Test("missedYesterday is false for a task created today")
+    func notMissedForNewChecklistItem() async throws {
         let store = try makeStore()
-        let habit = makeHabit(schedule: .daily, createdAt: day(4))
-        try await store.insert(habit)
+        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(4))
+        try await store.insert(checklistItem)
         let service = makeService(store: store, today: day(4))
 
         let today = try #require(await service.todaysSnapshot().dueToday.first)
@@ -186,11 +186,11 @@ struct LocalTodayServiceTests {
     @Test("weekday schedule: streak counts only scheduled days")
     func weekdayScheduleStreak() async throws {
         let store = try makeStore()
-        let habit = makeHabit(schedule: .weekdays([.monday, .wednesday, .friday]), createdAt: day(0))
-        try await store.insert(habit)
+        let checklistItem = makeChecklistItem(schedule: .weekdays([.monday, .wednesday, .friday]), createdAt: day(0))
+        try await store.insert(checklistItem)
         for offset in [0, 2, 4] {
             try await store.insertCompletion(
-                HabitCompletion(id: UUID(), habitId: habit.id, date: day(offset))
+                ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(offset))
             )
         }
         let service = makeService(store: store, today: day(4)) // Friday
@@ -204,8 +204,8 @@ struct LocalTodayServiceTests {
     @Test("weekday schedule: missedYesterday is true when yesterday was scheduled and skipped")
     func weekdayScheduleMissedYesterday() async throws {
         let store = try makeStore()
-        let habit = makeHabit(schedule: .weekdays([.thursday, .friday]), createdAt: day(0))
-        try await store.insert(habit)
+        let checklistItem = makeChecklistItem(schedule: .weekdays([.thursday, .friday]), createdAt: day(0))
+        try await store.insert(checklistItem)
         let service = makeService(store: store, today: day(4)) // Friday, Thursday skipped
 
         let today = try #require(await service.todaysSnapshot().dueToday.first)
@@ -215,8 +215,8 @@ struct LocalTodayServiceTests {
     @Test("weekday schedule: missedYesterday is false when yesterday was unscheduled")
     func weekdayScheduleUnscheduledYesterday() async throws {
         let store = try makeStore()
-        let habit = makeHabit(schedule: .weekdays([.monday, .friday]), createdAt: day(0))
-        try await store.insert(habit)
+        let checklistItem = makeChecklistItem(schedule: .weekdays([.monday, .friday]), createdAt: day(0))
+        try await store.insert(checklistItem)
         let service = makeService(store: store, today: day(4)) // Friday, Thursday unscheduled
 
         let today = try #require(await service.todaysSnapshot().dueToday.first)
@@ -228,14 +228,14 @@ struct LocalTodayServiceTests {
     @Test("midnight boundary: completions are bucketed by calendar day, not timestamp")
     func midnightBoundary() async throws {
         let store = try makeStore()
-        let habit = makeHabit(schedule: .daily, createdAt: day(0))
-        try await store.insert(habit)
+        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
+        try await store.insert(checklistItem)
         // Logged late on Friday (12:30) and late on Thursday (23:30).
         try await store.insertCompletion(
-            HabitCompletion(id: UUID(), habitId: habit.id, date: day(4).addingTimeInterval(45_000))
+            ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(4).addingTimeInterval(45_000))
         )
         try await store.insertCompletion(
-            HabitCompletion(id: UUID(), habitId: habit.id, date: day(3).addingTimeInterval(84_600))
+            ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(3).addingTimeInterval(84_600))
         )
         // "Now" is one minute before midnight on Friday.
         let service = makeService(store: store, now: day(4).addingTimeInterval(86_340))
@@ -248,13 +248,13 @@ struct LocalTodayServiceTests {
 
     // MARK: - Ordering & cueTime
 
-    @Test("habits are ordered by cueTime ascending, untimed last, then by title")
+    @Test("tasks are ordered by cueTime ascending, untimed last, then by title")
     func ordersByCueTimeThenTitleWithUntimedLast() async throws {
         let store = try makeStore()
-        let morning = habit(title: "Morning run", cueTime: DateComponents(hour: 7, minute: 0))
-        let evening = habit(title: "Read", cueTime: DateComponents(hour: 21, minute: 0))
-        let untimedB = habit(title: "Brush teeth", cueTime: nil)
-        let untimedA = habit(title: "Apple", cueTime: nil)
+        let morning = checklistItem(title: "Morning run", cueTime: DateComponents(hour: 7, minute: 0))
+        let evening = checklistItem(title: "Read", cueTime: DateComponents(hour: 21, minute: 0))
+        let untimedB = checklistItem(title: "Brush teeth", cueTime: nil)
+        let untimedA = checklistItem(title: "Apple", cueTime: nil)
         try await store.insert(evening)
         try await store.insert(untimedB)
         try await store.insert(morning)
@@ -265,10 +265,10 @@ struct LocalTodayServiceTests {
         #expect(titles == ["Morning run", "Read", "Apple", "Brush teeth"])
     }
 
-    @Test("cueTime is propagated to the TodayHabit")
+    @Test("cueTime is propagated to the TodayChecklistItem")
     func propagatesCueTime() async throws {
         let store = try makeStore()
-        try await store.insert(habit(title: "Read", cueTime: DateComponents(hour: 8, minute: 30)))
+        try await store.insert(checklistItem(title: "Read", cueTime: DateComponents(hour: 8, minute: 30)))
         let service = makeService(store: store, today: day(4))
 
         let today = try #require(await service.todaysSnapshot().dueToday.first)
@@ -278,19 +278,19 @@ struct LocalTodayServiceTests {
 
     // MARK: - toggleCompletion
 
-    @Test("toggleCompletion completes an uncompleted habit, then clears it again")
+    @Test("toggleCompletion completes an uncompleted task, then clears it again")
     func toggleCompletionRoundTrip() async throws {
         let store = try makeStore()
-        let habit = makeHabit(schedule: .daily, createdAt: day(4))
-        try await store.insert(habit)
+        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(4))
+        try await store.insert(checklistItem)
         let service = makeService(store: store, today: day(4))
 
-        await service.toggleCompletion(habitId: habit.id)
+        await service.toggleCompletion(checklistItemId: checklistItem.id)
         var today = try #require(await service.todaysSnapshot().dueToday.first)
         #expect(today.isCompletedToday)
         #expect(today.currentStreak == 1)
 
-        await service.toggleCompletion(habitId: habit.id)
+        await service.toggleCompletion(checklistItemId: checklistItem.id)
         today = try #require(await service.todaysSnapshot().dueToday.first)
         #expect(!today.isCompletedToday)
         #expect(today.currentStreak == 0)
@@ -299,37 +299,37 @@ struct LocalTodayServiceTests {
     @Test("toggleCompletion notifies onCompletionChanged on both the complete and clear paths")
     func toggleNotifiesOnCompletionChanged() async throws {
         let store = try makeStore()
-        let habit = makeHabit(schedule: .daily, createdAt: day(4))
-        try await store.insert(habit)
+        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(4))
+        try await store.insert(checklistItem)
 
         await confirmation("onCompletionChanged fires per toggle", expectedCount: 2) { changed in
             let service = makeService(store: store, today: day(4), onCompletionChanged: { changed() })
-            await service.toggleCompletion(habitId: habit.id) // insert
-            await service.toggleCompletion(habitId: habit.id) // delete
+            await service.toggleCompletion(checklistItemId: checklistItem.id) // insert
+            await service.toggleCompletion(checklistItemId: checklistItem.id) // delete
         }
     }
 
-    @Test("toggleCompletion does not notify when the habit does not exist")
-    func toggleDoesNotNotifyForMissingHabit() async throws {
+    @Test("toggleCompletion does not notify when the task does not exist")
+    func toggleDoesNotNotifyForMissingChecklistItem() async throws {
         let store = try makeStore()
 
         await confirmation("no widget refresh for a no-op toggle", expectedCount: 0) { changed in
             let service = makeService(store: store, today: day(4), onCompletionChanged: { changed() })
-            await service.toggleCompletion(habitId: UUID())
+            await service.toggleCompletion(checklistItemId: UUID())
         }
     }
 
     @Test("toggleCompletion clears a completion logged earlier today")
     func toggleClearsExistingCompletion() async throws {
         let store = try makeStore()
-        let habit = makeHabit(schedule: .daily, createdAt: day(4))
-        try await store.insert(habit)
+        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(4))
+        try await store.insert(checklistItem)
         try await store.insertCompletion(
-            HabitCompletion(id: UUID(), habitId: habit.id, date: day(4).addingTimeInterval(45_000))
+            ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(4).addingTimeInterval(45_000))
         )
         let service = makeService(store: store, now: day(4).addingTimeInterval(86_340))
 
-        await service.toggleCompletion(habitId: habit.id)
+        await service.toggleCompletion(checklistItemId: checklistItem.id)
 
         let today = try #require(await service.todaysSnapshot().dueToday.first)
         #expect(!today.isCompletedToday)
@@ -337,26 +337,26 @@ struct LocalTodayServiceTests {
 
     // MARK: - Helpers
 
-    private func makeStore() throws -> SwiftDataHabitStore {
+    private func makeStore() throws -> SwiftDataChecklistItemStore {
         let container = try ModelContainerFactory.make(inMemory: true)
-        return SwiftDataHabitStore(modelContainer: container)
+        return SwiftDataChecklistItemStore(modelContainer: container)
     }
 
-    private func makeHabit(
+    private func makeChecklistItem(
         schedule: Schedule,
         createdAt: Date,
         title: String = "Read",
         cueTime: DateComponents? = nil
-    ) -> Habit {
-        Habit(id: UUID(), title: title, schedule: schedule, cueTime: cueTime, createdAt: createdAt)
+    ) -> ChecklistItem {
+        ChecklistItem(id: UUID(), title: title, schedule: schedule, cueTime: cueTime, createdAt: createdAt)
     }
 
-    private func habit(title: String, cueTime: DateComponents?) -> Habit {
-        Habit(id: UUID(), title: title, schedule: .daily, cueTime: cueTime, createdAt: day(0))
+    private func checklistItem(title: String, cueTime: DateComponents?) -> ChecklistItem {
+        ChecklistItem(id: UUID(), title: title, schedule: .daily, cueTime: cueTime, createdAt: day(0))
     }
 
     private func makeService(
-        store: SwiftDataHabitStore,
+        store: SwiftDataChecklistItemStore,
         today: Date,
         onCompletionChanged: (@Sendable () -> Void)? = nil
     ) -> LocalTodayService {
@@ -368,7 +368,7 @@ struct LocalTodayServiceTests {
     }
 
     private func makeService(
-        store: SwiftDataHabitStore,
+        store: SwiftDataChecklistItemStore,
         now: Date,
         onCompletionChanged: (@Sendable () -> Void)? = nil
     ) -> LocalTodayService {

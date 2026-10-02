@@ -4,7 +4,7 @@ The rules code in this repo follows. Reviewers check changes against this doc.
 
 ## Package layout
 
-- `Packages/Core`: the shared kernel. `Domain/` (Habit, Schedule, streak math), `Persistence/` (SwiftData `@Model` types and the store), `UI/` (shared views and `DesignSystem/`), `Widget/`, `Helpers/`.
+- `Packages/Core`: the shared kernel. `Domain/` (ChecklistItem, Schedule, streak math), `Persistence/` (SwiftData `@Model` types and the store), `UI/` (shared views and `DesignSystem/`), `Widget/`, `Helpers/`.
 - `Features/<Name>`: one SPM package per feature, each depending on Core alone.
 - `DailyQuest/`: the app target and composition root (`DailyQuestApp`, `RootCoordinator`, `MainTabView`, `ViewFactory`). `DailyQuestWidget/` depends on Core alone.
 - Inside a feature, `Sources/<Name>/` splits into:
@@ -16,7 +16,7 @@ The rules code in this repo follows. Reviewers check changes against this doc.
 ## Swift 6 concurrency
 
 - Strict concurrency, zero warnings. Production types are checked `Sendable`. The exception is a non-Sendable framework type or callback wrapped in `@unchecked Sendable` / `nonisolated(unsafe)`, with a comment saying why it's safe. Test doubles may use `@unchecked Sendable` guarded by a lock.
-- SwiftData stays inside `SwiftDataHabitStore`, a `@ModelActor` actor. `@Model` types (`LocalHabit`, `LocalHabitCompletion`) stay inside it; the store returns `Sendable` domain structs.
+- SwiftData stays inside `SwiftDataChecklistItemStore`, a `@ModelActor` actor. `@Model` types (`LocalChecklistItem`, `LocalChecklistItemCompletion`) stay inside it; the store returns `Sendable` domain structs.
 - Domain models are `Equatable, Sendable` structs or enums.
 - Service protocols are `Sendable` with `async` / `async throws` methods; implementations are structs.
 - Unstructured concurrency lives at the edges: `Task {}` in view actions and callbacks, `.task {}` for view-lifetime work, structured `async` everywhere else.
@@ -26,13 +26,13 @@ The rules code in this repo follows. Reviewers check changes against this doc.
 
 - View models: `@MainActor @Observable public final class`, state as `public private(set) var`, dependencies as `private let` injected through `init`.
 - Views: `@MainActor public struct`. A screen that owns its view model holds it as `@State private var viewModel` (set via `State(initialValue:)` in `init`); a view handed a parent's view model takes it as `let viewModel`, or `@Bindable var viewModel` when it needs bindings. Split large screens into `private struct` subviews in the same file.
-- Navigation is closures: views take `onAddHabit`, `onSelectHabit`, `onClose` and similar, with `{}` defaults. `RootCoordinator` and `MainTabView` own routes and present them.
+- Navigation is closures: views take `onAddChecklistItem`, `onSelectChecklistItem`, `onClose` and similar, with `{}` defaults. `RootCoordinator` and `MainTabView` own routes and present them.
 - `ViewFactory` is the only composition root. It builds the store, services and view models with constructor injection. When one feature needs another's capability, the feature declares a protocol and `ViewFactory` adapts it with a private struct (e.g. `OnboardingReminders`).
 - Every dependency arrives through `init`. Framework singletons (`WidgetCenter.shared`, `UNUserNotificationCenter`) are touched only in the app/widget targets or a feature's `Data/` adapter.
 
 ## Errors
 
-- The store throws typed errors (e.g. `StoreError.habitNotFound`).
+- The store throws typed errors (e.g. `StoreError.checklistItemNotFound`).
 - View models catch failures and turn them into state or a `@discardableResult` `Bool`.
 - `fatalError` is reserved for unrecoverable app setup.
 

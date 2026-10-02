@@ -2,10 +2,10 @@ import Testing
 import Foundation
 @testable import Core
 
-@Test func habitConstructsAndEqualityHolds() {
+@Test func checklistItemConstructsAndEqualityHolds() {
     let id = UUID()
     let createdAt = Date(timeIntervalSince1970: 0)
-    let a = Habit(
+    let a = ChecklistItem(
         id: id,
         title: "Read",
         details: "I am a reader",
@@ -13,7 +13,7 @@ import Foundation
         cueTime: DateComponents(hour: 7, minute: 30),
         createdAt: createdAt
     )
-    let b = Habit(
+    let b = ChecklistItem(
         id: id,
         title: "Read",
         details: "I am a reader",
@@ -24,13 +24,13 @@ import Foundation
     #expect(a == b)
 }
 
-@Test func habitCompletionEquality() {
+@Test func checklistItemCompletionEquality() {
     let id = UUID()
-    let habitId = UUID()
+    let checklistItemId = UUID()
     let date = Date(timeIntervalSince1970: 0)
     #expect(
-        HabitCompletion(id: id, habitId: habitId, date: date)
-            == HabitCompletion(id: id, habitId: habitId, date: date)
+        ChecklistItemCompletion(id: id, checklistItemId: checklistItemId, date: date)
+            == ChecklistItemCompletion(id: id, checklistItemId: checklistItemId, date: date)
     )
 }
 

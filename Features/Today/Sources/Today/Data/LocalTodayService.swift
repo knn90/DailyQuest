@@ -2,14 +2,14 @@ import Core
 import Foundation
 
 public struct LocalTodayService: TodayService {
-    private let store: SwiftDataHabitStore
+    private let store: SwiftDataChecklistItemStore
     private let calendar: Calendar
     private let now: @Sendable () -> Date
     private let onCompletionChanged: (@Sendable () -> Void)?
-    private let toggler: HabitCompletionToggler
+    private let toggler: ChecklistItemCompletionToggler
 
     public init(
-        store: SwiftDataHabitStore,
+        store: SwiftDataChecklistItemStore,
         calendar: Calendar = .current,
         now: @escaping @Sendable () -> Date = Date.init,
         onCompletionChanged: (@Sendable () -> Void)? = nil
@@ -18,43 +18,43 @@ public struct LocalTodayService: TodayService {
         self.calendar = calendar
         self.now = now
         self.onCompletionChanged = onCompletionChanged
-        self.toggler = HabitCompletionToggler(store: store, calendar: calendar, now: now)
+        self.toggler = ChecklistItemCompletionToggler(store: store, calendar: calendar, now: now)
     }
 
     public func todaysSnapshot() async -> TodaySnapshot {
         let today = calendar.startOfDay(for: now())
         // One unfiltered read, partitioned in Swift: the due half stays identical to the old filtered
         // read (which was this read `.filter(isScheduled)`), so the widget parity holds by construction.
-        guard let entries = try? await store.allHabitsWithCompletedDays(asOf: today, calendar: calendar) else {
+        guard let entries = try? await store.allChecklistItemsWithCompletedDays(asOf: today, calendar: calendar) else {
             return TodaySnapshot(dueToday: [], notScheduledToday: [])
         }
-        var dueToday: [TodayHabit] = []
-        var notScheduledToday: [OffScheduleHabit] = []
+        var dueToday: [TodayChecklistItem] = []
+        var notScheduledToday: [OffScheduleChecklistItem] = []
         for entry in entries {
-            let habit = entry.habit
+            let checklistItem = entry.checklistItem
             let completedDays = entry.completedDays
             let streak = StreakCalculator().currentStreak(
                 completedDays: completedDays,
-                schedule: habit.schedule,
+                schedule: checklistItem.schedule,
                 asOf: today,
-                createdAt: habit.createdAt,
+                createdAt: checklistItem.createdAt,
                 calendar: calendar
             )
-            if habit.schedule.isScheduled(on: today, calendar: calendar) {
-                dueToday.append(TodayHabit(
-                    id: habit.id,
-                    title: habit.title,
-                    cueTime: habit.cueTime,
+            if checklistItem.schedule.isScheduled(on: today, calendar: calendar) {
+                dueToday.append(TodayChecklistItem(
+                    id: checklistItem.id,
+                    title: checklistItem.title,
+                    cueTime: checklistItem.cueTime,
                     isCompletedToday: completedDays.contains(today),
                     currentStreak: streak,
-                    missedYesterday: missedYesterday(for: habit, today: today, completedDays: completedDays)
+                    missedYesterday: missedYesterday(for: checklistItem, today: today, completedDays: completedDays)
                 ))
             } else {
-                notScheduledToday.append(OffScheduleHabit(
-                    id: habit.id,
-                    title: habit.title,
-                    schedule: habit.schedule,
-                    cueTime: habit.cueTime,
+                notScheduledToday.append(OffScheduleChecklistItem(
+                    id: checklistItem.id,
+                    title: checklistItem.title,
+                    schedule: checklistItem.schedule,
+                    cueTime: checklistItem.cueTime,
                     currentStreak: streak
                 ))
             }
@@ -77,17 +77,17 @@ public struct LocalTodayService: TodayService {
         return hour * 60 + (cue.minute ?? 0)
     }
 
-    public func toggleCompletion(habitId: UUID) async {
-        guard await toggler.toggle(habitId: habitId) else { return }
+    public func toggleCompletion(checklistItemId: UUID) async {
+        guard await toggler.toggle(checklistItemId: checklistItemId) else { return }
         // Signal a persisted change so out-of-app surfaces (the widget) can refresh. The app layer
         // owns the actual WidgetKit call, keeping this module WidgetKit-free.
         onCompletionChanged?()
     }
 
-    private func missedYesterday(for habit: Habit, today: Date, completedDays: Set<Date>) -> Bool {
+    private func missedYesterday(for checklistItem: ChecklistItem, today: Date, completedDays: Set<Date>) -> Bool {
         let yesterday = today.addingDays(-1, in: calendar)
-        guard yesterday >= calendar.startOfDay(for: habit.createdAt) else { return false }
-        return habit.schedule.isScheduled(on: yesterday, calendar: calendar) && !completedDays.contains(yesterday)
+        guard yesterday >= calendar.startOfDay(for: checklistItem.createdAt) else { return false }
+        return checklistItem.schedule.isScheduled(on: yesterday, calendar: calendar) && !completedDays.contains(yesterday)
     }
 }
 
@@ -97,5 +97,5 @@ private protocol CueOrdered {
     var title: String { get }
 }
 
-extension TodayHabit: CueOrdered {}
-extension OffScheduleHabit: CueOrdered {}
+extension TodayChecklistItem: CueOrdered {}
+extension OffScheduleChecklistItem: CueOrdered {}

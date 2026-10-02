@@ -65,7 +65,7 @@ The wording and concepts stay general on purpose, so the same packages can be em
 
 - **No social proof of any kind exists.** No testimonials, users, ratings, reviews, download counts, benchmarks, press, or case studies. Never fabricate them, and never invent a metric.
 - Aspirational and motivational voice copy *is* acceptable — the line is between how the product speaks and claims presented as fact.
-- Real content available for design work: the starter tasks (`StarterHabit.catalog`), existing onboarding and editor copy, and seeded debug data.
+- Real content available for design work: the starter tasks (`StarterChecklistItem.catalog`), existing onboarding and editor copy, and seeded debug data.
 
 ## Product Principles
 

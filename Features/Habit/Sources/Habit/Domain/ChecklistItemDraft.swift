@@ -1,0 +1,39 @@
+import Core
+import Foundation
+
+public struct ChecklistItemDraft: Equatable, Sendable {
+    public static let titleMaxLength = 80
+
+    public var title: String
+    public var details: String?
+    public var schedule: Schedule
+    public var cueTime: DateComponents?
+
+    public init(
+        title: String = "",
+        details: String? = nil,
+        schedule: Schedule = .daily,
+        cueTime: DateComponents? = nil
+    ) {
+        self.title = title
+        self.details = details
+        self.schedule = schedule
+        self.cueTime = cueTime
+    }
+
+    public var validationErrors: [ChecklistItemValidationError] {
+        var errors: [ChecklistItemValidationError] = []
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmedTitle.isEmpty {
+            errors.append(.emptyTitle)
+        } else if trimmedTitle.count > Self.titleMaxLength {
+            errors.append(.titleTooLong)
+        }
+        if case .weekdays(let days) = schedule, days.isEmpty {
+            errors.append(.noWeekdaySelected)
+        }
+        return errors
+    }
+
+    public var isValid: Bool { validationErrors.isEmpty }
+}
