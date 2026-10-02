@@ -7,7 +7,7 @@ public final class OnboardingViewModel {
     public static let maxSelection = 3
     public static let pageCount = 3
 
-    public let starters: [StarterHabit]
+    public let starters: [StarterChecklistItem]
     public private(set) var currentPage = 0
     public private(set) var selectedIDs: Set<String> = []
     public private(set) var isCompleting = false
@@ -19,7 +19,7 @@ public final class OnboardingViewModel {
     public init(
         service: OnboardingService,
         reminders: OnboardingReminderScheduling,
-        starters: [StarterHabit] = StarterHabit.catalog
+        starters: [StarterChecklistItem] = StarterChecklistItem.catalog
     ) {
         self.service = service
         self.reminders = reminders
@@ -30,11 +30,11 @@ public final class OnboardingViewModel {
     public var isSelectionFull: Bool { selectedIDs.count >= Self.maxSelection }
 
     // Catalog order, not tap order — stable for display and seeding.
-    public var selectedStarters: [StarterHabit] { starters.filter { selectedIDs.contains($0.id) } }
+    public var selectedStarters: [StarterChecklistItem] { starters.filter { selectedIDs.contains($0.id) } }
 
-    public func isSelected(_ starter: StarterHabit) -> Bool { selectedIDs.contains(starter.id) }
+    public func isSelected(_ starter: StarterChecklistItem) -> Bool { selectedIDs.contains(starter.id) }
 
-    public func toggle(_ starter: StarterHabit) {
+    public func toggle(_ starter: StarterChecklistItem) {
         if selectedIDs.contains(starter.id) {
             selectedIDs.remove(starter.id)
         } else if selectedIDs.count < Self.maxSelection {
@@ -52,8 +52,8 @@ public final class OnboardingViewModel {
         if currentPage > 0 { currentPage -= 1 }
     }
 
-    /// Seeds the selected habits. When `requestingReminders` is true, asks for notification permission
-    /// and, only on grant, schedules reminders for the just-seeded habits.
+    /// Seeds the selected tasks. When `requestingReminders` is true, asks for notification permission
+    /// and, only on grant, schedules reminders for the just-seeded tasks.
     public func complete(requestingReminders: Bool) async -> Bool {
         guard !isCompleting else { return false }
         guard !selectedIDs.isEmpty else { return false }

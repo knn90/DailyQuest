@@ -3,19 +3,19 @@ import Foundation
 import Core
 @testable import Reminders
 
-@Suite("ReminderRequest(habit:)")
+@Suite("ReminderRequest")
 struct ReminderRequestMappingTests {
-    @Test("returns nil when the habit has no cue time")
+    @Test("returns nil when the task has no cue time")
     func nilWhenNoCueTime() {
-        let habit = makeHabit(cueTime: nil)
+        let checklistItem = makeChecklistItem(cueTime: nil)
 
-        #expect(ReminderRequest(habit: habit) == nil)
+        #expect(ReminderRequest(checklistItem: checklistItem) == nil)
     }
 
-    @Test("maps habit fields, using the details as the body")
+    @Test("maps task fields, using the details as the body")
     func mapsFieldsWithDetailsBody() throws {
         let id = UUID()
-        let habit = Habit(
+        let checklistItem = ChecklistItem(
             id: id,
             title: "Workout",
             details: "Leg day",
@@ -24,31 +24,31 @@ struct ReminderRequestMappingTests {
             createdAt: Date(timeIntervalSince1970: 0)
         )
 
-        let request = try #require(ReminderRequest(habit: habit))
+        let request = try #require(ReminderRequest(checklistItem: checklistItem))
 
-        #expect(request.habitId == id)
+        #expect(request.checklistItemId == id)
         #expect(request.title == "Workout")
         #expect(request.body == "Leg day")
         #expect(request.schedule == .weekdays([.monday, .friday]))
         #expect(request.cueTime == DateComponents(hour: 7, minute: 0))
     }
 
-    @Test("has no body when the habit has no details")
+    @Test("has no body when the task has no details")
     func noBodyWhenNoDetails() throws {
-        let habit = makeHabit(title: "Read", details: nil, cueTime: DateComponents(hour: 9, minute: 0))
+        let checklistItem = makeChecklistItem(title: "Read", details: nil, cueTime: DateComponents(hour: 9, minute: 0))
 
-        let request = try #require(ReminderRequest(habit: habit))
+        let request = try #require(ReminderRequest(checklistItem: checklistItem))
 
         #expect(request.title == "Read")
         #expect(request.body == nil)
     }
 
-    private func makeHabit(
+    private func makeChecklistItem(
         title: String = "Read",
         details: String? = "One page",
         cueTime: DateComponents?
-    ) -> Habit {
-        Habit(
+    ) -> ChecklistItem {
+        ChecklistItem(
             id: UUID(),
             title: title,
             details: details,

@@ -19,7 +19,7 @@ public struct OnboardingView: View {
                 case 0:
                     IdentityScreen(onContinue: { viewModel.advance(from: 0) })
                 case 1:
-                    PickHabitsScreen(viewModel: viewModel)
+                    PickChecklistItemsScreen(viewModel: viewModel)
                 default:
                     PermissionScreen(
                         viewModel: viewModel,
@@ -65,7 +65,7 @@ private struct IdentityScreen: View {
 
 // MARK: - Screen 2: pick 1–3 starters
 
-private struct PickHabitsScreen: View {
+private struct PickChecklistItemsScreen: View {
     @Environment(\.theme) private var theme
     let viewModel: OnboardingViewModel
 
@@ -109,7 +109,7 @@ private struct PickHabitsScreen: View {
 
 private struct StarterRow: View {
     @Environment(\.theme) private var theme
-    let starter: StarterHabit
+    let starter: StarterChecklistItem
     let isSelected: Bool
     let isDimmed: Bool
     let onTap: () -> Void
@@ -226,12 +226,12 @@ private struct SecondaryButton: View {
 
 #if DEBUG
 private struct PreviewOnboardingService: OnboardingService {
-    func completeOnboarding(with selection: [StarterHabit]) async throws -> [Habit] { [] }
+    func completeOnboarding(with selection: [StarterChecklistItem]) async throws -> [ChecklistItem] { [] }
 }
 
 private struct PreviewReminders: OnboardingReminderScheduling {
     func requestAuthorization() async -> Bool { true }
-    func schedule(for habits: [Habit]) async {}
+    func schedule(for checklistItems: [ChecklistItem]) async {}
 }
 
 #Preview("Flow") {

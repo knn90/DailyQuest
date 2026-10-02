@@ -4,7 +4,7 @@ import UserNotifications
 
 /// `ReminderService` backed by the system notification center. Translates a `ReminderRequest`'s
 /// schedule into repeating `UNCalendarNotificationTrigger`s — one for `.daily`, one per selected
-/// weekday otherwise — keyed by a stable, habit-scoped identifier so they can be cancelled later.
+/// weekday otherwise — keyed by a stable, task-scoped identifier so they can be cancelled later.
 public struct UNNotificationReminderService: ReminderService {
     private let scheduler: NotificationScheduling
 
@@ -17,18 +17,18 @@ public struct UNNotificationReminderService: ReminderService {
     }
 
     public func schedule(_ request: ReminderRequest) async throws {
-        // Idempotent: drop this habit's existing reminders before re-adding so repeated
+        // Idempotent: drop this task's existing reminders before re-adding so repeated
         // create/update calls never leave duplicates.
-        await cancel(habitId: request.habitId)
-        // A weekday-every-day habit produces 7 triggers; with the iOS 64 pending-notification cap
-        // that bounds us to ~9 such habits. Revisit if habits gain multiple cues (see #38).
+        await cancel(checklistItemId: request.checklistItemId)
+        // A weekday-every-day task produces 7 triggers; with the iOS 64 pending-notification cap
+        // that bounds us to ~9 such tasks. Revisit if tasks gain multiple cues (see #38).
         for notification in Self.notificationRequests(for: request) {
             try await scheduler.add(notification)
         }
     }
 
-    public func cancel(habitId: UUID) async {
-        let prefix = Self.identifierPrefix(for: habitId)
+    public func cancel(checklistItemId: UUID) async {
+        let prefix = Self.identifierPrefix(for: checklistItemId)
         let identifiers = await scheduler.pendingRequestIdentifiers().filter { $0.hasPrefix(prefix) }
         scheduler.removePendingRequests(withIdentifiers: identifiers)
     }
@@ -44,8 +44,8 @@ extension UNNotificationReminderService {
     /// told apart from any other notifications in the center.
     static let identifierNamespace = "reminder."
 
-    static func identifierPrefix(for habitId: UUID) -> String {
-        "\(identifierNamespace)\(habitId.uuidString)."
+    static func identifierPrefix(for checklistItemId: UUID) -> String {
+        "\(identifierNamespace)\(checklistItemId.uuidString)."
     }
 
     static func notificationRequests(for request: ReminderRequest) -> [UNNotificationRequest] {
@@ -56,7 +56,7 @@ extension UNNotificationReminderService {
         }
         content.sound = .default
 
-        let prefix = identifierPrefix(for: request.habitId)
+        let prefix = identifierPrefix(for: request.checklistItemId)
 
         switch request.schedule {
         case .daily:

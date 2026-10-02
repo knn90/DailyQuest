@@ -49,10 +49,10 @@ final class MemoryLeakTrackerSampleTests {
         trackers.append(trackForMemoryLeaks(instance, sourceLocation: sourceLocation))
     }
 
-    @Test("does not leak SwiftDataHabitStore after a full test scope")
+    @Test("does not leak SwiftDataChecklistItemStore after a full test scope")
     func storeIsDeallocated() throws {
         let container = try ModelContainerFactory.make(inMemory: true)
-        let store = SwiftDataHabitStore(modelContainer: container)
+        let store = SwiftDataChecklistItemStore(modelContainer: container)
         track(store)
         track(container)
     }
