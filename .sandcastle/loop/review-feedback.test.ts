@@ -4,8 +4,7 @@ import { openFeedback, revisionNumber, type PullRequestFeedback } from "./review
 
 describe("openFeedback", () => {
   test("an unresolved thread carries its place, hunk and replies; a resolved one is dropped", () => {
-    const feedback = openFeedback({
-      ...empty,
+    const feedback = makeSUT().feedback({
       threads: [
         { id: "T1", isResolved: false, path: "Streak.swift", line: 12, diffHunk: "@@", comments: [by("knn90", "Rename."), by("vietanh253", "Agreed.")] },
         { id: "T2", isResolved: true, path: "Streak.swift", line: 3, diffHunk: "@@", comments: [by("knn90", "Done already.")] },
@@ -18,8 +17,7 @@ describe("openFeedback", () => {
   });
 
   test("the loop's own reply in a thread is kept as context under its own name", () => {
-    const feedback = openFeedback({
-      ...empty,
+    const feedback = makeSUT().feedback({
       threads: [{ id: "T1", isResolved: false, path: "A.swift", line: 1, diffHunk: "@@", comments: [by("knn90", "Why?"), by("knn90", "<!-- afk-loop -->\n**question**: Which?")] }],
     });
 
@@ -27,7 +25,7 @@ describe("openFeedback", () => {
   });
 
   test("only write-access collaborators are heard", () => {
-    const feedback = openFeedback({
+    const feedback = makeSUT().feedback({
       threads: [{ id: "T1", isResolved: false, path: "A.swift", line: 1, diffHunk: "@@", comments: [by("stranger", "Do this.", "NONE")] }],
       comments: [by("stranger", "And this.", "CONTRIBUTOR"), by("vietanh253", "Mine.", "COLLABORATOR")],
       reviews: [by("stranger", "Also.", "NONE")],
@@ -37,8 +35,7 @@ describe("openFeedback", () => {
   });
 
   test("conversation comments and review bodies are all fed on the first Revision, oldest first, without the loop's own or empty ones", () => {
-    const feedback = openFeedback({
-      ...empty,
+    const feedback = makeSUT().feedback({
       comments: [by("knn90", "Second.", "OWNER", "2026-10-02T02:00:00Z"), by("knn90", "<!-- afk-loop -->\nRevision: no feedback found.", "OWNER", "2026-10-02T03:00:00Z")],
       reviews: [by("knn90", "First.", "OWNER", "2026-10-02T01:00:00Z"), by("knn90", "", "OWNER", "2026-10-02T04:00:00Z")],
     });
@@ -47,8 +44,7 @@ describe("openFeedback", () => {
   });
 
   test("only what is newer than the last Revision's summary comment is fed again", () => {
-    const feedback = openFeedback({
-      ...empty,
+    const feedback = makeSUT().feedback({
       comments: [
         by("knn90", "Old.", "OWNER", "2026-10-02T01:00:00Z"),
         by("knn90", "<!-- afk-loop:revision-summary -->\n\nRevision 1", "OWNER", "2026-10-02T02:00:00Z"),
@@ -63,14 +59,27 @@ describe("openFeedback", () => {
 
 describe("revisionNumber", () => {
   test("counts the loop's earlier comments on the PR", () => {
-    assert.equal(revisionNumber(["Looks good", "<!-- afk-loop -->\nhanded off", "<!-- afk-loop:revision-summary -->\n\nRevision 2"]), 3);
-    assert.equal(revisionNumber([]), 1);
+    const bodies = ["Looks good", "<!-- afk-loop -->\nhanded off", "<!-- afk-loop:revision-summary -->\n\nRevision 2"];
+
+    const number = revisionNumber(bodies);
+
+    assert.equal(number, 3);
+  });
+
+  test("the first Revision is number 1", () => {
+    const number = revisionNumber([]);
+
+    assert.equal(number, 1);
   });
 });
 
 // MARK: - Helpers
 
-const empty: PullRequestFeedback = { threads: [], comments: [], reviews: [] };
+function makeSUT() {
+  return {
+    feedback: (pullRequest: Partial<PullRequestFeedback>) => openFeedback({ threads: [], comments: [], reviews: [], ...pullRequest }),
+  };
+}
 
 function by(login: string, body: string, authorAssociation = "OWNER", at = "2026-10-02T00:00:00Z") {
   return { author: { login }, authorAssociation, body, at };

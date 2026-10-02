@@ -21,21 +21,21 @@ export interface PullRequestFeedback {
   readonly reviews: readonly AuthoredComment[];
 }
 
-const writeAccess = ["OWNER", "MEMBER", "COLLABORATOR"];
+const writeAccess = ["OWNER", "COLLABORATOR"];
 const loopAuthor = "AFK loop";
 
-function isLoops(comment: AuthoredComment): boolean {
-  return comment.body.startsWith(loopMarker) || comment.body.startsWith(revisionSummaryMarker);
+function isLoops(body: string): boolean {
+  return body.startsWith(loopMarker) || body.startsWith(revisionSummaryMarker);
 }
 
 function line(comment: AuthoredComment): CommentLine {
-  return isLoops(comment)
-    ? { author: loopAuthor, body: comment.body.slice(loopMarker.length).trim() }
+  return isLoops(comment.body)
+    ? { author: loopAuthor, body: comment.body.replace(/^<!--.*?-->/, "").trim() }
     : { author: comment.author?.login ?? "ghost", body: comment.body };
 }
 
 export function revisionNumber(commentBodies: readonly string[]): number {
-  return commentBodies.filter((body) => body.startsWith(loopMarker) || body.startsWith(revisionSummaryMarker)).length + 1;
+  return commentBodies.filter(isLoops).length + 1;
 }
 
 export function openFeedback({ threads, comments, reviews }: PullRequestFeedback): ReviewComment[] {
@@ -50,7 +50,7 @@ export function openFeedback({ threads, comments, reviews }: PullRequestFeedback
 
   const lastSummary = comments.findLast((comment) => comment.body.startsWith(revisionSummaryMarker))?.at ?? "";
   const unthreaded = [...comments, ...reviews]
-    .filter((comment) => heard(comment) && !isLoops(comment) && comment.body.trim() !== "" && (comment.at ?? "") > lastSummary)
+    .filter((comment) => heard(comment) && !isLoops(comment.body) && comment.body.trim() !== "" && (comment.at ?? "") > lastSummary)
     .sort((a, b) => (a.at ?? "").localeCompare(b.at ?? ""))
     .map((comment): ReviewComment => ({ ...line(comment), replies: [] }));
 

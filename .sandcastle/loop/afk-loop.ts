@@ -170,7 +170,7 @@ export function issueBranchPrefix(issueNumber: number): string {
 export async function runAfkLoop(loop: AfkLoopOptions): Promise<Outcome[]> {
   const cap = loop.cap ?? defaultCap;
   const outcomes: Outcome[] = [];
-  const worked = () => outcomes.filter((o) => o.kind !== "local-branch").length;
+  const worked = () => outcomes.filter((o) => o.kind !== "local-branch" && o.kind !== "no-feedback").length;
   const revised = new Set<number>();
   while (worked() < cap) {
     const next = (await nextRevisionPullRequest(loop.tracker, revised)) ?? nextEligibleIssue(await loop.tracker.backlog(), outcomes);

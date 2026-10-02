@@ -56,12 +56,12 @@ function fetchFromGitHub(...branches: string[]) {
   hostGitWithGitHub("fetch", repoUrl, ...branches.map((branch) => `+refs/heads/${branch}:refs/remotes/origin/${branch}`));
 }
 
-function revision(ref: string): string {
+function commitAt(ref: string): string {
   return hostGit("rev-parse", ref).trim();
 }
 
 function mergeMain(issueNumber: number, branch: string, main: string): { conflicts: string[] } {
-  const head = revision(`refs/heads/${branch}`);
+  const head = commitAt(`refs/heads/${branch}`);
   if (succeeds("merge-base", "--is-ancestor", main, head)) return { conflicts: [] };
   let tree: string;
   try {
@@ -173,7 +173,7 @@ export const sandcastleAgents: Agents = {
 
   async start(issue, branch) {
     fetchFromGitHub("main");
-    const base = revision("refs/remotes/origin/main");
+    const base = commitAt("refs/remotes/origin/main");
     const sandbox = await openSandbox(issue.number, branch);
     const agentRuns = { Implementer: 0, Reviewer: 0 };
     const runAgent = async (role: keyof typeof agentRuns, prompt: string) => {
@@ -208,8 +208,8 @@ export const sandcastleAgents: Agents = {
     const { branch, issue } = pullRequest;
     hostGit("worktree", "prune");
     fetchFromGitHub("main", branch);
-    const base = revision("refs/remotes/origin/main");
-    const pushed = revision(`refs/remotes/origin/${branch}`);
+    const base = commitAt("refs/remotes/origin/main");
+    const pushed = commitAt(`refs/remotes/origin/${branch}`);
     const local = `refs/heads/${branch}`;
     const path = worktreePath(branch);
 

@@ -564,9 +564,9 @@ describe("runAfkLoop, Revision", () => {
       "revise",
       "inspect",
       `host test ${branch}`,
+      `push ${branch}`,
       `close ${branch}`,
       `release ${branch}`,
-      `push ${branch}`,
       "reply T1",
       "resolve T1",
       "reply T2",
@@ -730,6 +730,19 @@ describe("runAfkLoop, Revision", () => {
     assert.equal(hostTestRuns(calls), 1);
   });
 
+  test("a verdict written in backticks is read", async () => {
+    const { sut, tracker } = makeSUT({
+      issues: [],
+      revisionPullRequests: [pullRequest(21, 7)],
+      reviewComments: { 21: [thread("T1")] },
+      revisions: { 21: { runs: [{ output: replies("C1 | `fixed` | Renamed.") }] } },
+    });
+
+    await sut.run();
+
+    assert.deepEqual(tracker.resolved, ["T1"]);
+  });
+
   test("a comment marked fixed without a commit spends an Attempt", async () => {
     const { sut, agents } = makeSUT({
       issues: [],
@@ -756,6 +769,29 @@ describe("runAfkLoop, Revision", () => {
 
     assert.deepEqual(agents.revisionFeedback, [undefined, dirtyFeedback]);
     assert.equal(hostTestRuns(calls), 1);
+  });
+
+  test("a rejected push discards the Revision's local work, so the next run isn't taken for hand work", async () => {
+    const { sut, tracker, calls } = makeSUT({
+      issues: [],
+      revisionPullRequests: [pullRequest(21, 7)],
+      reviewComments: { 21: [thread("T1")] },
+      pushFails: true,
+    });
+
+    const outcomes = await sut.run();
+
+    assert.deepEqual(outcomes, [{ issue: 7, kind: "error", message: "Error: push rejected" }]);
+    assert.deepEqual(calls.slice(-2), [`discard ${branch}`, `release ${branch}`]);
+    assert.deepEqual(tracker.replies, []);
+  });
+
+  test("a stray label flip with no feedback doesn't count against the cap", async () => {
+    const { sut } = makeSUT({ issues: [issue(1)], revisionPullRequests: [pullRequest(21, 7)] });
+
+    const outcomes = await sut.run(1);
+
+    assert.deepEqual(outcomes.map((o) => o.kind), ["no-feedback", "pull-request"]);
   });
 
   test("a Revision PR that stops qualifying mid-run is skipped silently", async () => {

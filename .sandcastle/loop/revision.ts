@@ -60,29 +60,31 @@ export async function revise(pullRequest: RevisionPullRequest, loop: AfkLoopOpti
     return handOff({ issue, kind: "revision-handoff", pullRequest: number, reason: "merge-conflict", files: start.files }, handBack);
   }
 
-  const pass = await runPass(branch, comments, start.session, loop.hostTests);
+  const pass = await runPass(branch, comments, start.session, loop);
   if (pass.kind === "git-changed") return { issue, kind: "git-changed" };
   if (pass.kind === "handoff") {
     const { kind, ...handoff } = pass;
     return handOff({ issue, kind: "revision-handoff", pullRequest: number, ...handoff }, handBack);
   }
 
-  if (pass.head) await tracker.pushBranch(branch);
   await answer(pass.replies, tracker);
   await tracker.comment(number, summaryComment(pullRequest, pass));
   await tracker.relabel(number, { remove: readyForAgent, add: readyForHuman });
   return { issue, kind: "revised", pullRequest: number, pushed: !!pass.head, log: pass.log };
 }
 
-async function runPass(branch: string, comments: NumberedComment[], session: RevisionSession, hostTests: HostTestRunner): Promise<Pass> {
+async function runPass(branch: string, comments: NumberedComment[], session: RevisionSession, { hostTests, tracker }: AfkLoopOptions): Promise<Pass> {
   let pass: Pass | undefined;
+  let pushed = false;
   try {
     pass = await spendAttempts(branch, comments, session, hostTests);
+    if (pass.kind === "answered" && pass.head) await tracker.pushBranch(branch);
+    pushed = true;
     return pass;
   } finally {
     try {
       if (pass?.kind === "git-changed") await session.abandon();
-      else if (pass?.kind === "answered") await session.close();
+      else if (pass?.kind === "answered" && pushed) await session.close();
       else await session.discard();
     } finally {
       await hostTests.release(branch);
@@ -137,7 +139,7 @@ async function spendAttempts(branch: string, comments: NumberedComment[], sessio
 
 function readReplies(output: string, comments: NumberedComment[]): { replies: Reply[]; unanswered: string[] } {
   const block = [...output.matchAll(/<replies>([\s\S]*?)<\/replies>/g)].at(-1)?.[1] ?? "";
-  const lines = [...block.matchAll(/^\s*(C\d+)\s*\|\s*(fixed|declined|question)\s*\|\s*(\S.*?)\s*$/gm)];
+  const lines = [...block.matchAll(/^\s*(C\d+)\s*\|\s*`?(fixed|declined|question)`?\s*\|\s*(\S.*?)\s*$/gm)];
   const answers = new Map(lines.map(([, id, verdict, text]) => [id, { verdict: verdict as Verdict, text: text! }]));
   const replies = comments.flatMap((comment) => {
     const answer = answers.get(comment.id);

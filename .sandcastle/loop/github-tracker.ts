@@ -34,15 +34,15 @@ function toIssue(issue: RestIssue): Issue {
 
 const [owner, name] = repo.split("/") as [string, string];
 
-function graphql<Data>(query: string, variables: Record<string, string | number> = {}): Data {
-  const fields = Object.entries({ owner, name, ...variables }).flatMap(([key, value]) => [typeof value === "number" ? "-F" : "-f", `${key}=${value}`]);
+function graphql<Data>(query: string, variables: Record<string, string | number>): Data {
+  const fields = Object.entries(variables).flatMap(([key, value]) => [typeof value === "number" ? "-F" : "-f", `${key}=${value}`]);
   return JSON.parse(gh("api", "graphql", "-f", `query=${query}`, ...fields)).data;
 }
 
 const revisionPullRequestsQuery = `query($owner: String!, $name: String!, $label: String!) {
   repository(owner: $owner, name: $name) {
     pullRequests(states: OPEN, labels: [$label], first: 50, orderBy: { field: CREATED_AT, direction: ASC }) {
-      nodes { number headRefName isCrossRepository comments(first: 100) { nodes { body } } }
+      nodes { number headRefName isCrossRepository comments(last: 100) { nodes { body } } }
     }
   }
 }`;
@@ -53,8 +53,8 @@ const feedbackQuery = `query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
       reviewThreads(first: 100) { nodes { id isResolved path line comments(first: 50) { nodes { ${authored} diffHunk } } } }
-      comments(first: 100) { nodes { ${authored} at: createdAt } }
-      reviews(first: 100) { nodes { ${authored} at: submittedAt } }
+      comments(last: 100) { nodes { ${authored} at: createdAt } }
+      reviews(last: 100) { nodes { ${authored} at: submittedAt } }
     }
   }
 }`;
@@ -84,12 +84,13 @@ interface FeedbackData {
 }
 
 function openIssue(number: number): Issue | undefined {
-  const issue: RestIssue = JSON.parse(gh("api", `repos/${repo}/issues/${number}`));
-  return issue.state === "open" && !issue.pull_request ? toIssue(issue) : undefined;
+  const issues: RestIssue[] = JSON.parse(gh("api", "--paginate", "--slurp", `repos/${repo}/issues?state=open&per_page=100`)).flat();
+  const issue = issues.find((issue) => issue.number === number && !issue.pull_request);
+  return issue && toIssue(issue);
 }
 
 function revisionPullRequests(): RevisionPullRequest[] {
-  const data = graphql<RevisionPullRequestsData>(revisionPullRequestsQuery, { label: readyForAgent });
+  const data = graphql<RevisionPullRequestsData>(revisionPullRequestsQuery, { owner, name, label: readyForAgent });
   return data.repository.pullRequests.nodes.flatMap((pullRequest) => {
     const issueNumber = pullRequest.headRefName.match(issueBranchPattern)?.[1];
     const issue = issueNumber && !pullRequest.isCrossRepository ? openIssue(Number(issueNumber)) : undefined;
@@ -120,7 +121,7 @@ export const githubTracker: Tracker = {
   },
 
   async reviewComments(pullRequest) {
-    const { reviewThreads, comments, reviews } = graphql<FeedbackData>(feedbackQuery, { number: pullRequest }).repository.pullRequest;
+    const { reviewThreads, comments, reviews } = graphql<FeedbackData>(feedbackQuery, { owner, name, number: pullRequest }).repository.pullRequest;
     return openFeedback({
       threads: reviewThreads.nodes.map((thread) => ({ ...thread, diffHunk: thread.comments.nodes[0]?.diffHunk ?? "", comments: thread.comments.nodes })),
       comments: comments.nodes,
