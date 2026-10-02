@@ -17,7 +17,8 @@ export function reviewerPrompt({ issue, branch, base, standards, feedback }: Rev
   - Fixed point: \`${base}\`, so the diff is \`git diff ${base}...HEAD\`.
   - Spec: the <issue> block.
   - Standards: the <coding-standards> block.
-- Fix every Spec and Standards finding on this branch. A finding you judge wrong stays unfixed, with the reason in your reply.`;
+  - Then invoke the \`mattpocock-skills:codebase-design\` skill and review Design in its vocabulary: put every module the diff adds or reshapes to the deletion test, and record each shallow module, hypothetical seam and test that reaches past an interface as a Design finding.
+  - Fix every Spec, Standards and Design finding on this branch. A finding you judge wrong, or a deepening that reaches beyond this diff, stays unfixed, with the reason in your reply.`;
   const done = feedback ? "every failure in <host-feedback> is fixed" : "every finding is fixed or answered";
 
   return `You are the Reviewer for issue #${issue.number} of ${repo}, working on branch \`${branch}\`. The Implementer's work on it passed the Host test run.

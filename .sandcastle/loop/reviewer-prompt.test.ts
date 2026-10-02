@@ -16,6 +16,16 @@ describe("reviewerPrompt", () => {
     assert.match(prompt, /`git diff abc123\.\.\.HEAD`/);
   });
 
+  test("follows the code review with a Design review through the codebase-design skill", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.ok(prompt.indexOf("`mattpocock-skills:code-review` skill") < prompt.indexOf("`mattpocock-skills:codebase-design` skill"));
+    assert.match(prompt, /Fix every Spec, Standards and Design finding/);
+    assert.match(prompt, /a deepening that reaches beyond this diff, stays unfixed/);
+  });
+
   test("asks for fixes committed in the issue's commit format", () => {
     const sut = makeSUT();
 
@@ -30,6 +40,7 @@ describe("reviewerPrompt", () => {
     const prompt = sut.prompt("error: boom");
 
     assert.ok(!prompt.includes("code-review"));
+    assert.ok(!prompt.includes("codebase-design"));
     assert.match(prompt, /Fix only what <host-feedback> reports/);
   });
 
