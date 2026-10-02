@@ -130,10 +130,10 @@ public final class ChecklistItemViewModel {
             components.day = 1
             components.hour = cue.hour
             components.minute = cue.minute
-            return Calendar.current.date(from: components) ?? Date(timeIntervalSinceReferenceDate: 0)
+            return calendar.date(from: components) ?? Date(timeIntervalSinceReferenceDate: 0)
         }
         set {
-            let components = Calendar.current.dateComponents([.hour, .minute], from: newValue)
+            let components = calendar.dateComponents([.hour, .minute], from: newValue)
             draft.cueTime = DateComponents(hour: components.hour, minute: components.minute)
         }
     }

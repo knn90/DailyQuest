@@ -191,14 +191,13 @@ struct ChecklistItemViewModelTests {
         sut.hasCueTime = true
         sut.cueTime = DateComponents(hour: 6, minute: 45)
 
-        let cal = Calendar.current
-        #expect(cal.component(.hour, from: sut.cueDate) == 6)
-        #expect(cal.component(.minute, from: sut.cueDate) == 45)
+        #expect(calendar.component(.hour, from: sut.cueDate) == 6)
+        #expect(calendar.component(.minute, from: sut.cueDate) == 45)
 
         var components = DateComponents()
         components.year = 2001; components.month = 3; components.day = 4
         components.hour = 21; components.minute = 5
-        sut.cueDate = cal.date(from: components)!
+        sut.cueDate = calendar.date(from: components)!
 
         #expect(sut.draft.cueTime == DateComponents(hour: 21, minute: 5))
     }
