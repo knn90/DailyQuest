@@ -123,7 +123,7 @@ struct ChecklistItemViewModelTests {
 
     // MARK: - not scheduled today
 
-    // `now` is 2024-01-01, a Monday in UTC, across the SUT helpers below.
+    // `today` defaults to 2024-01-01, a Monday in UTC, across the SUT helpers below.
 
     @Test("a weekday selection excluding today reports not scheduled today")
     func notScheduledTodayWhenSelectionExcludesToday() {
@@ -258,7 +258,7 @@ struct ChecklistItemViewModelTests {
         // Wed+Thu done, Fri (today) incomplete.
         let done = [day(2), day(3)].map { completion(checklistItem, $0) }
         let detail = makeDetailService(returning: checklistItem, completions: done)
-        let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, now: day(4))
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, today: day(4))
 
         await sut.load()
 
@@ -290,7 +290,7 @@ struct ChecklistItemViewModelTests {
 
     @Test("an unknown task leaves the view model in its empty state")
     func unknownChecklistItemEmptyState() async {
-        let sut = makeSUT(mode: .edit(UUID()), now: day(4))
+        let sut = makeSUT(mode: .edit(UUID()), today: day(4))
 
         await sut.load()
 
@@ -319,7 +319,7 @@ struct ChecklistItemViewModelTests {
     @Test("heatmap covers at least 17 weeks of history up to today")
     func heatmapSpansSeventeenWeeks() async throws {
         let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
-        let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem), now: day(4))
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem), today: day(4))
 
         await sut.load()
 
@@ -339,7 +339,7 @@ struct ChecklistItemViewModelTests {
         let sut = makeSUT(
             mode: .edit(checklistItem.id),
             detail: makeDetailService(returning: checklistItem),
-            now: day(4),
+            today: day(4),
             calendar: mondayFirst
         )
 
@@ -352,7 +352,7 @@ struct ChecklistItemViewModelTests {
     @Test("days before the task was created are not shown as missed")
     func heatmapIgnoresDaysBeforeCreation() async throws {
         let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
-        let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem), now: day(4))
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem), today: day(4))
 
         await sut.load()
 
@@ -366,7 +366,7 @@ struct ChecklistItemViewModelTests {
     func heatmapIntensityAndScheduling() async throws {
         let checklistItem = makeChecklistItem(schedule: .weekdays([.monday, .wednesday, .friday]), createdAt: day(0))
         let detail = makeDetailService(returning: checklistItem, completions: [completion(checklistItem, day(2))])
-        let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, now: day(4))
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, today: day(4))
 
         await sut.load()
 
@@ -385,7 +385,7 @@ struct ChecklistItemViewModelTests {
         let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
         let done = [day(0), day(1), day(2)].map { completion(checklistItem, $0) }
         let detail = makeDetailService(returning: checklistItem, completions: done)
-        let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, now: day(4))
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, today: day(4))
 
         await sut.load()
 
@@ -398,7 +398,7 @@ struct ChecklistItemViewModelTests {
         let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
         let done = [day(2), day(3)].map { completion(checklistItem, $0) }
         let detail = makeDetailService(returning: checklistItem, completions: done)
-        let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, now: day(4))
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, today: day(4))
 
         await sut.load()
 
@@ -412,7 +412,7 @@ struct ChecklistItemViewModelTests {
         let checklistItem = makeChecklistItem(schedule: .weekdays([.monday, .tuesday, .wednesday, .thursday, .friday]), createdAt: day(0))
         let done = [day(0), day(1), day(2), day(3)].map { completion(checklistItem, $0) }
         let detail = makeDetailService(returning: checklistItem, completions: done)
-        let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, now: day(4))
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, today: day(4))
 
         await sut.load()
 
@@ -422,7 +422,7 @@ struct ChecklistItemViewModelTests {
     @Test("weekly % is nil when no day in the last 7 is scheduled")
     func weeklyPercentNilWhenNothingScheduled() async {
         let checklistItem = makeChecklistItem(schedule: .weekdays([]), createdAt: day(0))
-        let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem), now: day(4))
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem), today: day(4))
 
         await sut.load()
 
@@ -434,7 +434,7 @@ struct ChecklistItemViewModelTests {
         let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(2))
         let done = [day(2), day(3)].map { completion(checklistItem, $0) }
         let detail = makeDetailService(returning: checklistItem, completions: done)
-        let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, now: day(4))
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, today: day(4))
 
         await sut.load()
 
@@ -448,7 +448,7 @@ struct ChecklistItemViewModelTests {
         let createdAt = day(-200)
         let checklistItem = makeChecklistItem(schedule: .daily, createdAt: createdAt)
         let detail = makeDetailService(returning: checklistItem)
-        let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, now: day(4))
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, today: day(4))
 
         await sut.load()
 
@@ -549,7 +549,7 @@ struct ChecklistItemViewModelTests {
         mode: ChecklistItemViewModel.Mode,
         detail: SpyChecklistItemDetailService = SpyChecklistItemDetailService(),
         editor: SpyChecklistItemEditorService = SpyChecklistItemEditorService(),
-        now: Date = Date(timeIntervalSince1970: 1_704_067_200),
+        today: Date = Date(timeIntervalSince1970: 1_704_067_200),
         calendar cal: Calendar? = nil
     ) -> ChecklistItemViewModel {
         ChecklistItemViewModel(
@@ -557,7 +557,7 @@ struct ChecklistItemViewModelTests {
             detailService: detail,
             editorService: editor,
             calendar: cal ?? calendar,
-            now: { now.addingTimeInterval(43_200) }
+            now: { today.addingTimeInterval(43_200) } // noon
         )
     }
 
