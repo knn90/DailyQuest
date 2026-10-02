@@ -70,9 +70,9 @@ struct WidgetSnapshotReaderTests {
     @Test("currentStreak is the max per-task current streak")
     func currentStreakIsMaxPerChecklistItem() async throws {
         let store = try makeStore()
-        // Long streak checklistItem: completed days 0...3 (not today) -> streak 4 (incomplete today OK).
+        // Long-streak task: completed days 0...3 (not today) -> streak 4 (incomplete today OK).
         let long = makeChecklistItem(schedule: .daily, createdAt: day(0), title: "Long")
-        // Short streak checklistItem: created day 3, completed day 3 only -> streak 1.
+        // Short-streak task: created day 3, completed day 3 only -> streak 1.
         let short = makeChecklistItem(schedule: .daily, createdAt: day(3), title: "Short")
         try await store.insert(long)
         try await store.insert(short)

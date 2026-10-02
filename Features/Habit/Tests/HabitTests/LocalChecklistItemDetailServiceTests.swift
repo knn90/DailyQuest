@@ -5,7 +5,7 @@ import Core
 
 @Suite("LocalChecklistItemDetailService")
 struct LocalChecklistItemDetailServiceTests {
-    @Test("checklistItem(id:) returns the stored checklistItem")
+    @Test("checklistItem(id:) returns the stored task")
     func fetchesChecklistItem() async throws {
         let store = try makeStore()
         let checklistItem = makeChecklistItem(createdAt: day(0))
@@ -58,7 +58,7 @@ struct LocalChecklistItemDetailServiceTests {
         #expect(await service.completions(forChecklistItemId: UUID(), from: day(0), to: day(5)).isEmpty)
     }
 
-    @Test("completions are scoped to the requested checklistItem")
+    @Test("completions are scoped to the requested task")
     func completionsScopedToChecklistItem() async throws {
         let store = try makeStore()
         let a = makeChecklistItem(createdAt: day(0), title: "A")

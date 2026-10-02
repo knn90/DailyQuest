@@ -20,7 +20,7 @@ struct TodayViewModelTests {
         #expect(stub.loadCount == 1)
     }
 
-    @Test("load() replaces previously loaded checklistItems")
+    @Test("load() replaces previously loaded tasks")
     func loadReplacesPreviousChecklistItems() async {
         let stub = StubTodayService()
         stub.nextChecklistItems = [makeChecklistItem(title: "A"), makeChecklistItem(title: "B")]
@@ -136,7 +136,7 @@ struct TodayViewModelTests {
         #expect(!sut.showsMissedYesterdayNudge)
     }
 
-    @Test("nudge disappears after a reload returns no missed checklistItems")
+    @Test("nudge disappears after a reload returns no missed tasks")
     func nudgeDisappearsAfterReload() async {
         let stub = StubTodayService()
         stub.nextChecklistItems = [makeChecklistItem(missedYesterday: true)]

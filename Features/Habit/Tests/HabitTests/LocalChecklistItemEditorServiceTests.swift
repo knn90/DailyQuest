@@ -48,7 +48,7 @@ struct LocalChecklistItemEditorServiceTests {
 
     // MARK: - fetch
 
-    @Test("fetch returns the previously created checklistItem")
+    @Test("fetch returns the previously created task")
     func fetchReturnsCreatedChecklistItem() async throws {
         let store = try makeStore()
         let service = makeService(store: store, now: day(0))

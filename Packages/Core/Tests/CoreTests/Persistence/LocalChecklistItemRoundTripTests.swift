@@ -42,7 +42,7 @@ struct LocalChecklistItemRoundTripTests {
         // archived task
         ChecklistItem(
             id: UUID(),
-            title: "Old checklistItem",
+            title: "Old task",
             schedule: .daily,
             createdAt: Date(timeIntervalSince1970: 0),
             archivedAt: Date(timeIntervalSince1970: 1000)

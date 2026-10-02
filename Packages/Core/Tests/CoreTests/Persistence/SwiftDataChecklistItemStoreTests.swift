@@ -168,7 +168,7 @@ struct SwiftDataChecklistItemStoreTests {
         #expect(active.map(\.id) == [daily.id, friOnly.id])
     }
 
-    @Test("fetchActiveChecklistItems returns an empty array when there are no active checklistItems")
+    @Test("fetchActiveChecklistItems returns an empty array when there are no active tasks")
     func fetchActiveChecklistItemsEmpty() async throws {
         let store = try makeStore()
 
@@ -177,7 +177,7 @@ struct SwiftDataChecklistItemStoreTests {
 
     // MARK: - Completions
 
-    @Test("insertCompletion attaches to the parent checklistItem")
+    @Test("insertCompletion attaches to the parent task")
     func insertCompletion() async throws {
         let store = try makeStore()
         let checklistItem = makeChecklistItem(title: "Read", schedule: .daily)
@@ -350,7 +350,7 @@ struct SwiftDataChecklistItemStoreTests {
         #expect(try await store.checklistItemsWithCompletedDays(activeOn: friday, calendar: gregorian).isEmpty)
     }
 
-    @Test("allChecklistItemsWithCompletedDays excludes archived checklistItems")
+    @Test("allChecklistItemsWithCompletedDays excludes archived tasks")
     func unfilteredReadExcludesArchived() async throws {
         let store = try makeStore()
         let checklistItem = makeChecklistItem(title: "Read", schedule: .daily, createdAt: monday)

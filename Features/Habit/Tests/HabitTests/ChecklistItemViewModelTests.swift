@@ -264,7 +264,7 @@ struct ChecklistItemViewModelTests {
         #expect(detail.requestedChecklistItemIds == [checklistItem.id])
     }
 
-    @Test("edit-mode load seeds schedule and details from the fetched checklistItem")
+    @Test("edit-mode load seeds schedule and details from the fetched task")
     func loadSeedsDraft() async {
         let checklistItem = makeChecklistItem(title: "Meditate", details: "Calm", schedule: .weekdays([.tuesday]))
         let (sut, detail) = makeEditSUT(checklistItem: checklistItem)
@@ -390,7 +390,7 @@ struct ChecklistItemViewModelTests {
 
     // MARK: - weekly %
 
-    @Test("weekly % uses a scheduled-day denominator for weekday-only checklistItems")
+    @Test("weekly % uses a scheduled-day denominator for weekday-only tasks")
     func weeklyPercentScheduledDenominator() async {
         let checklistItem = makeChecklistItem(schedule: .weekdays([.monday, .tuesday, .wednesday, .thursday, .friday]), createdAt: day(0))
         let done = [day(0), day(1), day(2), day(3)].map { completion(checklistItem, $0) }
