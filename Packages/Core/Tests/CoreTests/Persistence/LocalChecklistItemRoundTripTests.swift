@@ -4,7 +4,7 @@ import SwiftData
 @testable import Core
 
 @MainActor
-@Suite("LocalChecklistItem round-trip")
+@Suite("LocalChecklistItem")
 struct LocalChecklistItemRoundTripTests {
     let container: ModelContainer
 

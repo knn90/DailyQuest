@@ -3,7 +3,7 @@ import Foundation
 import Core
 @testable import Reminders
 
-@Suite("ReminderRequest(checklistItem:)")
+@Suite("ReminderRequest")
 struct ReminderRequestMappingTests {
     @Test("returns nil when the task has no cue time")
     func nilWhenNoCueTime() {
