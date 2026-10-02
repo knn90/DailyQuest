@@ -3,23 +3,23 @@ import Foundation
 @testable import Core
 
 @Suite("UserDefaultsPreferencesStore")
-struct PreferencesStoreTests {
-    private func makeDefaults(_ suite: String) -> UserDefaults {
-        let defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
-        return defaults
-    }
-
+struct UserDefaultsPreferencesStoreTests {
     @Test("hasOnboarded defaults to false when unset")
     func defaultsToFalse() {
-        let store = UserDefaultsPreferencesStore(defaults: makeDefaults(#function))
-        #expect(store.hasOnboarded == false)
+        let sut = makeSUT(defaults: makeDefaults(#function))
+
+        let hasOnboarded = sut.hasOnboarded
+
+        #expect(hasOnboarded == false)
     }
 
     @Test("setHasOnboarded(true) persists and reads back as true across store instances")
     func persistsTrue() {
         let defaults = makeDefaults(#function)
-        UserDefaultsPreferencesStore(defaults: defaults).setHasOnboarded(true)
+        let sut = makeSUT(defaults: defaults)
+
+        sut.setHasOnboarded(true)
+
         #expect(UserDefaultsPreferencesStore(defaults: defaults).hasOnboarded == true)
     }
 
@@ -28,13 +28,27 @@ struct PreferencesStoreTests {
     @Test("default init targets the shared App Group suite")
     func defaultInitUsesSharedSuite() {
         let key = "PreferencesStoreTests.\(UUID().uuidString)"
-        let store = UserDefaultsPreferencesStore()
-        defer { store.defaults.removeObject(forKey: key) }
+        let sut = makeSUT()
+        defer { sut.defaults.removeObject(forKey: key) }
 
-        store.defaults.set(true, forKey: key)
+        sut.defaults.set(true, forKey: key)
 
         // A fresh handle on the same suite sees the write; `.standard` does not.
         #expect(UserDefaults(suiteName: AppGroup.identifier)?.bool(forKey: key) == true)
         #expect(UserDefaults.standard.object(forKey: key) == nil)
+    }
+
+    // MARK: - Helpers
+
+    /// `nil` builds the store through its default init, which is what `defaultInitUsesSharedSuite` pins.
+    private func makeSUT(defaults: UserDefaults? = nil) -> UserDefaultsPreferencesStore {
+        guard let defaults else { return UserDefaultsPreferencesStore() }
+        return UserDefaultsPreferencesStore(defaults: defaults)
+    }
+
+    private func makeDefaults(_ suite: String) -> UserDefaults {
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        return defaults
     }
 }

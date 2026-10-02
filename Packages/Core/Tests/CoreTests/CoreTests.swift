@@ -1,6 +1,10 @@
 import Testing
 @testable import Core
 
-@Test func corePackageBuilds() {
-    #expect(Bool(true))
+@Suite("Core")
+struct CoreTests {
+    @Test("the Core module builds and links")
+    func corePackageBuilds() {
+        #expect(Bool(true))
+    }
 }

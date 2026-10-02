@@ -5,21 +5,26 @@ import SwiftData
 
 @MainActor
 @Suite("LocalChecklistItem")
-struct LocalChecklistItemRoundTripTests {
-    let container: ModelContainer
-
-    init() throws {
-        container = try ModelContainerFactory.make(inMemory: true)
-    }
-
+struct LocalChecklistItemTests {
     @Test("ChecklistItem round-trips through SwiftData", arguments: cases)
     func roundTrips(_ checklistItem: ChecklistItem) throws {
-        let context = container.mainContext
-        context.insert(LocalChecklistItem(from: checklistItem))
-        try context.save()
+        let (sut, container) = try makeSUT(from: checklistItem)
+        defer { withExtendedLifetime(container) {} }
 
-        let stored = try #require(try context.fetch(FetchDescriptor<LocalChecklistItem>()).first)
+        container.mainContext.insert(sut)
+        try container.mainContext.save()
+
+        let stored = try #require(try container.mainContext.fetch(FetchDescriptor<LocalChecklistItem>()).first)
         #expect(stored.toDomain() == checklistItem)
+    }
+
+    // MARK: - Helpers
+
+    /// Returns the container alongside the model so the test can keep it alive: a `mainContext`
+    /// whose container has been released can't be used.
+    private func makeSUT(from checklistItem: ChecklistItem) throws -> (sut: LocalChecklistItem, container: ModelContainer) {
+        let container = try ModelContainerFactory.make(inMemory: true)
+        return (LocalChecklistItem(from: checklistItem), container)
     }
 
     nonisolated(unsafe) static let cases: [ChecklistItem] = [
