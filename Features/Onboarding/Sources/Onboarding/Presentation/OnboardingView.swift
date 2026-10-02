@@ -17,7 +17,7 @@ public struct OnboardingView: View {
             Group {
                 switch viewModel.currentPage {
                 case 0:
-                    IdentityScreen(onContinue: { viewModel.advance(from: 0) })
+                    FramingScreen(onContinue: { viewModel.advance(from: 0) })
                 case 1:
                     PickChecklistItemsScreen(viewModel: viewModel)
                 default:
@@ -38,26 +38,26 @@ public struct OnboardingView: View {
     }
 }
 
-// MARK: - Screen 1: identity framing
+// MARK: - Screen 1: framing
 
-private struct IdentityScreen: View {
+private struct FramingScreen: View {
     @Environment(\.theme) private var theme
     let onContinue: () -> Void
 
     var body: some View {
         VStack(spacing: theme.spacing.xl) {
             Spacer()
-            Text("Small habits, big change")
+            Text(OnboardingCopy.framingTitle)
                 .font(theme.fonts.title)
                 .foregroundStyle(theme.colors.textPrimary)
                 .multilineTextAlignment(.center)
-            Text("You don't rise to your goals — you fall to your systems. Start by casting a vote for the person you want to become.")
+            Text(OnboardingCopy.framingMessage)
                 .font(theme.fonts.body)
                 .foregroundStyle(theme.colors.textSecondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
             Spacer()
-            PrimaryButton(title: "Continue", action: onContinue)
+            PrimaryButton(title: OnboardingCopy.continueButton, action: onContinue)
         }
         .padding(theme.spacing.lg)
     }
@@ -72,10 +72,10 @@ private struct PickChecklistItemsScreen: View {
     var body: some View {
         VStack(spacing: theme.spacing.lg) {
             VStack(spacing: theme.spacing.sm) {
-                Text("Pick your first habits")
+                Text(OnboardingCopy.pickerTitle)
                     .font(theme.fonts.title)
                     .foregroundStyle(theme.colors.textPrimary)
-                Text("Choose 1–3 to start. You can always add more later.")
+                Text(OnboardingCopy.pickerMessage)
                     .font(theme.fonts.caption)
                     .foregroundStyle(theme.colors.textSecondary)
                     .multilineTextAlignment(.center)
@@ -97,8 +97,8 @@ private struct PickChecklistItemsScreen: View {
             }
 
             HStack(spacing: theme.spacing.md) {
-                SecondaryButton(title: "Back") { viewModel.back() }
-                PrimaryButton(title: "Continue") { viewModel.advance(from: 1) }
+                SecondaryButton(title: OnboardingCopy.backButton) { viewModel.back() }
+                PrimaryButton(title: OnboardingCopy.continueButton) { viewModel.advance(from: 1) }
                     .disabled(!viewModel.canContinueFromPicker)
                     .opacity(viewModel.canContinueFromPicker ? 1 : 0.4)
             }
@@ -160,27 +160,27 @@ private struct PermissionScreen: View {
                 .font(.system(size: iconSize, weight: .semibold))
                 .foregroundStyle(theme.colors.textPrimary)
                 .accessibilityHidden(true)
-            Text("A gentle nudge?")
+            Text(OnboardingCopy.permissionTitle)
                 .font(theme.fonts.title)
                 .foregroundStyle(theme.colors.textPrimary)
-            Text("Reminders help you show up at the right moment. We'll only nudge you for the habits you chose.")
+            Text(OnboardingCopy.permissionMessage)
                 .font(theme.fonts.body)
                 .foregroundStyle(theme.colors.textSecondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
             if viewModel.completionFailed {
-                Text("Something went wrong saving your habits. Please try again.")
+                Text(OnboardingCopy.completionFailedMessage)
                     .font(theme.fonts.caption)
                     .foregroundStyle(theme.colors.error)
                     .multilineTextAlignment(.center)
             }
             Spacer()
             VStack(spacing: theme.spacing.md) {
-                PrimaryButton(title: "Allow reminders", action: onAllow)
-                SecondaryButton(title: "Maybe later", action: onSkip)
+                PrimaryButton(title: OnboardingCopy.allowRemindersButton, action: onAllow)
+                SecondaryButton(title: OnboardingCopy.skipRemindersButton, action: onSkip)
             }
             .disabled(viewModel.isCompleting)
-            SecondaryButton(title: "Back") { viewModel.back() }
+            SecondaryButton(title: OnboardingCopy.backButton) { viewModel.back() }
                 .disabled(viewModel.isCompleting)
                 .padding(.top, theme.spacing.sm)
         }
@@ -234,7 +234,7 @@ private struct PreviewReminders: OnboardingReminderScheduling {
     func schedule(for checklistItems: [ChecklistItem]) async {}
 }
 
-#Preview("Flow") {
+#Preview(OnboardingCopy.previewFlow) {
     OnboardingView(
         viewModel: OnboardingViewModel(service: PreviewOnboardingService(), reminders: PreviewReminders()),
         onFinish: {}
