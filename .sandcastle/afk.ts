@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import { defaultCap, describeHandoff, runAfkLoop, type Outcome } from "./loop/afk-loop.js";
 import { githubTracker } from "./loop/github-tracker.js";
 import { check, checkDocker, loadHostEnv } from "./loop/host.js";
+import { describeRevisionHandoff } from "./loop/revision.js";
 import { gitChangedFlag, sandcastleAgents } from "./loop/sandcastle-agents.js";
 import { xcodeHostTests } from "./loop/xcode-host-tests.js";
 
@@ -18,6 +19,12 @@ function report(outcome: Outcome): string {
   switch (outcome.kind) {
     case "handoff":
       return `handoff (${outcome.pullRequest ?? "no PR"}): ${describeHandoff(outcome).why}`;
+    case "revised":
+      return `PR #${outcome.pullRequest} revised, ${outcome.pushed ? "pushed" : "nothing to push"}`;
+    case "no-review-comments":
+      return `PR #${outcome.pullRequest}: no open review comments found`;
+    case "revision-handoff":
+      return `PR #${outcome.pullRequest} Revision handoff: ${describeRevisionHandoff(outcome).why}`;
     case "git-changed":
       return ".git changed, loop aborted";
     case "error":
@@ -28,5 +35,5 @@ function report(outcome: Outcome): string {
 }
 
 const outcomes = await runAfkLoop({ tracker: githubTracker, agents: sandcastleAgents, hostTests: xcodeHostTests, cap });
-if (outcomes.length === 0) console.log("No Eligible issue");
+if (outcomes.length === 0) console.log("No Revision PR or Eligible issue");
 for (const outcome of outcomes) console.log(`#${outcome.issue}: ${report(outcome)}`);
