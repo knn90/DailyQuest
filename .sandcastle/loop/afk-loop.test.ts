@@ -469,7 +469,7 @@ describe("runAfkLoop", () => {
       "Features/Today/Package.resolved",
       "DailyQuest.xcodeproj/project.pbxproj",
       "DailyQuest.xcworkspace/contents.xcworkspacedata",
-      "Features/Habit/.swiftpm/xcode/xcshareddata/xcschemes/Habit.xcscheme",
+      "Features/ChecklistItem/.swiftpm/xcode/xcshareddata/xcschemes/ChecklistItem.xcscheme",
       "Config/Debug.xcconfig",
       "scripts/bootstrap.sh",
       ".sandcastle/afk.ts",
