@@ -1,7 +1,7 @@
 import Testing
 import Foundation
 import Core
-@testable import Habit
+@testable import ChecklistItem
 
 @Suite("ChecklistItemDraft")
 struct ChecklistItemDraftTests {

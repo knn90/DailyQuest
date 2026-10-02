@@ -1,5 +1,5 @@
 import Testing
-@testable import Habit
+@testable import ChecklistItem
 
 @Suite("ChecklistItemCopy")
 struct ChecklistItemCopyTests {

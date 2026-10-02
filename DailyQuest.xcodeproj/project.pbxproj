@@ -17,7 +17,7 @@
 		A1000000000000000000A006 /* DebugSeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B006 /* DebugSeed.swift */; };
 		A1000000000000000000A008 /* ViewFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B008 /* ViewFactory.swift */; };
 		A1000000000000000000A009 /* Today in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000030002 /* Today */; };
-		A1000000000000000000A010 /* Habit in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000030003 /* Habit */; };
+		A1000000000000000000A010 /* ChecklistItem in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000030003 /* ChecklistItem */; };
 		A1000000000000000000A012 /* Reminders in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000030005 /* Reminders */; };
 		A1000000000000000000A013 /* Onboarding in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000030006 /* Onboarding */; };
 		A1000000000000000000A020 /* DailyQuestWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B010 /* DailyQuestWidget.swift */; };
@@ -73,7 +73,7 @@
 			files = (
 				A1000000000000000000A003 /* Core in Frameworks */,
 				A1000000000000000000A009 /* Today in Frameworks */,
-				A1000000000000000000A010 /* Habit in Frameworks */,
+				A1000000000000000000A010 /* ChecklistItem in Frameworks */,
 				A1000000000000000000A012 /* Reminders in Frameworks */,
 				A1000000000000000000A013 /* Onboarding in Frameworks */,
 			);
@@ -155,7 +155,7 @@
 			packageProductDependencies = (
 				A100000000000000000030001 /* Core */,
 				A100000000000000000030002 /* Today */,
-				A100000000000000000030003 /* Habit */,
+				A100000000000000000030003 /* ChecklistItem */,
 				A100000000000000000030005 /* Reminders */,
 				A100000000000000000030006 /* Onboarding */,
 			);
@@ -214,7 +214,7 @@
 			packageReferences = (
 				A100000000000000000040001 /* XCLocalSwiftPackageReference "Packages/Core" */,
 				A100000000000000000040002 /* XCLocalSwiftPackageReference "Features/Today" */,
-				A100000000000000000040003 /* XCLocalSwiftPackageReference "Features/Habit" */,
+				A100000000000000000040003 /* XCLocalSwiftPackageReference "Features/ChecklistItem" */,
 				A100000000000000000040005 /* XCLocalSwiftPackageReference "Features/Reminders" */,
 				A100000000000000000040006 /* XCLocalSwiftPackageReference "Features/Onboarding" */,
 			);
@@ -564,9 +564,9 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Features/Today;
 		};
-		A100000000000000000040003 /* XCLocalSwiftPackageReference "Features/Habit" */ = {
+		A100000000000000000040003 /* XCLocalSwiftPackageReference "Features/ChecklistItem" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = Features/Habit;
+			relativePath = Features/ChecklistItem;
 		};
 		A100000000000000000040005 /* XCLocalSwiftPackageReference "Features/Reminders" */ = {
 			isa = XCLocalSwiftPackageReference;
@@ -587,9 +587,9 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = Today;
 		};
-		A100000000000000000030003 /* Habit */ = {
+		A100000000000000000030003 /* ChecklistItem */ = {
 			isa = XCSwiftPackageProductDependency;
-			productName = Habit;
+			productName = ChecklistItem;
 		};
 		A100000000000000000030005 /* Reminders */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -1,5 +1,5 @@
 import Core
-import Habit
+import ChecklistItem
 import Onboarding
 import Reminders
 import SwiftData
