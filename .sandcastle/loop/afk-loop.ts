@@ -1,3 +1,17 @@
+import {
+  attemptBudget,
+  budgetSpentWhy,
+  diffGuardWhy,
+  dirtyFeedback,
+  guardedFilesDetails,
+  isGuarded,
+  lastAttemptDetails,
+  readyForAgent,
+  readyForHuman,
+  unchangedHeadFeedback,
+} from "./loop-rules.js";
+import { revise } from "./revision.js";
+
 export interface Issue {
   readonly number: number;
   readonly title: string;
@@ -24,12 +38,35 @@ export interface Relabel {
   readonly add?: string;
 }
 
+export interface RevisionPullRequest {
+  readonly number: number;
+  readonly branch: string;
+  readonly issue: Issue;
+  readonly revision: number;
+}
+
+export interface CommentLine {
+  readonly author: string;
+  readonly body: string;
+}
+
+export type ReviewComment = CommentLine & { readonly replies: readonly CommentLine[] } & (
+    | { readonly kind: "inline"; readonly thread: string; readonly path: string; readonly line?: number; readonly diffHunk: string }
+    | { readonly kind: "conversation" }
+  );
+
+export type NumberedComment = ReviewComment & { readonly id: string };
+
 export interface Tracker {
   backlog(): Promise<Backlog>;
+  revisionPullRequests(): Promise<RevisionPullRequest[]>;
+  reviewComments(pullRequest: number): Promise<ReviewComment[]>;
+  replyInThread(thread: string, body: string): Promise<void>;
+  resolveThread(thread: string): Promise<void>;
   pushBranch(branch: string): Promise<void>;
   openPullRequest(pullRequest: PullRequest): Promise<string>;
-  comment(issueNumber: number, body: string): Promise<void>;
-  relabel(issueNumber: number, relabel: Relabel): Promise<void>;
+  comment(issueOrPullRequest: number, body: string): Promise<void>;
+  relabel(issueOrPullRequest: number, relabel: Relabel): Promise<void>;
 }
 
 export interface LocalBranch {
@@ -44,20 +81,39 @@ export interface WorktreeState {
   readonly commitsAhead: number;
 }
 
-export interface AgentSession {
+export interface Session {
   readonly worktreePath: string;
   gitSnapshot(): Promise<string>;
-  implement(feedback?: string): Promise<void>;
-  review(feedback?: string): Promise<string>;
   inspect(): Promise<WorktreeState>;
   close(): Promise<void>;
   abandon(): Promise<void>;
 }
 
+export interface IssueSession extends Session {
+  implement(feedback?: string): Promise<void>;
+  review(feedback?: string): Promise<string>;
+}
+
+export interface RevisionRun {
+  readonly output: string;
+  readonly log: string;
+}
+
+export interface RevisionSession extends Session {
+  revise(feedback?: string): Promise<RevisionRun>;
+  discard(): Promise<void>;
+}
+
+export type RevisionStart =
+  | { readonly kind: "session"; readonly session: RevisionSession }
+  | { readonly kind: "hand-work" }
+  | { readonly kind: "merge-conflict"; readonly files: string[] };
+
 export interface Agents {
   localBranches(issueNumber: number): Promise<LocalBranch[]>;
   discardLeftover(branch: string): Promise<void>;
-  start(issue: Issue, branch: string): Promise<AgentSession>;
+  start(issue: Issue, branch: string): Promise<IssueSession>;
+  startRevision(pullRequest: RevisionPullRequest, comments: readonly NumberedComment[]): Promise<RevisionStart>;
 }
 
 export interface HostTestRunner {
@@ -77,10 +133,22 @@ export type HandoffOutcome = {
   | { readonly reason: "attempt-budget"; readonly hasCommits: boolean; readonly log: string; readonly rawLog?: string }
 );
 
+export type RevisionHandoffOutcome = {
+  readonly issue: number;
+  readonly kind: "revision-handoff";
+  readonly pullRequest: number;
+} & (
+  | { readonly reason: "merge-conflict" | "diff-guard"; readonly files: string[] }
+  | { readonly reason: "attempt-budget"; readonly log: string; readonly rawLog?: string }
+);
+
 export type Outcome =
   | { readonly issue: number; readonly kind: "pull-request"; readonly branch: string; readonly reviewLogs: string[] }
   | { readonly issue: number; readonly kind: "no-commits" }
   | HandoffOutcome
+  | { readonly issue: number; readonly kind: "revised"; readonly pullRequest: number; readonly pushed: boolean; readonly log: string }
+  | { readonly issue: number; readonly kind: "no-review-comments"; readonly pullRequest: number }
+  | RevisionHandoffOutcome
   | { readonly issue: number; readonly kind: "git-changed" }
   | { readonly issue: number; readonly kind: "local-branch"; readonly branch: string }
   | { readonly issue: number; readonly kind: "error"; readonly message: string };
@@ -93,13 +161,7 @@ export interface AfkLoopOptions {
 }
 
 export const defaultCap = 5;
-export const readyForAgent = "ready-for-agent";
-const readyForHuman = "ready-for-human";
 const priorities = ["priority:p0", "priority:p1", "priority:p2"];
-const attemptBudget = 3;
-export const dirtyFeedback = "Your last run left uncommitted changes. Commit all changes: the host only tests a clean HEAD.";
-const unchangedHeadFeedback = "Your last run made no new commits, so these failures still stand:";
-const maxFencedChars = 60_000;
 const implementedBy = "Implemented by the AFK loop's Implementer in Docker.";
 const reviewedBy = "Reviewed by the AFK loop's Reviewer in Docker; its fixes, if any, are on the branch.";
 
@@ -107,24 +169,37 @@ export function issueBranchPrefix(issueNumber: number): string {
   return `issue/${issueNumber}-`;
 }
 
+export function issueNumberOf(branch: string): number | undefined {
+  const issueNumber = branch.match(/^issue\/(\d+)-/)?.[1];
+  return issueNumber ? Number(issueNumber) : undefined;
+}
+
 export async function runAfkLoop(loop: AfkLoopOptions): Promise<Outcome[]> {
   const cap = loop.cap ?? defaultCap;
   const outcomes: Outcome[] = [];
-  const worked = () => outcomes.filter((o) => o.kind !== "local-branch").length;
+  const worked = () => outcomes.filter((o) => o.kind !== "local-branch" && o.kind !== "no-review-comments").length;
+  const revised = new Set<number>();
   while (worked() < cap) {
-    const seen = new Set(outcomes.map((o) => o.issue));
-    const issue = nextEligibleIssue(await loop.tracker.backlog(), seen);
+    const pullRequest = await nextRevisionPullRequest(loop.tracker, revised);
+    const issue = pullRequest?.issue ?? nextEligibleIssue(await loop.tracker.backlog(), outcomes);
     if (!issue) break;
-    const outcome = await work(issue, loop).catch(
-      (error: unknown): Outcome => ({ issue: issue.number, kind: "error", message: String(error) }),
-    );
+    const working = pullRequest ? revise(pullRequest, loop) : work(issue, loop);
+    const outcome = await working.catch((error: unknown): Outcome => ({ issue: issue.number, kind: "error", message: String(error) }));
     outcomes.push(outcome);
     if (outcome.kind === "error" || outcome.kind === "git-changed") break;
   }
   return outcomes;
 }
 
-function nextEligibleIssue(backlog: Backlog, seen: Set<number>): Issue | undefined {
+async function nextRevisionPullRequest(tracker: Tracker, revised: Set<number>): Promise<RevisionPullRequest | undefined> {
+  const pullRequests = await tracker.revisionPullRequests();
+  const next = pullRequests.filter((pullRequest) => !revised.has(pullRequest.number)).sort((a, b) => a.number - b.number)[0];
+  if (next) revised.add(next.number);
+  return next;
+}
+
+function nextEligibleIssue(backlog: Backlog, outcomes: readonly Outcome[]): Issue | undefined {
+  const seen = new Set(outcomes.map((o) => o.issue));
   const isEligible = (issue: Issue) =>
     issue.labels.includes(readyForAgent) &&
     issue.openBlockers === 0 &&
@@ -168,7 +243,7 @@ async function runSession(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> 
   }
 }
 
-async function spendAttempts(issue: Issue, branch: string, session: AgentSession, hostTests: HostTestRunner): Promise<Outcome> {
+async function spendAttempts(issue: Issue, branch: string, session: IssueSession, hostTests: HostTestRunner): Promise<Outcome> {
   let lastFailure: { head: string; log: string } | undefined;
   let feedback: string | undefined;
   let worktree: WorktreeState | undefined;
@@ -235,18 +310,6 @@ function lostCommitsFeedback(lastGreenHead: string): string {
   return `Your last run removed the branch's commits. Restore them: the last commit that passed the Host test run is ${lastGreenHead}.`;
 }
 
-function isGuarded(path: string): boolean {
-  const segments = path.split("/");
-  const file = segments.at(-1) ?? "";
-  return (
-    segments[0] === ".sandcastle" ||
-    segments[0] === ".github" ||
-    /^Package(@swift-[\d.]+)?\.(swift|resolved)$/.test(file) ||
-    [".pbxproj", ".xcconfig", ".sh"].some((extension) => file.endsWith(extension)) ||
-    segments.slice(0, -1).some((dir) => dir === ".swiftpm" || dir === "scripts" || dir.endsWith(".xcodeproj") || dir.endsWith(".xcworkspace"))
-  );
-}
-
 async function openPullRequest(issue: Issue, branch: string, reviewLogs: string[], tracker: Tracker) {
   await tracker.pushBranch(branch);
   await tracker.openPullRequest({
@@ -295,20 +358,19 @@ export function describeHandoff(handoff: HandoffOutcome): { why: string; details
   const { branch } = handoff;
   if (handoff.reason === "diff-guard") {
     return {
-      why: "the branch touches files the Diff guard protects, so the host won't test it",
-      details: `Guarded files:\n\n${fenced(handoff.files.join("\n"))}`,
+      why: diffGuardWhy,
+      details: guardedFilesDetails(handoff.files),
       keptLocal: `\`${branch}\` stays local until a human has read the guarded files.${
         handoff.lastGreenHead ? ` Before review, the Implementer's commit \`${handoff.lastGreenHead}\` passed the Host test run.` : ""
       }`,
     };
   }
-  const rawLog = handoff.rawLog ? ` (Host test run output filtered; raw log on the host: \`${handoff.rawLog}\`)` : "";
   const why = handoff.lastGreenHead
     ? `the Attempt budget (${attemptBudget}) ran out in review, after the Implementer's green Host test run (last green at \`${handoff.lastGreenHead}\`)`
-    : `the Attempt budget (${attemptBudget}) ran out without a green Host test run`;
+    : budgetSpentWhy;
   return {
     why,
-    details: `Feedback from the last Attempt${rawLog}:\n\n${fenced(handoff.log)}`,
+    details: lastAttemptDetails(handoff.log, handoff.rawLog),
     ...(handoff.hasCommits ? {} : { keptLocal: noCommitsNote(branch, handoff.lastGreenHead) }),
   };
 }
@@ -327,13 +389,6 @@ function requeueSteps(branch: string, pushed: boolean, hasPullRequest: boolean):
     `relabel the issue \`${readyForAgent}\``,
   ];
   return `To requeue for the loop: ${steps.join(", ")}.`;
-}
-
-function fenced(text: string): string {
-  const bounded = text.length > maxFencedChars ? `${text.slice(0, maxFencedChars)}\n… truncated` : text;
-  const longestBacktickRun = Math.max(2, ...(bounded.match(/`+/g) ?? []).map((run) => run.length));
-  const fence = "`".repeat(longestBacktickRun + 1);
-  return `${fence}text\n${bounded}\n${fence}`;
 }
 
 function summary(issue: Issue): string {
