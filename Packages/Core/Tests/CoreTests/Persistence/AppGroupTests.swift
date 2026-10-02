@@ -17,12 +17,19 @@ struct AppGroupTests {
     // group suite must NOT be visible in the standard domain.
     @Test("userDefaults writes to a domain separate from .standard")
     func userDefaultsIsSeparateDomain() {
+        let sut = makeSUT()
         let key = "AppGroupTests.\(UUID().uuidString)"
-        defer { AppGroup.userDefaults.removeObject(forKey: key) }
+        defer { sut.removeObject(forKey: key) }
 
-        AppGroup.userDefaults.set(true, forKey: key)
+        sut.set(true, forKey: key)
 
         #expect(UserDefaults.standard.object(forKey: key) == nil)
-        #expect(AppGroup.userDefaults.bool(forKey: key))
+        #expect(sut.bool(forKey: key))
+    }
+
+    // MARK: - Helpers
+
+    private func makeSUT() -> UserDefaults {
+        AppGroup.userDefaults
     }
 }

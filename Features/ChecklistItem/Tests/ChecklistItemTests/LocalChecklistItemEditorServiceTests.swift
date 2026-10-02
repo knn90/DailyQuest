@@ -9,25 +9,22 @@ struct LocalChecklistItemEditorServiceTests {
 
     @Test("create persists the task and returns it with a generated id and createdAt")
     func createPersistsChecklistItem() async throws {
-        let store = try makeStore()
         let id = UUID()
-        let recorder = SpyEventRecorder()
-        let service = makeService(store: store, id: id, now: day(0), onEvent: recorder.record)
-
+        let (sut, store, recorder) = try makeSUT(id: id, now: day(0))
         let draft = ChecklistItemDraft(
             title: "  Read  ",
             details: "Reader",
             schedule: .daily,
             cueTime: DateComponents(hour: 8, minute: 30)
         )
-        let created = try await service.create(draft)
+
+        let created = try await sut.create(draft)
 
         #expect(created.id == id)
         #expect(created.title == "Read") // trimmed
         #expect(created.details == "Reader")
         #expect(created.createdAt == day(0))
-
-        let stored = try #require(try await store.fetchChecklistItems(activeOn: day(0)).first)
+        let stored = try #require(try await store.fetchChecklistItems(activeOn: day(0), calendar: calendar).first)
         #expect(stored.id == id)
         #expect(stored.title == "Read")
         #expect(recorder.events == [.created(created)])
@@ -35,14 +32,13 @@ struct LocalChecklistItemEditorServiceTests {
 
     @Test("create throws a validation error and persists nothing for an invalid draft")
     func createRejectsInvalidDraft() async throws {
-        let store = try makeStore()
-        let recorder = SpyEventRecorder()
-        let service = makeService(store: store, now: day(0), onEvent: recorder.record)
+        let (sut, store, recorder) = try makeSUT(now: day(0))
 
         await #expect(throws: ChecklistItemValidationError.emptyTitle) {
-            try await service.create(ChecklistItemDraft(title: "   "))
+            try await sut.create(ChecklistItemDraft(title: "   "))
         }
-        #expect(try await store.fetchChecklistItems(activeOn: day(0)).isEmpty)
+
+        #expect(try await store.fetchChecklistItems(activeOn: day(0), calendar: calendar).isEmpty)
         #expect(recorder.events.isEmpty)
     }
 
@@ -50,20 +46,20 @@ struct LocalChecklistItemEditorServiceTests {
 
     @Test("fetch returns the previously created task")
     func fetchReturnsCreatedChecklistItem() async throws {
-        let store = try makeStore()
-        let service = makeService(store: store, now: day(0))
-        let created = try await service.create(ChecklistItemDraft(title: "Read", schedule: .daily))
+        let (sut, _, _) = try makeSUT(now: day(0))
+        let created = try await sut.create(ChecklistItemDraft(title: "Read", schedule: .daily))
 
-        let fetched = try await service.fetch(id: created.id)
+        let fetched = try await sut.fetch(id: created.id)
+
         #expect(fetched == created)
     }
 
     @Test("fetch returns nil when the task does not exist")
     func fetchReturnsNilForMissingChecklistItem() async throws {
-        let store = try makeStore()
-        let service = makeService(store: store, now: day(0))
+        let (sut, _, _) = try makeSUT(now: day(0))
 
-        let fetched = try await service.fetch(id: UUID())
+        let fetched = try await sut.fetch(id: UUID())
+
         #expect(fetched == nil)
     }
 
@@ -71,20 +67,18 @@ struct LocalChecklistItemEditorServiceTests {
 
     @Test("update persists changes and emits an updated event")
     func updatePersistsChanges() async throws {
-        let store = try makeStore()
-        let recorder = SpyEventRecorder()
-        let service = makeService(store: store, now: day(0), onEvent: recorder.record)
-        let original = try await service.create(ChecklistItemDraft(title: "Read", schedule: .daily))
-
+        let (sut, store, recorder) = try makeSUT(now: day(0))
+        let original = try await sut.create(ChecklistItemDraft(title: "Read", schedule: .daily))
         let edited = ChecklistItem(
             id: original.id,
             title: "Read more",
             schedule: .weekdays([.monday, .wednesday]),
             createdAt: original.createdAt
         )
-        try await service.update(edited)
 
-        let stored = try #require(try await store.fetchChecklistItems(activeOn: day(0)).first)
+        try await sut.update(edited)
+
+        let stored = try #require(try await store.fetchChecklistItems(activeOn: day(0), calendar: calendar).first)
         #expect(stored.title == "Read more")
         #expect(stored.schedule == .weekdays([.monday, .wednesday]))
         #expect(recorder.events == [.created(original), .updated(edited)])
@@ -92,14 +86,13 @@ struct LocalChecklistItemEditorServiceTests {
 
     @Test("update throws when the task does not exist")
     func updateThrowsForMissingChecklistItem() async throws {
-        let store = try makeStore()
-        let recorder = SpyEventRecorder()
-        let service = makeService(store: store, now: day(0), onEvent: recorder.record)
-
+        let (sut, _, recorder) = try makeSUT(now: day(0))
         let ghost = ChecklistItem(id: UUID(), title: "Ghost", schedule: .daily, createdAt: day(0))
+
         await #expect(throws: SwiftDataChecklistItemStore.StoreError.checklistItemNotFound) {
-            try await service.update(ghost)
+            try await sut.update(ghost)
         }
+
         #expect(recorder.events.isEmpty)
     }
 
@@ -107,26 +100,23 @@ struct LocalChecklistItemEditorServiceTests {
 
     @Test("archive removes the task from active results and emits an archived event")
     func archiveHidesChecklistItem() async throws {
-        let store = try makeStore()
-        let recorder = SpyEventRecorder()
-        let service = makeService(store: store, now: day(0), onEvent: recorder.record)
-        let checklistItem = try await service.create(ChecklistItemDraft(title: "Read", schedule: .daily))
+        let (sut, store, recorder) = try makeSUT(now: day(0))
+        let checklistItem = try await sut.create(ChecklistItemDraft(title: "Read", schedule: .daily))
 
-        try await service.archive(id: checklistItem.id)
+        try await sut.archive(id: checklistItem.id)
 
-        #expect(try await store.fetchChecklistItems(activeOn: day(0)).isEmpty)
+        #expect(try await store.fetchChecklistItems(activeOn: day(0), calendar: calendar).isEmpty)
         #expect(recorder.events == [.created(checklistItem), .archived(checklistItem.id)])
     }
 
     @Test("archive throws when the task does not exist")
     func archiveThrowsForMissingChecklistItem() async throws {
-        let store = try makeStore()
-        let recorder = SpyEventRecorder()
-        let service = makeService(store: store, now: day(0), onEvent: recorder.record)
+        let (sut, _, recorder) = try makeSUT(now: day(0))
 
         await #expect(throws: SwiftDataChecklistItemStore.StoreError.checklistItemNotFound) {
-            try await service.archive(id: UUID())
+            try await sut.archive(id: UUID())
         }
+
         #expect(recorder.events.isEmpty)
     }
 
@@ -134,12 +124,10 @@ struct LocalChecklistItemEditorServiceTests {
 
     @Test("delete removes the task and emits a deleted event")
     func deleteRemovesChecklistItem() async throws {
-        let store = try makeStore()
-        let recorder = SpyEventRecorder()
-        let service = makeService(store: store, now: day(0), onEvent: recorder.record)
-        let checklistItem = try await service.create(ChecklistItemDraft(title: "Junk", schedule: .daily))
+        let (sut, store, recorder) = try makeSUT(now: day(0))
+        let checklistItem = try await sut.create(ChecklistItemDraft(title: "Junk", schedule: .daily))
 
-        try await service.delete(id: checklistItem.id)
+        try await sut.delete(id: checklistItem.id)
 
         #expect(try await store.fetchChecklistItem(id: checklistItem.id) == nil)
         #expect(recorder.events == [.created(checklistItem), .deleted(checklistItem.id)])
@@ -147,30 +135,32 @@ struct LocalChecklistItemEditorServiceTests {
 
     @Test("delete throws when the task does not exist")
     func deleteThrowsForMissingChecklistItem() async throws {
-        let store = try makeStore()
-        let recorder = SpyEventRecorder()
-        let service = makeService(store: store, now: day(0), onEvent: recorder.record)
+        let (sut, _, recorder) = try makeSUT(now: day(0))
 
         await #expect(throws: SwiftDataChecklistItemStore.StoreError.checklistItemNotFound) {
-            try await service.delete(id: UUID())
+            try await sut.delete(id: UUID())
         }
+
         #expect(recorder.events.isEmpty)
     }
 
     // MARK: - Helpers
 
-    private func makeStore() throws -> SwiftDataChecklistItemStore {
+    private func makeSUT(
+        id: UUID = UUID(),
+        now: Date
+    ) throws -> (sut: LocalChecklistItemEditorService, store: SwiftDataChecklistItemStore, recorder: SpyEventRecorder) {
         let container = try ModelContainerFactory.make(inMemory: true)
-        return SwiftDataChecklistItemStore(modelContainer: container)
+        let store = SwiftDataChecklistItemStore(modelContainer: container)
+        let recorder = SpyEventRecorder()
+        let sut = LocalChecklistItemEditorService(store: store, now: { now }, makeID: { id }, onEvent: recorder.record)
+        return (sut, store, recorder)
     }
 
-    private func makeService(
-        store: SwiftDataChecklistItemStore,
-        id: UUID = UUID(),
-        now: Date,
-        onEvent: @escaping @Sendable (ChecklistItemEditorEvent) -> Void = { _ in }
-    ) -> LocalChecklistItemEditorService {
-        LocalChecklistItemEditorService(store: store, now: { now }, makeID: { id }, onEvent: onEvent)
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
     }
 
     /// 2024-01-01 00:00 UTC.

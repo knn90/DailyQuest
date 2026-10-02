@@ -11,7 +11,7 @@ struct UNNotificationReminderServiceTests {
     @Test("daily schedules one repeating trigger at the cue time with no weekday")
     func dailySchedulesSingleRepeatingTrigger() async throws {
         let spy = SpyNotificationScheduler()
-        let service = UNNotificationReminderService(scheduler: spy)
+        let sut = makeSUT(scheduler: spy)
         let id = UUID()
         let request = ReminderRequest(
             checklistItemId: id,
@@ -21,7 +21,7 @@ struct UNNotificationReminderServiceTests {
             cueTime: DateComponents(hour: 8, minute: 30)
         )
 
-        try await service.schedule(request)
+        try await sut.schedule(request)
 
         #expect(spy.added.count == 1)
         let notification = try #require(spy.added.first)
@@ -61,9 +61,9 @@ struct UNNotificationReminderServiceTests {
     func emptyWeekdaysSchedulesNothing() async throws {
         let id = UUID()
         let spy = SpyNotificationScheduler(pending: ["reminder.\(id.uuidString).daily"])
-        let service = UNNotificationReminderService(scheduler: spy)
+        let sut = makeSUT(scheduler: spy)
 
-        try await service.schedule(
+        try await sut.schedule(
             ReminderRequest(checklistItemId: id, title: "Read", body: "One page", schedule: .weekdays([]), cueTime: DateComponents(hour: 8, minute: 0))
         )
 
@@ -76,7 +76,7 @@ struct UNNotificationReminderServiceTests {
     @Test("weekdays schedules one repeating trigger per selected day")
     func weekdaysSchedulesOneTriggerPerDay() async throws {
         let spy = SpyNotificationScheduler()
-        let service = UNNotificationReminderService(scheduler: spy)
+        let sut = makeSUT(scheduler: spy)
         let id = UUID()
         let request = ReminderRequest(
             checklistItemId: id,
@@ -86,7 +86,7 @@ struct UNNotificationReminderServiceTests {
             cueTime: DateComponents(hour: 7, minute: 0)
         )
 
-        try await service.schedule(request)
+        try await sut.schedule(request)
 
         // monday=2, wednesday=4, friday=6 (Calendar weekday: 1=Sunday)
         #expect(spy.added.map(\.identifier) == [
@@ -114,9 +114,9 @@ struct UNNotificationReminderServiceTests {
             "reminder.\(id.uuidString).daily",
             "reminder.\(id.uuidString).wd2",
         ])
-        let service = UNNotificationReminderService(scheduler: spy)
+        let sut = makeSUT(scheduler: spy)
 
-        try await service.schedule(
+        try await sut.schedule(
             ReminderRequest(checklistItemId: id, title: "Read", body: "One page", schedule: .daily, cueTime: DateComponents(hour: 9, minute: 0))
         )
 
@@ -135,9 +135,9 @@ struct UNNotificationReminderServiceTests {
             "reminder.\(id.uuidString).wd4",
             "reminder.\(id.uuidString).wd6",
         ])
-        let service = UNNotificationReminderService(scheduler: spy)
+        let sut = makeSUT(scheduler: spy)
 
-        try await service.schedule(
+        try await sut.schedule(
             ReminderRequest(checklistItemId: id, title: "Read", body: "One page", schedule: .daily, cueTime: DateComponents(hour: 9, minute: 0))
         )
 
@@ -160,9 +160,9 @@ struct UNNotificationReminderServiceTests {
             "reminder.\(checklistItemA.uuidString).wd2",
             "reminder.\(checklistItemB.uuidString).daily",
         ])
-        let service = UNNotificationReminderService(scheduler: spy)
+        let sut = makeSUT(scheduler: spy)
 
-        await service.cancel(checklistItemId: checklistItemA)
+        await sut.cancel(checklistItemId: checklistItemA)
 
         #expect(Set(spy.removed) == [
             "reminder.\(checklistItemA.uuidString).daily",
@@ -181,9 +181,11 @@ struct UNNotificationReminderServiceTests {
             "reminder.\(id.uuidString).wd2",
             "some.other.notification",
         ])
-        let service = UNNotificationReminderService(scheduler: spy)
+        let sut = makeSUT(scheduler: spy)
 
-        #expect(await service.pendingCount() == 2)
+        let count = await sut.pendingCount()
+
+        #expect(count == 2)
     }
 
     // MARK: - requestAuthorization
@@ -191,9 +193,9 @@ struct UNNotificationReminderServiceTests {
     @Test("requestAuthorization forwards alert/sound/badge and returns the grant result")
     func requestAuthorizationForwardsOptionsAndReturnsGrant() async throws {
         let spy = SpyNotificationScheduler(authorizationGranted: false)
-        let service = UNNotificationReminderService(scheduler: spy)
+        let sut = makeSUT(scheduler: spy)
 
-        let granted = try await service.requestAuthorization()
+        let granted = try await sut.requestAuthorization()
 
         #expect(granted == false)
         #expect(spy.requestedOptions == [.alert, .sound, .badge])

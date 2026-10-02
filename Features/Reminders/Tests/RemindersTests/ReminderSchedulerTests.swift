@@ -7,11 +7,10 @@ import Core
 struct ReminderSchedulerTests {
     @Test("schedule(for:) schedules the mapped request when the task has a cue time")
     func scheduleWithCueSchedules() async throws {
-        let spy = SpyReminderService()
-        let scheduler = ReminderScheduler(service: spy)
+        let (sut, spy) = makeSUT()
         let checklistItem = makeChecklistItem(title: "Read", cueTime: DateComponents(hour: 8, minute: 0))
 
-        await scheduler.schedule(for: checklistItem)
+        await sut.schedule(for: checklistItem)
 
         #expect(spy.scheduledRequests == [try #require(ReminderRequest(checklistItem: checklistItem))])
         #expect(spy.cancelledChecklistItemIds.isEmpty)
@@ -19,11 +18,10 @@ struct ReminderSchedulerTests {
 
     @Test("schedule(for:) cancels instead when the task has no cue time")
     func scheduleWithoutCueCancels() async {
-        let spy = SpyReminderService()
-        let scheduler = ReminderScheduler(service: spy)
+        let (sut, spy) = makeSUT()
         let checklistItem = makeChecklistItem(title: "Read", cueTime: nil)
 
-        await scheduler.schedule(for: checklistItem)
+        await sut.schedule(for: checklistItem)
 
         #expect(spy.scheduledRequests.isEmpty)
         #expect(spy.cancelledChecklistItemIds == [checklistItem.id])
@@ -31,23 +29,21 @@ struct ReminderSchedulerTests {
 
     @Test("cancel(checklistItemId:) forwards to the service")
     func cancelForwards() async {
-        let spy = SpyReminderService()
-        let scheduler = ReminderScheduler(service: spy)
+        let (sut, spy) = makeSUT()
         let id = UUID()
 
-        await scheduler.cancel(checklistItemId: id)
+        await sut.cancel(checklistItemId: id)
 
         #expect(spy.cancelledChecklistItemIds == [id])
     }
 
     @Test("rescheduleAll schedules cued tasks and cancels cue-less ones")
     func rescheduleAllMixed() async {
-        let spy = SpyReminderService()
-        let scheduler = ReminderScheduler(service: spy)
+        let (sut, spy) = makeSUT()
         let cued = makeChecklistItem(title: "Read", cueTime: DateComponents(hour: 8, minute: 0))
         let cueless = makeChecklistItem(title: "Stretch", cueTime: nil)
 
-        await scheduler.rescheduleAll(for: [cued, cueless])
+        await sut.rescheduleAll(for: [cued, cueless])
 
         #expect(spy.scheduledRequests.map(\.checklistItemId) == [cued.id])
         #expect(spy.cancelledChecklistItemIds == [cueless.id])
@@ -55,19 +51,30 @@ struct ReminderSchedulerTests {
 
     @Test("requestAuthorization returns the service result")
     func requestAuthorizationReturnsResult() async {
-        let spy = SpyReminderService(authResult: .success(true))
-        let scheduler = ReminderScheduler(service: spy)
+        let (sut, spy) = makeSUT(authResult: .success(true))
 
-        #expect(await scheduler.requestAuthorization() == true)
+        let granted = await sut.requestAuthorization()
+
+        #expect(granted == true)
         #expect(spy.authorizationCallCount == 1)
     }
 
     @Test("requestAuthorization returns false when the service throws")
     func requestAuthorizationFalseOnThrow() async {
-        let spy = SpyReminderService(authResult: .failure(SpyError.denied))
-        let scheduler = ReminderScheduler(service: spy)
+        let (sut, _) = makeSUT(authResult: .failure(SpyError.denied))
 
-        #expect(await scheduler.requestAuthorization() == false)
+        let granted = await sut.requestAuthorization()
+
+        #expect(granted == false)
+    }
+
+    // MARK: - Helpers
+
+    private func makeSUT(
+        authResult: Result<Bool, Error> = .success(true)
+    ) -> (sut: ReminderScheduler, spy: SpyReminderService) {
+        let spy = SpyReminderService(authResult: authResult)
+        return (ReminderScheduler(service: spy), spy)
     }
 
     private func makeChecklistItem(title: String, cueTime: DateComponents?) -> ChecklistItem {

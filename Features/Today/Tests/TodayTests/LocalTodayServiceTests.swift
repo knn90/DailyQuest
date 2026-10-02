@@ -10,9 +10,11 @@ struct LocalTodayServiceTests {
     @Test("returns no tasks when the store is empty")
     func emptyStore() async throws {
         let store = try makeStore()
-        let service = makeService(store: store, today: day(4))
+        let sut = makeSUT(store: store, today: day(4))
 
-        #expect(await service.todaysSnapshot().dueToday.isEmpty)
+        let snapshot = await sut.todaysSnapshot()
+
+        #expect(snapshot.dueToday.isEmpty)
     }
 
     @Test("a task not scheduled today is absent from the due list but present off-schedule")
@@ -20,9 +22,10 @@ struct LocalTodayServiceTests {
         let store = try makeStore()
         let mondayOnly = makeChecklistItem(schedule: .weekdays([.monday]), createdAt: day(0))
         try await store.insert(mondayOnly)
-        let service = makeService(store: store, today: day(4)) // Friday
+        let sut = makeSUT(store: store, today: day(4)) // Friday
 
-        let snapshot = await service.todaysSnapshot()
+        let snapshot = await sut.todaysSnapshot()
+
         #expect(snapshot.dueToday.isEmpty)
         #expect(snapshot.notScheduledToday.map(\.id) == [mondayOnly.id])
     }
@@ -34,9 +37,10 @@ struct LocalTodayServiceTests {
         let off = makeChecklistItem(schedule: .weekdays([.monday]), createdAt: day(0), title: "Off")
         try await store.insert(due)
         try await store.insert(off)
-        let service = makeService(store: store, today: day(4)) // Friday
+        let sut = makeSUT(store: store, today: day(4)) // Friday
 
-        let snapshot = await service.todaysSnapshot()
+        let snapshot = await sut.todaysSnapshot()
+
         #expect(snapshot.dueToday.map(\.id) == [due.id])
         #expect(snapshot.notScheduledToday.map(\.id) == [off.id])
     }
@@ -52,9 +56,10 @@ struct LocalTodayServiceTests {
         let untimedB = makeChecklistItem(schedule: .weekdays([.monday]), createdAt: day(0), title: "Brush teeth", cueTime: nil)
         let untimedA = makeChecklistItem(schedule: .weekdays([.monday]), createdAt: day(0), title: "Apple", cueTime: nil)
         for entry in [evening, untimedB, morning, untimedA] { try await store.insert(entry) }
-        let service = makeService(store: store, today: day(4)) // Friday
+        let sut = makeSUT(store: store, today: day(4)) // Friday
 
-        let titles = await service.todaysSnapshot().notScheduledToday.map(\.title)
+        let titles = await sut.todaysSnapshot().notScheduledToday.map(\.title)
+
         #expect(titles == ["Morning run", "Read", "Apple", "Brush teeth"])
     }
 
@@ -67,9 +72,11 @@ struct LocalTodayServiceTests {
         for offset in [0, 3] { // the Monday and Thursday in range
             try await store.insertCompletion(ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(offset)))
         }
-        let service = makeService(store: store, today: day(5)) // Saturday
+        let sut = makeSUT(store: store, today: day(5)) // Saturday
 
-        let off = try #require(await service.todaysSnapshot().notScheduledToday.first)
+        let snapshot = await sut.todaysSnapshot()
+
+        let off = try #require(snapshot.notScheduledToday.first)
         #expect(off.currentStreak == 2) // Monday + Thursday, both scheduled+completed
     }
 
@@ -80,9 +87,11 @@ struct LocalTodayServiceTests {
         let checklistItem = makeChecklistItem(schedule: .weekdays([.monday, .thursday]), createdAt: day(0))
         try await store.insert(checklistItem)
         try await store.insertCompletion(ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(0))) // Monday only
-        let service = makeService(store: store, today: day(5)) // Saturday
+        let sut = makeSUT(store: store, today: day(5)) // Saturday
 
-        let off = try #require(await service.todaysSnapshot().notScheduledToday.first)
+        let snapshot = await sut.todaysSnapshot()
+
+        let off = try #require(snapshot.notScheduledToday.first)
         #expect(off.currentStreak == 0)
     }
 
@@ -98,9 +107,11 @@ struct LocalTodayServiceTests {
                 ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(offset))
             )
         }
-        let service = makeService(store: store, today: day(4))
+        let sut = makeSUT(store: store, today: day(4))
 
-        let today = try #require(await service.todaysSnapshot().dueToday.first)
+        let snapshot = await sut.todaysSnapshot()
+
+        let today = try #require(snapshot.dueToday.first)
         #expect(today.isCompletedToday)
         #expect(today.currentStreak == 5)
         #expect(!today.missedYesterday)
@@ -118,9 +129,10 @@ struct LocalTodayServiceTests {
         try await store.insertCompletion(
             ChecklistItemCompletion(id: UUID(), checklistItemId: done.id, date: day(4))
         )
-        let service = makeService(store: store, today: day(4))
+        let sut = makeSUT(store: store, today: day(4))
 
-        let checklistItems = await service.todaysSnapshot().dueToday
+        let checklistItems = await sut.todaysSnapshot().dueToday
+
         let doneToday = try #require(checklistItems.first { $0.id == done.id })
         let pendingToday = try #require(checklistItems.first { $0.id == pending.id })
         #expect(doneToday.isCompletedToday)
@@ -136,9 +148,11 @@ struct LocalTodayServiceTests {
         try await store.insert(checklistItem)
         try await store.insertCompletion(ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(2)))
         try await store.insertCompletion(ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(3)))
-        let service = makeService(store: store, today: day(4))
+        let sut = makeSUT(store: store, today: day(4))
 
-        let today = try #require(await service.todaysSnapshot().dueToday.first)
+        let snapshot = await sut.todaysSnapshot()
+
+        let today = try #require(snapshot.dueToday.first)
         #expect(!today.isCompletedToday)
         #expect(today.currentStreak == 2)
     }
@@ -150,9 +164,11 @@ struct LocalTodayServiceTests {
         let store = try makeStore()
         let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
         try await store.insert(checklistItem)
-        let service = makeService(store: store, today: day(4))
+        let sut = makeSUT(store: store, today: day(4))
 
-        let today = try #require(await service.todaysSnapshot().dueToday.first)
+        let snapshot = await sut.todaysSnapshot()
+
+        let today = try #require(snapshot.dueToday.first)
         #expect(today.missedYesterday)
         #expect(today.currentStreak == 0)
     }
@@ -163,9 +179,11 @@ struct LocalTodayServiceTests {
         let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
         try await store.insert(checklistItem)
         try await store.insertCompletion(ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(3)))
-        let service = makeService(store: store, today: day(4))
+        let sut = makeSUT(store: store, today: day(4))
 
-        let today = try #require(await service.todaysSnapshot().dueToday.first)
+        let snapshot = await sut.todaysSnapshot()
+
+        let today = try #require(snapshot.dueToday.first)
         #expect(!today.missedYesterday)
     }
 
@@ -174,9 +192,11 @@ struct LocalTodayServiceTests {
         let store = try makeStore()
         let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(4))
         try await store.insert(checklistItem)
-        let service = makeService(store: store, today: day(4))
+        let sut = makeSUT(store: store, today: day(4))
 
-        let today = try #require(await service.todaysSnapshot().dueToday.first)
+        let snapshot = await sut.todaysSnapshot()
+
+        let today = try #require(snapshot.dueToday.first)
         #expect(!today.missedYesterday)
         #expect(today.currentStreak == 0)
     }
@@ -193,9 +213,11 @@ struct LocalTodayServiceTests {
                 ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(offset))
             )
         }
-        let service = makeService(store: store, today: day(4)) // Friday
+        let sut = makeSUT(store: store, today: day(4)) // Friday
 
-        let today = try #require(await service.todaysSnapshot().dueToday.first)
+        let snapshot = await sut.todaysSnapshot()
+
+        let today = try #require(snapshot.dueToday.first)
         #expect(today.isCompletedToday)
         #expect(today.currentStreak == 3)
         #expect(!today.missedYesterday) // Thursday is unscheduled
@@ -206,9 +228,11 @@ struct LocalTodayServiceTests {
         let store = try makeStore()
         let checklistItem = makeChecklistItem(schedule: .weekdays([.thursday, .friday]), createdAt: day(0))
         try await store.insert(checklistItem)
-        let service = makeService(store: store, today: day(4)) // Friday, Thursday skipped
+        let sut = makeSUT(store: store, today: day(4)) // Friday, Thursday skipped
 
-        let today = try #require(await service.todaysSnapshot().dueToday.first)
+        let snapshot = await sut.todaysSnapshot()
+
+        let today = try #require(snapshot.dueToday.first)
         #expect(today.missedYesterday)
     }
 
@@ -217,9 +241,11 @@ struct LocalTodayServiceTests {
         let store = try makeStore()
         let checklistItem = makeChecklistItem(schedule: .weekdays([.monday, .friday]), createdAt: day(0))
         try await store.insert(checklistItem)
-        let service = makeService(store: store, today: day(4)) // Friday, Thursday unscheduled
+        let sut = makeSUT(store: store, today: day(4)) // Friday, Thursday unscheduled
 
-        let today = try #require(await service.todaysSnapshot().dueToday.first)
+        let snapshot = await sut.todaysSnapshot()
+
+        let today = try #require(snapshot.dueToday.first)
         #expect(!today.missedYesterday)
     }
 
@@ -238,9 +264,11 @@ struct LocalTodayServiceTests {
             ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(3).addingTimeInterval(84_600))
         )
         // "Now" is one minute before midnight on Friday.
-        let service = makeService(store: store, now: day(4).addingTimeInterval(86_340))
+        let sut = makeSUT(store: store, now: day(4).addingTimeInterval(86_340))
 
-        let today = try #require(await service.todaysSnapshot().dueToday.first)
+        let snapshot = await sut.todaysSnapshot()
+
+        let today = try #require(snapshot.dueToday.first)
         #expect(today.isCompletedToday)
         #expect(today.currentStreak == 2)
         #expect(!today.missedYesterday)
@@ -259,9 +287,10 @@ struct LocalTodayServiceTests {
         try await store.insert(untimedB)
         try await store.insert(morning)
         try await store.insert(untimedA)
-        let service = makeService(store: store, today: day(4))
+        let sut = makeSUT(store: store, today: day(4))
 
-        let titles = await service.todaysSnapshot().dueToday.map(\.title)
+        let titles = await sut.todaysSnapshot().dueToday.map(\.title)
+
         #expect(titles == ["Morning run", "Read", "Apple", "Brush teeth"])
     }
 
@@ -269,9 +298,11 @@ struct LocalTodayServiceTests {
     func propagatesCueTime() async throws {
         let store = try makeStore()
         try await store.insert(checklistItem(title: "Read", cueTime: DateComponents(hour: 8, minute: 30)))
-        let service = makeService(store: store, today: day(4))
+        let sut = makeSUT(store: store, today: day(4))
 
-        let today = try #require(await service.todaysSnapshot().dueToday.first)
+        let snapshot = await sut.todaysSnapshot()
+
+        let today = try #require(snapshot.dueToday.first)
         #expect(today.cueTime?.hour == 8)
         #expect(today.cueTime?.minute == 30)
     }
@@ -283,15 +314,17 @@ struct LocalTodayServiceTests {
         let store = try makeStore()
         let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(4))
         try await store.insert(checklistItem)
-        let service = makeService(store: store, today: day(4))
+        let sut = makeSUT(store: store, today: day(4))
 
-        await service.toggleCompletion(checklistItemId: checklistItem.id)
-        var today = try #require(await service.todaysSnapshot().dueToday.first)
+        await sut.toggleCompletion(checklistItemId: checklistItem.id)
+
+        var today = try #require(await sut.todaysSnapshot().dueToday.first)
         #expect(today.isCompletedToday)
         #expect(today.currentStreak == 1)
 
-        await service.toggleCompletion(checklistItemId: checklistItem.id)
-        today = try #require(await service.todaysSnapshot().dueToday.first)
+        await sut.toggleCompletion(checklistItemId: checklistItem.id)
+
+        today = try #require(await sut.todaysSnapshot().dueToday.first)
         #expect(!today.isCompletedToday)
         #expect(today.currentStreak == 0)
     }
@@ -303,9 +336,10 @@ struct LocalTodayServiceTests {
         try await store.insert(checklistItem)
 
         await confirmation("onCompletionChanged fires per toggle", expectedCount: 2) { changed in
-            let service = makeService(store: store, today: day(4), onCompletionChanged: { changed() })
-            await service.toggleCompletion(checklistItemId: checklistItem.id) // insert
-            await service.toggleCompletion(checklistItemId: checklistItem.id) // delete
+            let sut = makeSUT(store: store, today: day(4), onCompletionChanged: { changed() })
+
+            await sut.toggleCompletion(checklistItemId: checklistItem.id) // insert
+            await sut.toggleCompletion(checklistItemId: checklistItem.id) // delete
         }
     }
 
@@ -314,8 +348,9 @@ struct LocalTodayServiceTests {
         let store = try makeStore()
 
         await confirmation("no widget refresh for a no-op toggle", expectedCount: 0) { changed in
-            let service = makeService(store: store, today: day(4), onCompletionChanged: { changed() })
-            await service.toggleCompletion(checklistItemId: UUID())
+            let sut = makeSUT(store: store, today: day(4), onCompletionChanged: { changed() })
+
+            await sut.toggleCompletion(checklistItemId: UUID())
         }
     }
 
@@ -327,11 +362,11 @@ struct LocalTodayServiceTests {
         try await store.insertCompletion(
             ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(4).addingTimeInterval(45_000))
         )
-        let service = makeService(store: store, now: day(4).addingTimeInterval(86_340))
+        let sut = makeSUT(store: store, now: day(4).addingTimeInterval(86_340))
 
-        await service.toggleCompletion(checklistItemId: checklistItem.id)
+        await sut.toggleCompletion(checklistItemId: checklistItem.id)
 
-        let today = try #require(await service.todaysSnapshot().dueToday.first)
+        let today = try #require(await sut.todaysSnapshot().dueToday.first)
         #expect(!today.isCompletedToday)
     }
 
@@ -355,19 +390,19 @@ struct LocalTodayServiceTests {
         ChecklistItem(id: UUID(), title: title, schedule: .daily, cueTime: cueTime, createdAt: day(0))
     }
 
-    private func makeService(
+    private func makeSUT(
         store: SwiftDataChecklistItemStore,
         today: Date,
         onCompletionChanged: (@Sendable () -> Void)? = nil
     ) -> LocalTodayService {
-        makeService(
+        makeSUT(
             store: store,
             now: today.addingTimeInterval(43_200), // noon
             onCompletionChanged: onCompletionChanged
         )
     }
 
-    private func makeService(
+    private func makeSUT(
         store: SwiftDataChecklistItemStore,
         now: Date,
         onCompletionChanged: (@Sendable () -> Void)? = nil

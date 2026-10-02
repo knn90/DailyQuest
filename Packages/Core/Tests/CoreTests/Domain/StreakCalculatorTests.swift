@@ -4,84 +4,130 @@ import Foundation
 
 @Suite("StreakCalculator")
 struct StreakCalculatorTests {
-    private let sut = StreakCalculator()
-
     @Test("empty history has no streak")
     func emptyHistory() {
-        #expect(sut.currentStreak(completedDays: [], schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar) == 0)
-        #expect(sut.bestStreak(completedDays: [], schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar) == 0)
+        let sut = makeSUT()
+
+        let current = sut.currentStreak(completedDays: [], schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar)
+        let best = sut.bestStreak(completedDays: [], schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar)
+
+        #expect(current == 0)
+        #expect(best == 0)
     }
 
     @Test("daily: counts consecutive completed days up to today")
     func dailyConsecutive() {
+        let sut = makeSUT()
         let done: Set<Date> = [day(2), day(3), day(4)]
-        #expect(sut.currentStreak(completedDays: done, schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar) == 3)
+
+        let current = sut.currentStreak(completedDays: done, schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar)
+
+        #expect(current == 3)
     }
 
     @Test("an incomplete today does not break the running streak")
     func incompleteTodayKeepsStreak() {
+        let sut = makeSUT()
         let done: Set<Date> = [day(2), day(3)]
-        #expect(sut.currentStreak(completedDays: done, schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar) == 2)
+
+        let current = sut.currentStreak(completedDays: done, schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar)
+
+        #expect(current == 2)
     }
 
     @Test("daily: a missed scheduled day breaks the streak")
     func missedDailyBreaks() {
+        let sut = makeSUT()
         // day 4 done, day 3 missed → only today counts
         let done: Set<Date> = [day(2), day(4)]
-        #expect(sut.currentStreak(completedDays: done, schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar) == 1)
+
+        let current = sut.currentStreak(completedDays: done, schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar)
+
+        #expect(current == 1)
     }
 
     @Test("weekday-only: unscheduled days between scheduled days don't break the streak")
     func weekdayUnscheduledGap() {
+        let sut = makeSUT()
         // Mon/Wed/Fri schedule completed on Mon(0), Wed(2), Fri(4); Tue/Thu unscheduled.
         let done: Set<Date> = [day(0), day(2), day(4)]
         let schedule = Schedule.weekdays([.monday, .wednesday, .friday])
-        #expect(sut.currentStreak(completedDays: done, schedule: schedule, asOf: day(4), createdAt: day(0), calendar: calendar) == 3)
+
+        let current = sut.currentStreak(completedDays: done, schedule: schedule, asOf: day(4), createdAt: day(0), calendar: calendar)
+
+        #expect(current == 3)
     }
 
     @Test("weekday-only: streak continues across the weekend gap")
     func weekdayWeekendGap() {
+        let sut = makeSUT()
         // Mon–Fri schedule, created Fri(4); completed Fri(4) and the next Mon(7). Sat/Sun unscheduled.
         let done: Set<Date> = [day(4), day(7)]
         let schedule = Schedule.weekdays([.monday, .tuesday, .wednesday, .thursday, .friday])
-        #expect(sut.currentStreak(completedDays: done, schedule: schedule, asOf: day(7), createdAt: day(4), calendar: calendar) == 2)
+
+        let current = sut.currentStreak(completedDays: done, schedule: schedule, asOf: day(7), createdAt: day(4), calendar: calendar)
+
+        #expect(current == 2)
     }
 
     @Test("weekday-only evaluated on an unscheduled day still counts prior scheduled completions")
     func weekdayOnUnscheduledDay() {
+        let sut = makeSUT()
         // Mon/Wed/Fri task evaluated on Thursday(3, unscheduled); completed Mon(0), Wed(2).
         let done: Set<Date> = [day(0), day(2)]
         let schedule = Schedule.weekdays([.monday, .wednesday, .friday])
-        #expect(sut.currentStreak(completedDays: done, schedule: schedule, asOf: day(3), createdAt: day(0), calendar: calendar) == 2)
+
+        let current = sut.currentStreak(completedDays: done, schedule: schedule, asOf: day(3), createdAt: day(0), calendar: calendar)
+
+        #expect(current == 2)
     }
 
     @Test("bestStreak returns the longest historical run, independent of the current streak")
     func bestStreakLongestRun() {
+        let sut = makeSUT()
         // daily, created day(0), asOf day(7). Runs: [0,1,2]=3, [4]=1, [6,7]=2.
         let done: Set<Date> = [day(0), day(1), day(2), day(4), day(6), day(7)]
-        #expect(sut.bestStreak(completedDays: done, schedule: .daily, asOf: day(7), createdAt: day(0), calendar: calendar) == 3)
-        #expect(sut.currentStreak(completedDays: done, schedule: .daily, asOf: day(7), createdAt: day(0), calendar: calendar) == 2)
+
+        let best = sut.bestStreak(completedDays: done, schedule: .daily, asOf: day(7), createdAt: day(0), calendar: calendar)
+        let current = sut.currentStreak(completedDays: done, schedule: .daily, asOf: day(7), createdAt: day(0), calendar: calendar)
+
+        #expect(best == 3)
+        #expect(current == 2)
     }
 
     @Test("bestStreak counts a weekday-only schedule across the weekend gap, breaking on a missed scheduled day")
     func bestStreakWeekdayOnly() {
+        let sut = makeSUT()
         // Mon/Wed/Fri schedule. Completed wk1 Mon(0),Wed(2),Fri(4); skip wk2 Mon(7); Wed(9),Fri(11).
         let schedule = Schedule.weekdays([.monday, .wednesday, .friday])
         let done: Set<Date> = [day(0), day(2), day(4), day(9), day(11)]
+
+        let best = sut.bestStreak(completedDays: done, schedule: schedule, asOf: day(11), createdAt: day(0), calendar: calendar)
+        let current = sut.currentStreak(completedDays: done, schedule: schedule, asOf: day(11), createdAt: day(0), calendar: calendar)
+
         // Runs over scheduled days: [Mon0,Wed2,Fri4]=3, then Mon7 missed → break, [Wed9,Fri11]=2.
-        #expect(sut.bestStreak(completedDays: done, schedule: schedule, asOf: day(11), createdAt: day(0), calendar: calendar) == 3)
-        #expect(sut.currentStreak(completedDays: done, schedule: schedule, asOf: day(11), createdAt: day(0), calendar: calendar) == 2)
+        #expect(best == 3)
+        #expect(current == 2)
     }
 
     @Test("bestStreak includes the current run when it is the longest")
     func bestStreakEqualsCurrentWhenTrailingRunLongest() {
+        let sut = makeSUT()
         // daily, created day(0), asOf day(4). Miss day0; complete day1..4 → trailing run of 4 is best.
         let done: Set<Date> = [day(1), day(2), day(3), day(4)]
-        #expect(sut.bestStreak(completedDays: done, schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar) == 4)
-        #expect(sut.currentStreak(completedDays: done, schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar) == 4)
+
+        let best = sut.bestStreak(completedDays: done, schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar)
+        let current = sut.currentStreak(completedDays: done, schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar)
+
+        #expect(best == 4)
+        #expect(current == 4)
     }
 
     // MARK: - Helpers
+
+    private func makeSUT() -> StreakCalculator {
+        StreakCalculator()
+    }
 
     private var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)

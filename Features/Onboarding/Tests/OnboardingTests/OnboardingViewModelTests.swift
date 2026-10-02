@@ -6,37 +6,42 @@ import Core
 @Suite("OnboardingViewModel")
 @MainActor
 struct OnboardingViewModelTests {
-    private func makeSUT(
-        service: OnboardingService = StubOnboardingService(),
-        reminders: OnboardingReminderScheduling = SpyReminders()
-    ) -> OnboardingViewModel {
-        OnboardingViewModel(service: service, reminders: reminders)
-    }
-
     @Test("starts on the first page")
     func startsAtZero() {
-        #expect(makeSUT().currentPage == 0)
+        let sut = makeSUT()
+
+        #expect(sut.currentPage == 0)
     }
 
     @Test("advance and back move within bounds and clamp at the ends")
     func paging() {
         let sut = makeSUT()
+
         sut.back()
+
         #expect(sut.currentPage == 0)
+
         sut.advance(from: 0)
         sut.advance(from: 1)
+
         #expect(sut.currentPage == 2)
+
         sut.advance(from: 2)
+
         #expect(sut.currentPage == 2)
+
         sut.back()
+
         #expect(sut.currentPage == 1)
     }
 
     @Test("advance from a stale page is ignored (a double tap can't skip a screen)")
     func advanceIsSourceAnchored() {
         let sut = makeSUT()
+
         sut.advance(from: 0)          // → 1
         sut.advance(from: 0)          // stale (currentPage is 1) → no-op
+
         #expect(sut.currentPage == 1)
     }
 
@@ -44,16 +49,22 @@ struct OnboardingViewModelTests {
     func toggleSelectDeselect() {
         let sut = makeSUT()
         let first = sut.starters[0]
+
         sut.toggle(first)
+
         #expect(sut.isSelected(first))
+
         sut.toggle(first)
+
         #expect(!sut.isSelected(first))
     }
 
     @Test("selecting a 4th starter is ignored")
     func capAtThree() {
         let sut = makeSUT()
+
         for starter in sut.starters.prefix(4) { sut.toggle(starter) }
+
         #expect(sut.selectedStarters.count == 3)
         #expect(!sut.isSelected(sut.starters[3]))
     }
@@ -61,22 +72,27 @@ struct OnboardingViewModelTests {
     @Test("canContinueFromPicker requires at least one selection")
     func continueRequiresSelection() {
         let sut = makeSUT()
+
         #expect(!sut.canContinueFromPicker)
+
         sut.toggle(sut.starters[0])
+
         #expect(sut.canContinueFromPicker)
     }
 
     @Test("selectedStarters follows catalog order regardless of tap order")
     func selectionOrder() {
         let sut = makeSUT()
+
         sut.toggle(sut.starters[2])
         sut.toggle(sut.starters[0])
+
         #expect(sut.selectedStarters.map(\.id) == [sut.starters[0].id, sut.starters[2].id])
     }
 
     @Test("complete forwards the selected starters and returns true")
     func completeForwards() async {
-        let service = StubOnboardingService()
+        let service = SpyOnboardingService()
         let sut = makeSUT(service: service)
         sut.toggle(sut.starters[0])
         sut.toggle(sut.starters[1])
@@ -91,36 +107,42 @@ struct OnboardingViewModelTests {
     @Test("allowing reminders requests authorization and schedules the seeded tasks on grant")
     func remindersGranted() async {
         let seeded = [Self.checklistItem("read"), Self.checklistItem("walk")]
-        let service = StubOnboardingService(seededChecklistItems: seeded)
+        let service = SpyOnboardingService(seededChecklistItems: seeded)
         let reminders = SpyReminders(granted: true)
         let sut = makeSUT(service: service, reminders: reminders)
         sut.toggle(sut.starters[0])
 
-        #expect(await sut.complete(requestingReminders: true))
+        let completed = await sut.complete(requestingReminders: true)
+
+        #expect(completed)
         #expect(reminders.authorizationCallCount == 1)
         #expect(reminders.scheduled == [seeded])
     }
 
     @Test("allowing reminders but being denied does not schedule")
     func remindersDenied() async {
-        let service = StubOnboardingService(seededChecklistItems: [Self.checklistItem("read")])
+        let service = SpyOnboardingService(seededChecklistItems: [Self.checklistItem("read")])
         let reminders = SpyReminders(granted: false)
         let sut = makeSUT(service: service, reminders: reminders)
         sut.toggle(sut.starters[0])
 
-        #expect(await sut.complete(requestingReminders: true))
+        let completed = await sut.complete(requestingReminders: true)
+
+        #expect(completed)
         #expect(reminders.authorizationCallCount == 1)
         #expect(reminders.scheduled.isEmpty)
     }
 
     @Test("choosing maybe later never asks for authorization but still seeds")
     func remindersSkipped() async {
-        let service = StubOnboardingService(seededChecklistItems: [Self.checklistItem("read")])
+        let service = SpyOnboardingService(seededChecklistItems: [Self.checklistItem("read")])
         let reminders = SpyReminders()
         let sut = makeSUT(service: service, reminders: reminders)
         sut.toggle(sut.starters[0])
 
-        #expect(await sut.complete(requestingReminders: false))
+        let completed = await sut.complete(requestingReminders: false)
+
+        #expect(completed)
         #expect(service.completed.count == 1)
         #expect(reminders.authorizationCallCount == 0)
         #expect(reminders.scheduled.isEmpty)
@@ -128,22 +150,26 @@ struct OnboardingViewModelTests {
 
     @Test("complete returns false and flags failure when the service throws")
     func completeFailure() async {
-        let service = StubOnboardingService()
+        let service = SpyOnboardingService()
         service.error = StubError.boom
         let sut = makeSUT(service: service)
         sut.toggle(sut.starters[0])
 
-        #expect(await sut.complete(requestingReminders: true) == false)
+        let completed = await sut.complete(requestingReminders: true)
+
+        #expect(completed == false)
         #expect(sut.completionFailed)
     }
 
     @Test("complete with no selection returns false without calling the service")
     func completeWithoutSelection() async {
-        let service = StubOnboardingService()
+        let service = SpyOnboardingService()
         let reminders = SpyReminders()
         let sut = makeSUT(service: service, reminders: reminders)
 
-        #expect(await sut.complete(requestingReminders: true) == false)
+        let completed = await sut.complete(requestingReminders: true)
+
+        #expect(completed == false)
         #expect(service.completed.isEmpty)
         #expect(reminders.authorizationCallCount == 0)
     }
@@ -161,10 +187,20 @@ struct OnboardingViewModelTests {
         }
 
         let second = await sut.complete(requestingReminders: false)   // guard should reject this immediately
+
         #expect(second == false)
         #expect(service.callCount == 1)
 
         service.release()
+    }
+
+    // MARK: - Helpers
+
+    private func makeSUT(
+        service: OnboardingService = SpyOnboardingService(),
+        reminders: OnboardingReminderScheduling = SpyReminders()
+    ) -> OnboardingViewModel {
+        OnboardingViewModel(service: service, reminders: reminders)
     }
 
     private static func checklistItem(_ title: String) -> ChecklistItem {
@@ -175,7 +211,7 @@ struct OnboardingViewModelTests {
 private enum StubError: Error { case boom }
 
 @MainActor
-private final class StubOnboardingService: OnboardingService {
+private final class SpyOnboardingService: OnboardingService {
     var error: Error?
     let seededChecklistItems: [ChecklistItem]
     private(set) var completed: [[StarterChecklistItem]] = []

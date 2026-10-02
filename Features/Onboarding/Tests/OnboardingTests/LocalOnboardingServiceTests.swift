@@ -3,36 +3,15 @@ import Foundation
 import Core
 @testable import Onboarding
 
-private func makeStore() throws -> SwiftDataChecklistItemStore {
-    SwiftDataChecklistItemStore(modelContainer: try ModelContainerFactory.make(inMemory: true))
-}
-
-private final class FakePreferencesStore: PreferencesStore, @unchecked Sendable {
-    private(set) var hasOnboarded = false
-    func setHasOnboarded(_ value: Bool) { hasOnboarded = value }
-}
-
 @Suite("LocalOnboardingService")
 struct LocalOnboardingServiceTests {
-    private let starter = StarterChecklistItem(
-        id: "read",
-        title: "Read",
-        cueTime: DateComponents(hour: 21, minute: 0)
-    )
-
     @Test("seeds a task per starter with mapped fields, daily schedule, injected id and createdAt")
     func seedsMappedChecklistItem() async throws {
-        let store = try makeStore()
         let id = UUID()
         let createdAt = Date(timeIntervalSince1970: 1000)
-        let service = LocalOnboardingService(
-            store: store,
-            preferences: FakePreferencesStore(),
-            now: { createdAt },
-            makeID: { id }
-        )
+        let (sut, store, _) = try makeSUT(now: createdAt, makeID: { id })
 
-        try await service.completeOnboarding(with: [starter])
+        try await sut.completeOnboarding(with: [starter])
 
         let checklistItems = try await store.fetchActiveChecklistItems()
         let checklistItem = try #require(checklistItems.first)
@@ -47,11 +26,10 @@ struct LocalOnboardingServiceTests {
 
     @Test("returns the seeded tasks in selection order")
     func returnsSeededChecklistItems() async throws {
-        let store = try makeStore()
-        let service = LocalOnboardingService(store: store, preferences: FakePreferencesStore())
+        let (sut, _, _) = try makeSUT()
         let selection = Array(StarterChecklistItem.catalog.prefix(3))
 
-        let seeded = try await service.completeOnboarding(with: selection)
+        let seeded = try await sut.completeOnboarding(with: selection)
 
         #expect(seeded.map(\.title) == selection.map(\.title))
         #expect(seeded.map(\.cueTime) == selection.map(\.cueTime))
@@ -59,8 +37,7 @@ struct LocalOnboardingServiceTests {
 
     @Test("seeds every catalog starter without details")
     func seedsCatalogWithoutDetails() async throws {
-        let store = try makeStore()
-        let sut = makeSUT(store: store)
+        let (sut, store, _) = try makeSUT()
 
         try await sut.completeOnboarding(with: StarterChecklistItem.catalog)
 
@@ -71,21 +48,19 @@ struct LocalOnboardingServiceTests {
 
     @Test("marks onboarding complete after seeding")
     func setsFlag() async throws {
-        let prefs = FakePreferencesStore()
-        let service = LocalOnboardingService(store: try makeStore(), preferences: prefs)
+        let (sut, _, preferences) = try makeSUT()
 
-        try await service.completeOnboarding(with: [starter])
+        try await sut.completeOnboarding(with: [starter])
 
-        #expect(prefs.hasOnboarded)
+        #expect(preferences.hasOnboarded)
     }
 
     @Test("seeds every selected starter")
     func seedsAll() async throws {
-        let store = try makeStore()
-        let service = LocalOnboardingService(store: store, preferences: FakePreferencesStore())
+        let (sut, store, _) = try makeSUT()
         let selection = Array(StarterChecklistItem.catalog.prefix(3))
 
-        try await service.completeOnboarding(with: selection)
+        try await sut.completeOnboarding(with: selection)
 
         let checklistItems = try await store.fetchActiveChecklistItems()
         #expect(checklistItems.count == 3)
@@ -94,19 +69,39 @@ struct LocalOnboardingServiceTests {
 
     @Test("empty selection inserts nothing but still marks onboarded")
     func emptySelection() async throws {
-        let store = try makeStore()
-        let prefs = FakePreferencesStore()
-        let service = LocalOnboardingService(store: store, preferences: prefs)
+        let (sut, store, preferences) = try makeSUT()
 
-        try await service.completeOnboarding(with: [])
+        try await sut.completeOnboarding(with: [])
 
         #expect(try await store.fetchActiveChecklistItems().isEmpty)
-        #expect(prefs.hasOnboarded)
+        #expect(preferences.hasOnboarded)
     }
 
     // MARK: - Helpers
 
-    private func makeSUT(store: SwiftDataChecklistItemStore) -> LocalOnboardingService {
-        LocalOnboardingService(store: store, preferences: FakePreferencesStore())
+    private let starter = StarterChecklistItem(
+        id: "read",
+        title: "Read",
+        cueTime: DateComponents(hour: 21, minute: 0)
+    )
+
+    private func makeSUT(
+        now: Date = Date(timeIntervalSince1970: 0),
+        makeID: @escaping @Sendable () -> UUID = UUID.init
+    ) throws -> (sut: LocalOnboardingService, store: SwiftDataChecklistItemStore, preferences: FakePreferencesStore) {
+        let store = SwiftDataChecklistItemStore(modelContainer: try ModelContainerFactory.make(inMemory: true))
+        let preferences = FakePreferencesStore()
+        let sut = LocalOnboardingService(
+            store: store,
+            preferences: preferences,
+            now: { now },
+            makeID: makeID
+        )
+        return (sut, store, preferences)
     }
+}
+
+private final class FakePreferencesStore: PreferencesStore, @unchecked Sendable {
+    private(set) var hasOnboarded = false
+    func setHasOnboarded(_ value: Bool) { hasOnboarded = value }
 }
