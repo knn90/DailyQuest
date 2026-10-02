@@ -1,8 +1,8 @@
 import Foundation
 
-/// Reads the shared store into a `WidgetSnapshot`. Mirrors `LocalTodayService.todaysChecklistItems()`'s
-/// fetch shape (same `fetchChecklistItems(activeOn:)` filter, same completion bucketing, same
-/// `StreakCalculator`) so the widget and the in-app Today list stay in agreement, but produces the
+/// Reads the shared store into a `WidgetSnapshot`. Mirrors the due half of `LocalTodayService.todaysSnapshot()`
+/// (same due-day filter, same completion bucketing, same `StreakCalculator`) so the widget and the
+/// in-app Today list stay in agreement, but produces the
 /// compact widget value instead of the richer `TodayChecklistItem`. Kept in Core so the whole read path is
 /// unit-testable against an in-memory container without pulling in the Today feature module.
 public struct WidgetSnapshotReader: Sendable {
