@@ -1,0 +1,128 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import type { Issue, NumberedComment } from "./afk-loop.js";
+import { revisionPrompt } from "./revision-prompt.js";
+
+describe("revisionPrompt", () => {
+  test("the issue and the review comments precede the instructions", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.ok(prompt.indexOf("<issue>\n# Fix streak\n\nBody\n</issue>") < prompt.indexOf("<review-comments>"));
+    assert.ok(prompt.indexOf("</review-comments>") < prompt.indexOf("How to work:"));
+  });
+
+  test("an inline thread carries its id, file, line, diff hunk and replies", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(
+      prompt,
+      /<comment id="C1" path="Sources\/Streak\.swift" line="12">\n<diff-hunk>\n@@ -1 \+1 @@\n<\/diff-hunk>\nknn90: Rename this\.\nAFK loop: Which name\?\nknn90: `current`\n<\/comment>/,
+    );
+  });
+
+  test("a conversation comment carries its id and author alone", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /<comment id="C2">\nknn90: Add a test for zero\.\n<\/comment>/);
+  });
+
+  test("every comment gets a verdict before any edit", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /Give every comment a verdict before you edit anything/);
+    assert.ok(prompt.indexOf("verdict before you edit") < prompt.indexOf("`mattpocock-skills:tdd` skill"));
+    for (const verdict of ["`fixed`", "`declined`", "`question`"]) assert.ok(prompt.includes(verdict));
+  });
+
+  test("a comment is valid on three checks, in order", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    const applies = prompt.indexOf("still applies to the current code");
+    const agrees = prompt.indexOf("agrees with the <issue>, docs/agents/coding-standards.md and CONTEXT.md");
+    const fixable = prompt.indexOf("fixable within this PR's diff (`git diff abc123...HEAD`)");
+    assert.ok(0 < applies && applies < agrees && agrees < fixable);
+    assert.match(prompt, /contradicts them is `declined`, citing the rule/);
+  });
+
+  test("a declined or questioned comment leaves the others to be worked", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /Judge each comment on its own/);
+  });
+
+  test("valid comments are fixed through the tdd skill, without the Reviewer's skills", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /Invoke the `mattpocock-skills:tdd` skill with the Skill tool/);
+    assert.match(prompt, /changes behaviour gets its failing Swift Testing test first/);
+    assert.ok(!prompt.includes("code-review"));
+    assert.ok(!prompt.includes("codebase-design"));
+  });
+
+  test("the reply ends with one line per comment before the completion signal", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /<replies>\n<id> \| <verdict> \| <one-line reply>\n<\/replies>\n<promise>COMPLETE<\/promise>$/);
+    assert.match(prompt, /one line for each of C1, C2/);
+  });
+
+  test("a first run carries no host feedback", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.ok(!prompt.includes("<host-feedback>"));
+  });
+
+  test("host feedback follows the comments and its fixes are part of done", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt("error: boom");
+
+    assert.ok(prompt.indexOf("</review-comments>") < prompt.indexOf("<host-feedback>\nerror: boom\n</host-feedback>"));
+    assert.ok(prompt.indexOf("</host-feedback>") < prompt.indexOf("How to work:"));
+    assert.match(prompt, /Done means[^\n]*every failure in <host-feedback> is fixed/);
+  });
+});
+
+// MARK: - Helpers
+
+function makeSUT() {
+  const issue: Issue = { number: 7, title: "Fix streak", body: "Body", labels: [], openBlockers: 0 };
+  const comments: NumberedComment[] = [
+    {
+      id: "C1",
+      thread: "T1",
+      author: "knn90",
+      body: "Rename this.",
+      path: "Sources/Streak.swift",
+      line: 12,
+      diffHunk: "@@ -1 +1 @@",
+      replies: [
+        { author: "AFK loop", body: "Which name?" },
+        { author: "knn90", body: "`current`" },
+      ],
+    },
+    { id: "C2", author: "knn90", body: "Add a test for zero.", replies: [] },
+  ];
+  return {
+    prompt: (feedback?: string) =>
+      revisionPrompt({ issue, pullRequest: 21, branch: "issue/7-fix-streak", base: "abc123", comments, feedback }),
+  };
+}
