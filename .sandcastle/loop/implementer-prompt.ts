@@ -12,7 +12,7 @@ ${issueBlock(issue)}${hostFeedbackBlock(feedback)}
 How to work:
 
 - Read CONTEXT.md and use its vocabulary. Follow docs/agents/coding-standards.md and docs/agents/git-conventions.md.
-- Red first: for each behaviour the issue asks for, write a Swift Testing test that would fail without it, then the code that makes it pass.
+- Invoke the \`mattpocock-skills:tdd\` skill with the Skill tool and work the issue test-first with it: for each behaviour the issue asks for, a Swift Testing test that would fail without it, then the code that makes it pass.
 ${containerLimits}
 - Commit every change on this branch as \`[#${issue.number}] - Imperative summary\`.
 
