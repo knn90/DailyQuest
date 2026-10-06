@@ -41,11 +41,8 @@ One agent run followed by its Test run.
 The 3 failed Attempts an issue may spend, shared by Implementer and Reviewer. Each Revision gets its own 3. Uncommitted changes in the Sandbox after an agent run count as a failure. The Implementer's green Attempt and a Reviewer run with no new commits spend none.
 _Avoid_: retries, max tries
 
-**Diff guard**:
-The check that stops a branch touching build configuration or loop tooling from getting a Test run.
-
 **Handoff**:
-Returning an issue, or a Revision PR, to the maintainer as `ready-for-human` when the Attempt budget runs out or the Diff guard trips; for a Revision PR, also when `main` no longer merges cleanly.
+Returning an issue, or a Revision PR, to the maintainer as `ready-for-human` when the Attempt budget runs out; for a Revision PR, also when `main` no longer merges cleanly.
 _Avoid_: failure, abort
 
 **Leftover**:

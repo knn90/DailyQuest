@@ -48,7 +48,7 @@ Host: Apple Silicon, 10 cores, 16 GB, macOS 26.4, Xcode 26.4. VM: 6 CPU, 8 GB, T
 ## Consequences
 
 - The agent builds and tests before it finishes; its prompt says so, and that the Test run decides.
-- The Diff guard and the `.git` fingerprint check lose their reason and go in #203.
+- The Diff guard and the `.git` fingerprint check lose their reason and are gone: a branch touching build configuration or loop tooling gets a Test run and a PR like any other.
 - Docker, its image and its checks are gone. The base VM is 86 GB on disk and must be rebuilt after an Xcode update.
 - Tart is free for personal use; check the licence before organisational use.
 - Still one issue at a time: Apple allows two macOS VMs per host, and 16 GB allows one.

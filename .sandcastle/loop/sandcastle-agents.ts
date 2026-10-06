@@ -2,13 +2,12 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { relative } from "node:path";
 import { claudeCode, createSandbox } from "@ai-hero/sandcastle";
 import { issueBranchPrefix, type Agents, type Session, type WorktreeState } from "./afk-loop.js";
-import { gitControlFingerprint } from "./git-control.js";
 import { baseVm, branchFileName, check, configDir, hostGit, hostGitWithGitHub, issueVmPrefix, lines, model, repoRoot, repoUrl } from "./host.js";
 import { implementerPrompt } from "./implementer-prompt.js";
 import { completionSignal } from "./prompt-parts.js";
 import { reviewerPrompt } from "./reviewer-prompt.js";
 import { revisionPrompt } from "./revision-prompt.js";
-import { copyFileOut, deleteVm, guestExec, guestRepo, quote, repoExec, tartSandbox } from "./tart.js";
+import { copyFileOut, guestExec, guestRepo, quote, repoExec, tartSandbox } from "./tart.js";
 
 const worktreesDir = `${configDir}worktrees/`;
 const runsDir = `${configDir}runs/`;
@@ -16,7 +15,6 @@ const logsDir = `${configDir}logs/`;
 const codingStandards = "docs/agents/coding-standards.md";
 const sandcastleSyncBase = "refs/sandcastle/sync-base";
 const guestBundle = "/tmp/sandbox-commits.bundle";
-export const gitChangedFlag = `${configDir}git-changed`;
 
 function runMarker(branch: string): string {
   return `${runsDir}${branchFileName(branch)}`;
@@ -72,7 +70,7 @@ function mergeMain(issueNumber: number, branch: string, main: string): { conflic
 
 interface AgentSandbox extends Omit<Session, "inspect"> {
   runAgent(name: string, logName: string, prompt: string): Promise<{ output: string; log: string }>;
-  inspect(base: string, pushed: string): Promise<WorktreeState>;
+  inspect(pushed: string): Promise<WorktreeState>;
   remove(): Promise<void>;
 }
 
@@ -108,15 +106,7 @@ export async function openSandbox(vm: string, branch: string, label: string): Pr
     hostGit("-c", "fetch.fsckObjects=true", "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", hostBundle, "HEAD");
     rmSync(hostBundle);
   };
-  const startFingerprint = gitControlFingerprint(sandbox.worktreePath);
-  const flagGitChanged = () => {
-    clearRunMarker(branch);
-    writeFileSync(gitChangedFlag, `${branch}\n`);
-    return `.git changed during the run: VM deleted, worktree left at ${sandbox.worktreePath}. Check .git/config and .git/hooks, then delete ${gitChangedFlag} and the ${branch} branch.`;
-  };
   const close = async () => {
-    deleteVm(vm);
-    if (gitControlFingerprint(sandbox.worktreePath) !== startFingerprint) throw new Error(flagGitChanged());
     await sandbox.close();
     clearRunMarker(branch);
   };
@@ -137,10 +127,7 @@ export async function openSandbox(vm: string, branch: string, label: string): Pr
       });
       return { output: run.stdout, log: relative(repoRoot, logPath) };
     },
-    async gitSnapshot() {
-      return gitControlFingerprint(sandbox.worktreePath);
-    },
-    async inspect(base, pushed) {
+    async inspect(pushed) {
       const head = await guestGit("rev-parse HEAD");
       const dirty = (await guestGit("status --porcelain --untracked-files=all")) !== "";
       await fetchFromSandbox(head);
@@ -151,23 +138,13 @@ export async function openSandbox(vm: string, branch: string, label: string): Pr
         worktree("clean", "-ffdxq");
       }
       await guestGit(`update-ref ${sandcastleSyncBase} HEAD`);
-      const diff = hostGit("diff", "--name-only", "--no-renames", "--no-ext-diff", "--no-textconv", "-z", base, head);
-      return {
-        dirty,
-        changedFiles: diff.split("\0").filter(Boolean),
-        head,
-        commitsAhead: Number(hostGit("rev-list", "--count", `${pushed}..${head}`).trim()),
-      };
+      return { dirty, head, commitsAhead: Number(hostGit("rev-list", "--count", `${pushed}..${head}`).trim()) };
     },
     close,
     async remove() {
       await close();
       const path = worktreePath(branch);
       if (path) hostGit("worktree", "remove", "--force", path);
-    },
-    async abandon() {
-      deleteVm(vm);
-      console.error(flagGitChanged());
     },
   };
 }
@@ -199,8 +176,6 @@ export const sandcastleAgents: Agents = {
 
     return {
       exec: sandbox.exec,
-      gitSnapshot: sandbox.gitSnapshot,
-      abandon: sandbox.abandon,
       async implement(feedback) {
         await runAgent("Implementer", implementerPrompt(issue, branch, feedback));
       },
@@ -208,7 +183,7 @@ export const sandcastleAgents: Agents = {
         const standards = hostGit("show", `${base}:${codingStandards}`);
         return runAgent("Reviewer", reviewerPrompt({ issue, branch, base, standards, feedback }));
       },
-      inspect: () => sandbox.inspect(base, base),
+      inspect: () => sandbox.inspect(base),
       async close() {
         await sandbox.close();
         const noCommits = hostGit("rev-list", "--count", `${base}..refs/heads/${branch}`).trim() === "0";
@@ -245,15 +220,13 @@ export const sandcastleAgents: Agents = {
       kind: "session",
       session: {
         exec: sandbox.exec,
-        gitSnapshot: sandbox.gitSnapshot,
-        abandon: sandbox.abandon,
         close: sandbox.close,
         async revise(feedback) {
           runs += 1;
           const prompt = revisionPrompt({ issue, pullRequest: pullRequest.number, branch, base, comments, feedback });
           return sandbox.runAgent("Implementer", logName(runs), prompt);
         },
-        inspect: () => sandbox.inspect(base, pushed),
+        inspect: () => sandbox.inspect(pushed),
         async discard() {
           await sandbox.remove();
           hostGit("update-ref", local, pushed);

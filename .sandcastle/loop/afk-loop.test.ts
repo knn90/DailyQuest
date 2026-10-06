@@ -260,28 +260,6 @@ describe("runAfkLoop", () => {
     assert.equal(testRuns(calls), 2);
   });
 
-  test("the Diff guard hands off a reviewed branch touching guarded files without another Test run", async () => {
-    const { sut, tracker, calls } = makeSUT({ issues: [issue(1)], runs: { 1: [{}, { changedFiles: ["scripts/ci.sh"] }] } });
-
-    const outcomes = await sut.run();
-
-    assert.deepEqual(outcomes, [
-      { issue: 1, kind: "handoff", branch: "issue/1-issue-1", reason: "diff-guard", files: ["scripts/ci.sh"], lastGreenHead: "head-1" },
-    ]);
-    assert.equal(testRuns(calls), 1);
-    assert.deepEqual(tracker.pushed, []);
-    assert.match(tracker.comments[0] ?? "", /Implementer's commit `head-1` passed the Test run/);
-  });
-
-  test("a .git change during review aborts the loop", async () => {
-    const { sut, calls } = makeSUT({ issues: [issue(1), issue(2)], runs: { 1: [{}, { changesGit: true }] } });
-
-    const outcomes = await sut.run();
-
-    assert.deepEqual(outcomes, [{ issue: 1, kind: "git-changed" }]);
-    assert.deepEqual(calls.slice(-2), ["review", "abandon issue/1-issue-1"]);
-  });
-
   test("three failed Attempts hand off: PR with the last failure log, comment, relabel", async () => {
     const { sut, agents, tracker, calls } = makeSUT({
       issues: [issue(1)],
@@ -470,45 +448,6 @@ describe("runAfkLoop", () => {
     assert.deepEqual(testRunner.sandboxes, [agents.sandboxes[0]]);
   });
 
-  test("the Diff guard hands off a branch touching build configuration or loop tooling, unpushed and without a Test run", async () => {
-    const changedFiles = [
-      "Features/Today/Sources/Today/TodayView.swift",
-      "Features/Today/Sources/Today/PackageView.swift",
-      "Packages/Core/Package.swift",
-      "Packages/Core/Package@swift-6.0.swift",
-      "Features/Today/Package.resolved",
-      "DailyQuest.xcodeproj/project.pbxproj",
-      "DailyQuest.xcworkspace/contents.xcworkspacedata",
-      "Features/ChecklistItem/.swiftpm/xcode/xcshareddata/xcschemes/ChecklistItem.xcscheme",
-      "Config/Debug.xcconfig",
-      "scripts/bootstrap.sh",
-      ".sandcastle/afk.ts",
-      ".github/workflows/ci.yml",
-    ];
-    const { sut, tracker, calls } = makeSUT({ issues: [issue(1)], runs: { 1: [{ changedFiles }] } });
-
-    const outcomes = await sut.run();
-
-    assert.deepEqual(outcomes, [
-      { issue: 1, kind: "handoff", branch: "issue/1-issue-1", reason: "diff-guard", files: changedFiles.slice(2) },
-    ]);
-    assert.equal(testRuns(calls), 0);
-    assert.deepEqual(tracker.pushed, []);
-    assert.deepEqual(tracker.pullRequests, []);
-    assert.deepEqual(calls.slice(-2), ["relabel #1: -ready-for-agent +ready-for-human", "comment on #1"]);
-    assert.match(tracker.comments[0] ?? "", /Diff guard[\s\S]*stays local[\s\S]*\.sandcastle\/afk\.ts[\s\S]*To requeue for the loop: remove the local/);
-  });
-
-  test("a .git change aborts the loop before any host git or Test run", async () => {
-    const { sut, agents, calls } = makeSUT({ issues: [issue(1), issue(2)], runs: { 1: [{ changesGit: true }] } });
-
-    const outcomes = await sut.run();
-
-    assert.deepEqual(outcomes, [{ issue: 1, kind: "git-changed" }]);
-    assert.deepEqual(calls, ["start issue/1-issue-1", "implement", "abandon issue/1-issue-1"]);
-    assert.deepEqual(agents.startedIssues, [1]);
-  });
-
   test("an adapter error is reported and stops the loop", async () => {
     const { sut, agents } = makeSUT({ issues: [issue(1), issue(2)], pushFails: true });
 
@@ -669,23 +608,6 @@ describe("runAfkLoop, Revision", () => {
     assert.deepEqual(outcomes, [{ issue: 7, kind: "local-branch", branch }]);
     assert.deepEqual(calls, [`start revision ${branch}`, "comment on #21", "relabel #21: -ready-for-agent +ready-for-human"]);
     assert.match(tracker.comments[0] ?? "", /local `issue\/7-fix-streak` has work that isn't pushed/);
-  });
-
-  test("the Diff guard hands a Revision off: nothing tested, pushed, answered or resolved, and the worktree discarded", async () => {
-    const { sut, tracker, calls } = makeSUT({
-      issues: [],
-      revisionPullRequests: [pullRequest(21, 7)],
-      reviewComments: { 21: [thread("T1")] },
-      revisions: { 21: { runs: [{ changedFiles: ["Sources/Streak.swift", "scripts/ci.sh"] }] } },
-    });
-
-    const outcomes = await sut.run();
-
-    assert.deepEqual(outcomes, [{ issue: 7, kind: "revision-handoff", pullRequest: 21, reason: "diff-guard", files: ["scripts/ci.sh"] }]);
-    assert.equal(testRuns(calls), 0);
-    assert.deepEqual([tracker.pushed, tracker.replies, tracker.resolved], [[], [], []]);
-    assert.deepEqual(calls.slice(-3), [`discard ${branch}`, "comment on #21", "relabel #21: -ready-for-agent +ready-for-human"]);
-    assert.match(tracker.comments[0] ?? "", /Diff guard[\s\S]*scripts\/ci\.sh/);
   });
 
   test("a failed Test run goes back to the Implementer, and a green one is pushed", async () => {
@@ -862,20 +784,6 @@ describe("runAfkLoop, Revision", () => {
       "relabel #41",
     ]);
   });
-
-  test("a .git change during a Revision aborts the loop", async () => {
-    const { sut, calls } = makeSUT({
-      issues: [issue(1)],
-      revisionPullRequests: [pullRequest(21, 7)],
-      reviewComments: { 21: [thread("T1")] },
-      revisions: { 21: { runs: [{ changesGit: true }] } },
-    });
-
-    const outcomes = await sut.run();
-
-    assert.deepEqual(outcomes, [{ issue: 7, kind: "git-changed" }]);
-    assert.equal(calls.at(-1), `abandon ${branch}`);
-  });
 });
 
 // MARK: - Helpers
@@ -905,8 +813,6 @@ interface Run {
   commits?: number;
   movesHead?: boolean;
   dirty?: boolean;
-  changedFiles?: string[];
-  changesGit?: boolean;
 }
 
 function makeSUT(fixture: Fixture) {
@@ -1045,7 +951,6 @@ class SpyAgents implements Agents {
     const fixture = this.fixture.revisions?.[number] ?? {};
     if (fixture.start) return fixture.start;
     let runIndex = -1;
-    let gitState = 0;
     let commitsAhead = fixture.mergedMain ? 1 : 0;
     let headVersion = 0;
     const run = () => fixture.runs?.[runIndex] ?? {};
@@ -1053,7 +958,6 @@ class SpyAgents implements Agents {
       kind: "session",
       session: {
         exec: this.openSandbox(),
-        gitSnapshot: async () => `git-${gitState}`,
         revise: async (feedback) => {
           this.calls.push("revise");
           this.revisionFeedback.push(feedback);
@@ -1061,19 +965,15 @@ class SpyAgents implements Agents {
           const commits = run().commits ?? 1;
           commitsAhead += commits;
           if (commits !== 0) headVersion += 1;
-          if (run().changesGit) gitState += 1;
           const allFixed = replies(...comments.map((comment) => `${comment.id} | fixed | Done.`));
           return { output: run().output ?? allFixed, log: `logs/revision-${this.revisionFeedback.length}` };
         },
         inspect: async () => {
           this.calls.push("inspect");
-          return { dirty: run().dirty ?? false, changedFiles: run().changedFiles ?? [], head: `head-${headVersion}`, commitsAhead };
+          return { dirty: run().dirty ?? false, head: `head-${headVersion}`, commitsAhead };
         },
         close: async () => {
           this.calls.push(`close ${branch}`);
-        },
-        abandon: async () => {
-          this.calls.push(`abandon ${branch}`);
         },
         discard: async () => {
           this.calls.push(`discard ${branch}`);
@@ -1093,7 +993,6 @@ class SpyAgents implements Agents {
     this.startedIssues.push(issue.number);
     const runs = this.fixture.runs?.[issue.number] ?? [];
     let runIndex = -1;
-    let gitState = 0;
     let commitsAhead = 0;
     let headVersion = 0;
     const run = (): Run => runs[runIndex] ?? {};
@@ -1102,11 +1001,9 @@ class SpyAgents implements Agents {
       const commits = run().commits ?? 1;
       commitsAhead += commits;
       if (commits !== 0 || run().movesHead) headVersion += 1;
-      if (run().changesGit) gitState += 1;
     };
     return {
       exec: this.openSandbox(),
-      gitSnapshot: async () => `git-${gitState}`,
       implement: async (feedback) => {
         this.calls.push("implement");
         this.feedback.push(feedback);
@@ -1120,13 +1017,10 @@ class SpyAgents implements Agents {
       },
       inspect: async () => {
         this.calls.push("inspect");
-        return { dirty: run().dirty ?? false, changedFiles: run().changedFiles ?? [], head: `head-${headVersion}`, commitsAhead };
+        return { dirty: run().dirty ?? false, head: `head-${headVersion}`, commitsAhead };
       },
       close: async () => {
         this.calls.push(`close ${branch}`);
-      },
-      abandon: async () => {
-        this.calls.push(`abandon ${branch}`);
       },
     };
   }
