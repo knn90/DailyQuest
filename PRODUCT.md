@@ -4,7 +4,7 @@
 
 ## Platform
 
-ios
+ios, android
 
 ## Users
 
@@ -29,10 +29,10 @@ The wording and concepts stay general on purpose, so the same packages can be em
 
 ## Operating Context
 
-- Used on iPhone, in short bursts, often one-handed, at the edges of the day.
-- The **home-screen widget** is a first-class surface: it shows today's tasks, remaining count, next-up task, and the app streak, and is frequently the only thing the user looks at.
+- Used on a phone, in short bursts, often one-handed, at the edges of the day.
+- The **home-screen widget** is a first-class surface: it shows today's tasks, remaining count, and the app streak (plus the next-up task on the iOS lock screen), and is frequently the only thing the user looks at.
 - **Local notifications** fire at each task's cue time and are often the entry point into the app.
-- Onboarding is a three-step first run: a framing screen → pick 1–3 starter tasks from a fixed catalog → notification permission (skippable).
+- Onboarding is a three-step first run: a framing screen → pick 1–3 starter tasks from a fixed catalog → notification permission (skippable; no such step on Android 12 and earlier, where none is needed).
 - Tasks have a schedule (daily, or specific weekdays), so on any given day some tasks are due and others are deliberately not. Both states are visible on Today.
 
 ## Capabilities and Constraints
@@ -44,13 +44,23 @@ The wording and concepts stay general on purpose, so the same packages can be em
 - Per-task detail with statistics and a completion **heatmap**.
 - **Streaks** — per-task current streak, and an app streak surfaced on the widget.
 - Reminders at a per-task cue time via local notifications, rescheduled on launch.
-- Widget reading a shared snapshot through an App Group, with deep links back into the app.
+- Widget showing today's state without opening the app, with a way back into it.
 
 **Constraints**
 
-- **Local-only for now.** No account, no server, no network calls, no analytics. Data lives in SwiftData inside an App Group. This is the current state, *not* a stated forever-principle — sync and backup are undecided, so do not design as if either exists, and do not present "on-device only" as a permanent product promise.
-- iOS 18 minimum, SwiftUI, Swift 6 strict concurrency.
+- **Local-only for now.** No account, no server, no network calls, no analytics. Data lives on the device (see the per-platform table below). This is the current state, *not* a stated forever-principle — sync and backup are undecided, so do not design as if either exists, and do not present "on-device only" as a permanent product promise.
 - No localization today; copy is English-only.
+- Phones only.
+
+**Per-platform tech**
+
+| | iOS (`ios/`) | Android (`android/`) |
+|---|---|---|
+| Minimum OS | iOS 18 | Android 8 (min SDK 26) |
+| UI | SwiftUI | Jetpack Compose, Material 3 |
+| Language | Swift 6, strict concurrency | Kotlin |
+| Data | SwiftData inside an App Group | Room database; flags in Preferences DataStore |
+| Widget data | a shared snapshot read through the App Group | the app database, read directly |
 
 **Terminology**: use the glossary in `CONTEXT.md`.
 
@@ -59,7 +69,7 @@ The wording and concepts stay general on purpose, so the same packages can be em
 - Name: **DailyQuest**.
 - Voice: plain, warm, second person, encouraging without cheerleading. Existing copy sets the register ("Choose 1–3 to start. You can always add more later."; "Get back on track — don't miss twice."). Match it.
 - No shaming or loss-framing language around missed days.
-- An existing design system lives in `ios/Packages/Core/Sources/Core/UI/DesignSystem` and is the incumbent visual authority; it is recorded separately, not here.
+- The design system is the visual authority and is recorded separately, not here: the root `DESIGN.md` holds the brand and the iOS record (implemented in `ios/Packages/Core/Sources/Core/UI/DesignSystem`); `android/DESIGN.md` holds its Material 3 translation (implemented in `android/core`).
 
 ## Evidence on Hand
 
@@ -73,8 +83,8 @@ The wording and concepts stay general on purpose, so the same packages can be em
 2. **Two taps, twice a day.** The core loop is checking off, not configuration. Depth (detail, heatmap, editing) stays one level down and never taxes the daily path.
 3. **Continuity over accounting.** Numbers exist to show continuity, not to score the person. Streaks encourage; they do not punish.
 4. **Glanceable first.** Widget and notification are real surfaces, not extras — the same truth must read correctly without opening the app.
-5. **Native, not ported.** Structure, navigation, and controls follow the HIG; the brand lives in tint, type, motion, and copy.
+5. **Native, not ported.** Structure, navigation, and controls follow the platform's guidelines (HIG on iOS, Material 3 on Android); the brand lives in tint, type, motion, and copy.
 
 ## Accessibility & Inclusion
 
-No product-specific standard has been established beyond platform expectations: Dynamic Type, VoiceOver labels on interactive elements, 44×44 pt touch targets, and correct behavior in both Light and Dark Mode.
+No product-specific standard has been established beyond platform expectations: text that scales with the system setting (Dynamic Type on iOS, font scale on Android), screen-reader labels on interactive elements (VoiceOver / TalkBack), minimum touch targets (44×44 pt on iOS, 48×48 dp on Android), and correct behavior in both Light and Dark Mode.
