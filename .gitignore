@@ -74,24 +74,24 @@ playground.xcworkspace
 # Swift Package Manager
 .build/
 .swiftpm/
-Packages/*/.build/
-Packages/*/.swiftpm/
+ios/Packages/*/.build/
+ios/Packages/*/.swiftpm/
 
 # ...but keep shared package schemes — needed for headless `xcodebuild test -scheme <Pkg>`.
-!Features/*/.swiftpm/
-Features/*/.swiftpm/*
-!Features/*/.swiftpm/xcode/
-Features/*/.swiftpm/xcode/*
-!Features/*/.swiftpm/xcode/xcshareddata/
-Features/*/.swiftpm/xcode/xcshareddata/*
-!Features/*/.swiftpm/xcode/xcshareddata/xcschemes/
-!Packages/*/.swiftpm/
-Packages/*/.swiftpm/*
-!Packages/*/.swiftpm/xcode/
-Packages/*/.swiftpm/xcode/*
-!Packages/*/.swiftpm/xcode/xcshareddata/
-Packages/*/.swiftpm/xcode/xcshareddata/*
-!Packages/*/.swiftpm/xcode/xcshareddata/xcschemes/
+!ios/Features/*/.swiftpm/
+ios/Features/*/.swiftpm/*
+!ios/Features/*/.swiftpm/xcode/
+ios/Features/*/.swiftpm/xcode/*
+!ios/Features/*/.swiftpm/xcode/xcshareddata/
+ios/Features/*/.swiftpm/xcode/xcshareddata/*
+!ios/Features/*/.swiftpm/xcode/xcshareddata/xcschemes/
+!ios/Packages/*/.swiftpm/
+ios/Packages/*/.swiftpm/*
+!ios/Packages/*/.swiftpm/xcode/
+ios/Packages/*/.swiftpm/xcode/*
+!ios/Packages/*/.swiftpm/xcode/xcshareddata/
+ios/Packages/*/.swiftpm/xcode/xcshareddata/*
+!ios/Packages/*/.swiftpm/xcode/xcshareddata/xcschemes/
 
 # CocoaPods
 # We recommend against adding the Pods directory to your .gitignore. However
