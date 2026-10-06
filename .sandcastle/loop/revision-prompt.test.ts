@@ -42,13 +42,24 @@ describe("revisionPrompt", () => {
     for (const verdict of ["`fixed`", "`declined`", "`question`"]) assert.ok(prompt.includes(verdict));
   });
 
+  test("names both platforms' coding standards, to follow by the folder changed", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(
+      prompt,
+      /Follow the coding standards for the folder you change \(docs\/agents\/coding-standards-ios\.md for `ios\/`, docs\/agents\/coding-standards-android\.md for `android\/`\)/,
+    );
+  });
+
   test("a comment is valid on three checks, in order", () => {
     const sut = makeSUT();
 
     const prompt = sut.prompt();
 
     const applies = prompt.indexOf("still applies to the current code");
-    const agrees = prompt.indexOf("agrees with the <issue>, docs/agents/coding-standards-ios.md and CONTEXT.md");
+    const agrees = prompt.indexOf("agrees with the <issue>, those coding standards and CONTEXT.md");
     const fixable = prompt.indexOf("belongs to this PR's change (`git diff abc123...HEAD`, plus any new file that change needs)");
     assert.ok(0 < applies && applies < agrees && agrees < fixable);
     assert.match(prompt, /contradicts them is `declined`, citing the rule/);
@@ -79,7 +90,7 @@ describe("revisionPrompt", () => {
 
     const prompt = sut.prompt();
 
-    assert.match(prompt, /run `xcodebuild` on the iPhone 17 simulator/);
+    assert.match(prompt, /for `ios\/`, run `xcodebuild` on the iPhone 17 simulator; for `android\/`, run `\.\/gradlew/);
     assert.match(prompt, /The loop's Test run follows your run and decides/);
     assert.ok(!prompt.includes("container"));
   });
@@ -107,7 +118,7 @@ describe("revisionPrompt", () => {
     const prompt = sut.prompt();
 
     assert.match(prompt, /Invoke the `mattpocock-skills:tdd` skill with the Skill tool/);
-    assert.match(prompt, /changes behaviour gets its failing Swift Testing test first/);
+    assert.match(prompt, /changes behaviour gets its failing test first/);
     assert.ok(!prompt.includes("code-review"));
     assert.ok(!prompt.includes("codebase-design"));
   });

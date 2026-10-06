@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { failedStepsSummary, failureSummary } from "./test-log.js";
+import { failedStepsSummary, failureSummary, gradleFailures, xcodeFailures } from "./test-log.js";
 
 describe("failureSummary", () => {
   test("keeps compiler errors and failing tests, drops build noise", () => {
@@ -18,7 +18,7 @@ describe("failureSummary", () => {
       "** TEST FAILED **",
     ].join("\n");
 
-    const summary = sut.failureSummary(log);
+    const summary = sut.failureSummary(log, xcodeFailures);
 
     assert.deepEqual(summary.split("\n"), [
       "/w/ios/Features/Today/Sources/Today/TodayView.swift:12:5: error: cannot find 'streak' in scope",
@@ -34,7 +34,7 @@ describe("failureSummary", () => {
     const sut = makeSUT();
     const log = ["The following build commands failed:", "\tSwiftCompile normal arm64 /w/A.swift", "(1 failure)"].join("\n");
 
-    const summary = sut.failureSummary(log);
+    const summary = sut.failureSummary(log, xcodeFailures);
 
     assert.deepEqual(summary.split("\n"), ["The following build commands failed:", "\tSwiftCompile normal arm64 /w/A.swift"]);
   });
@@ -44,7 +44,7 @@ describe("failureSummary", () => {
     const error = "/w/A.swift:1:1: error: boom";
     const log = [error, "noise", error].join("\n");
 
-    const summary = sut.failureSummary(log);
+    const summary = sut.failureSummary(log, xcodeFailures);
 
     assert.equal(summary, error);
   });
@@ -53,7 +53,7 @@ describe("failureSummary", () => {
     const sut = makeSUT();
     const log = errorLines("A", 300);
 
-    const summary = sut.failureSummary(log);
+    const summary = sut.failureSummary(log, xcodeFailures);
 
     assert.equal(summary.split("\n").length, 200);
   });
@@ -62,16 +62,50 @@ describe("failureSummary", () => {
     const sut = makeSUT();
     const log = Array.from({ length: 80 }, (_, i) => `line ${i}`).join("\n");
 
-    const summary = sut.failureSummary(log);
+    const summary = sut.failureSummary(log, xcodeFailures);
 
     assert.deepEqual(summary.split("\n"), Array.from({ length: 50 }, (_, i) => `line ${i + 30}`));
+  });
+  test("keeps a Gradle run's compile errors, failing tests, Lint errors and what went wrong", () => {
+    const sut = makeSUT();
+    const log = [
+      "> Task :core:compileDebugKotlin FAILED",
+      "e: file:///w/android/core/src/main/kotlin/Streak.kt:12:5 Unresolved reference 'days'.",
+      "w: file:///w/android/core/src/main/kotlin/Streak.kt:20:1 Variable 'x' is never used",
+      "> Task :features:today:testDebugUnitTest",
+      "TodayViewModelTest > shows progress FAILED",
+      "    java.lang.AssertionError at TodayViewModelTest.kt:30",
+      "TodayViewModelTest > starts empty PASSED",
+      "/w/android/app/src/main/kotlin/MainActivity.kt:9: Error: Call requires API level 33 [NewApi]",
+      "* What went wrong:",
+      "Execution failed for task ':core:compileDebugKotlin'.",
+      "> Compilation error. See log for more details",
+      "",
+      "* Try:",
+      "> Run with --stacktrace option to get the stack trace.",
+      "BUILD FAILED in 12s",
+    ].join("\n");
+
+    const summary = sut.failureSummary(log, gradleFailures);
+
+    assert.deepEqual(summary.split("\n"), [
+      "> Task :core:compileDebugKotlin FAILED",
+      "e: file:///w/android/core/src/main/kotlin/Streak.kt:12:5 Unresolved reference 'days'.",
+      "TodayViewModelTest > shows progress FAILED",
+      "    java.lang.AssertionError at TodayViewModelTest.kt:30",
+      "/w/android/app/src/main/kotlin/MainActivity.kt:9: Error: Call requires API level 33 [NewApi]",
+      "* What went wrong:",
+      "Execution failed for task ':core:compileDebugKotlin'.",
+      "> Compilation error. See log for more details",
+      "BUILD FAILED in 12s",
+    ]);
   });
 });
 
 describe("failedStepsSummary", () => {
   test("gives each failing step an equal share of the 200 lines, under its name", () => {
     const sut = makeSUT();
-    const steps = ["Core", "Today"].map((name) => ({ name, output: errorLines(name, 150) }));
+    const steps = ["Core", "Today"].map((name) => ({ name, output: errorLines(name, 150), failures: xcodeFailures }));
 
     const summary = sut.failedStepsSummary(steps).split("\n");
 

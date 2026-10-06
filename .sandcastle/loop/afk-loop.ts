@@ -7,6 +7,7 @@ import {
   readyForHuman,
   unchangedHeadFeedback,
 } from "./loop-rules.js";
+import { verifiedLine, type Platform } from "./platforms.js";
 import { revise } from "./revision.js";
 
 export interface Issue {
@@ -75,6 +76,7 @@ export interface WorktreeState {
   readonly dirty: boolean;
   readonly head: string;
   readonly commitsAhead: number;
+  readonly platforms: readonly Platform[];
 }
 
 export interface CommandResult {
@@ -118,7 +120,7 @@ export interface Agents {
 }
 
 export interface TestRunner {
-  run(sandbox: SandboxExec, branch: string): Promise<{ passed: boolean; log: string }>;
+  run(sandbox: SandboxExec, branch: string, platforms: readonly Platform[]): Promise<{ passed: boolean; log: string }>;
   rawLogPath(branch: string): string;
 }
 
@@ -134,6 +136,14 @@ export interface HandoffOutcome {
   readonly rawLog?: string;
 }
 
+export interface ReviewedOutcome {
+  readonly issue: number;
+  readonly kind: "pull-request";
+  readonly branch: string;
+  readonly reviewLogs: string[];
+  readonly platforms: readonly Platform[];
+}
+
 export type RevisionHandoffOutcome = {
   readonly issue: number;
   readonly kind: "revision-handoff";
@@ -144,7 +154,7 @@ export type RevisionHandoffOutcome = {
 );
 
 export type Outcome =
-  | { readonly issue: number; readonly kind: "pull-request"; readonly branch: string; readonly reviewLogs: string[] }
+  | ReviewedOutcome
   | { readonly issue: number; readonly kind: "no-commits" }
   | HandoffOutcome
   | { readonly issue: number; readonly kind: "revised"; readonly pullRequest: number; readonly pushed: boolean; readonly log: string }
@@ -221,7 +231,7 @@ async function work(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> {
   for (const leftover of localBranches) await loop.agents.discardLeftover(leftover.name);
 
   const outcome = await runSession(issue, loop);
-  if (outcome.kind === "pull-request") await openPullRequest(issue, outcome.branch, outcome.reviewLogs, loop.tracker);
+  if (outcome.kind === "pull-request") await openPullRequest(issue, outcome, loop.tracker);
   if (outcome.kind === "handoff") return handOff(issue, outcome, loop.tracker);
   return outcome;
 }
@@ -261,14 +271,14 @@ async function spendAttempts(issue: Issue, branch: string, session: IssueSession
       fail(lostCommitsFeedback(lastGreenHead));
       continue;
     }
-    const reviewed: Outcome = { issue: issue.number, kind: "pull-request", branch, reviewLogs };
+    const reviewed: Outcome = { issue: issue.number, kind: "pull-request", branch, reviewLogs, platforms: worktree.platforms };
     if (worktree.head === lastGreenHead) return reviewed;
     if (worktree.head === lastFailure?.head) {
       fail(`${unchangedHeadFeedback}\n\n${lastFailure.log}`);
       continue;
     }
 
-    const testRun = await testRunner.run(session.exec, branch);
+    const testRun = await runRouted(testRunner, session.exec, branch, worktree.platforms);
     if (!testRun.passed) {
       lastFailure = { head: worktree.head, log: testRun.log };
       fail(testRun.log);
@@ -297,7 +307,11 @@ function lostCommitsFeedback(lastGreenHead: string): string {
   return `Your last run removed the branch's commits. Restore them: the last commit that passed the Test run is ${lastGreenHead}.`;
 }
 
-async function openPullRequest(issue: Issue, branch: string, reviewLogs: string[], tracker: Tracker) {
+export async function runRouted(testRunner: TestRunner, sandbox: SandboxExec, branch: string, platforms: readonly Platform[]) {
+  return platforms.length > 0 ? testRunner.run(sandbox, branch, platforms) : { passed: true, log: "" };
+}
+
+async function openPullRequest(issue: Issue, { branch, reviewLogs, platforms }: ReviewedOutcome, tracker: Tracker) {
   await tracker.pushBranch(branch);
   await tracker.openPullRequest({
     branch,
@@ -306,7 +320,7 @@ async function openPullRequest(issue: Issue, branch: string, reviewLogs: string[
       `Closes #${issue.number}.`,
       implementedBy,
       `${reviewedBy} Findings it declined, with its reasons, are in its logs on the Host: ${reviewLogs.map((log) => `\`${log}\``).join(", ")}.`,
-      "Verified: the Test run passed on the reviewed commit (every package's tests and the app build on the iPhone 17 simulator).",
+      verifiedLine(platforms),
     ].join("\n\n"),
     label: readyForHuman,
   });

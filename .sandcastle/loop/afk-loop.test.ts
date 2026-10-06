@@ -18,6 +18,7 @@ import {
   type Tracker,
 } from "./afk-loop.js";
 import { dirtyFeedback } from "./loop-rules.js";
+import type { Platform } from "./platforms.js";
 import { fixedWithoutCommitFeedback } from "./revision.js";
 
 describe("runAfkLoop", () => {
@@ -70,7 +71,7 @@ describe("runAfkLoop", () => {
 
     const outcomes = await sut.run();
 
-    assert.deepEqual(outcomes, [{ issue: 12, kind: "pull-request", branch, reviewLogs: ["logs/review-1"] }]);
+    assert.deepEqual(outcomes, [{ issue: 12, kind: "pull-request", branch, reviewLogs: ["logs/review-1"], platforms: ["ios"] }]);
     assert.deepEqual(calls, [
       `start ${branch}`,
       "implement",
@@ -132,7 +133,7 @@ describe("runAfkLoop", () => {
 
     const outcomes = await sut.run();
 
-    assert.deepEqual(outcomes, [{ issue: 1, kind: "pull-request", branch: "issue/1-issue-1", reviewLogs: ["logs/review-1"] }]);
+    assert.deepEqual(outcomes, [{ issue: 1, kind: "pull-request", branch: "issue/1-issue-1", reviewLogs: ["logs/review-1"], platforms: ["ios"] }]);
     assert.deepEqual(agents.feedback, [undefined, "error: boom"]);
     assert.equal(testRuns(calls), 3);
   });
@@ -786,6 +787,58 @@ describe("runAfkLoop, Revision", () => {
   });
 });
 
+describe("runAfkLoop, routing", () => {
+  test("the Test run covers the platforms the branch changes, and the PR says what was verified", async () => {
+    const { sut, tracker, testRunner } = makeSUT({ issues: [issue(1)], runs: { 1: [{ platforms: ["android"] }, { platforms: ["ios", "android"] }] } });
+
+    const outcomes = await sut.run();
+
+    assert.deepEqual(testRunner.platforms, [["android"], ["ios", "android"]]);
+    assert.deepEqual(outcomes.map((o) => o.kind === "pull-request" && o.platforms), [["ios", "android"]]);
+    assert.match(tracker.pullRequests[0]?.body ?? "", /Verified: the Test run passed.*iPhone 17 simulator.*Android unit tests/);
+  });
+
+  test("a branch changing neither platform is reviewed and opens its PR without a Test run", async () => {
+    const neither = { platforms: [] };
+    const { sut, tracker, calls } = makeSUT({ issues: [issue(1)], runs: { 1: [neither, neither] } });
+
+    const outcomes = await sut.run();
+
+    assert.equal(outcomes[0]?.kind, "pull-request");
+    assert.deepEqual(calls.slice(1, 5), ["implement", "inspect", "review", "inspect"]);
+    assert.equal(testRuns(calls), 0);
+    assert.match(tracker.pullRequests[0]?.body ?? "", /No Test run: the branch changes neither/);
+  });
+
+  test("a Revision's Test run covers the platforms its branch changes", async () => {
+    const { sut, testRunner } = makeSUT({
+      issues: [],
+      revisionPullRequests: [pullRequest(20, 7)],
+      reviewComments: { 20: [thread("T1")] },
+      revisions: { 20: { platforms: ["android"] } },
+    });
+
+    await sut.run();
+
+    assert.deepEqual(testRunner.platforms, [["android"]]);
+  });
+
+  test("a Revision on a branch changing neither platform is pushed without a Test run", async () => {
+    const { sut, tracker, calls } = makeSUT({
+      issues: [],
+      revisionPullRequests: [pullRequest(20, 7)],
+      reviewComments: { 20: [thread("T1")] },
+      revisions: { 20: { platforms: [] } },
+    });
+
+    const outcomes = await sut.run();
+
+    assert.equal(outcomes[0]?.kind, "revised");
+    assert.equal(testRuns(calls), 0);
+    assert.deepEqual(tracker.pushed, ["issue/7-fix-streak"]);
+  });
+});
+
 // MARK: - Helpers
 
 interface Fixture {
@@ -806,6 +859,7 @@ interface Fixture {
 interface RevisionFixture {
   start?: Exclude<RevisionStart, { kind: "session" }>;
   mergedMain?: boolean;
+  platforms?: Platform[];
   runs?: (Run & { output?: string })[];
 }
 
@@ -813,6 +867,7 @@ interface Run {
   commits?: number;
   movesHead?: boolean;
   dirty?: boolean;
+  platforms?: Platform[];
 }
 
 function makeSUT(fixture: Fixture) {
@@ -970,7 +1025,7 @@ class SpyAgents implements Agents {
         },
         inspect: async () => {
           this.calls.push("inspect");
-          return { dirty: run().dirty ?? false, head: `head-${headVersion}`, commitsAhead };
+          return { dirty: run().dirty ?? false, head: `head-${headVersion}`, commitsAhead, platforms: fixture.platforms ?? ["ios"] };
         },
         close: async () => {
           this.calls.push(`close ${branch}`);
@@ -1017,7 +1072,7 @@ class SpyAgents implements Agents {
       },
       inspect: async () => {
         this.calls.push("inspect");
-        return { dirty: run().dirty ?? false, head: `head-${headVersion}`, commitsAhead };
+        return { dirty: run().dirty ?? false, head: `head-${headVersion}`, commitsAhead, platforms: run().platforms ?? ["ios"] };
       },
       close: async () => {
         this.calls.push(`close ${branch}`);
@@ -1028,14 +1083,16 @@ class SpyAgents implements Agents {
 
 class SpyTestRunner implements TestRunner {
   sandboxes: SandboxExec[] = [];
+  platforms: (readonly Platform[])[] = [];
 
   constructor(
     private readonly results: (string | null)[],
     private readonly calls: string[],
   ) {}
 
-  async run(sandbox: SandboxExec, branch: string) {
+  async run(sandbox: SandboxExec, branch: string, platforms: readonly Platform[]) {
     this.sandboxes.push(sandbox);
+    this.platforms.push(platforms);
     this.calls.push(`test run ${branch}`);
     const log = this.results.shift();
     return log ? { passed: false, log } : { passed: true, log: "" };

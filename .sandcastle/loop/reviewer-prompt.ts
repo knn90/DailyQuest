@@ -6,9 +6,11 @@ export interface ReviewBrief {
   readonly issue: Issue;
   readonly branch: string;
   readonly base: string;
-  readonly standards: string;
+  readonly standards: readonly string[];
   readonly feedback?: string;
 }
+
+const noStandards = "None apply: this branch changes neither `ios/` nor `android/`.";
 
 export function reviewerPrompt({ issue, branch, base, standards, feedback }: ReviewBrief): string {
   const task = feedback
@@ -26,7 +28,7 @@ export function reviewerPrompt({ issue, branch, base, standards, feedback }: Rev
 ${issueBlock(issue)}
 
 <coding-standards>
-${standards}
+${standards.length > 0 ? standards.join("\n\n") : noStandards}
 </coding-standards>${hostFeedbackBlock(feedback)}
 
 How to work:

@@ -4,6 +4,7 @@ import { claudeCode, createSandbox } from "@ai-hero/sandcastle";
 import { issueBranchPrefix, type Agents, type Session, type WorktreeState } from "./afk-loop.js";
 import { baseVm, branchFileName, check, configDir, hostGit, hostGitWithGitHub, issueVmPrefix, lines, model, repoRoot, repoUrl } from "./host.js";
 import { implementerPrompt } from "./implementer-prompt.js";
+import { platformRules, platformsTouched, type Platform } from "./platforms.js";
 import { completionSignal } from "./prompt-parts.js";
 import { reviewerPrompt } from "./reviewer-prompt.js";
 import { revisionPrompt } from "./revision-prompt.js";
@@ -12,7 +13,6 @@ import { copyFileOut, guestExec, guestRepo, quote, repoExec, tartSandbox } from 
 const worktreesDir = `${configDir}worktrees/`;
 const runsDir = `${configDir}runs/`;
 const logsDir = `${configDir}logs/`;
-const codingStandards = "docs/agents/coding-standards-ios.md";
 const sandcastleSyncBase = "refs/sandcastle/sync-base";
 const guestBundle = "/tmp/sandbox-commits.bundle";
 
@@ -52,6 +52,10 @@ function commitAt(ref: string): string {
   return hostGit("rev-parse", ref).trim();
 }
 
+function platformsChanged(base: string, head: string): Platform[] {
+  return platformsTouched(lines(hostGit("diff", "--name-only", `${base}...${head}`)));
+}
+
 function mergeMain(issueNumber: number, branch: string, main: string): { conflicts: string[] } {
   const head = commitAt(`refs/heads/${branch}`);
   if (succeeds("merge-base", "--is-ancestor", main, head)) return { conflicts: [] };
@@ -70,7 +74,7 @@ function mergeMain(issueNumber: number, branch: string, main: string): { conflic
 
 interface AgentSandbox extends Omit<Session, "inspect"> {
   runAgent(name: string, logName: string, prompt: string): Promise<{ output: string; log: string }>;
-  inspect(pushed: string): Promise<WorktreeState>;
+  inspect(pushed: string, base: string): Promise<WorktreeState>;
   remove(): Promise<void>;
 }
 
@@ -127,7 +131,7 @@ export async function openSandbox(vm: string, branch: string, label: string): Pr
       });
       return { output: run.stdout, log: relative(repoRoot, logPath) };
     },
-    async inspect(pushed) {
+    async inspect(pushed, base) {
       const head = await guestGit("rev-parse HEAD");
       const dirty = (await guestGit("status --porcelain --untracked-files=all")) !== "";
       await fetchFromSandbox(head);
@@ -138,7 +142,8 @@ export async function openSandbox(vm: string, branch: string, label: string): Pr
         worktree("clean", "-ffdxq");
       }
       await guestGit(`update-ref ${sandcastleSyncBase} HEAD`);
-      return { dirty, head, commitsAhead: Number(hostGit("rev-list", "--count", `${pushed}..${head}`).trim()) };
+      const commitsAhead = Number(hostGit("rev-list", "--count", `${pushed}..${head}`).trim());
+      return { dirty, head, commitsAhead, platforms: platformsChanged(base, head) };
     },
     close,
     async remove() {
@@ -180,10 +185,11 @@ export const sandcastleAgents: Agents = {
         await runAgent("Implementer", implementerPrompt(issue, branch, feedback));
       },
       async review(feedback) {
-        const standards = hostGit("show", `${base}:${codingStandards}`);
+        const changed = platformsChanged(base, `refs/heads/${branch}`);
+        const standards = changed.map((platform) => hostGit("show", `${base}:${platformRules[platform].standards}`).trim());
         return runAgent("Reviewer", reviewerPrompt({ issue, branch, base, standards, feedback }));
       },
-      inspect: () => sandbox.inspect(base),
+      inspect: () => sandbox.inspect(base, base),
       async close() {
         await sandbox.close();
         const noCommits = hostGit("rev-list", "--count", `${base}..refs/heads/${branch}`).trim() === "0";
@@ -226,7 +232,7 @@ export const sandcastleAgents: Agents = {
           const prompt = revisionPrompt({ issue, pullRequest: pullRequest.number, branch, base, comments, feedback });
           return sandbox.runAgent("Implementer", logName(runs), prompt);
         },
-        inspect: () => sandbox.inspect(pushed),
+        inspect: () => sandbox.inspect(pushed, base),
         async discard() {
           await sandbox.remove();
           hostGit("update-ref", local, pushed);

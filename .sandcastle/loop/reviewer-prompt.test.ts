@@ -16,6 +16,22 @@ describe("reviewerPrompt", () => {
     assert.match(prompt, /`git diff abc123\.\.\.HEAD`/);
   });
 
+  test("inlines the standards of every platform the branch changes", () => {
+    const sut = makeSUT(["# iOS Coding Standards", "# Android Coding Standards"]);
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /<coding-standards>\n# iOS Coding Standards\n\n# Android Coding Standards\n<\/coding-standards>/);
+  });
+
+  test("says no standards apply when the branch changes neither platform", () => {
+    const sut = makeSUT([]);
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /<coding-standards>\nNone apply: this branch changes neither `ios\/` nor `android\/`\.\n<\/coding-standards>/);
+  });
+
   test("follows the code review with a Design review through the codebase-design skill", () => {
     const sut = makeSUT();
 
@@ -31,7 +47,7 @@ describe("reviewerPrompt", () => {
 
     const prompt = sut.prompt();
 
-    assert.match(prompt, /run `xcodebuild` on the iPhone 17 simulator/);
+    assert.match(prompt, /for `ios\/`, run `xcodebuild` on the iPhone 17 simulator; for `android\/`, run `\.\/gradlew testDebugUnitTest assembleDebug lintDebug` from `android\/`/);
     assert.match(prompt, /The loop's Test run follows your run and decides/);
     assert.ok(!prompt.includes("container"));
   });
@@ -74,10 +90,10 @@ describe("reviewerPrompt", () => {
 
 // MARK: - Helpers
 
-function makeSUT() {
+function makeSUT(standards = ["Prefer value types."]) {
   const issue: Issue = { number: 7, title: "Fix streak", body: "Body", labels: [], openBlockers: 0 };
   return {
     prompt: (feedback?: string) =>
-      reviewerPrompt({ issue, branch: "issue/7-fix-streak", base: "abc123", standards: "Prefer value types.", feedback }),
+      reviewerPrompt({ issue, branch: "issue/7-fix-streak", base: "abc123", standards, feedback }),
   };
 }

@@ -1,12 +1,13 @@
-import type {
-  AfkLoopOptions,
-  TestRunner,
-  NumberedComment,
-  Outcome,
-  RevisionHandoffOutcome,
-  RevisionPullRequest,
-  RevisionSession,
-  Tracker,
+import {
+  runRouted,
+  type AfkLoopOptions,
+  type TestRunner,
+  type NumberedComment,
+  type Outcome,
+  type RevisionHandoffOutcome,
+  type RevisionPullRequest,
+  type RevisionSession,
+  type Tracker,
 } from "./afk-loop.js";
 import {
   attemptBudget,
@@ -111,7 +112,7 @@ async function spendAttempts(branch: string, comments: NumberedComment[], sessio
       continue;
     }
 
-    const testRun = await testRunner.run(session.exec, branch);
+    const testRun = await runRouted(testRunner, session.exec, branch, worktree.platforms);
     if (testRun.passed) return { kind: "answered", replies, log: run.log, head: worktree.head };
     lastFailure = { head: worktree.head, log: testRun.log };
     fail(testRun.log);

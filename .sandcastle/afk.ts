@@ -4,7 +4,7 @@ import { githubTracker } from "./loop/github-tracker.js";
 import { check, checkTart, deleteLeftoverVms, loadHostEnv } from "./loop/host.js";
 import { describeRevisionHandoff } from "./loop/revision.js";
 import { sandcastleAgents } from "./loop/sandcastle-agents.js";
-import { xcodeTestRun } from "./loop/xcode-test-run.js";
+import { routedTestRun } from "./loop/test-run.js";
 
 const { values } = parseArgs({ options: { cap: { type: "string", default: String(defaultCap) } } });
 const cap = Number(values.cap);
@@ -31,6 +31,6 @@ function report(outcome: Outcome): string {
   }
 }
 
-const outcomes = await runAfkLoop({ tracker: githubTracker, agents: sandcastleAgents, testRunner: xcodeTestRun, cap });
+const outcomes = await runAfkLoop({ tracker: githubTracker, agents: sandcastleAgents, testRunner: routedTestRun, cap });
 if (outcomes.length === 0) console.log("No Revision PR or Eligible issue");
 for (const outcome of outcomes) console.log(`#${outcome.issue}: ${report(outcome)}`);
