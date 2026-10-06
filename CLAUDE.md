@@ -2,9 +2,9 @@
 
 ## Project docs
 
-- Before writing or reviewing code: `docs/agents/coding-standards-ios.md`.
+- Before writing or reviewing code in `ios/` or `android/`: that folder's `CLAUDE.md`.
 - Before branching, committing or opening a PR: `docs/agents/git-conventions.md`.
-- Before changing what the app says or how it looks: `PRODUCT.md`, `DESIGN.md`.
+- Before changing what the app says: `PRODUCT.md`.
 
 ## Agent skills
 
