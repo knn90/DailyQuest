@@ -19,6 +19,8 @@ Fill both env files from the comments in each. `.env` is the Sandbox's env (Sand
 
 `build-image` runs `setup-image.ts`: it clones the Cirrus Labs macOS + Xcode 26.4 image (a 68 GB pull the first time, 86 GB on disk) into the base VM `dailyquest-base`, upgrades Claude Code, installs the skills plugin, runs one Test run to warm the caches, and shuts the VM down. Rebuild after changing `setup-image.ts` or updating Xcode.
 
+The warm-up Test run covers Gradle once `android/gradlew` exists: it fills the Gradle caches and has the Android Gradle plugin install the SDK 37 platform. Until then the Gradle part is skipped, so rebuild once after the first Android issue merges.
+
 ## Smoke run
 
 From the repo root:
@@ -34,10 +36,21 @@ Passes when the Host reads an issue with `GH_TOKEN`, the Sandbox has no GitHub t
 From the repo root:
 
 ```bash
-npx --prefix .sandcastle tsx .sandcastle/afk.ts [--cap 5]
+npx --prefix .sandcastle tsx .sandcastle/afk.ts [--cap 5] [--auto-merge]
 ```
 
-Works Revision PRs, then Eligible issues, one at a time, up to the cap. An Eligible issue: a fresh Sandbox (a Tart VM cloned from `dailyquest-base`, holding a copy of the repo), an Opus Implementer in it on `issue/<n>-<slug>`, then a Test run the loop executes in the same Sandbox (every package under `ios/Packages/` and `ios/Features/`, then the app build, iPhone 17 simulator). Failures go back to the Implementer. Once green, an Opus Reviewer in the same Sandbox runs the code-review skill against the issue and `docs/agents/coding-standards-ios.md` (as on `main`), then reviews its design with the codebase-design skill, commits its fixes, and the loop re-tests; failures go back to the Reviewer, which then fixes only those. Both agents share the Attempt budget. The reviewed, green branch is pushed as a `ready-for-human` PR naming the Reviewer's logs, where findings it declined are explained.
+Works Revision PRs, then Eligible issues, one at a time, up to the cap. An Eligible issue: a fresh Sandbox (a Tart VM cloned from `dailyquest-base`, holding a copy of the repo), an Opus Implementer in it on `issue/<n>-<slug>`, then a Test run the loop executes in the same Sandbox. Failures go back to the Implementer. Once green, an Opus Reviewer in the same Sandbox runs the code-review skill against the issue and the coding standards (as on `main`), then reviews its design with the codebase-design skill, commits its fixes, and the loop re-tests; failures go back to the Reviewer, which then fixes only those. Both agents share the Attempt budget. The reviewed, green branch is pushed as a `ready-for-human` PR naming the Reviewer's logs, where findings it declined are explained.
+
+The Test run and the Reviewer's standards follow what the branch changes against `main`:
+
+| Branch changes | Test run | Reviewer's standards |
+|---|---|---|
+| `ios/` | Xcode: every package under `ios/Packages/` and `ios/Features/`, then the app build, iPhone 17 simulator | `docs/agents/coding-standards-ios.md` |
+| `android/` | Gradle, from `android/`: `testDebugUnitTest assembleDebug lintDebug`, heap capped at 2 GB | `docs/agents/coding-standards-android.md` |
+| both | both, Xcode first | both |
+| neither | none | none |
+
+The Implementer has no diff to route on yet, so its prompt names both standards files, to follow by folder.
 
 - A Reviewer with no new commits skips the re-test: that commit is already green.
 - A branch touching build configuration or loop tooling (`Package.swift`, `project.pbxproj`, schemes, `.sandcastle/`) is tested and pushed like any other: none of it runs on the Host.
@@ -47,6 +60,16 @@ Works Revision PRs, then Eligible issues, one at a time, up to the cap. An Eligi
   - Attempt budget spent: the branch is pushed as a `[#n] - Handoff: …` PR that `Refs` the issue and holds the last Attempt's filtered feedback; if it ran out in review, the last green commit too. With no commits, or if the PR fails, the feedback goes in the comment.
   - To requeue: close the PR, delete the branch on GitHub and locally (with its worktree), relabel the issue `ready-for-agent`.
 - Logs, on the Host: `.sandcastle/logs/` (Implementer and Reviewer runs, raw Test run output in `<branch>-test-run.log`).
+
+### Auto-merge
+
+With `--auto-merge` the loop merges each green PR it opens in that run, on either platform, as a merge commit, and then picks the next Eligible issue; a chain of issues that block each other runs through without the maintainer. Off by default.
+
+- Green: the Reviewer's pass is done, the Test run passed on the reviewed commit, and GitHub reports the PR mergeable.
+- A PR with no Test run (the branch changes neither `ios/` nor `android/`) is handed back as without the flag.
+- A PR that conflicts with `main` is a Handoff: it stays open as `ready-for-human`, the issue gets a comment, and the run stops.
+- A spent Attempt budget is the usual Handoff, and the run stops too.
+- Revised PRs are handed back as before.
 
 ### Revision
 
