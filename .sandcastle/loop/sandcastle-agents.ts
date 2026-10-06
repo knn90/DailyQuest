@@ -1,20 +1,21 @@
-import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { relative } from "node:path";
 import { claudeCode, createSandbox } from "@ai-hero/sandcastle";
-import { docker } from "@ai-hero/sandcastle/sandboxes/docker";
 import { issueBranchPrefix, type Agents, type Session, type WorktreeState } from "./afk-loop.js";
 import { gitControlFingerprint } from "./git-control.js";
-import { branchFileName, configDir, hostGit, hostGitWithGitHub, imageName, lines, model, repoRoot, repoUrl } from "./host.js";
+import { baseVm, branchFileName, check, configDir, hostGit, hostGitWithGitHub, issueVmPrefix, lines, model, repoRoot, repoUrl } from "./host.js";
 import { implementerPrompt } from "./implementer-prompt.js";
 import { completionSignal } from "./prompt-parts.js";
 import { reviewerPrompt } from "./reviewer-prompt.js";
 import { revisionPrompt } from "./revision-prompt.js";
+import { copyFileOut, deleteVm, guestExec, guestRepo, quote, repoExec, tartSandbox } from "./tart.js";
 
 const worktreesDir = `${configDir}worktrees/`;
 const runsDir = `${configDir}runs/`;
 const logsDir = `${configDir}logs/`;
 const codingStandards = "docs/agents/coding-standards.md";
+const sandcastleSyncBase = "refs/sandcastle/sync-base";
+const guestBundle = "/tmp/sandbox-commits.bundle";
 export const gitChangedFlag = `${configDir}git-changed`;
 
 function runMarker(branch: string): string {
@@ -23,14 +24,6 @@ function runMarker(branch: string): string {
 
 function clearRunMarker(branch: string) {
   rmSync(runMarker(branch), { force: true });
-}
-
-function containerMounting(path: string): string {
-  const ids = lines(execFileSync("docker", ["ps", "-q", "--filter", `ancestor=${imageName}`], { encoding: "utf8" }));
-  const mounts = (id: string) => lines(execFileSync("docker", ["inspect", "-f", "{{range .Mounts}}{{println .Source}}{{end}}", id], { encoding: "utf8" }));
-  const matches = ids.filter((id) => mounts(id).includes(path));
-  if (matches.length !== 1) throw new Error(`expected one container mounting ${path}, found ${matches.length}`);
-  return matches[0]!;
 }
 
 function worktreePath(branch: string): string | undefined {
@@ -77,72 +70,93 @@ function mergeMain(issueNumber: number, branch: string, main: string): { conflic
   return { conflicts: [] };
 }
 
-interface AgentContainer extends Omit<Session, "inspect"> {
+interface AgentSandbox extends Omit<Session, "inspect"> {
   runAgent(name: string, logName: string, prompt: string): Promise<{ output: string; log: string }>;
-  inspect(base: string, pushed: string): WorktreeState;
+  inspect(base: string, pushed: string): Promise<WorktreeState>;
   remove(): Promise<void>;
 }
 
-async function openSandbox(issueNumber: number, branch: string): Promise<AgentContainer> {
+export async function openSandbox(vm: string, branch: string, label: string): Promise<AgentSandbox> {
   mkdirSync(runsDir, { recursive: true });
-  writeFileSync(runMarker(branch), `#${issueNumber}\n`);
+  writeFileSync(runMarker(branch), `${label}\n`);
   const sandbox = await createSandbox({
     branch,
     baseBranch: "origin/main",
     cwd: repoRoot,
-    sandbox: docker({ imageName }),
+    sandbox: tartSandbox({ baseVm, vm }),
   });
 
   const githubEnv = await sandbox.exec("printenv GH_TOKEN GITHUB_TOKEN");
   if (githubEnv.stdout.trim() !== "") {
     await sandbox.close();
-    throw new Error("container env has a GitHub token");
+    throw new Error("Sandbox env has a GitHub token");
   }
-  const containerId = containerMounting(sandbox.worktreePath);
-  const container = (...args: string[]) => execFileSync("docker", [...args, containerId], { stdio: "ignore" });
   const worktree = (...args: string[]) => hostGit("-C", sandbox.worktreePath, ...args).trim();
+  const guestGit = async (args: string) => {
+    const result = await guestExec(vm, `cd ${quote(guestRepo)} && git ${args}`);
+    check(result.exitCode === 0, `git ${args} failed in the Sandbox: ${result.stderr}`);
+    return result.stdout.trim();
+  };
+  const seed = worktree("rev-parse", "HEAD");
+  for (const key of ["user.name", "user.email"]) await guestGit(`config ${key} ${quote(hostGit("config", key).trim())}`);
+  const fetchFromSandbox = async (head: string) => {
+    check(/^[0-9a-f]{40}$/.test(head), `Sandbox HEAD is not a commit id: ${head}`);
+    if (succeeds("rev-parse", "--verify", "--quiet", `${head}^{commit}`)) return;
+    const hostBundle = `${runMarker(branch)}.bundle`;
+    await guestGit(`bundle create ${guestBundle} HEAD ^${seed}`);
+    await copyFileOut(vm, guestBundle, hostBundle);
+    hostGit("-c", "fetch.fsckObjects=true", "fetch", "--quiet", "--no-tags", "--no-write-fetch-head", hostBundle, "HEAD");
+    rmSync(hostBundle);
+  };
   const startFingerprint = gitControlFingerprint(sandbox.worktreePath);
   const flagGitChanged = () => {
     clearRunMarker(branch);
     writeFileSync(gitChangedFlag, `${branch}\n`);
-    return `.git changed during the run: container removed, worktree left at ${sandbox.worktreePath}. Check .git/config and .git/hooks, then delete ${gitChangedFlag} and the ${branch} branch.`;
+    return `.git changed during the run: VM deleted, worktree left at ${sandbox.worktreePath}. Check .git/config and .git/hooks, then delete ${gitChangedFlag} and the ${branch} branch.`;
   };
   const close = async () => {
-    container("rm", "--force");
+    deleteVm(vm);
     if (gitControlFingerprint(sandbox.worktreePath) !== startFingerprint) throw new Error(flagGitChanged());
     await sandbox.close();
     clearRunMarker(branch);
   };
-  let paused = false;
 
   return {
-    worktreePath: sandbox.worktreePath,
+    exec: repoExec(vm),
     async runAgent(name, logName, prompt) {
       const logPath = `${logsDir}${logName}.log`;
-      console.log(`${name} on #${issueNumber}, log: ${logPath}`);
-      if (paused) container("unpause");
+      console.log(`${name} on ${label}, log: ${logPath}`);
+      worktree("reset", "--hard", "--quiet");
+      worktree("clean", "-ffdxq");
       const run = await sandbox.run({
         agent: claudeCode(model),
-        name: `${name.toLowerCase()}-${issueNumber}`,
+        name: logName,
         logging: { type: "file", path: logPath },
         prompt,
         completionSignal,
       });
-      container("pause");
-      paused = true;
       return { output: run.stdout, log: relative(repoRoot, logPath) };
     },
     async gitSnapshot() {
       return gitControlFingerprint(sandbox.worktreePath);
     },
-    inspect(base, pushed) {
-      worktree("clean", "-ffdX");
-      const diff = worktree("diff", "--name-only", "--no-renames", "--no-ext-diff", "--no-textconv", "-z", base, "HEAD");
+    async inspect(base, pushed) {
+      const head = await guestGit("rev-parse HEAD");
+      const dirty = (await guestGit("status --porcelain --untracked-files=all")) !== "";
+      await fetchFromSandbox(head);
+      if (existsSync(worktree("rev-parse", "--path-format=absolute", "--git-path", "rebase-apply"))) worktree("am", "--quit");
+      if (dirty) worktree("reset", "--quiet", head);
+      else {
+        worktree("reset", "--hard", "--quiet", head);
+        worktree("clean", "-ffdxq");
+      }
+      await guestGit(`update-ref ${sandcastleSyncBase} HEAD`);
+      const diff = hostGit("diff", "--name-only", "--no-renames", "--no-ext-diff", "--no-textconv", "-z", base, head);
       return {
-        dirty: worktree("status", "--porcelain", "--untracked-files=all") !== "",
+        dirty,
         changedFiles: diff.split("\0").filter(Boolean),
-        head: worktree("rev-parse", "HEAD"),
-        commitsAhead: Number(worktree("rev-list", "--count", `${pushed}..HEAD`)),
+        head,
+        commitsAhead: Number(hostGit("rev-list", "--count", `${pushed}..${head}`).trim()),
       };
     },
     close,
@@ -152,7 +166,7 @@ async function openSandbox(issueNumber: number, branch: string): Promise<AgentCo
       if (path) hostGit("worktree", "remove", "--force", path);
     },
     async abandon() {
-      container("rm", "--force");
+      deleteVm(vm);
       console.error(flagGitChanged());
     },
   };
@@ -175,7 +189,7 @@ export const sandcastleAgents: Agents = {
   async start(issue, branch) {
     fetchFromGitHub("main");
     const base = commitAt("refs/remotes/origin/main");
-    const sandbox = await openSandbox(issue.number, branch);
+    const sandbox = await openSandbox(`${issueVmPrefix}${issue.number}`, branch, `#${issue.number}`);
     const agentRuns = { Implementer: 0, Reviewer: 0 };
     const runAgent = async (role: keyof typeof agentRuns, prompt: string) => {
       agentRuns[role] += 1;
@@ -184,7 +198,7 @@ export const sandcastleAgents: Agents = {
     };
 
     return {
-      worktreePath: sandbox.worktreePath,
+      exec: sandbox.exec,
       gitSnapshot: sandbox.gitSnapshot,
       abandon: sandbox.abandon,
       async implement(feedback) {
@@ -194,9 +208,7 @@ export const sandcastleAgents: Agents = {
         const standards = hostGit("show", `${base}:${codingStandards}`);
         return runAgent("Reviewer", reviewerPrompt({ issue, branch, base, standards, feedback }));
       },
-      async inspect() {
-        return sandbox.inspect(base, base);
-      },
+      inspect: () => sandbox.inspect(base, base),
       async close() {
         await sandbox.close();
         const noCommits = hostGit("rev-list", "--count", `${base}..refs/heads/${branch}`).trim() === "0";
@@ -225,14 +237,14 @@ export const sandcastleAgents: Agents = {
     const { conflicts } = mergeMain(issue.number, branch, base);
     if (conflicts.length > 0) return { kind: "merge-conflict", files: conflicts };
 
-    const sandbox = await openSandbox(issue.number, branch);
+    const sandbox = await openSandbox(`${issueVmPrefix}${issue.number}`, branch, `#${issue.number}`);
     const logName = (run: number) => `issue-${issue.number}-revision-${pullRequest.revision}-implementer-${run}`;
     let runs = 0;
     while (existsSync(`${logsDir}${logName(runs + 1)}.log`)) runs += 1;
     return {
       kind: "session",
       session: {
-        worktreePath: sandbox.worktreePath,
+        exec: sandbox.exec,
         gitSnapshot: sandbox.gitSnapshot,
         abandon: sandbox.abandon,
         close: sandbox.close,
@@ -241,9 +253,7 @@ export const sandcastleAgents: Agents = {
           const prompt = revisionPrompt({ issue, pullRequest: pullRequest.number, branch, base, comments, feedback });
           return sandbox.runAgent("Implementer", logName(runs), prompt);
         },
-        async inspect() {
-          return sandbox.inspect(base, pushed);
-        },
+        inspect: () => sandbox.inspect(base, pushed),
         async discard() {
           await sandbox.remove();
           hostGit("update-ref", local, pushed);

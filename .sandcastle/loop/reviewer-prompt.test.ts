@@ -26,6 +26,16 @@ describe("reviewerPrompt", () => {
     assert.match(prompt, /a deepening that reaches beyond this diff, stays unfixed/);
   });
 
+  test("the agent builds and tests in the Sandbox, and the loop's Test run decides", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /run `xcodebuild` on the iPhone 17 simulator/);
+    assert.match(prompt, /The loop's Test run follows your run and decides/);
+    assert.ok(!prompt.includes("container"));
+  });
+
   test("asks for fixes committed in the issue's commit format", () => {
     const sut = makeSUT();
 

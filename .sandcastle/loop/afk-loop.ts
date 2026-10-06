@@ -81,8 +81,15 @@ export interface WorktreeState {
   readonly commitsAhead: number;
 }
 
+export interface CommandResult {
+  readonly exitCode: number;
+  readonly output: string;
+}
+
+export type SandboxExec = (command: string, options?: { readonly cwd?: string; readonly timeoutMs?: number }) => Promise<CommandResult>;
+
 export interface Session {
-  readonly worktreePath: string;
+  readonly exec: SandboxExec;
   gitSnapshot(): Promise<string>;
   inspect(): Promise<WorktreeState>;
   close(): Promise<void>;
@@ -116,10 +123,9 @@ export interface Agents {
   startRevision(pullRequest: RevisionPullRequest, comments: readonly NumberedComment[]): Promise<RevisionStart>;
 }
 
-export interface HostTestRunner {
-  run(worktreePath: string, branch: string): Promise<{ passed: boolean; log: string }>;
+export interface TestRunner {
+  run(sandbox: SandboxExec, branch: string): Promise<{ passed: boolean; log: string }>;
   rawLogPath(branch: string): string;
-  release(branch: string): Promise<void>;
 }
 
 export type HandoffOutcome = {
@@ -156,14 +162,14 @@ export type Outcome =
 export interface AfkLoopOptions {
   readonly tracker: Tracker;
   readonly agents: Agents;
-  readonly hostTests: HostTestRunner;
+  readonly testRunner: TestRunner;
   readonly cap?: number;
 }
 
 export const defaultCap = 5;
 const priorities = ["priority:p0", "priority:p1", "priority:p2"];
-const implementedBy = "Implemented by the AFK loop's Implementer in Docker.";
-const reviewedBy = "Reviewed by the AFK loop's Reviewer in Docker; its fixes, if any, are on the branch.";
+const implementedBy = "Implemented by the AFK loop's Implementer in the Sandbox.";
+const reviewedBy = "Reviewed by the AFK loop's Reviewer in the Sandbox; its fixes, if any, are on the branch.";
 
 export function issueBranchPrefix(issueNumber: number): string {
   return `issue/${issueNumber}-`;
@@ -231,19 +237,15 @@ async function runSession(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> 
   const session = await loop.agents.start(issue, branch);
   let outcome: Outcome | undefined;
   try {
-    outcome = await spendAttempts(issue, branch, session, loop.hostTests);
+    outcome = await spendAttempts(issue, branch, session, loop.testRunner);
     return outcome;
   } finally {
-    try {
-      if (outcome?.kind === "git-changed") await session.abandon();
-      else await session.close();
-    } finally {
-      await loop.hostTests.release(branch);
-    }
+    if (outcome?.kind === "git-changed") await session.abandon();
+    else await session.close();
   }
 }
 
-async function spendAttempts(issue: Issue, branch: string, session: IssueSession, hostTests: HostTestRunner): Promise<Outcome> {
+async function spendAttempts(issue: Issue, branch: string, session: IssueSession, testRunner: TestRunner): Promise<Outcome> {
   let lastFailure: { head: string; log: string } | undefined;
   let feedback: string | undefined;
   let worktree: WorktreeState | undefined;
@@ -281,7 +283,7 @@ async function spendAttempts(issue: Issue, branch: string, session: IssueSession
       continue;
     }
 
-    const testRun = await hostTests.run(session.worktreePath, branch);
+    const testRun = await testRunner.run(session.exec, branch);
     if (!testRun.passed) {
       lastFailure = { head: worktree.head, log: testRun.log };
       fail(testRun.log);
@@ -292,7 +294,7 @@ async function spendAttempts(issue: Issue, branch: string, session: IssueSession
     lastFailure = undefined;
     feedback = undefined;
   }
-  const log = worktree?.dirty && lastFailure ? `${dirtyFeedback}\n\nThe Host test run before it reported:\n\n${lastFailure.log}` : (feedback ?? "");
+  const log = worktree?.dirty && lastFailure ? `${dirtyFeedback}\n\nThe Test run before it reported:\n\n${lastFailure.log}` : (feedback ?? "");
   const hasCommits = (worktree?.commitsAhead ?? 0) > 0;
   return {
     issue: issue.number,
@@ -301,13 +303,13 @@ async function spendAttempts(issue: Issue, branch: string, session: IssueSession
     reason: "attempt-budget",
     hasCommits,
     log,
-    ...(lastFailure ? { rawLog: hostTests.rawLogPath(branch) } : {}),
+    ...(lastFailure ? { rawLog: testRunner.rawLogPath(branch) } : {}),
     ...(lastGreenHead ? { lastGreenHead } : {}),
   };
 }
 
 function lostCommitsFeedback(lastGreenHead: string): string {
-  return `Your last run removed the branch's commits. Restore them: the last commit that passed the Host test run is ${lastGreenHead}.`;
+  return `Your last run removed the branch's commits. Restore them: the last commit that passed the Test run is ${lastGreenHead}.`;
 }
 
 async function openPullRequest(issue: Issue, branch: string, reviewLogs: string[], tracker: Tracker) {
@@ -318,8 +320,8 @@ async function openPullRequest(issue: Issue, branch: string, reviewLogs: string[
     body: [
       `Closes #${issue.number}.`,
       implementedBy,
-      `${reviewedBy} Findings it declined, with its reasons, are in its logs on the host: ${reviewLogs.map((log) => `\`${log}\``).join(", ")}.`,
-      "Verified: the Host test run passed on the reviewed commit (every package's tests and the app build on the iPhone 17 simulator).",
+      `${reviewedBy} Findings it declined, with its reasons, are in its logs on the Host: ${reviewLogs.map((log) => `\`${log}\``).join(", ")}.`,
+      "Verified: the Test run passed on the reviewed commit (every package's tests and the app build on the iPhone 17 simulator).",
     ].join("\n\n"),
     label: readyForHuman,
   });
@@ -361,12 +363,12 @@ export function describeHandoff(handoff: HandoffOutcome): { why: string; details
       why: diffGuardWhy,
       details: guardedFilesDetails(handoff.files),
       keptLocal: `\`${branch}\` stays local until a human has read the guarded files.${
-        handoff.lastGreenHead ? ` Before review, the Implementer's commit \`${handoff.lastGreenHead}\` passed the Host test run.` : ""
+        handoff.lastGreenHead ? ` Before review, the Implementer's commit \`${handoff.lastGreenHead}\` passed the Test run.` : ""
       }`,
     };
   }
   const why = handoff.lastGreenHead
-    ? `the Attempt budget (${attemptBudget}) ran out in review, after the Implementer's green Host test run (last green at \`${handoff.lastGreenHead}\`)`
+    ? `the Attempt budget (${attemptBudget}) ran out in review, after the Implementer's green Test run (last green at \`${handoff.lastGreenHead}\`)`
     : budgetSpentWhy;
   return {
     why,

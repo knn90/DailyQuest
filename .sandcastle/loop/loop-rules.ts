@@ -1,7 +1,7 @@
 export const readyForAgent = "ready-for-agent";
 export const readyForHuman = "ready-for-human";
 export const attemptBudget = 3;
-export const dirtyFeedback = "Your last run left uncommitted changes. Commit all changes: the host only tests a clean HEAD.";
+export const dirtyFeedback = "Your last run left uncommitted changes. Commit all changes: the Test run only takes a clean HEAD.";
 export const unchangedHeadFeedback = "Your last run made no new commits, so these failures still stand:";
 const maxFencedChars = 60_000;
 
@@ -27,14 +27,14 @@ export function fenced(text: string): string {
 export const loopMarker = "<!-- afk-loop -->";
 export const revisionSummaryMarker = "<!-- afk-loop:revision-summary -->";
 
-export const diffGuardWhy = "the branch touches files the Diff guard protects, so the host won't test it";
-export const budgetSpentWhy = `the Attempt budget (${attemptBudget}) ran out without a green Host test run`;
+export const diffGuardWhy = "the branch touches files the Diff guard protects, so the loop won't test it";
+export const budgetSpentWhy = `the Attempt budget (${attemptBudget}) ran out without a green Test run`;
 
 export function guardedFilesDetails(files: readonly string[]): string {
   return `Guarded files:\n\n${fenced(files.join("\n"))}`;
 }
 
 export function lastAttemptDetails(log: string, rawLog?: string): string {
-  const rawLogNote = rawLog ? ` (Host test run output filtered; raw log on the host: \`${rawLog}\`)` : "";
+  const rawLogNote = rawLog ? ` (Test run output filtered; raw log on the Host: \`${rawLog}\`)` : "";
   return `Feedback from the last Attempt${rawLogNote}:\n\n${fenced(log)}`;
 }

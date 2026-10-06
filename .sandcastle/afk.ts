@@ -2,10 +2,10 @@ import { existsSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { defaultCap, describeHandoff, runAfkLoop, type Outcome } from "./loop/afk-loop.js";
 import { githubTracker } from "./loop/github-tracker.js";
-import { check, checkDocker, loadHostEnv } from "./loop/host.js";
+import { check, checkTart, deleteLeftoverVms, loadHostEnv } from "./loop/host.js";
 import { describeRevisionHandoff } from "./loop/revision.js";
 import { gitChangedFlag, sandcastleAgents } from "./loop/sandcastle-agents.js";
-import { xcodeHostTests } from "./loop/xcode-host-tests.js";
+import { xcodeTestRun } from "./loop/xcode-test-run.js";
 
 const { values } = parseArgs({ options: { cap: { type: "string", default: String(defaultCap) } } });
 const cap = Number(values.cap);
@@ -13,7 +13,8 @@ check(Number.isInteger(cap) && cap > 0, "--cap must be a positive integer");
 
 check(!existsSync(gitChangedFlag), `.git changed in an earlier run: check .git/config and .git/hooks, then delete ${gitChangedFlag}`);
 loadHostEnv();
-checkDocker();
+checkTart();
+deleteLeftoverVms();
 
 function report(outcome: Outcome): string {
   switch (outcome.kind) {
@@ -34,6 +35,6 @@ function report(outcome: Outcome): string {
   }
 }
 
-const outcomes = await runAfkLoop({ tracker: githubTracker, agents: sandcastleAgents, hostTests: xcodeHostTests, cap });
+const outcomes = await runAfkLoop({ tracker: githubTracker, agents: sandcastleAgents, testRunner: xcodeTestRun, cap });
 if (outcomes.length === 0) console.log("No Revision PR or Eligible issue");
 for (const outcome of outcomes) console.log(`#${outcome.issue}: ${report(outcome)}`);

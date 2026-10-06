@@ -1,8 +1,10 @@
-import { claudeCode, createSandbox } from "@ai-hero/sandcastle";
-import { docker } from "@ai-hero/sandcastle/sandboxes/docker";
-import { check, checkDocker, gh, hostGit, imageName, loadHostEnv, model, repo, repoRoot } from "./loop/host.js";
+import { check, checkTart, gh, hostGit, loadHostEnv, repo } from "./loop/host.js";
+import { openSandbox } from "./loop/sandcastle-agents.js";
+import { xcodeTestRun } from "./loop/xcode-test-run.js";
 
 const branch = "sandcastle/smoke";
+const vm = "dailyquest-smoke";
+const subject = "[#0] - Smoke commit";
 
 function deleteSmokeBranch() {
   if (hostGit("branch", "--list", branch).trim()) hostGit("branch", "-D", branch);
@@ -13,38 +15,37 @@ loadHostEnv();
 const issue = gh("issue", "view", "171", "-R", repo, "--json", "number,title", "-q", '"#\\(.number) \\(.title)"').trim();
 console.log(`Host gh: ${issue}`);
 
-checkDocker();
-
-const sandbox = await createSandbox({
-  branch,
-  cwd: repoRoot,
-  sandbox: docker({ imageName }),
-}).catch((error) => {
-  deleteSmokeBranch();
-  throw error;
-});
+checkTart();
+deleteSmokeBranch();
+const base = hostGit("rev-parse", "origin/main").trim();
+const sandbox = await openSandbox(vm, branch, "smoke");
 
 try {
-  const githubEnv = await sandbox.exec("printenv GH_TOKEN GITHUB_TOKEN");
-  check(githubEnv.stdout.trim() === "", "container env has a GitHub token");
-
   const ghAuth = await sandbox.exec("gh auth status");
-  check(ghAuth.exitCode !== 0, "container gh is authenticated");
+  check(ghAuth.exitCode !== 0, "Sandbox gh is authenticated");
 
-  const result = await sandbox.run({
-    agent: claudeCode(model),
-    name: "smoke",
-    logging: { type: "stdout" },
-    prompt: [
-      "Read CONTEXT.md and list the skills you have from the mattpocock-skills plugin.",
-      "Reply with the first line of CONTEXT.md, then the number of those skills, then <promise>COMPLETE</promise>.",
-      "Change no files.",
-    ].join("\n"),
-  });
-  check(result.completionSignal !== undefined, "agent did not complete");
-  check(result.commits.length === 0, "agent committed");
+  const commit = await sandbox.exec(`echo smoke > smoke.txt && git add smoke.txt && git commit --quiet -m '${subject}' && git rev-parse HEAD`);
+  check(commit.exitCode === 0, `commit in the Sandbox failed: ${commit.output}`);
+  const sandboxHead = commit.output.trim();
+
+  const run = await sandbox.runAgent("Smoke agent", "smoke", [
+    "Read CONTEXT.md and list the skills you have from the mattpocock-skills plugin.",
+    "Reply with the first line of CONTEXT.md, then the number of those skills, then <promise>COMPLETE</promise>.",
+    "Change no files.",
+  ].join("\n"));
+  check(run.output.includes("<promise>COMPLETE</promise>"), `agent did not complete, log: ${run.log}`);
+
+  const returned = await sandbox.inspect(base, base);
+  check(!returned.dirty, "agent left uncommitted changes");
+  check(returned.head === sandboxHead && returned.commitsAhead === 1, "agent moved HEAD");
+  check(hostGit("rev-parse", branch).trim() === sandboxHead, "Host branch isn't at the Sandbox commit");
+  check(hostGit("log", "-1", "--format=%s", branch).trim() === subject, "commit subject changed on the way to the Host");
+
+  const testRun = await xcodeTestRun.run(sandbox.exec, branch);
+  check(testRun.passed, `Test run failed, log: ${xcodeTestRun.rawLogPath(branch)}\n${testRun.log}`);
+  check(!(await sandbox.inspect(base, base)).dirty, "Test run left uncommitted changes");
   console.log("Smoke passed");
 } finally {
-  await sandbox.close();
+  await sandbox.remove();
   deleteSmokeBranch();
 }
