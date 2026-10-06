@@ -1,5 +1,5 @@
 import { issueNumberOf, type Issue, type RevisionPullRequest, type Tracker } from "./afk-loop.js";
-import { gh, hostGitWithGitHub, lines, repo, repoUrl } from "./host.js";
+import { check, gh, hostGitWithGitHub, lines, repo, repoUrl } from "./host.js";
 import { readyForAgent } from "./loop-rules.js";
 import { openReviewComments, revisionNumber, type AuthoredComment } from "./review-comments.js";
 
@@ -156,6 +156,7 @@ export const githubTracker: Tracker = {
   async mergePullRequest(pullRequest, closes) {
     const mergeable = await settled(() => gh("pr", "view", pullRequest, "--json", "mergeable", "--jq", ".mergeable"), "UNKNOWN");
     if (mergeable === "CONFLICTING") return "conflict";
+    check(mergeable === "MERGEABLE", `GitHub reports ${pullRequest} as ${mergeable}, not merged`);
     gh("pr", "merge", pullRequest, "--merge");
     await settled(() => gh("issue", "view", String(closes), "-R", repo, "--json", "state", "--jq", ".state"), "OPEN");
     return "merged";

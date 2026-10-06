@@ -66,6 +66,7 @@ describe("failureSummary", () => {
 
     assert.deepEqual(summary.split("\n"), Array.from({ length: 50 }, (_, i) => `line ${i + 30}`));
   });
+
   test("keeps a Gradle run's compile errors, failing tests, Lint errors and what went wrong", () => {
     const sut = makeSUT();
     const log = [

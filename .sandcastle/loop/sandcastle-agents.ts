@@ -6,7 +6,7 @@ import { baseVm, branchFileName, check, configDir, hostGit, hostGitWithGitHub, i
 import { implementerPrompt } from "./implementer-prompt.js";
 import { platformRules, platformsTouched, type Platform } from "./platforms.js";
 import { completionSignal } from "./prompt-parts.js";
-import { reviewerPrompt } from "./reviewer-prompt.js";
+import { hasOpenFindings, reviewerPrompt } from "./reviewer-prompt.js";
 import { revisionPrompt } from "./revision-prompt.js";
 import { copyFileOut, guestExec, guestRepo, quote, repoExec, tartSandbox } from "./tart.js";
 
@@ -53,7 +53,7 @@ function commitAt(ref: string): string {
 }
 
 function platformsChanged(base: string, head: string): Platform[] {
-  return platformsTouched(lines(hostGit("diff", "--name-only", `${base}...${head}`)));
+  return platformsTouched(lines(hostGit("diff", "--name-only", "--no-renames", `${base}...${head}`)));
 }
 
 function mergeMain(issueNumber: number, branch: string, main: string): { conflicts: string[] } {
@@ -173,11 +173,11 @@ export const sandcastleAgents: Agents = {
     const base = commitAt("refs/remotes/origin/main");
     const sandbox = await openSandbox(`${issueVmPrefix}${issue.number}`, branch, `#${issue.number}`);
     const agentRuns = { Implementer: 0, Reviewer: 0 };
-    const runAgent = async (role: keyof typeof agentRuns, prompt: string) => {
+    const runAgent = (role: keyof typeof agentRuns, prompt: string) => {
       agentRuns[role] += 1;
-      const run = await sandbox.runAgent(role, `issue-${issue.number}-${role.toLowerCase()}-${agentRuns[role]}`, prompt);
-      return run.log;
+      return sandbox.runAgent(role, `issue-${issue.number}-${role.toLowerCase()}-${agentRuns[role]}`, prompt);
     };
+    let openFindings = true;
 
     return {
       exec: sandbox.exec,
@@ -187,7 +187,9 @@ export const sandcastleAgents: Agents = {
       async review(feedback) {
         const changed = platformsChanged(base, `refs/heads/${branch}`);
         const standards = changed.map((platform) => hostGit("show", `${base}:${platformRules[platform].standards}`).trim());
-        return runAgent("Reviewer", reviewerPrompt({ issue, branch, base, standards, feedback }));
+        const run = await runAgent("Reviewer", reviewerPrompt({ issue, branch, base, standards, feedback }));
+        if (!feedback) openFindings = hasOpenFindings(run.output);
+        return { log: run.log, openFindings };
       },
       inspect: () => sandbox.inspect(base, base),
       async close() {

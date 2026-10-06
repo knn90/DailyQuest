@@ -65,11 +65,12 @@ The Implementer has no diff to route on yet, so its prompt names both standards 
 
 With `--auto-merge` the loop merges each green PR it opens in that run, on either platform, as a merge commit, and then picks the next Eligible issue; a chain of issues that block each other runs through without the maintainer. Off by default.
 
-- Green: the Reviewer's pass is done, the Test run passed on the reviewed commit, and GitHub reports the PR mergeable.
-- A PR with no Test run (the branch changes neither `ios/` nor `android/`) is handed back as without the flag.
-- A PR that conflicts with `main` is a Handoff: it stays open as `ready-for-human`, the issue gets a comment, and the run stops.
-- A spent Attempt budget is the usual Handoff, and the run stops too.
+- Green: the Reviewer left no finding unfixed (its reply ends with `<open-findings>0</open-findings>`), the Test run passed on the reviewed commit, and GitHub reports the PR mergeable.
+- A PR with a finding the Reviewer declined, or with no Test run (the branch changes neither `ios/` nor `android/`), is handed back as without the flag.
+- A PR that conflicts with `main` is a Handoff: it stays open as `ready-for-human`, the issue moves to `ready-for-human` with a comment, and the run stops.
+- A spent Attempt budget is the usual Handoff, and the run stops too. So does a Revision's Handoff.
 - Revised PRs are handed back as before.
+- The merge fails as an error, stopping the run, when GitHub can't say the PR is mergeable or refuses the merge.
 
 ### Revision
 

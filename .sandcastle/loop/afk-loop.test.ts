@@ -71,7 +71,7 @@ describe("runAfkLoop", () => {
 
     const outcomes = await sut.run();
 
-    assert.deepEqual(outcomes, [{ issue: 12, kind: "pull-request", branch, reviewLogs: ["logs/review-1"], platforms: ["ios"] }]);
+    assert.deepEqual(outcomes, [{ issue: 12, kind: "pull-request", branch, reviewLogs: ["logs/review-1"], platforms: ["ios"], openFindings: false }]);
     assert.deepEqual(calls, [
       `start ${branch}`,
       "implement",
@@ -133,7 +133,7 @@ describe("runAfkLoop", () => {
 
     const outcomes = await sut.run();
 
-    assert.deepEqual(outcomes, [{ issue: 1, kind: "pull-request", branch: "issue/1-issue-1", reviewLogs: ["logs/review-1"], platforms: ["ios"] }]);
+    assert.deepEqual(outcomes, [{ issue: 1, kind: "pull-request", branch: "issue/1-issue-1", reviewLogs: ["logs/review-1"], platforms: ["ios"], openFindings: false }]);
     assert.deepEqual(agents.feedback, [undefined, "error: boom"]);
     assert.equal(testRuns(calls), 3);
   });
@@ -859,6 +859,15 @@ describe("runAfkLoop, auto-merge", () => {
     assert.deepEqual(calls.slice(-4), [`push ${branch}`, `open PR ${branch}`, "relabel #1: -ready-for-agent", `merge https://pr/${branch}`]);
   });
 
+  test("on: a PR whose Reviewer left findings unfixed is handed back unmerged", async () => {
+    const { sut, calls } = makeSUT({ issues: [issue(1)], runs: { 1: [{}, { openFindings: true }] }, autoMerge: true });
+
+    const outcomes = await sut.run();
+
+    assert.equal(outcomes[0]?.kind, "pull-request");
+    assert.ok(!calls.some((call) => call.startsWith("merge")));
+  });
+
   test("on: the issue a merge unblocks is picked in the same run", async () => {
     const { sut, agents } = makeSUT({ issues: [issue(1), issue(2, { openBlockers: 1 }), issue(3, { openBlockers: 2 })], autoMerge: true });
 
@@ -877,13 +886,14 @@ describe("runAfkLoop, auto-merge", () => {
   });
 
   test("on: a PR that conflicts with main is a Handoff, left open with a comment, and the run stops", async () => {
-    const { sut, agents, tracker } = makeSUT({ issues: [issue(1), issue(2)], autoMerge: true, mergeConflicts: true });
+    const { sut, agents, tracker, calls } = makeSUT({ issues: [issue(1), issue(2)], autoMerge: true, mergeConflicts: true });
     const branch = "issue/1-issue-1";
 
     const outcomes = await sut.run();
 
     assert.deepEqual(outcomes, [{ issue: 1, kind: "handoff", branch, pullRequest: `https://pr/${branch}`, reason: "merge-conflict" }]);
     assert.equal(tracker.pullRequests[0]?.label, "ready-for-human");
+    assert.equal(calls.at(-2), "relabel #1: -ready-for-agent +ready-for-human");
     assert.match(tracker.comments[0] ?? "", /^Handed off to a human: the PR is green but no longer merges cleanly into `main`[\s\S]*PR: https:\/\/pr\/issue\/1-issue-1$/);
     assert.deepEqual(agents.startedIssues, [1]);
   });
@@ -896,6 +906,21 @@ describe("runAfkLoop, auto-merge", () => {
     assert.deepEqual(outcomes.map((o) => [o.issue, o.kind]), [[1, "handoff"]]);
     assert.deepEqual(agents.startedIssues, [1]);
     assert.ok(!calls.some((call) => call.startsWith("merge")));
+  });
+
+  test("on: a Revision Handoff stops the run", async () => {
+    const { sut, agents } = makeSUT({
+      issues: [issue(1)],
+      revisionPullRequests: [pullRequest(20, 7)],
+      reviewComments: { 20: [thread("T1")] },
+      revisions: { 20: { start: { kind: "merge-conflict", files: ["A.swift"] } } },
+      autoMerge: true,
+    });
+
+    const outcomes = await sut.run();
+
+    assert.deepEqual(outcomes.map((o) => o.kind), ["revision-handoff"]);
+    assert.deepEqual(agents.startedIssues, []);
   });
 
   test("on: a PR with no Test run is handed back unmerged", async () => {
@@ -954,6 +979,7 @@ interface Run {
   movesHead?: boolean;
   dirty?: boolean;
   platforms?: Platform[];
+  openFindings?: boolean;
 }
 
 function makeSUT(fixture: Fixture) {
@@ -1161,7 +1187,7 @@ class SpyAgents implements Agents {
         this.calls.push("review");
         this.reviewFeedback.push(feedback);
         agentRun();
-        return `logs/review-${this.reviewFeedback.length}`;
+        return { log: `logs/review-${this.reviewFeedback.length}`, openFindings: run().openFindings ?? false };
       },
       inspect: async () => {
         this.calls.push("inspect");

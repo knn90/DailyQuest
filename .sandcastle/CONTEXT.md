@@ -35,7 +35,7 @@ The checks the loop executes in the issue's Sandbox, judged by exit code, for ea
 _Avoid_: Host test run, CI, build
 
 **Auto-merge**:
-The Host merging a green PR, as a merge commit, in a run started with `--auto-merge`, then picking the next Eligible issue. Green: reviewed, a passed Test run on the reviewed commit, and a clean merge into `main`.
+The Host merging a green PR, as a merge commit, in a run started with `--auto-merge`, then picking the next Eligible issue. Green: no finding left unfixed by the Reviewer, a passed Test run on the reviewed commit, and a clean merge into `main`.
 _Avoid_: auto-approve, squash
 
 **Attempt**:

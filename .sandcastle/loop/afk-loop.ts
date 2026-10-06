@@ -5,6 +5,7 @@ import {
   lastAttemptDetails,
   readyForAgent,
   readyForHuman,
+  testChangedPlatforms,
   unchangedHeadFeedback,
 } from "./loop-rules.js";
 import { verifiedLine, type Platform } from "./platforms.js";
@@ -95,7 +96,12 @@ export interface Session {
 
 export interface IssueSession extends Session {
   implement(feedback?: string): Promise<void>;
-  review(feedback?: string): Promise<string>;
+  review(feedback?: string): Promise<Review>;
+}
+
+export interface Review {
+  readonly log: string;
+  readonly openFindings: boolean;
 }
 
 export interface RevisionRun {
@@ -143,6 +149,7 @@ export interface ReviewedOutcome {
   readonly branch: string;
   readonly reviewLogs: string[];
   readonly platforms: readonly Platform[];
+  readonly openFindings: boolean;
 }
 
 export type RevisionHandoffOutcome = {
@@ -199,7 +206,8 @@ export async function runAfkLoop(loop: AfkLoopOptions): Promise<Outcome[]> {
     const working = pullRequest ? revise(pullRequest, loop) : work(issue, loop);
     const outcome = await working.catch((error: unknown): Outcome => ({ issue: issue.number, kind: "error", message: String(error) }));
     outcomes.push(outcome);
-    if (outcome.kind === "error" || (loop.autoMerge && outcome.kind === "handoff")) break;
+    const handedOff = outcome.kind === "handoff" || outcome.kind === "revision-handoff";
+    if (outcome.kind === "error" || (loop.autoMerge && handedOff)) break;
   }
   return outcomes;
 }
@@ -237,13 +245,14 @@ async function work(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> {
   if (outcome.kind === "handoff" && outcome.reason === "attempt-budget") return handOff(issue, outcome, loop.tracker);
   if (outcome.kind !== "pull-request") return outcome;
   const pullRequest = await openPullRequest(issue, outcome, loop.tracker);
-  const tested = outcome.platforms.length > 0;
-  return loop.autoMerge && tested ? merge(issue, outcome.branch, pullRequest, loop.tracker) : outcome;
+  const green = outcome.platforms.length > 0 && !outcome.openFindings;
+  return loop.autoMerge && green ? merge(issue, outcome.branch, pullRequest, loop.tracker) : outcome;
 }
 
 async function merge(issue: Issue, branch: string, pullRequest: string, tracker: Tracker): Promise<Outcome> {
   if ((await tracker.mergePullRequest(pullRequest, issue.number)) === "merged") return { issue: issue.number, kind: "merged", branch, pullRequest };
   const handoff: HandoffOutcome = { issue: issue.number, kind: "handoff", branch, pullRequest, reason: "merge-conflict" };
+  await tracker.relabel(issue.number, { remove: readyForAgent, add: readyForHuman });
   await tracker.comment(issue.number, [`Handed off to a human: ${describeHandoff(handoff).why}.`, `PR: ${pullRequest}`].join("\n\n"));
   return handoff;
 }
@@ -265,13 +274,17 @@ async function spendAttempts(issue: Issue, branch: string, session: IssueSession
   let lastGreenHead: string | undefined;
   let failures = 0;
   const reviewLogs: string[] = [];
+  let openFindings = false;
   const fail = (nextFeedback: string) => {
     feedback = nextFeedback;
     failures += 1;
   };
   while (failures < attemptBudget) {
-    if (lastGreenHead) reviewLogs.push(await session.review(feedback));
-    else await session.implement(feedback);
+    if (lastGreenHead) {
+      const review = await session.review(feedback);
+      reviewLogs.push(review.log);
+      openFindings = review.openFindings;
+    } else await session.implement(feedback);
 
     worktree = await session.inspect();
     if (worktree.dirty) {
@@ -283,14 +296,14 @@ async function spendAttempts(issue: Issue, branch: string, session: IssueSession
       fail(lostCommitsFeedback(lastGreenHead));
       continue;
     }
-    const reviewed: Outcome = { issue: issue.number, kind: "pull-request", branch, reviewLogs, platforms: worktree.platforms };
+    const reviewed: Outcome = { issue: issue.number, kind: "pull-request", branch, reviewLogs, platforms: worktree.platforms, openFindings };
     if (worktree.head === lastGreenHead) return reviewed;
     if (worktree.head === lastFailure?.head) {
       fail(`${unchangedHeadFeedback}\n\n${lastFailure.log}`);
       continue;
     }
 
-    const testRun = await runRouted(testRunner, session.exec, branch, worktree.platforms);
+    const testRun = await testChangedPlatforms(testRunner, session.exec, branch, worktree.platforms);
     if (!testRun.passed) {
       lastFailure = { head: worktree.head, log: testRun.log };
       fail(testRun.log);
@@ -317,10 +330,6 @@ async function spendAttempts(issue: Issue, branch: string, session: IssueSession
 
 function lostCommitsFeedback(lastGreenHead: string): string {
   return `Your last run removed the branch's commits. Restore them: the last commit that passed the Test run is ${lastGreenHead}.`;
-}
-
-export async function runRouted(testRunner: TestRunner, sandbox: SandboxExec, branch: string, platforms: readonly Platform[]) {
-  return platforms.length > 0 ? testRunner.run(sandbox, branch, platforms) : { passed: true, log: "" };
 }
 
 async function openPullRequest(issue: Issue, { branch, reviewLogs, platforms }: ReviewedOutcome, tracker: Tracker): Promise<string> {

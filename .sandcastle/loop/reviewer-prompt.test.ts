@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { Issue } from "./afk-loop.js";
-import { reviewerPrompt } from "./reviewer-prompt.js";
+import { hasOpenFindings, reviewerPrompt } from "./reviewer-prompt.js";
 
 describe("reviewerPrompt", () => {
   test("names the code-review skill and inlines its Spec, Standards and diff range", () => {
@@ -85,6 +85,25 @@ describe("reviewerPrompt", () => {
 
     assert.ok(prompt.indexOf("<host-feedback>\nerror: boom\n</host-feedback>") < prompt.indexOf("How to work:"));
     assert.match(prompt, /Done means[^\n]*every failure in <host-feedback> is fixed/);
+  });
+});
+
+describe("hasOpenFindings", () => {
+  test("a review asks for the count of findings left unfixed", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /End your reply with `<open-findings>N<\/open-findings>`/);
+  });
+
+  test("a reply counting zero has none", () => {
+    assert.equal(hasOpenFindings("All fixed.\n<open-findings>0</open-findings>\n<promise>COMPLETE</promise>"), false);
+  });
+
+  test("a reply counting some, or giving no count, has open findings", () => {
+    assert.equal(hasOpenFindings("Declined one.\n<open-findings>1</open-findings>"), true);
+    assert.equal(hasOpenFindings("Done."), true);
   });
 });
 

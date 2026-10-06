@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { CommandResult, SandboxExec } from "./afk-loop.js";
 import type { Platform } from "./platforms.js";
+import { timedOutExitCode } from "./tart.js";
 import { runSteps } from "./test-run.js";
 
 describe("runSteps", () => {
@@ -61,15 +62,20 @@ describe("runSteps", () => {
     ]);
   });
 
-  test("a timed-out Gradle run has its daemons killed; a failed one keeps them warm", async () => {
-    const timedOut = makeSUT({ "./gradlew": { exitCode: 124, output: "" } });
-    const failed = makeSUT({ "./gradlew": { exitCode: 1, output: "" } });
+  test("a timed-out Gradle run has its daemons killed", async () => {
+    const { sut, commands } = makeSUT({ "./gradlew": { exitCode: timedOutExitCode, output: "" } });
 
-    await timedOut.sut.run(["android"]);
-    await failed.sut.run(["android"]);
+    await sut.run(["android"]);
 
-    assert.match(timedOut.commands.at(-1)?.command ?? "", /^pkill .*GradleDaemon/);
-    assert.equal(failed.commands.length, 1);
+    assert.match(commands.at(-1)?.command ?? "", /^pkill .*GradleDaemon/);
+  });
+
+  test("a failed Gradle run keeps its daemons warm", async () => {
+    const { sut, commands } = makeSUT({ "./gradlew": { exitCode: 1, output: "" } });
+
+    await sut.run(["android"]);
+
+    assert.equal(commands.length, 1);
   });
 
   test("every step's raw output is recorded", async () => {
