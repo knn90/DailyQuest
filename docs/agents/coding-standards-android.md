@@ -1,6 +1,6 @@
 # Android Coding Standards
 
-The rules Android code in this repo follows. Reviewers check changes against this doc.
+The rules Android code in this repo follows.
 
 ## Stack
 
@@ -62,7 +62,7 @@ android/
 - A day is a `LocalDate`; created and archived moments are `Instant`; a Cue time is a `LocalTime`.
 - `Weekday` is our own enum, named as in Swift, mapped to `DayOfWeek`.
 - A Completion keeps the day the person saw when they tapped; it is never re-bucketed after a time-zone change.
-- The Heatmap's first day of the week comes from the device locale and is injected.
+- The Heatmap's first day of the week is injected.
 
 ## ViewModels, navigation and dependency injection
 
@@ -93,14 +93,10 @@ android/
 
 ## UI
 
-Follow `android/DESIGN.md`. In short:
+What it looks like is `android/DESIGN.md`. In code:
 
 - Every colour, text style and shape comes from the theme; no literal colour or fixed size at a call site.
-- Text sizes are in `sp`, so the system font scale applies.
-- Surfaces the app draws are flat: no elevation.
-- Touch targets are at least 48×48 dp.
 - Interactive rows merge their semantics for TalkBack; icon-only buttons get a content description.
-- Icons are Material Symbols.
 - Each screen has a `@Preview` for every screen state iOS has a preview for, in light and dark, fed by fake services.
 
 ## Naming and style
@@ -128,7 +124,7 @@ The iOS suites are the oracle: Android behaviour is proven by porting them case 
 
 ## Verifying a change
 
-Run the unit tests, the debug build and Lint:
+Run the unit tests, the debug build and Lint; the change is verified when all three pass:
 
 ```bash
 cd android && ./gradlew testDebugUnitTest assembleDebug lintDebug

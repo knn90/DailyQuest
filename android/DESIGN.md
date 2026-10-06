@@ -2,7 +2,7 @@
 
 The root `DESIGN.md` is the brand authority: palette values, type roles, named rules, voice. This file holds only how that design reads in Material 3. Where it is silent, the root rule applies with pt read as dp.
 
-The brand carries over unchanged; structure and controls are Material 3. Each place Android departs from the root file is marked **Deviation**.
+The brand carries over unchanged; structure and controls are Material 3. Each place Android departs from the root file or from Material convention is marked **Deviation**.
 
 ## Colour
 
@@ -71,7 +71,7 @@ The brand carries over unchanged; structure and controls are Material 3. Each pl
 
 - Long-press on a Due row opens a menu anchored to the row with Archive and Delete. Off-schedule rows have no menu. No swipe actions.
 - Archive is silent: no snackbar, no undo.
-- Delete asks in a Material alert dialog, with the iOS title and message word for word: "Delete this task?" / "This permanently removes the task and its history. This can't be undone." Buttons "Cancel" / "Delete", both Ink Slate text buttons. The same dialog serves the row and the Task screen.
+- Delete asks in a Material alert dialog, with the iOS title and message word for word: "Delete this task?" / "This permanently removes the task and its history. This can't be undone." Buttons "Cancel" / "Delete". The same dialog serves the row and the Task screen.
 
 ## Task screen
 
@@ -79,9 +79,9 @@ The brand carries over unchanged; structure and controls are Material 3. Each pl
 - One scrolling page in iOS section order: stat tiles, Heatmap, Task (title, description), Schedule, Reminder, Archive, Delete. Stat tiles, Heatmap, Archive and Delete only when editing.
 - Small section labels, outlined text fields, switch rows. The form sections are not carded.
 - Validation errors are the field's supporting text, in the iOS wording.
-- Weekday picker: seven round toggle buttons, single letters, 48 dp targets, Marker Orange fill when on. Sunday first, always, as on iOS; only the Heatmap follows the locale.
+- Weekday picker: seven round toggle buttons, single letters, 48 dp targets, Marker Orange fill when on. Sunday first, always, as on iOS.
 - Cue time: a row showing the time; a tap opens the Material time picker dialog (dial plus keyboard entry). 12 or 24 hour follows the device.
-- Archive and Delete are two Ink Slate buttons at the bottom of the form. No overflow menu.
+- Archive and Delete are two buttons at the bottom of the form. No overflow menu.
 
 ## Onboarding
 
@@ -92,7 +92,7 @@ The brand carries over unchanged; structure and controls are Material 3. Each pl
 
 ## Widget
 
-- Fixed brand palette on Warm Paper, system font.
+- Warm Paper background.
 - One resizable Widget, 4x2 by default, laid out by size:
 
 | Size (cells) | Content |

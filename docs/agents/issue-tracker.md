@@ -31,7 +31,7 @@ The git remote uses the SSH host alias `github-knn90` (see `~/.ssh/config`), so 
 
 ## Labels
 
-Pick from `gh label list -R knn90/DailyQuest`: one type, one `area:*`, optionally one `priority:*`, plus `platform:*` for an issue that changes an app. Triage roles and platform labels: `docs/agents/triage-labels.md`. Parent/roadmap issues are `/wayfinder` maps (`wayfinder:map`).
+Pick from `gh label list -R knn90/DailyQuest`: one type, one `area:*`, optionally one `priority:*`. Triage roles and platform labels: `docs/agents/triage-labels.md`. Parent/roadmap issues are `/wayfinder` maps (`wayfinder:map`).
 
 ## Sandcastle containers
 
