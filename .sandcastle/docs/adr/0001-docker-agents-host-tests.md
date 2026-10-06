@@ -1,6 +1,6 @@
 # 1. Docker agents, Mac host tests
 
-Status: accepted (#169)
+Status: superseded by [ADR 2](0002-tart-vm-sandbox.md) (#200); was accepted (#169)
 
 ## Context
 

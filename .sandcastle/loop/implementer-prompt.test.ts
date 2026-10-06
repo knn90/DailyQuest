@@ -20,6 +20,16 @@ describe("implementerPrompt", () => {
     assert.match(prompt, /Invoke the `mattpocock-skills:tdd` skill with the Skill tool/);
   });
 
+  test("the agent builds and tests in the Sandbox, and the loop's Test run decides", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /run `xcodebuild` on the iPhone 17 simulator/);
+    assert.match(prompt, /The loop's Test run follows your run and decides/);
+    assert.ok(!prompt.includes("container"));
+  });
+
   test("host feedback follows the issue and its fixes are part of done", () => {
     const sut = makeSUT();
 

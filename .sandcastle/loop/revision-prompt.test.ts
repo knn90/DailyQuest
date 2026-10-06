@@ -74,6 +74,16 @@ describe("revisionPrompt", () => {
     assert.match(second, /no longer applies because one of those commits fixed it keeps `fixed`/);
   });
 
+  test("the agent builds and tests in the Sandbox, and the loop's Test run decides", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /run `xcodebuild` on the iPhone 17 simulator/);
+    assert.match(prompt, /The loop's Test run follows your run and decides/);
+    assert.ok(!prompt.includes("container"));
+  });
+
   test("the host's part names the replies and the fixed threads, not a new PR", () => {
     const sut = makeSUT();
 

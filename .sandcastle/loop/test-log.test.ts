@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { failedStepsSummary, failureSummary } from "./host-test-log.js";
+import { failedStepsSummary, failureSummary } from "./test-log.js";
 
 describe("failureSummary", () => {
   test("keeps compiler errors and failing tests, drops build noise", () => {

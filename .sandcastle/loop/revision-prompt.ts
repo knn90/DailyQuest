@@ -1,6 +1,6 @@
 import type { Issue, NumberedComment } from "./afk-loop.js";
 import { repo } from "./host.js";
-import { completionSignal, hostFeedbackBlock, issueBlock, revisionContainerLimits } from "./prompt-parts.js";
+import { completionSignal, hostFeedbackBlock, issueBlock, revisionSandboxLimits } from "./prompt-parts.js";
 import { repliesTemplate } from "./revision-replies.js";
 
 export interface RevisionBrief {
@@ -49,7 +49,7 @@ How to work:
   - A comment with several asks, only some of them fixable: fix those, and give \`declined\` or \`question\` with a reply naming what remains.${earlierRuns}
 - Judge each comment on its own: a \`declined\` or \`question\` comment still gets its reply, and every other comment is still worked.
 - Invoke the \`mattpocock-skills:tdd\` skill with the Skill tool and fix the valid comments with it: a comment that changes behaviour gets its failing Swift Testing test first.
-${revisionContainerLimits}
+${revisionSandboxLimits}
 - Commit every change on this branch as \`[#${issue.number}] - Imperative summary\`.
 
 Done means every comment has a verdict, every \`fixed\` comment's change is committed${feedbackDone}, and \`git status\` is clean. Then end your reply with this block, one plain-text line for each of ${ids} with its one verdict, followed by the completion signal:

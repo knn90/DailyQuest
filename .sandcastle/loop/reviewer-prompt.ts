@@ -1,6 +1,6 @@
 import type { Issue } from "./afk-loop.js";
 import { repo } from "./host.js";
-import { containerLimits, doneTail, hostFeedbackBlock, issueBlock } from "./prompt-parts.js";
+import { sandboxLimits, doneTail, hostFeedbackBlock, issueBlock } from "./prompt-parts.js";
 
 export interface ReviewBrief {
   readonly issue: Issue;
@@ -21,7 +21,7 @@ export function reviewerPrompt({ issue, branch, base, standards, feedback }: Rev
   - Fix every Spec, Standards and Design finding on this branch. A finding you judge wrong, or a deepening that reaches beyond this diff, stays unfixed, with the reason in your reply.`;
   const done = feedback ? "every failure in <host-feedback> is fixed" : "every finding is fixed or answered";
 
-  return `You are the Reviewer for issue #${issue.number} of ${repo}, working on branch \`${branch}\`. The Implementer's work on it passed the Host test run.
+  return `You are the Reviewer for issue #${issue.number} of ${repo}, working on branch \`${branch}\`. The Implementer's work on it passed the Test run.
 
 ${issueBlock(issue)}
 
@@ -33,7 +33,7 @@ How to work:
 
 ${task}
 - Read CONTEXT.md and use its vocabulary. Follow docs/agents/git-conventions.md.
-${containerLimits}
+${sandboxLimits}
 - Commit every fix on this branch as \`[#${issue.number}] - Imperative summary\`.
 
 Done means ${done}, ${doneTail}`;

@@ -5,7 +5,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "tsx --test loop/*.test.ts",
-    "build-image": "cd .. && sandcastle docker build-image --image-name sandcastle:dailyquest"
+    "build-image": "tsx setup-image.ts"
   },
   "dependencies": {
     "@ai-hero/sandcastle": "0.12.0"

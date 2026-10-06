@@ -1,6 +1,6 @@
 import type {
   AfkLoopOptions,
-  HostTestRunner,
+  TestRunner,
   NumberedComment,
   Outcome,
   RevisionHandoffOutcome,
@@ -70,26 +70,22 @@ export async function revise(pullRequest: RevisionPullRequest, loop: AfkLoopOpti
   return { issue, kind: "revised", pullRequest: number, pushed: !!pass.head, log: pass.log };
 }
 
-async function runPass(branch: string, comments: NumberedComment[], session: RevisionSession, { hostTests, tracker }: AfkLoopOptions): Promise<Pass> {
+async function runPass(branch: string, comments: NumberedComment[], session: RevisionSession, { testRunner, tracker }: AfkLoopOptions): Promise<Pass> {
   let pass: Pass | undefined;
   let settled = false;
   try {
-    pass = await spendAttempts(branch, comments, session, hostTests);
+    pass = await spendAttempts(branch, comments, session, testRunner);
     if (pass.kind === "answered" && pass.head) await tracker.pushBranch(branch);
     settled = true;
     return pass;
   } finally {
-    try {
-      if (pass?.kind === "git-changed") await session.abandon();
-      else if (pass?.kind === "answered" && settled) await session.close();
-      else await session.discard();
-    } finally {
-      await hostTests.release(branch);
-    }
+    if (pass?.kind === "git-changed") await session.abandon();
+    else if (pass?.kind === "answered" && settled) await session.close();
+    else await session.discard();
   }
 }
 
-async function spendAttempts(branch: string, comments: NumberedComment[], session: RevisionSession, hostTests: HostTestRunner): Promise<Pass> {
+async function spendAttempts(branch: string, comments: NumberedComment[], session: RevisionSession, testRunner: TestRunner): Promise<Pass> {
   const start = await session.inspect();
   let lastFailure: { head: string; log: string } | undefined;
   let feedback: string | undefined;
@@ -127,12 +123,12 @@ async function spendAttempts(branch: string, comments: NumberedComment[], sessio
       continue;
     }
 
-    const testRun = await hostTests.run(session.worktreePath, branch);
+    const testRun = await testRunner.run(session.exec, branch);
     if (testRun.passed) return { kind: "answered", replies, log: run.log, head: worktree.head };
     lastFailure = { head: worktree.head, log: testRun.log };
     fail(testRun.log);
   }
-  return { kind: "handoff", reason: "attempt-budget", log: feedback ?? "", ...(lastFailure ? { rawLog: hostTests.rawLogPath(branch) } : {}) };
+  return { kind: "handoff", reason: "attempt-budget", log: feedback ?? "", ...(lastFailure ? { rawLog: testRunner.rawLogPath(branch) } : {}) };
 }
 
 async function answer(replies: Reply[], tracker: Tracker) {
@@ -152,10 +148,10 @@ function summaryComment(pullRequest: RevisionPullRequest, pass: Pass & { kind: "
     revisionSummaryMarker,
     `Revision ${pullRequest.revision}: ${counts.join(", ")}.`,
     pass.head
-      ? `Pushed \`${pass.head}\` after a green Host test run. Fixed threads are resolved; the others stay open with a reply.`
+      ? `Pushed \`${pass.head}\` after a green Test run. Fixed threads are resolved; the others stay open with a reply.`
       : "Nothing to push. Every thread stays open with a reply.",
     ...(unthreaded.length > 0 ? [unthreaded.join("\n")] : []),
-    `Implementer log on the host: \`${pass.log}\``,
+    `Implementer log on the Host: \`${pass.log}\``,
   ].join("\n\n");
 }
 
