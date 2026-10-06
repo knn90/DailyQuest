@@ -5,18 +5,6 @@ export const dirtyFeedback = "Your last run left uncommitted changes. Commit all
 export const unchangedHeadFeedback = "Your last run made no new commits, so these failures still stand:";
 const maxFencedChars = 60_000;
 
-export function isGuarded(path: string): boolean {
-  const segments = path.split("/");
-  const file = segments.at(-1) ?? "";
-  return (
-    segments[0] === ".sandcastle" ||
-    segments[0] === ".github" ||
-    /^Package(@swift-[\d.]+)?\.(swift|resolved)$/.test(file) ||
-    [".pbxproj", ".xcconfig", ".sh"].some((extension) => file.endsWith(extension)) ||
-    segments.slice(0, -1).some((dir) => dir === ".swiftpm" || dir === "scripts" || dir.endsWith(".xcodeproj") || dir.endsWith(".xcworkspace"))
-  );
-}
-
 export function fenced(text: string): string {
   const bounded = text.length > maxFencedChars ? `${text.slice(0, maxFencedChars)}\n… truncated` : text;
   const longestBacktickRun = Math.max(2, ...(bounded.match(/`+/g) ?? []).map((run) => run.length));
@@ -27,12 +15,7 @@ export function fenced(text: string): string {
 export const loopMarker = "<!-- afk-loop -->";
 export const revisionSummaryMarker = "<!-- afk-loop:revision-summary -->";
 
-export const diffGuardWhy = "the branch touches files the Diff guard protects, so the loop won't test it";
 export const budgetSpentWhy = `the Attempt budget (${attemptBudget}) ran out without a green Test run`;
-
-export function guardedFilesDetails(files: readonly string[]): string {
-  return `Guarded files:\n\n${fenced(files.join("\n"))}`;
-}
 
 export function lastAttemptDetails(log: string, rawLog?: string): string {
   const rawLogNote = rawLog ? ` (Test run output filtered; raw log on the Host: \`${rawLog}\`)` : "";

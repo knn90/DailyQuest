@@ -1,10 +1,7 @@
 import {
   attemptBudget,
   budgetSpentWhy,
-  diffGuardWhy,
   dirtyFeedback,
-  guardedFilesDetails,
-  isGuarded,
   lastAttemptDetails,
   readyForAgent,
   readyForHuman,
@@ -76,7 +73,6 @@ export interface LocalBranch {
 
 export interface WorktreeState {
   readonly dirty: boolean;
-  readonly changedFiles: string[];
   readonly head: string;
   readonly commitsAhead: number;
 }
@@ -90,10 +86,8 @@ export type SandboxExec = (command: string, options?: { readonly cwd?: string; r
 
 export interface Session {
   readonly exec: SandboxExec;
-  gitSnapshot(): Promise<string>;
   inspect(): Promise<WorktreeState>;
   close(): Promise<void>;
-  abandon(): Promise<void>;
 }
 
 export interface IssueSession extends Session {
@@ -128,23 +122,24 @@ export interface TestRunner {
   rawLogPath(branch: string): string;
 }
 
-export type HandoffOutcome = {
+export interface HandoffOutcome {
   readonly issue: number;
   readonly kind: "handoff";
   readonly branch: string;
   readonly pullRequest?: string;
   readonly lastGreenHead?: string;
-} & (
-  | { readonly reason: "diff-guard"; readonly files: string[] }
-  | { readonly reason: "attempt-budget"; readonly hasCommits: boolean; readonly log: string; readonly rawLog?: string }
-);
+  readonly reason: "attempt-budget";
+  readonly hasCommits: boolean;
+  readonly log: string;
+  readonly rawLog?: string;
+}
 
 export type RevisionHandoffOutcome = {
   readonly issue: number;
   readonly kind: "revision-handoff";
   readonly pullRequest: number;
 } & (
-  | { readonly reason: "merge-conflict" | "diff-guard"; readonly files: string[] }
+  | { readonly reason: "merge-conflict"; readonly files: string[] }
   | { readonly reason: "attempt-budget"; readonly log: string; readonly rawLog?: string }
 );
 
@@ -155,7 +150,6 @@ export type Outcome =
   | { readonly issue: number; readonly kind: "revised"; readonly pullRequest: number; readonly pushed: boolean; readonly log: string }
   | { readonly issue: number; readonly kind: "no-review-comments"; readonly pullRequest: number }
   | RevisionHandoffOutcome
-  | { readonly issue: number; readonly kind: "git-changed" }
   | { readonly issue: number; readonly kind: "local-branch"; readonly branch: string }
   | { readonly issue: number; readonly kind: "error"; readonly message: string };
 
@@ -192,7 +186,7 @@ export async function runAfkLoop(loop: AfkLoopOptions): Promise<Outcome[]> {
     const working = pullRequest ? revise(pullRequest, loop) : work(issue, loop);
     const outcome = await working.catch((error: unknown): Outcome => ({ issue: issue.number, kind: "error", message: String(error) }));
     outcomes.push(outcome);
-    if (outcome.kind === "error" || outcome.kind === "git-changed") break;
+    if (outcome.kind === "error") break;
   }
   return outcomes;
 }
@@ -235,13 +229,10 @@ async function work(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> {
 async function runSession(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> {
   const branch = branchName(issue);
   const session = await loop.agents.start(issue, branch);
-  let outcome: Outcome | undefined;
   try {
-    outcome = await spendAttempts(issue, branch, session, loop.testRunner);
-    return outcome;
+    return await spendAttempts(issue, branch, session, loop.testRunner);
   } finally {
-    if (outcome?.kind === "git-changed") await session.abandon();
-    else await session.close();
+    await session.close();
   }
 }
 
@@ -257,10 +248,8 @@ async function spendAttempts(issue: Issue, branch: string, session: IssueSession
     failures += 1;
   };
   while (failures < attemptBudget) {
-    const snapshot = await session.gitSnapshot();
     if (lastGreenHead) reviewLogs.push(await session.review(feedback));
     else await session.implement(feedback);
-    if ((await session.gitSnapshot()) !== snapshot) return { issue: issue.number, kind: "git-changed" };
 
     worktree = await session.inspect();
     if (worktree.dirty) {
@@ -271,10 +260,6 @@ async function spendAttempts(issue: Issue, branch: string, session: IssueSession
       if (!lastGreenHead) return { issue: issue.number, kind: "no-commits" };
       fail(lostCommitsFeedback(lastGreenHead));
       continue;
-    }
-    const guarded = worktree.changedFiles.filter(isGuarded);
-    if (guarded.length > 0) {
-      return { issue: issue.number, kind: "handoff", branch, reason: "diff-guard", files: guarded, ...(lastGreenHead ? { lastGreenHead } : {}) };
     }
     const reviewed: Outcome = { issue: issue.number, kind: "pull-request", branch, reviewLogs };
     if (worktree.head === lastGreenHead) return reviewed;
@@ -358,15 +343,6 @@ async function handOff(issue: Issue, handoff: HandoffOutcome, tracker: Tracker):
 
 export function describeHandoff(handoff: HandoffOutcome): { why: string; details: string; keptLocal?: string } {
   const { branch } = handoff;
-  if (handoff.reason === "diff-guard") {
-    return {
-      why: diffGuardWhy,
-      details: guardedFilesDetails(handoff.files),
-      keptLocal: `\`${branch}\` stays local until a human has read the guarded files.${
-        handoff.lastGreenHead ? ` Before review, the Implementer's commit \`${handoff.lastGreenHead}\` passed the Test run.` : ""
-      }`,
-    };
-  }
   const why = handoff.lastGreenHead
     ? `the Attempt budget (${attemptBudget}) ran out in review, after the Implementer's green Test run (last green at \`${handoff.lastGreenHead}\`)`
     : budgetSpentWhy;

@@ -11,11 +11,8 @@ import type {
 import {
   attemptBudget,
   budgetSpentWhy,
-  diffGuardWhy,
   dirtyFeedback,
   fenced,
-  guardedFilesDetails,
-  isGuarded,
   lastAttemptDetails,
   loopMarker,
   readyForAgent,
@@ -27,8 +24,6 @@ import { readReplies, unansweredFeedback, verdicts, type Reply } from "./revisio
 
 type Pass =
   | { readonly kind: "answered"; readonly replies: Reply[]; readonly log: string; readonly head?: string }
-  | { readonly kind: "git-changed" }
-  | { readonly kind: "handoff"; readonly reason: "diff-guard"; readonly files: string[] }
   | { readonly kind: "handoff"; readonly reason: "attempt-budget"; readonly log: string; readonly rawLog?: string };
 
 export const fixedWithoutCommitFeedback = "Your replies mark a comment `fixed`, but your last run added no commit to push. Commit the fix, or change the verdict.";
@@ -58,7 +53,6 @@ export async function revise(pullRequest: RevisionPullRequest, loop: AfkLoopOpti
   }
 
   const pass = await runPass(branch, comments, start.session, loop);
-  if (pass.kind === "git-changed") return { issue, kind: "git-changed" };
   if (pass.kind === "handoff") {
     const { kind, ...handoff } = pass;
     return handOff({ issue, kind: "revision-handoff", pullRequest: number, ...handoff }, returnToMaintainer);
@@ -79,8 +73,7 @@ async function runPass(branch: string, comments: NumberedComment[], session: Rev
     settled = true;
     return pass;
   } finally {
-    if (pass?.kind === "git-changed") await session.abandon();
-    else if (pass?.kind === "answered" && settled) await session.close();
+    if (pass?.kind === "answered" && settled) await session.close();
     else await session.discard();
   }
 }
@@ -95,18 +88,13 @@ async function spendAttempts(branch: string, comments: NumberedComment[], sessio
     failures += 1;
   };
   while (failures < attemptBudget) {
-    const snapshot = await session.gitSnapshot();
     const run = await session.revise(feedback);
-    if ((await session.gitSnapshot()) !== snapshot) return { kind: "git-changed" };
 
     const worktree = await session.inspect();
     if (worktree.dirty) {
       fail(dirtyFeedback);
       continue;
     }
-    const guarded = worktree.changedFiles.filter(isGuarded);
-    if (guarded.length > 0) return { kind: "handoff", reason: "diff-guard", files: guarded };
-
     const { replies, unanswered } = readReplies(run.output, comments);
     if (unanswered.length > 0) {
       fail(unansweredFeedback(unanswered, comments));
@@ -176,8 +164,6 @@ export function describeRevisionHandoff(handoff: RevisionHandoffOutcome): { why:
   switch (handoff.reason) {
     case "merge-conflict":
       return { why: "merging `main` into the branch conflicts", details: `Conflicting files:\n\n${fenced(handoff.files.join("\n"))}` };
-    case "diff-guard":
-      return { why: diffGuardWhy, details: guardedFilesDetails(handoff.files) };
     case "attempt-budget":
       return { why: budgetSpentWhy, details: lastAttemptDetails(handoff.log, handoff.rawLog) };
   }
