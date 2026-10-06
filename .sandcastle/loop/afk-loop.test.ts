@@ -839,6 +839,90 @@ describe("runAfkLoop, routing", () => {
   });
 });
 
+describe("runAfkLoop, auto-merge", () => {
+  test("off by default: a green PR is handed back unmerged", async () => {
+    const { sut, calls } = makeSUT({ issues: [issue(1)] });
+
+    const outcomes = await sut.run();
+
+    assert.equal(outcomes[0]?.kind, "pull-request");
+    assert.ok(!calls.some((call) => call.startsWith("merge")));
+  });
+
+  test("on: a green PR is merged after it is opened", async () => {
+    const { sut, calls } = makeSUT({ issues: [issue(1)], autoMerge: true });
+    const branch = "issue/1-issue-1";
+
+    const outcomes = await sut.run();
+
+    assert.deepEqual(outcomes, [{ issue: 1, kind: "merged", branch, pullRequest: `https://pr/${branch}` }]);
+    assert.deepEqual(calls.slice(-4), [`push ${branch}`, `open PR ${branch}`, "relabel #1: -ready-for-agent", `merge https://pr/${branch}`]);
+  });
+
+  test("on: the issue a merge unblocks is picked in the same run", async () => {
+    const { sut, agents } = makeSUT({ issues: [issue(1), issue(2, { openBlockers: 1 }), issue(3, { openBlockers: 2 })], autoMerge: true });
+
+    const outcomes = await sut.run();
+
+    assert.deepEqual(agents.startedIssues, [1, 2, 3]);
+    assert.deepEqual(outcomes.map((o) => o.kind), ["merged", "merged", "merged"]);
+  });
+
+  test("off: a blocked issue stays blocked behind the open PR", async () => {
+    const { sut, agents } = makeSUT({ issues: [issue(1), issue(2, { openBlockers: 1 })] });
+
+    await sut.run();
+
+    assert.deepEqual(agents.startedIssues, [1]);
+  });
+
+  test("on: a PR that conflicts with main is a Handoff, left open with a comment, and the run stops", async () => {
+    const { sut, agents, tracker } = makeSUT({ issues: [issue(1), issue(2)], autoMerge: true, mergeConflicts: true });
+    const branch = "issue/1-issue-1";
+
+    const outcomes = await sut.run();
+
+    assert.deepEqual(outcomes, [{ issue: 1, kind: "handoff", branch, pullRequest: `https://pr/${branch}`, reason: "merge-conflict" }]);
+    assert.equal(tracker.pullRequests[0]?.label, "ready-for-human");
+    assert.match(tracker.comments[0] ?? "", /^Handed off to a human: the PR is green but no longer merges cleanly into `main`[\s\S]*PR: https:\/\/pr\/issue\/1-issue-1$/);
+    assert.deepEqual(agents.startedIssues, [1]);
+  });
+
+  test("on: a spent Attempt budget is a Handoff and the run stops", async () => {
+    const { sut, agents, calls } = makeSUT({ issues: [issue(1), issue(2)], autoMerge: true, testRunResults: ["error: a", "error: b", "error: c"] });
+
+    const outcomes = await sut.run();
+
+    assert.deepEqual(outcomes.map((o) => [o.issue, o.kind]), [[1, "handoff"]]);
+    assert.deepEqual(agents.startedIssues, [1]);
+    assert.ok(!calls.some((call) => call.startsWith("merge")));
+  });
+
+  test("on: a PR with no Test run is handed back unmerged", async () => {
+    const neither = { platforms: [] };
+    const { sut, calls } = makeSUT({ issues: [issue(1)], runs: { 1: [neither, neither] }, autoMerge: true });
+
+    const outcomes = await sut.run();
+
+    assert.equal(outcomes[0]?.kind, "pull-request");
+    assert.ok(!calls.some((call) => call.startsWith("merge")));
+  });
+
+  test("on: a revised PR is handed back unmerged", async () => {
+    const { sut, calls } = makeSUT({
+      issues: [],
+      revisionPullRequests: [pullRequest(20, 7)],
+      reviewComments: { 20: [thread("T1")] },
+      autoMerge: true,
+    });
+
+    const outcomes = await sut.run();
+
+    assert.equal(outcomes[0]?.kind, "revised");
+    assert.ok(!calls.some((call) => call.startsWith("merge")));
+  });
+});
+
 // MARK: - Helpers
 
 interface Fixture {
@@ -854,6 +938,8 @@ interface Fixture {
   testRunResults?: (string | null)[];
   pushFails?: boolean;
   pullRequestFails?: boolean;
+  autoMerge?: boolean;
+  mergeConflicts?: boolean;
 }
 
 interface RevisionFixture {
@@ -875,7 +961,7 @@ function makeSUT(fixture: Fixture) {
   const tracker = new SpyTracker(fixture, calls);
   const agents = new SpyAgents(fixture, calls);
   const testRunner = new SpyTestRunner(fixture.testRunResults ?? [], calls);
-  const sut = { run: (cap?: number) => runAfkLoop({ tracker, agents, testRunner, cap }) };
+  const sut = { run: (cap?: number) => runAfkLoop({ tracker, agents, testRunner, cap, autoMerge: fixture.autoMerge }) };
   return { sut, tracker, agents, testRunner, calls };
 }
 
@@ -962,6 +1048,13 @@ class SpyTracker implements Tracker {
     this.calls.push(`open PR ${pullRequest.branch}`);
     this.pullRequests.push(pullRequest);
     return `https://pr/${pullRequest.branch}`;
+  }
+
+  async mergePullRequest(pullRequest: string, closes: number) {
+    this.calls.push(`merge ${pullRequest}`);
+    if (this.fixture.mergeConflicts) return "conflict" as const;
+    this.issues = this.issues.filter((i) => i.number !== closes).map((i) => ({ ...i, openBlockers: Math.max(0, i.openBlockers - 1) }));
+    return "merged" as const;
   }
 
   async comment(issueNumber: number, body: string) {

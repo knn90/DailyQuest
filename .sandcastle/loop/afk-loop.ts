@@ -63,6 +63,7 @@ export interface Tracker {
   resolveThread(thread: string): Promise<void>;
   pushBranch(branch: string): Promise<void>;
   openPullRequest(pullRequest: PullRequest): Promise<string>;
+  mergePullRequest(pullRequest: string, closes: number): Promise<"merged" | "conflict">;
   comment(issueOrPullRequest: number, body: string): Promise<void>;
   relabel(issueOrPullRequest: number, relabel: Relabel): Promise<void>;
 }
@@ -124,17 +125,17 @@ export interface TestRunner {
   rawLogPath(branch: string): string;
 }
 
-export interface HandoffOutcome {
+export type HandoffOutcome = {
   readonly issue: number;
   readonly kind: "handoff";
   readonly branch: string;
   readonly pullRequest?: string;
-  readonly lastGreenHead?: string;
-  readonly reason: "attempt-budget";
-  readonly hasCommits: boolean;
-  readonly log: string;
-  readonly rawLog?: string;
-}
+} & (
+  | { readonly reason: "attempt-budget"; readonly lastGreenHead?: string; readonly hasCommits: boolean; readonly log: string; readonly rawLog?: string }
+  | { readonly reason: "merge-conflict" }
+);
+
+type BudgetHandoff = Extract<HandoffOutcome, { reason: "attempt-budget" }>;
 
 export interface ReviewedOutcome {
   readonly issue: number;
@@ -155,6 +156,7 @@ export type RevisionHandoffOutcome = {
 
 export type Outcome =
   | ReviewedOutcome
+  | { readonly issue: number; readonly kind: "merged"; readonly branch: string; readonly pullRequest: string }
   | { readonly issue: number; readonly kind: "no-commits" }
   | HandoffOutcome
   | { readonly issue: number; readonly kind: "revised"; readonly pullRequest: number; readonly pushed: boolean; readonly log: string }
@@ -168,6 +170,7 @@ export interface AfkLoopOptions {
   readonly agents: Agents;
   readonly testRunner: TestRunner;
   readonly cap?: number;
+  readonly autoMerge?: boolean;
 }
 
 export const defaultCap = 5;
@@ -196,7 +199,7 @@ export async function runAfkLoop(loop: AfkLoopOptions): Promise<Outcome[]> {
     const working = pullRequest ? revise(pullRequest, loop) : work(issue, loop);
     const outcome = await working.catch((error: unknown): Outcome => ({ issue: issue.number, kind: "error", message: String(error) }));
     outcomes.push(outcome);
-    if (outcome.kind === "error") break;
+    if (outcome.kind === "error" || (loop.autoMerge && outcome.kind === "handoff")) break;
   }
   return outcomes;
 }
@@ -231,9 +234,18 @@ async function work(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> {
   for (const leftover of localBranches) await loop.agents.discardLeftover(leftover.name);
 
   const outcome = await runSession(issue, loop);
-  if (outcome.kind === "pull-request") await openPullRequest(issue, outcome, loop.tracker);
-  if (outcome.kind === "handoff") return handOff(issue, outcome, loop.tracker);
-  return outcome;
+  if (outcome.kind === "handoff" && outcome.reason === "attempt-budget") return handOff(issue, outcome, loop.tracker);
+  if (outcome.kind !== "pull-request") return outcome;
+  const pullRequest = await openPullRequest(issue, outcome, loop.tracker);
+  const tested = outcome.platforms.length > 0;
+  return loop.autoMerge && tested ? merge(issue, outcome.branch, pullRequest, loop.tracker) : outcome;
+}
+
+async function merge(issue: Issue, branch: string, pullRequest: string, tracker: Tracker): Promise<Outcome> {
+  if ((await tracker.mergePullRequest(pullRequest, issue.number)) === "merged") return { issue: issue.number, kind: "merged", branch, pullRequest };
+  const handoff: HandoffOutcome = { issue: issue.number, kind: "handoff", branch, pullRequest, reason: "merge-conflict" };
+  await tracker.comment(issue.number, [`Handed off to a human: ${describeHandoff(handoff).why}.`, `PR: ${pullRequest}`].join("\n\n"));
+  return handoff;
 }
 
 async function runSession(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> {
@@ -311,9 +323,9 @@ export async function runRouted(testRunner: TestRunner, sandbox: SandboxExec, br
   return platforms.length > 0 ? testRunner.run(sandbox, branch, platforms) : { passed: true, log: "" };
 }
 
-async function openPullRequest(issue: Issue, { branch, reviewLogs, platforms }: ReviewedOutcome, tracker: Tracker) {
+async function openPullRequest(issue: Issue, { branch, reviewLogs, platforms }: ReviewedOutcome, tracker: Tracker): Promise<string> {
   await tracker.pushBranch(branch);
-  await tracker.openPullRequest({
+  const pullRequest = await tracker.openPullRequest({
     branch,
     title: `[#${issue.number}] - ${summary(issue)}`,
     body: [
@@ -325,9 +337,10 @@ async function openPullRequest(issue: Issue, { branch, reviewLogs, platforms }: 
     label: readyForHuman,
   });
   await tracker.relabel(issue.number, { remove: readyForAgent });
+  return pullRequest;
 }
 
-async function handOff(issue: Issue, handoff: HandoffOutcome, tracker: Tracker): Promise<HandoffOutcome> {
+async function handOff(issue: Issue, handoff: BudgetHandoff, tracker: Tracker): Promise<HandoffOutcome> {
   await tracker.relabel(issue.number, { remove: readyForAgent, add: readyForHuman });
   const { branch } = handoff;
   const { why, details, keptLocal } = describeHandoff(handoff);
@@ -356,6 +369,7 @@ async function handOff(issue: Issue, handoff: HandoffOutcome, tracker: Tracker):
 }
 
 export function describeHandoff(handoff: HandoffOutcome): { why: string; details: string; keptLocal?: string } {
+  if (handoff.reason === "merge-conflict") return { why: "the PR is green but no longer merges cleanly into `main`, so it wasn't merged", details: "" };
   const { branch } = handoff;
   const why = handoff.lastGreenHead
     ? `the Attempt budget (${attemptBudget}) ran out in review, after the Implementer's green Test run (last green at \`${handoff.lastGreenHead}\`)`
