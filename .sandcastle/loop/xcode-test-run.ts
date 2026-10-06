@@ -5,7 +5,8 @@ import { branchFileName, check, configDir, lines, repoRoot } from "./host.js";
 import { failedStepsSummary, type StepOutput } from "./test-log.js";
 
 const destination = "platform=iOS Simulator,name=iPhone 17";
-const packageParents = ["Packages", "Features"];
+const iosRoot = "ios";
+const packageParents = [`${iosRoot}/Packages`, `${iosRoot}/Features`];
 const derivedData = "$HOME/Library/Caches/DailyQuest-sandcastle";
 const timeoutMs = 30 * 60 * 1000;
 
@@ -33,7 +34,7 @@ async function steps(sandbox: SandboxExec): Promise<Step[]> {
     const scheme = path.split("/").at(-1) ?? path;
     return { name: scheme, cwd: path, command: xcodebuild("test", scheme) };
   });
-  return [...packageSteps, { name: "DailyQuest", command: xcodebuild("build -workspace DailyQuest.xcworkspace", "DailyQuest") }];
+  return [...packageSteps, { name: "DailyQuest", cwd: iosRoot, command: xcodebuild("build -workspace DailyQuest.xcworkspace", "DailyQuest") }];
 }
 
 export const xcodeTestRun: TestRunner = {

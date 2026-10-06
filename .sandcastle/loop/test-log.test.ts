@@ -6,9 +6,9 @@ describe("failureSummary", () => {
   test("keeps compiler errors and failing tests, drops build noise", () => {
     const sut = makeSUT();
     const log = [
-      "CompileSwift normal arm64 /w/Features/Today/Sources/Today/TodayView.swift",
-      "/w/Features/Today/Sources/Today/TodayView.swift:12:5: error: cannot find 'streak' in scope",
-      "/w/Features/Today/Sources/Today/TodayView.swift:20:1: warning: unused variable",
+      "CompileSwift normal arm64 /w/ios/Features/Today/Sources/Today/TodayView.swift",
+      "/w/ios/Features/Today/Sources/Today/TodayView.swift:12:5: error: cannot find 'streak' in scope",
+      "/w/ios/Features/Today/Sources/Today/TodayView.swift:20:1: warning: unused variable",
       "Test case 'TodayViewModelTests/showsProgress()' failed on 'iPhone 17' (0.002 seconds)",
       "✘ Test showsProgress() recorded an issue at TodayViewModelTests.swift:30:9: Expectation failed: (progress → 0.5) == 1",
       "Test case 'TodayViewModelTests/startsEmpty()' passed on 'iPhone 17' (0.001 seconds)",
@@ -21,7 +21,7 @@ describe("failureSummary", () => {
     const summary = sut.failureSummary(log);
 
     assert.deepEqual(summary.split("\n"), [
-      "/w/Features/Today/Sources/Today/TodayView.swift:12:5: error: cannot find 'streak' in scope",
+      "/w/ios/Features/Today/Sources/Today/TodayView.swift:12:5: error: cannot find 'streak' in scope",
       "Test case 'TodayViewModelTests/showsProgress()' failed on 'iPhone 17' (0.002 seconds)",
       "✘ Test showsProgress() recorded an issue at TodayViewModelTests.swift:30:9: Expectation failed: (progress → 0.5) == 1",
       "Failing tests:",

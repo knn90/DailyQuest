@@ -1,12 +1,12 @@
-# Coding Standards
+# iOS Coding Standards
 
-The rules code in this repo follows. Reviewers check changes against this doc.
+The rules iOS code in this repo follows. Reviewers check changes against this doc.
 
 ## Package layout
 
-- `Packages/Core`: the shared kernel. `Domain/` (ChecklistItem, Schedule, streak math), `Persistence/` (SwiftData `@Model` types and the store), `UI/` (shared views and `DesignSystem/`), `Widget/`, `Helpers/`.
-- `Features/<Name>`: one SPM package per feature, each depending on Core alone.
-- `DailyQuest/`: the app target and composition root (`DailyQuestApp`, `RootCoordinator`, `MainTabView`, `ViewFactory`). `DailyQuestWidget/` depends on Core alone.
+- `ios/Packages/Core`: the shared kernel. `Domain/` (ChecklistItem, Schedule, streak math), `Persistence/` (SwiftData `@Model` types and the store), `UI/` (shared views and `DesignSystem/`), `Widget/`, `Helpers/`.
+- `ios/Features/<Name>`: one SPM package per feature, each depending on Core alone.
+- `ios/DailyQuest/`: the app target and composition root (`DailyQuestApp`, `RootCoordinator`, `MainTabView`, `ViewFactory`). `ios/DailyQuestWidget/` depends on Core alone.
 - Inside a feature, `Sources/<Name>/` splits into:
   - `Domain/`: the feature's protocols and models.
   - `Data/`: Core-backed implementations (`Local…Service`) and system-framework adapters.
@@ -70,8 +70,8 @@ New and changed tests follow these rules; older suites converge as they're touch
 Run each package's tests, then build the app scheme, on the iPhone 17 simulator:
 
 ```bash
-for p in Packages/Core Features/*; do
+for p in ios/Packages/Core ios/Features/*; do
   (cd "$p" && xcodebuild test -scheme "$(basename "$p")" -destination 'platform=iOS Simulator,name=iPhone 17') || exit 1
 done
-xcodebuild build -workspace DailyQuest.xcworkspace -scheme DailyQuest -destination 'platform=iOS Simulator,name=iPhone 17'
+xcodebuild build -workspace ios/DailyQuest.xcworkspace -scheme DailyQuest -destination 'platform=iOS Simulator,name=iPhone 17'
 ```

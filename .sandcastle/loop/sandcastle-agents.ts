@@ -12,7 +12,7 @@ import { copyFileOut, guestExec, guestRepo, quote, repoExec, tartSandbox } from 
 const worktreesDir = `${configDir}worktrees/`;
 const runsDir = `${configDir}runs/`;
 const logsDir = `${configDir}logs/`;
-const codingStandards = "docs/agents/coding-standards.md";
+const codingStandards = "docs/agents/coding-standards-ios.md";
 const sandcastleSyncBase = "refs/sandcastle/sync-base";
 const guestBundle = "/tmp/sandbox-commits.bundle";
 

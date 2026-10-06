@@ -37,10 +37,10 @@ ${comments.map(commentBlock).join("\n")}
 
 How to work:
 
-- Read CONTEXT.md and use its vocabulary. Follow docs/agents/coding-standards.md and docs/agents/git-conventions.md.
+- Read CONTEXT.md and use its vocabulary. Follow docs/agents/coding-standards-ios.md and docs/agents/git-conventions.md.
 - Give every comment a verdict before you edit anything. A comment is valid when all three checks hold, taken in order:
   1. It still applies to the current code.
-  2. It agrees with the <issue>, docs/agents/coding-standards.md and CONTEXT.md. A comment that contradicts them is \`declined\`, citing the rule.
+  2. It agrees with the <issue>, docs/agents/coding-standards-ios.md and CONTEXT.md. A comment that contradicts them is \`declined\`, citing the rule.
   3. Its fix belongs to this PR's change (\`git diff ${base}...HEAD\`, plus any new file that change needs) and stays outside build configuration and loop tooling: package manifests, Xcode project files, scripts, \`.github/\`, \`.sandcastle/\`. A commit touching one of those hands the whole Revision off to the maintainer.
 - The verdicts:
   - \`fixed\`: valid, and every ask in the comment is fixed on this branch.

@@ -223,7 +223,7 @@ Corners are always `style: .continuous`. Nothing in the system uses a square cor
 
 ## Components
 
-The implementation in `Packages/Core/Sources/Core/UI/DesignSystem` is the source of truth for every value below. `DesignSystemCatalog.swift` (DEBUG) renders live token specimens in both appearances — use it to eyeball changes rather than trusting this prose.
+The implementation in `ios/Packages/Core/Sources/Core/UI/DesignSystem` is the source of truth for every value below. `DesignSystemCatalog.swift` (DEBUG) renders live token specimens in both appearances — use it to eyeball changes rather than trusting this prose.
 
 ### Buttons
 - **Shape:** full capsule.

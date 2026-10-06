@@ -23,7 +23,7 @@ Data is local only: SwiftData inside an App Group. No account, no server, no net
 ## Getting started
 
 ```bash
-open DailyQuest.xcworkspace
+open ios/DailyQuest.xcworkspace
 ```
 
 Select the `DailyQuest` scheme and run. Signing uses team `RR9SG6C2AJ` and App Group `group.co.kndev.DailyQuest`; point both at your own team and group to run on device.
@@ -32,17 +32,17 @@ Select the `DailyQuest` scheme and run. Signing uses team `RR9SG6C2AJ` and App G
 
 | Path | What lives there |
 |---|---|
-| `DailyQuest/` | App target — `RootCoordinator`, `MainTabView`, `ViewFactory` (manual DI) |
-| `DailyQuestWidget/` | Widget extension and its App Intent |
-| `Packages/Core/` | Shared kernel — SwiftData store, streak calculation, App Group access, design system |
-| `Features/` | Local SPM packages, one per feature: `Today`, `ChecklistItem`, `Reminders`, `Onboarding` |
+| `ios/DailyQuest/` | App target — `RootCoordinator`, `MainTabView`, `ViewFactory` (manual DI) |
+| `ios/DailyQuestWidget/` | Widget extension and its App Intent |
+| `ios/Packages/Core/` | Shared kernel — SwiftData store, streak calculation, App Group access, design system |
+| `ios/Features/` | Local SPM packages, one per feature: `Today`, `ChecklistItem`, `Reminders`, `Onboarding` |
 | `.sandcastle/` | AFK loop tooling (Node, Docker): see [`.sandcastle/README.md`](.sandcastle/README.md) |
 
 Architecture is MVVM-C with `@Observable` view models and manual dependency injection through `ViewFactory`. Each feature package defines its own narrow service protocol over `Core`.
 
 ## Tests
 
-Tests live in the packages, not the app target, and use Swift Testing throughout. The command to run them all is in [`docs/agents/coding-standards.md`](docs/agents/coding-standards.md#verifying-a-change).
+Tests live in the packages, not the app target, and use Swift Testing throughout. The command to run them all is in [`docs/agents/coding-standards-ios.md`](docs/agents/coding-standards-ios.md#verifying-a-change).
 
 ## Product and design context
 
