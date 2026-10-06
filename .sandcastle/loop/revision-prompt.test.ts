@@ -48,7 +48,7 @@ describe("revisionPrompt", () => {
     const prompt = sut.prompt();
 
     const applies = prompt.indexOf("still applies to the current code");
-    const agrees = prompt.indexOf("agrees with the <issue>, docs/agents/coding-standards.md and CONTEXT.md");
+    const agrees = prompt.indexOf("agrees with the <issue>, docs/agents/coding-standards-ios.md and CONTEXT.md");
     const fixable = prompt.indexOf("belongs to this PR's change (`git diff abc123...HEAD`, plus any new file that change needs)");
     assert.ok(0 < applies && applies < agrees && agrees < fixable);
     assert.match(prompt, /contradicts them is `declined`, citing the rule/);

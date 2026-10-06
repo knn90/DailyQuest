@@ -59,7 +59,7 @@ The wording and concepts stay general on purpose, so the same packages can be em
 - Name: **DailyQuest**.
 - Voice: plain, warm, second person, encouraging without cheerleading. Existing copy sets the register ("Choose 1–3 to start. You can always add more later."; "Get back on track — don't miss twice."). Match it.
 - No shaming or loss-framing language around missed days.
-- An existing design system lives in `Packages/Core/Sources/Core/UI/DesignSystem` and is the incumbent visual authority; it is recorded separately, not here.
+- An existing design system lives in `ios/Packages/Core/Sources/Core/UI/DesignSystem` and is the incumbent visual authority; it is recorded separately, not here.
 
 ## Evidence on Hand
 
