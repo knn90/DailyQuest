@@ -3,22 +3,20 @@ package co.kndev.dailyquest
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.activity.enableEdgeToEdge
+import co.kndev.dailyquest.core.ui.designsystem.DailyQuestTheme
+import co.kndev.dailyquest.navigation.DailyQuestNavDisplay
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { DailyQuestApp() }
-    }
-}
-
-@Composable
-private fun DailyQuestApp() {
-    MaterialTheme {
-        Surface(modifier = Modifier.fillMaxSize()) {}
+        setContent {
+            DailyQuestTheme {
+                DailyQuestNavDisplay()
+            }
+        }
     }
 }

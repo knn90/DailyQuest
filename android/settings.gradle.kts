@@ -19,3 +19,5 @@ rootProject.name = "DailyQuest"
 
 include(":app")
 include(":core")
+
+include(":features:today")

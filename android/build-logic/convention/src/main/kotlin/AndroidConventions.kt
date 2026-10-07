@@ -25,6 +25,8 @@ internal fun Project.configureCompose(android: CommonExtension) {
         val bom = platform(libs.library("compose-bom"))
         add("implementation", bom)
         add("implementation", libs.library("compose-material3"))
+        add("implementation", libs.library("compose-ui-tooling-preview"))
+        add("debugImplementation", libs.library("compose-ui-tooling"))
         add("testImplementation", bom)
         add("testImplementation", libs.library("compose-ui-test-junit4"))
         add("testImplementation", libs.library("robolectric"))

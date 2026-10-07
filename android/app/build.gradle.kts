@@ -1,5 +1,8 @@
 plugins {
     alias(libs.plugins.dailyquest.android.application)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
 }
 
 android {
@@ -19,5 +22,11 @@ android {
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":features:today"))
     implementation(libs.activity.compose)
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+    implementation(libs.navigation3.runtime)
+    implementation(libs.navigation3.ui)
+    implementation(libs.serialization.core)
 }
