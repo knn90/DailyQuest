@@ -6,6 +6,6 @@ import androidx.room3.RoomDatabase
 
 @Database(entities = [LocalChecklistItem::class], version = 1, exportSchema = true)
 @ColumnTypeConverters(LocalChecklistItemConverters::class)
-abstract class DailyQuestDatabase : RoomDatabase() {
-    internal abstract fun checklistItemDao(): ChecklistItemDao
+internal abstract class DailyQuestDatabase : RoomDatabase() {
+    abstract fun checklistItemDao(): ChecklistItemDao
 }

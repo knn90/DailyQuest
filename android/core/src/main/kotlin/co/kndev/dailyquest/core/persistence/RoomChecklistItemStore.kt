@@ -1,5 +1,7 @@
 package co.kndev.dailyquest.core.persistence
 
+import android.content.Context
+import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import co.kndev.dailyquest.core.domain.ChecklistItem
@@ -11,15 +13,29 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /**
- * Saves and reads Tasks. Takes the database builder so the caller picks on-disk or in-memory, while
- * the driver, the query context and the pre-release destructive migration are set here, once.
+ * Saves and reads Tasks. Build it with [onDisk] or [inMemory]: either way the driver, the query context and
+ * the pre-release destructive migration are set here, once, and Room stays behind this type.
  */
-class RoomChecklistItemStore(
+class RoomChecklistItemStore private constructor(
     databaseBuilder: RoomDatabase.Builder<DailyQuestDatabase>,
     queryContext: CoroutineContext,
 ) {
     sealed class StoreError : Exception() {
         object ChecklistItemNotFound : StoreError()
+    }
+
+    companion object {
+        private const val DATABASE_NAME = "dailyquest.db"
+
+        fun onDisk(context: Context, queryContext: CoroutineContext) = RoomChecklistItemStore(
+            Room.databaseBuilder<DailyQuestDatabase>(context, context.getDatabasePath(DATABASE_NAME).absolutePath),
+            queryContext,
+        )
+
+        fun inMemory(queryContext: CoroutineContext) = RoomChecklistItemStore(
+            Room.inMemoryDatabaseBuilder<DailyQuestDatabase>(),
+            queryContext,
+        )
     }
 
     private val dao = databaseBuilder

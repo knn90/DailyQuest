@@ -1,6 +1,5 @@
 package co.kndev.dailyquest.core.persistence
 
-import androidx.room3.Room
 import co.kndev.dailyquest.core.day
 import co.kndev.dailyquest.core.domain.ChecklistItem
 import co.kndev.dailyquest.core.domain.Schedule
@@ -189,10 +188,7 @@ class RoomChecklistItemStoreTests {
 
     // Helpers
 
-    private fun makeSUT() = RoomChecklistItemStore(
-        databaseBuilder = Room.inMemoryDatabaseBuilder<DailyQuestDatabase>(),
-        queryContext = Dispatchers.IO,
-    )
+    private fun makeSUT() = RoomChecklistItemStore.inMemory(queryContext = Dispatchers.IO)
 
     private fun makeChecklistItem(
         title: String,

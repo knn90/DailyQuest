@@ -13,7 +13,8 @@ internal interface ChecklistItemDao {
     @Insert
     suspend fun insert(checklistItem: LocalChecklistItem)
 
-    /** Returns the number of rows updated: 0 when no Task has the id. */
+    // update, archive and delete return the rows changed: 0 when no Task has the id.
+
     @Update
     suspend fun update(checklistItem: LocalChecklistItem): Int
 
