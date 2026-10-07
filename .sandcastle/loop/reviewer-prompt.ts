@@ -21,6 +21,11 @@ export function unfixedFindings(reply: string): string | undefined {
   return blocks.at(-1)?.[1]?.trim() || undefined;
 }
 
+export function pullRequestBody(reply: string): string | undefined {
+  const drafts = [...reply.matchAll(/<pr-body>([\s\S]*?)<\/pr-body>/g)];
+  return drafts.at(-1)?.[1]?.trim() || undefined;
+}
+
 const noStandards = `None apply: this branch ${changesNoPlatform}.`;
 
 export function reviewerPrompt({ issue, branch, base, standards, feedback }: ReviewBrief): string {
@@ -34,6 +39,7 @@ export function reviewerPrompt({ issue, branch, base, standards, feedback }: Rev
   - Fix every Spec, Standards and Design finding on this branch. A finding you judge wrong, or a deepening that reaches beyond this diff, stays unfixed.
   - List every finding you left unfixed, one bullet each with its reason, between \`<unfixed-findings>\` and \`</unfixed-findings>\`. The maintainer reads this list in the PR.
   - An unfixed finding is open when the maintainer must decide it. One the <issue> itself settles, or that belongs to a later issue, is listed and not open.
+  - Then invoke the \`mattpocock-skills:pr\` skill and draft the PR body for the branch as it now stands, between \`<pr-body>\` and \`</pr-body>\`. Its glossary is CONTEXT.md. The Host adds the \`Closes\` line, your unfixed findings and the Test run result around it.
   - End your reply with \`<open-findings>N</open-findings>\`, N being the number of open findings, 0 when there are none.`;
   const done = feedback ? "every failure in <host-feedback> is fixed" : "every finding is fixed or answered";
 

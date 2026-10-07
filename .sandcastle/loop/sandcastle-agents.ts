@@ -7,7 +7,7 @@ import { implementerPrompt } from "./implementer-prompt.js";
 import { gradleWrapper } from "./gradle-test-run.js";
 import { platformRules, platformsChanged, type Platform } from "./platforms.js";
 import { completionSignal } from "./prompt-parts.js";
-import { hasOpenFindings, reviewerPrompt, unfixedFindings } from "./reviewer-prompt.js";
+import { hasOpenFindings, pullRequestBody, reviewerPrompt, unfixedFindings } from "./reviewer-prompt.js";
 import { revisionPrompt } from "./revision-prompt.js";
 import { copyFileOut, guestExec, guestRepo, quote, repoExec, tartSandbox } from "./tart.js";
 
@@ -189,7 +189,7 @@ export const sandcastleAgents: Agents = {
         const changed = platformsChangedBetween(base, `refs/heads/${branch}`);
         const standards = changed.map((platform) => hostGit("show", `${base}:${platformRules[platform].standards}`).trim());
         const run = await runAgent("Reviewer", reviewerPrompt({ issue, branch, base, standards, feedback }));
-        return { log: run.log, openFindings: hasOpenFindings(run.output), unfixedFindings: unfixedFindings(run.output) };
+        return { log: run.log, openFindings: hasOpenFindings(run.output), unfixedFindings: unfixedFindings(run.output), pullRequestBody: pullRequestBody(run.output) };
       },
       inspect: () => sandbox.inspect(base),
       async close() {

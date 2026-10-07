@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { Issue } from "./afk-loop.js";
-import { hasOpenFindings, reviewerPrompt, unfixedFindings } from "./reviewer-prompt.js";
+import { hasOpenFindings, pullRequestBody, reviewerPrompt, unfixedFindings } from "./reviewer-prompt.js";
 
 describe("reviewerPrompt", () => {
   test("names the code-review skill and inlines its Spec, Standards and diff range", () => {
@@ -104,6 +104,50 @@ describe("reviewerPrompt", () => {
   });
 });
 
+describe("reviewerPrompt, PR body", () => {
+  test("a review asks for a PR body drafted with the pr skill", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /`mattpocock-skills:pr` skill[^\n]*`<pr-body>`/);
+  });
+
+  test("a run with host feedback drafts no PR body", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt("error: boom");
+
+    assert.ok(!prompt.includes("pr-body"));
+  });
+});
+
+describe("pullRequestBody", () => {
+  test("a reply with a draft gives the draft", () => {
+    const sut = makeSUT();
+
+    const body = sut.pullRequestBody("Done.\n<pr-body>\n## Summary\n\nShows the Streak badge.\n</pr-body>\n<open-findings>0</open-findings>");
+
+    assert.equal(body, "## Summary\n\nShows the Streak badge.");
+  });
+
+  test("a reply with no draft gives none", () => {
+    const sut = makeSUT();
+
+    const body = sut.pullRequestBody("All fixed.\n<open-findings>0</open-findings>");
+
+    assert.equal(body, undefined);
+  });
+
+  test("the last draft in the reply is the one given", () => {
+    const sut = makeSUT();
+
+    const body = sut.pullRequestBody("I put it in `<pr-body>…</pr-body>`.\n<pr-body>## Summary</pr-body>");
+
+    assert.equal(body, "## Summary");
+  });
+});
+
 describe("unfixedFindings", () => {
   test("a reply listing findings gives the list", () => {
     const sut = makeSUT();
@@ -179,6 +223,7 @@ function makeSUT(standards = ["Prefer value types."]) {
   return {
     hasOpenFindings,
     unfixedFindings,
+    pullRequestBody,
     prompt: (feedback?: string) =>
       reviewerPrompt({ issue, branch: "issue/7-fix-streak", base: "abc123", standards, feedback }),
   };

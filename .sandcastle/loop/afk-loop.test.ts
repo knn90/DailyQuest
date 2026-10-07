@@ -797,6 +797,24 @@ describe("runAfkLoop, Revision", () => {
   });
 });
 
+describe("runAfkLoop, PR body", () => {
+  test("the Reviewer's draft sits between the Closes line and the loop's own lines", async () => {
+    const { sut, tracker } = makeSUT({ issues: [issue(1)], runs: { 1: [{}, { pullRequestBody: "## Summary\n\nShows the Streak badge." }] } });
+
+    await sut.run();
+
+    assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #1\.\n\n## Summary\n\nShows the Streak badge\.\n\nImplemented by the AFK loop's Implementer/);
+  });
+
+  test("with no draft the loop's own lines follow the Closes line", async () => {
+    const { sut, tracker } = makeSUT({ issues: [issue(1)] });
+
+    await sut.run();
+
+    assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #1\.\n\nImplemented by the AFK loop's Implementer/);
+  });
+});
+
 describe("runAfkLoop, routing", () => {
   test("the Test run covers the platforms the branch changes, and the PR says what was verified", async () => {
     const { sut, tracker, testRunner } = makeSUT({ issues: [issue(1)], runs: { 1: [{ platforms: ["android"] }, { platforms: ["ios", "android"] }] } });
@@ -1015,6 +1033,7 @@ interface Run {
   platforms?: Platform[];
   openFindings?: boolean;
   unfixedFindings?: string;
+  pullRequestBody?: string;
 }
 
 function makeSUT(fixture: Fixture) {
@@ -1228,8 +1247,8 @@ class SpyAgents implements Agents {
         this.calls.push("review");
         this.reviewFeedback.push(feedback);
         agentRun();
-        const { openFindings = false, unfixedFindings } = run();
-        return { log: `logs/review-${this.reviewFeedback.length}`, openFindings, unfixedFindings };
+        const { openFindings = false, unfixedFindings, pullRequestBody } = run();
+        return { log: `logs/review-${this.reviewFeedback.length}`, openFindings, unfixedFindings, pullRequestBody };
       },
       inspect: async () => {
         this.calls.push("inspect");
