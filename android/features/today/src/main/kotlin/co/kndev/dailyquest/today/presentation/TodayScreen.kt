@@ -35,7 +35,8 @@ fun TodayScreen(modifier: Modifier = Modifier) {
         containerColor = paper,
         topBar = {
             LargeTopAppBar(
-                title = { Text("Today") },
+                // The bar sizes its title; the root Large Title role sets the weight.
+                title = { Text("Today", fontWeight = MaterialTheme.typography.headlineLarge.fontWeight) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = paper, scrolledContainerColor = paper),
                 scrollBehavior = scrollBehavior,
             )
