@@ -9,31 +9,31 @@ import org.junit.Test
 class DesignSystemTests {
     @Test
     fun `the default spacing scale runs 4, 8, 12, 16, 24, 32`() {
-        val sut = DesignSystem.Spacing.default
+        val sut = makeSUT()
 
-        assertEquals(4.dp, sut.xs)
-        assertEquals(8.dp, sut.sm)
-        assertEquals(12.dp, sut.md)
-        assertEquals(16.dp, sut.lg)
-        assertEquals(24.dp, sut.xl)
-        assertEquals(32.dp, sut.xxl)
+        assertEquals(4.dp, sut.spacing.xs)
+        assertEquals(8.dp, sut.spacing.sm)
+        assertEquals(12.dp, sut.spacing.md)
+        assertEquals(16.dp, sut.spacing.lg)
+        assertEquals(24.dp, sut.spacing.xl)
+        assertEquals(32.dp, sut.spacing.xxl)
     }
 
     @Test
     fun `the default radii are 3 for small and 12 for cards`() {
-        val sut = DesignSystem.Radius.default
+        val sut = makeSUT()
 
-        assertEquals(3.dp, sut.small)
-        assertEquals(12.dp, sut.card)
+        assertEquals(3.dp, sut.radius.small)
+        assertEquals(12.dp, sut.radius.card)
     }
 
     @Test
     fun `the default opacities match the Same-Paper Rule`() {
-        val sut = DesignSystem.Opacities.default
+        val sut = makeSUT()
 
-        assertEquals(0.2f, sut.hairline)
-        assertEquals(0.4f, sut.hairlineDashed)
-        assertEquals(0.4f, sut.tonalFill)
+        assertEquals(0.2f, sut.opacities.hairline)
+        assertEquals(0.4f, sut.opacities.hairlineDashed)
+        assertEquals(0.4f, sut.opacities.tonalFill)
     }
 
     @Test
@@ -53,6 +53,8 @@ class DesignSystemTests {
             assertEquals("$role dark", rgb.second, colors.second.rgb())
         }
     }
+
+    private fun makeSUT() = DailyQuestTheme
 }
 
 /** Packs this colour back into a `0xRRGGBB` literal, dropping alpha. */
