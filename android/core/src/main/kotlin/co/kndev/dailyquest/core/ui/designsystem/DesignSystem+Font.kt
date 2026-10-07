@@ -21,8 +21,6 @@ private val nunitoFamily = FontFamily(
     ).map { weight -> Font(R.font.nunito, weight) },
 )
 
-internal val DesignSystem.nunito: FontFamily get() = nunitoFamily
-
 /** The Material 3 type scale in `sp`, set in Nunito, with the root roles' weights. */
 private val typographyScale: Typography = run {
     val scale = Typography()
