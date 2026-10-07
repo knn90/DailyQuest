@@ -11,6 +11,10 @@ android {
         versionCode = libs.versions.appVersionCode.get().toInt()
         versionName = libs.versions.appVersionName.get()
     }
+
+    lint {
+        disable += "MissingApplicationIcon"
+    }
 }
 
 dependencies {

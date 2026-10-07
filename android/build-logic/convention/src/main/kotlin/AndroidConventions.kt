@@ -7,6 +7,7 @@ internal fun Project.configureAndroid(android: CommonExtension) {
     android.defaultConfig.minSdk = libs.version("minSdk").toInt()
     android.compileOptions.sourceCompatibility = javaVersion
     android.compileOptions.targetCompatibility = javaVersion
+    android.lint.warningsAsErrors = true
 
     dependencies {
         add("testImplementation", libs.library("junit"))
