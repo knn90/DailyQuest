@@ -13,7 +13,7 @@ class LocalChecklistItemTests {
     @Test
     fun `ChecklistItem round-trips through LocalChecklistItem`() {
         for (checklistItem in cases) {
-            val sut = LocalChecklistItem(from = checklistItem)
+            val sut = makeSUT(from = checklistItem)
 
             val domain = sut.toDomain()
 
@@ -27,7 +27,7 @@ class LocalChecklistItemTests {
             schedule = Schedule.Weekdays(setOf(Weekday.WEDNESDAY, Weekday.SUNDAY, Weekday.MONDAY)),
         )
 
-        val sut = LocalChecklistItem(from = checklistItem)
+        val sut = makeSUT(from = checklistItem)
 
         assertEquals("weekdays", sut.scheduleKind)
         assertEquals("MONDAY,WEDNESDAY,SUNDAY", sut.scheduleWeekdays)
@@ -37,10 +37,21 @@ class LocalChecklistItemTests {
     fun `a daily Schedule is stored as its kind with no day names`() {
         val checklistItem = makeChecklistItem(schedule = Schedule.Daily)
 
-        val sut = LocalChecklistItem(from = checklistItem)
+        val sut = makeSUT(from = checklistItem)
 
         assertEquals("daily", sut.scheduleKind)
         assertEquals("", sut.scheduleWeekdays)
+    }
+
+    @Test
+    fun `an unknown day name is dropped rather than failing the read`() {
+        val sut = makeSUT(
+            from = makeChecklistItem(schedule = Schedule.Weekdays(setOf(Weekday.MONDAY))),
+        ).copy(scheduleWeekdays = "MONDAY,FUNDAY")
+
+        val domain = sut.toDomain()
+
+        assertEquals(Schedule.Weekdays(setOf(Weekday.MONDAY)), domain.schedule)
     }
 
     @Test
@@ -55,6 +66,8 @@ class LocalChecklistItemTests {
         assertEquals(1_704_067_200_000L, sut.fromInstant(Instant.parse("2024-01-01T00:00:00Z")))
         assertEquals(Instant.parse("2024-01-01T00:00:00Z"), sut.toInstant(1_704_067_200_000L))
     }
+
+    private fun makeSUT(from: ChecklistItem) = LocalChecklistItem(from = from)
 
     private fun makeChecklistItem(schedule: Schedule) = ChecklistItem(
         id = UUID.randomUUID(),
@@ -88,7 +101,7 @@ class LocalChecklistItemTests {
             createdAt = Instant.EPOCH,
             archivedAt = Instant.ofEpochSecond(1000),
         ),
-        // Sunday-only schedule
+        // Sunday-only schedule (iOS also drops the Cue minute; a LocalTime always has one)
         ChecklistItem(
             id = UUID.randomUUID(),
             title = "Hourly check-in",

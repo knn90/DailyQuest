@@ -26,7 +26,9 @@ internal data class LocalChecklistItem(
         details = details,
         schedule = when (scheduleKind) {
             WEEKDAYS -> Schedule.Weekdays(
-                scheduleWeekdays.split(DAY_SEPARATOR).filter { it.isNotEmpty() }.map(Weekday::valueOf).toSet(),
+                scheduleWeekdays.split(DAY_SEPARATOR)
+                    .mapNotNull { name -> Weekday.entries.firstOrNull { it.name == name } }
+                    .toSet(),
             )
             else -> Schedule.Daily
         },
