@@ -7,18 +7,11 @@ jvmTarget = "17"
 agp = "9.4.1"
 kotlin = "2.4.20"
 composeBom = "2026.09.00"
-coreKtx = "1.19.1"
 activityCompose = "1.13.0"
-sqlite = "2.7.1"
-datastore = "1.2.1"
-navigation3 = "1.2.0"
-glance = "1.2.0"
-coroutines = "1.11.0"
 junit = "4.13.2"
 robolectric = "4.17"
 
 [libraries]
-androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
@@ -41,5 +34,5 @@ kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 
 dailyquest-android-library = { id = "dailyquest.android.library" }
-dailyquest-android-compose = { id = "dailyquest.android.library.compose" }
+dailyquest-android-compose = { id = "dailyquest.android.compose" }
 dailyquest-kotlin-library = { id = "dailyquest.kotlin.library" }
