@@ -1,7 +1,7 @@
-import { issueNumberOf, type Issue, type RevisionPullRequest, type Tracker } from "./afk-loop.js";
+import { issueNumberOf, type Issue, type LinkedIssue, type RevisionPullRequest, type Tracker } from "./afk-loop.js";
 import { check, gh, hostGitWithGitHub, lines, repo, repoUrl } from "./host.js";
 import { readyForAgent } from "./loop-rules.js";
-import { openReviewComments, revisionNumber, type AuthoredComment } from "./review-comments.js";
+import { hasWriteAccess, isLoopComment, openReviewComments, revisionNumber, type AuthoredComment } from "./review-comments.js";
 
 interface RestIssue {
   number: number;
@@ -29,6 +29,26 @@ function toIssue(issue: RestIssue): Issue {
     labels: issue.labels.map((label) => label.name),
     openBlockers: issue.issue_dependencies_summary?.blocked_by ?? 0,
   };
+}
+
+interface RestComment {
+  body: string | null;
+  author_association: string;
+}
+
+function linkedIssue(number: number): LinkedIssue[] {
+  try {
+    const issue: RestIssue = JSON.parse(gh("api", `repos/${repo}/issues/${number}`));
+    const pages: RestComment[][] = JSON.parse(gh("api", "--paginate", "--slurp", `repos/${repo}/issues/${number}/comments?per_page=100`));
+    const comments = pages
+      .flat()
+      .map((comment) => ({ authorAssociation: comment.author_association, body: comment.body ?? "" }))
+      .filter((comment) => hasWriteAccess(comment) && !isLoopComment(comment))
+      .map((comment) => comment.body);
+    return [{ number, title: issue.title, body: issue.body ?? "", comments }];
+  } catch {
+    return [];
+  }
 }
 
 const [owner, name] = repo.split("/") as [string, string];
@@ -123,6 +143,10 @@ export const githubTracker: Tracker = {
 
   async revisionPullRequests() {
     return revisionPullRequests();
+  },
+
+  async linkedIssues(numbers) {
+    return numbers.flatMap(linkedIssue);
   },
 
   async reviewComments(pullRequest) {

@@ -6,6 +6,7 @@ import {
   type Backlog,
   type Issue,
   type IssueSession,
+  type LinkedIssue,
   type LocalBranch,
   type PullRequest,
   type NumberedComment,
@@ -65,6 +66,15 @@ describe("runAfkLoop", () => {
     assert.deepEqual(agents.startedIssues, [3, 5, 4, 2, 1]);
   });
 
+  test("an issue naming another issue is started with that issue's text", async () => {
+    const verified = { number: 224, title: "Verify the stack", body: "Catalog", comments: [] };
+    const { sut, agents } = makeSUT({ issues: [issue(1, { body: "Start from #224.\n\n## Blocked by\n\n- #229" })], linkedIssues: [verified, { ...verified, number: 229 }] });
+
+    await sut.run();
+
+    assert.deepEqual(agents.started[0]?.linkedIssues, [verified]);
+  });
+
   test("a green Attempt is reviewed and re-tested, then pushed as a ready-for-human PR closing the issue", async () => {
     const { sut, tracker, calls } = makeSUT({ issues: [issue(12, { title: "[#9] - AFK loop tracer: pick issue → PR" })] });
     const branch = "issue/12-afk-loop-tracer-pick";
@@ -87,7 +97,7 @@ describe("runAfkLoop", () => {
     ]);
     assert.equal(tracker.pullRequests[0]?.title, "[#12] - AFK loop tracer: pick issue → PR");
     assert.equal(tracker.pullRequests[0]?.label, "ready-for-human");
-    assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #12\.[\s\S]*Reviewer[\s\S]*`logs\/review-1`/);
+    assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #12\.[\s\S]*Reviewer[\s\S]*It left no finding unfixed\.[\s\S]*`logs\/review-1`/);
   });
 
   test("a Leftover is discarded before the issue is redone", async () => {
@@ -868,6 +878,15 @@ describe("runAfkLoop, auto-merge", () => {
     assert.ok(!calls.some((call) => call.startsWith("merge")));
   });
 
+  test("on: a PR whose unfixed findings need no decision from the maintainer is merged", async () => {
+    const { sut, tracker } = makeSUT({ issues: [issue(1)], runs: { 1: [{}, { unfixedFindings: "- Stock theme: belongs to #231." }] }, autoMerge: true });
+
+    const outcomes = await sut.run();
+
+    assert.equal(outcomes[0]?.kind, "merged");
+    assert.match(tracker.pullRequests[0]?.body ?? "", /It left these findings unfixed:[^\n]*\n\n- Stock theme: belongs to #231\.\n\n/);
+  });
+
   test("on: findings left by the review still hold the PR after a Test run fix", async () => {
     const { sut, calls } = makeSUT({
       issues: [issue(1)],
@@ -979,6 +998,7 @@ interface Fixture {
   pullRequestFails?: boolean;
   autoMerge?: boolean;
   mergeConflicts?: boolean;
+  linkedIssues?: LinkedIssue[];
 }
 
 interface RevisionFixture {
@@ -994,6 +1014,7 @@ interface Run {
   dirty?: boolean;
   platforms?: Platform[];
   openFindings?: boolean;
+  unfixedFindings?: string;
 }
 
 function makeSUT(fixture: Fixture) {
@@ -1052,6 +1073,10 @@ class SpyTracker implements Tracker {
 
   async revisionPullRequests() {
     return this.revisionQueue;
+  }
+
+  async linkedIssues(numbers: readonly number[]) {
+    return (this.fixture.linkedIssues ?? []).filter((linked) => numbers.includes(linked.number));
   }
 
   async reviewComments(pullRequest: number) {
@@ -1114,6 +1139,7 @@ class SpyTracker implements Tracker {
 
 class SpyAgents implements Agents {
   startedIssues: number[] = [];
+  started: Issue[] = [];
   feedback: (string | undefined)[] = [];
   reviewFeedback: (string | undefined)[] = [];
   revisionFeedback: (string | undefined)[] = [];
@@ -1179,6 +1205,7 @@ class SpyAgents implements Agents {
   async start(issue: Issue, branch: string): Promise<IssueSession> {
     this.calls.push(`start ${branch}`);
     this.startedIssues.push(issue.number);
+    this.started.push(issue);
     const runs = this.fixture.runs?.[issue.number] ?? [];
     let runIndex = -1;
     let commitsAhead = 0;
@@ -1201,7 +1228,8 @@ class SpyAgents implements Agents {
         this.calls.push("review");
         this.reviewFeedback.push(feedback);
         agentRun();
-        return { log: `logs/review-${this.reviewFeedback.length}`, openFindings: run().openFindings ?? false };
+        const { openFindings = false, unfixedFindings } = run();
+        return { log: `logs/review-${this.reviewFeedback.length}`, openFindings, unfixedFindings };
       },
       inspect: async () => {
         this.calls.push("inspect");

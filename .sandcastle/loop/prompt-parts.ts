@@ -1,15 +1,17 @@
 import type { Issue } from "./afk-loop.js";
 import { gradleCommand } from "./gradle-test-run.js";
+import { linkedIssueBlock } from "./linked-issues.js";
 import { allPlatforms, folder, iosSimulator, platformRules } from "./platforms.js";
 
 export const completionSignal = "<promise>COMPLETE</promise>";
 
 export function issueBlock(issue: Issue): string {
+  const linked = (issue.linkedIssues ?? []).map((linkedIssue) => `\n\n${linkedIssueBlock(linkedIssue)}`).join("");
   return `<issue>
 # ${issue.title}
 
 ${issue.body}
-</issue>`;
+</issue>${linked}`;
 }
 
 export function hostFeedbackBlock(feedback?: string): string {

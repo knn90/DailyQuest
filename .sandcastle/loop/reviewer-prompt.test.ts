@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { Issue } from "./afk-loop.js";
-import { hasOpenFindings, reviewerPrompt } from "./reviewer-prompt.js";
+import { hasOpenFindings, reviewerPrompt, unfixedFindings } from "./reviewer-prompt.js";
 
 describe("reviewerPrompt", () => {
   test("names the code-review skill and inlines its Spec, Standards and diff range", () => {
@@ -86,12 +86,55 @@ describe("reviewerPrompt", () => {
     assert.ok(prompt.indexOf("<host-feedback>\nerror: boom\n</host-feedback>") < prompt.indexOf("How to work:"));
     assert.match(prompt, /Done means[^\n]*every failure in <host-feedback> is fixed/);
   });
-  test("a review asks for the count of findings left unfixed", () => {
+  test("a review asks for the list of findings left unfixed", () => {
     const sut = makeSUT();
 
     const prompt = sut.prompt();
 
-    assert.match(prompt, /End your reply with `<open-findings>N<\/open-findings>`/);
+    assert.match(prompt, /List every finding you left unfixed[^\n]*`<unfixed-findings>`/);
+  });
+
+  test("a review asks for the count of findings the maintainer must decide", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /open when the maintainer must decide it[^\n]*the <issue> itself settles[^\n]*a later issue[^\n]*not open/);
+    assert.match(prompt, /End your reply with `<open-findings>N<\/open-findings>`, N being the number of open findings/);
+  });
+});
+
+describe("unfixedFindings", () => {
+  test("a reply listing findings gives the list", () => {
+    const sut = makeSUT();
+
+    const unfixed = sut.unfixedFindings("Done.\n<unfixed-findings>\n- Stock theme: belongs to #231.\n</unfixed-findings>\n<open-findings>0</open-findings>");
+
+    assert.equal(unfixed, "- Stock theme: belongs to #231.");
+  });
+
+  test("a reply with no list gives none", () => {
+    const sut = makeSUT();
+
+    const unfixed = sut.unfixedFindings("All fixed.\n<open-findings>0</open-findings>");
+
+    assert.equal(unfixed, undefined);
+  });
+
+  test("an empty list gives none", () => {
+    const sut = makeSUT();
+
+    const unfixed = sut.unfixedFindings("<unfixed-findings>\n</unfixed-findings>");
+
+    assert.equal(unfixed, undefined);
+  });
+
+  test("the last list in the reply is the one given", () => {
+    const sut = makeSUT();
+
+    const unfixed = sut.unfixedFindings("I list them in `<unfixed-findings>…</unfixed-findings>`.\n<unfixed-findings>- One.</unfixed-findings>");
+
+    assert.equal(unfixed, "- One.");
   });
 });
 
@@ -135,6 +178,7 @@ function makeSUT(standards = ["Prefer value types."]) {
   const issue: Issue = { number: 7, title: "Fix streak", body: "Body", labels: [], openBlockers: 0 };
   return {
     hasOpenFindings,
+    unfixedFindings,
     prompt: (feedback?: string) =>
       reviewerPrompt({ issue, branch: "issue/7-fix-streak", base: "abc123", standards, feedback }),
   };

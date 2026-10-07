@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import type { Issue } from "./afk-loop.js";
+import type { Issue, LinkedIssue } from "./afk-loop.js";
 import { implementerPrompt } from "./implementer-prompt.js";
 
 describe("implementerPrompt", () => {
@@ -10,6 +10,14 @@ describe("implementerPrompt", () => {
     const prompt = sut.prompt();
 
     assert.ok(!prompt.includes("<host-feedback>"));
+  });
+
+  test("an issue's linked issues follow it", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt(undefined, [{ number: 224, title: "Verify the stack", body: "Catalog", comments: [] }]);
+
+    assert.match(prompt, /<\/issue>\n\n<linked-issue number="224">\n# Verify the stack\n\nCatalog\n<\/linked-issue>/);
   });
 
   test("the issue is worked through the tdd skill", () => {
@@ -56,5 +64,7 @@ describe("implementerPrompt", () => {
 
 function makeSUT() {
   const issue: Issue = { number: 7, title: "Fix streak", body: "Body", labels: [], openBlockers: 0 };
-  return { prompt: (feedback?: string) => implementerPrompt(issue, "issue/7-fix-streak", feedback) };
+  return {
+    prompt: (feedback?: string, linkedIssues?: LinkedIssue[]) => implementerPrompt({ ...issue, linkedIssues }, "issue/7-fix-streak", feedback),
+  };
 }

@@ -30,12 +30,16 @@ The Sandbox agent that writes the tests and code for one Eligible issue, and tha
 **Reviewer**:
 The Sandbox agent that reviews the Implementer's branch against the issue and coding standards, and fixes what it finds.
 
+**Open finding**:
+A finding the Reviewer left unfixed that the maintainer must decide. An unfixed finding the issue itself settles, or that belongs to a later issue, is not open.
+_Avoid_: declined finding
+
 **Test run**:
 The checks the loop executes in the issue's Sandbox, judged by exit code, for each platform folder the branch changes against `main`: Xcode for `ios/` (every package's tests plus the app build), Gradle for `android/` (unit tests, debug build, Lint). A branch changing neither folder has no Test run.
 _Avoid_: Host test run, CI, build
 
 **Auto-merge**:
-The Host merging a green PR in a run started with `--auto-merge`, then picking the next Eligible issue. Green: no finding left unfixed by the Reviewer, a passed Test run on the reviewed commit, and a clean merge into `main`.
+The Host merging a green PR in a run started with `--auto-merge`, then picking the next Eligible issue. Green: no open finding, a passed Test run on the reviewed commit, and a clean merge into `main`.
 _Avoid_: auto-approve, squash
 
 **Attempt**:
