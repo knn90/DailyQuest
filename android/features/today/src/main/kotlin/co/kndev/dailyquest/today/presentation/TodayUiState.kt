@@ -14,4 +14,7 @@ data class TodayUiState(
     val showsNothingDueLine: Boolean get() = dueToday.isEmpty() && notScheduledToday.isNotEmpty()
 
     val showsOffScheduleSection: Boolean get() = notScheduledToday.isNotEmpty()
+
+    /** Expanded when nothing is Due, so the Tasks below aren't stranded under a closed section. */
+    val offScheduleStartsExpanded: Boolean get() = dueToday.isEmpty()
 }

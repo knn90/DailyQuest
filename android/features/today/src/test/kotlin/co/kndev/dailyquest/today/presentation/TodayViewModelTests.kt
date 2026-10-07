@@ -70,7 +70,7 @@ class TodayViewModelTests {
         assertEquals(listOf("Off"), uiState.notScheduledToday.map { it.title })
     }
 
-    // empty-state matrix
+    // empty-state matrix (Kotlin names can't hold ":", so Swift's ": " reads " - ")
 
     @Test
     fun `no tasks at all - full empty state, no inline line, section hidden`() {
@@ -92,6 +92,7 @@ class TodayViewModelTests {
         assertFalse(uiState.showsFullEmptyState)
         assertTrue(uiState.showsNothingDueLine)
         assertTrue(uiState.showsOffScheduleSection)
+        assertTrue(uiState.offScheduleStartsExpanded)
     }
 
     @Test
@@ -103,6 +104,32 @@ class TodayViewModelTests {
         assertFalse(uiState.showsFullEmptyState)
         assertFalse(uiState.showsNothingDueLine)
         assertFalse(uiState.showsOffScheduleSection)
+    }
+
+    @Test
+    fun `tasks due and off-schedule exist - section shown and starts collapsed`() {
+        val sut = loaded(due = listOf(makeChecklistItem()), off = listOf(makeOffScheduleChecklistItem()))
+
+        val uiState = sut.uiState.value
+
+        assertFalse(uiState.showsFullEmptyState)
+        assertFalse(uiState.showsNothingDueLine)
+        assertTrue(uiState.showsOffScheduleSection)
+        assertFalse(uiState.offScheduleStartsExpanded)
+    }
+
+    @Test
+    fun `derived expansion flips when the last due task is edited off today`() {
+        val spy = SpyTodayService()
+        spy.nextChecklistItems = listOf(makeChecklistItem())
+        spy.nextOffSchedule = listOf(makeOffScheduleChecklistItem())
+        val sut = makeSUT(service = spy)
+
+        assertFalse(sut.uiState.value.offScheduleStartsExpanded)
+
+        spy.nextChecklistItems = emptyList()
+
+        assertTrue(sut.uiState.value.offScheduleStartsExpanded)
     }
 
     // Helpers
