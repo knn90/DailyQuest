@@ -1,6 +1,6 @@
 # DailyQuest Android
 
-The Gradle project arrives with the first Android issue. Until then this folder holds the docs: [`CLAUDE.md`](CLAUDE.md), [`DESIGN.md`](DESIGN.md).
+Docs: [`CLAUDE.md`](CLAUDE.md), [`DESIGN.md`](DESIGN.md).
 
 ## Emulators on the Host
 
@@ -19,8 +19,8 @@ Two emulators cover the supported range:
 
 | Emulator | Android | For |
 |---|---|---|
-| `DailyQuest_API_26` | 8.0, the minimum | slices 1–2, Onboarding, Reminders, Widget |
-| `Pixel_9a` | 17 (API 37), the latest | every slice |
+| `DailyQuest_API_26` | 8.0, the minimum | Onboarding, Reminders, Widget |
+| `Pixel_9a` | 17 (API 37), the latest | everything |
 
 Create them:
 

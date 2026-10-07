@@ -19,7 +19,7 @@ Fill both env files from the comments in each. `.env` is the Sandbox's env (Sand
 
 `build-image` runs `setup-image.ts`: it clones the Cirrus Labs macOS + Xcode 26.4 image (a 68 GB pull the first time, 86 GB on disk) into the base VM `dailyquest-base`, upgrades Claude Code, installs the skills plugin, runs one Test run to warm the caches, and shuts the VM down. Rebuild after changing `setup-image.ts` or updating Xcode.
 
-The warm-up Test run covers Gradle once `android/gradlew` exists: it fills the Gradle caches and has the Android Gradle plugin install the SDK 37 platform. Until then the Gradle part is skipped, so rebuild once after the first Android issue merges.
+The warm-up Test run covers Gradle once `android/gradlew` exists: it fills the Gradle caches and has the Android Gradle plugin install the SDK 37 platform. Without that file the Gradle part is skipped; rebuild when it first lands on `main`.
 
 ## Smoke run
 
@@ -45,15 +45,17 @@ The Test run and the Reviewer's standards follow what the branch changes against
 
 | Branch changes | Test run | Reviewer's standards |
 |---|---|---|
-| `ios/` | Xcode: every package under `ios/Packages/` and `ios/Features/`, then the app build, iPhone 17 simulator | `docs/agents/coding-standards-ios.md` |
-| `android/` | Gradle, from `android/`: `testDebugUnitTest assembleDebug lintDebug`, heap capped at 2 GB | `docs/agents/coding-standards-android.md` |
+| `ios/` | Xcode | `docs/agents/coding-standards-ios.md` |
+| `android/` | Gradle | `docs/agents/coding-standards-android.md` |
 | both | both, Xcode first | both |
 | neither | none | none |
+
+What each Test run covers: `CONTEXT.md`; the commands: `loop/xcode-test-run.ts`, `loop/gradle-test-run.ts`. `android/` counts only when the branch has `android/gradlew`.
 
 The Implementer has no diff to route on yet, so its prompt names both standards files, to follow by folder.
 
 - A Reviewer with no new commits skips the re-test: that commit is already green.
-- A branch touching build configuration or loop tooling (`Package.swift`, `project.pbxproj`, schemes, `.sandcastle/`) is tested and pushed like any other: none of it runs on the Host.
+- A branch touching build configuration (`Package.swift`, `project.pbxproj`, schemes, Gradle files) is tested and pushed like any other: none of it runs on the Host.
 - After every agent run the Host fetches the Sandbox's commits as a git bundle onto the local branch, subject and hash unchanged. Uncommitted changes left in the Sandbox are a failed Attempt.
 - The Sandbox is deleted when the issue's run ends; one left by an interrupted run is deleted at the next loop start.
 - Handoff: the issue moves from `ready-for-agent` to `ready-for-human` and gets a comment, then the loop moves on.
@@ -63,14 +65,14 @@ The Implementer has no diff to route on yet, so its prompt names both standards 
 
 ### Auto-merge
 
-With `--auto-merge` the loop merges each green PR it opens in that run, on either platform, as a merge commit, and then picks the next Eligible issue; a chain of issues that block each other runs through without the maintainer. Off by default.
+With `--auto-merge` the loop merges each green PR it opens in that run, on either platform, and then picks the next Eligible issue; a chain of issues that block each other runs through without the maintainer. Off by default.
 
-- Green: the Reviewer left no finding unfixed (its reply ends with `<open-findings>0</open-findings>`), the Test run passed on the reviewed commit, and GitHub reports the PR mergeable.
+- Green (defined in `CONTEXT.md`) is read from the last `<open-findings>N</open-findings>` in the Reviewer's review reply, the Test run on the reviewed commit, and GitHub's `mergeable`.
 - A PR with a finding the Reviewer declined, or with no Test run (the branch changes neither `ios/` nor `android/`), is handed back as without the flag.
 - A PR that conflicts with `main` is a Handoff: it stays open as `ready-for-human`, the issue moves to `ready-for-human` with a comment, and the run stops.
 - A spent Attempt budget is the usual Handoff, and the run stops too. So does a Revision's Handoff.
 - Revised PRs are handed back as before.
-- The merge fails as an error, stopping the run, when GitHub can't say the PR is mergeable or refuses the merge.
+- The merge fails as an error, stopping the run, when GitHub can't say the PR is mergeable, refuses the merge, or leaves the issue open after it.
 
 ### Revision
 
