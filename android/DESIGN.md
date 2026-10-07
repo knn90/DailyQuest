@@ -12,6 +12,7 @@ The brand carries over unchanged; structure and controls are Material 3. Each pl
 | Role | Token |
 |---|---|
 | `primary` / `onPrimary` | Marker Orange / Warm Paper |
+| `primaryContainer` / `onPrimaryContainer` | Marker Orange / Warm Paper |
 | `secondary`, `tertiary` | Ink Slate |
 | `secondaryContainer`, `tertiaryContainer` | Ledger Green at 40% over paper |
 | `onSecondaryContainer`, `onTertiaryContainer` | Ink Slate |
