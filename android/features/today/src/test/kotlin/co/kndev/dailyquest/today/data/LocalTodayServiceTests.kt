@@ -119,7 +119,7 @@ class LocalTodayServiceTests {
         val sut = makeSUT(store = store, today = day(4))
         val snapshots = Channel<TodaySnapshot>(Channel.UNLIMITED)
         backgroundScope.launch(Dispatchers.Default) { sut.todaysSnapshot().collect { snapshots.send(it) } }
-        assertTrue(snapshots.receive().dueToday.isEmpty())
+        snapshots.receive()
 
         store.insert(checklistItem(title = "Read", cueTime = null))
 

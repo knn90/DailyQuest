@@ -11,7 +11,6 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
 class LocalTodayService(
@@ -19,13 +18,10 @@ class LocalTodayService(
     private val clock: Clock,
     private val zone: ZoneId,
 ) : TodayService {
-    override fun todaysSnapshot(): Flow<TodaySnapshot> = flow {
-        val today = LocalDate.now(clock.withZone(zone))
-        // One read of every Active task, partitioned here, as on iOS.
-        store.fetchActiveChecklistItems()
-            .map { checklistItems -> snapshot(checklistItems, today) }
-            .collect { emit(it) }
-    }
+    // One read of every Active task, partitioned here, as on iOS. Today is read per push, so a change after
+    // midnight lands on the new day.
+    override fun todaysSnapshot(): Flow<TodaySnapshot> = store.fetchActiveChecklistItems()
+        .map { checklistItems -> snapshot(checklistItems, today = LocalDate.now(clock.withZone(zone))) }
 
     private fun snapshot(checklistItems: List<ChecklistItem>, today: LocalDate): TodaySnapshot {
         val (due, off) = checklistItems.partition { it.schedule.isScheduled(on = today) }
