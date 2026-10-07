@@ -101,6 +101,7 @@ export interface IssueSession extends Session {
 export interface Review {
   readonly log: string;
   readonly openFindings: boolean;
+  readonly unfixedFindings?: string;
 }
 
 export interface RevisionRun {
@@ -147,6 +148,7 @@ export interface ReviewedOutcome {
   readonly reviewLogs: string[];
   readonly platforms: readonly Platform[];
   readonly openFindings: boolean;
+  readonly unfixedFindings?: string;
 }
 
 export type RevisionHandoffOutcome = {
@@ -181,6 +183,8 @@ export const defaultCap = 5;
 const priorities = ["priority:p0", "priority:p1", "priority:p2"];
 const implementedBy = "Implemented by the AFK loop's Implementer in the Sandbox.";
 const reviewedBy = "Reviewed by the AFK loop's Reviewer in the Sandbox; its fixes, if any, are on the branch.";
+const allFixed = "It left no finding unfixed.";
+const leftUnfixed = "It left these findings unfixed:";
 
 export function issueBranchPrefix(issueNumber: number): string {
   return `issue/${issueNumber}-`;
@@ -269,6 +273,7 @@ async function spendAttempts(issue: Issue, branch: string, session: IssueSession
   let failures = 0;
   const reviewLogs: string[] = [];
   let openFindings = false;
+  let unfixedFindings: string | undefined;
   const fail = (nextFeedback: string) => {
     feedback = nextFeedback;
     failures += 1;
@@ -277,7 +282,7 @@ async function spendAttempts(issue: Issue, branch: string, session: IssueSession
     if (lastGreenHead) {
       const review = await session.review(feedback);
       reviewLogs.push(review.log);
-      if (!feedback) openFindings = review.openFindings;
+      if (!feedback) ({ openFindings, unfixedFindings } = review);
     } else await session.implement(feedback);
 
     worktree = await session.inspect();
@@ -290,7 +295,7 @@ async function spendAttempts(issue: Issue, branch: string, session: IssueSession
       fail(lostCommitsFeedback(lastGreenHead));
       continue;
     }
-    const reviewed: Outcome = { issue: issue.number, kind: "pull-request", branch, reviewLogs, platforms: worktree.platforms, openFindings };
+    const reviewed: Outcome = { issue: issue.number, kind: "pull-request", branch, reviewLogs, platforms: worktree.platforms, openFindings, ...(unfixedFindings ? { unfixedFindings } : {}) };
     if (worktree.head === lastGreenHead) return reviewed;
     if (worktree.head === lastFailure?.head) {
       fail(`${unchangedHeadFeedback}\n\n${lastFailure.log}`);
@@ -326,7 +331,7 @@ function lostCommitsFeedback(lastGreenHead: string): string {
   return `Your last run removed the branch's commits. Restore them: the last commit that passed the Test run is ${lastGreenHead}.`;
 }
 
-async function openPullRequest(issue: Issue, { branch, reviewLogs, platforms }: ReviewedOutcome, tracker: Tracker): Promise<string> {
+async function openPullRequest(issue: Issue, { branch, reviewLogs, platforms, unfixedFindings }: ReviewedOutcome, tracker: Tracker): Promise<string> {
   await tracker.pushBranch(branch);
   const pullRequest = await tracker.openPullRequest({
     branch,
@@ -334,7 +339,8 @@ async function openPullRequest(issue: Issue, { branch, reviewLogs, platforms }: 
     body: [
       `Closes #${issue.number}.`,
       implementedBy,
-      `${reviewedBy} Findings it declined, with its reasons, are in its logs on the Host: ${reviewLogs.map((log) => `\`${log}\``).join(", ")}.`,
+      `${reviewedBy} ${unfixedFindings ? leftUnfixed : allFixed} Its logs on the Host: ${reviewLogs.map((log) => `\`${log}\``).join(", ")}.`,
+      ...(unfixedFindings ? [unfixedFindings] : []),
       verifiedLine(platforms),
     ].join("\n\n"),
     label: readyForHuman,

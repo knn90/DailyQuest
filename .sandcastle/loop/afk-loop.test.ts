@@ -87,7 +87,7 @@ describe("runAfkLoop", () => {
     ]);
     assert.equal(tracker.pullRequests[0]?.title, "[#12] - AFK loop tracer: pick issue → PR");
     assert.equal(tracker.pullRequests[0]?.label, "ready-for-human");
-    assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #12\.[\s\S]*Reviewer[\s\S]*`logs\/review-1`/);
+    assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #12\.[\s\S]*Reviewer[\s\S]*It left no finding unfixed\.[\s\S]*`logs\/review-1`/);
   });
 
   test("a Leftover is discarded before the issue is redone", async () => {
@@ -868,6 +868,15 @@ describe("runAfkLoop, auto-merge", () => {
     assert.ok(!calls.some((call) => call.startsWith("merge")));
   });
 
+  test("on: a PR whose unfixed findings need no decision from the maintainer is merged", async () => {
+    const { sut, tracker } = makeSUT({ issues: [issue(1)], runs: { 1: [{}, { unfixedFindings: "- Stock theme: belongs to #231." }] }, autoMerge: true });
+
+    const outcomes = await sut.run();
+
+    assert.equal(outcomes[0]?.kind, "merged");
+    assert.match(tracker.pullRequests[0]?.body ?? "", /It left these findings unfixed:[^\n]*\n\n- Stock theme: belongs to #231\.\n\n/);
+  });
+
   test("on: findings left by the review still hold the PR after a Test run fix", async () => {
     const { sut, calls } = makeSUT({
       issues: [issue(1)],
@@ -994,6 +1003,7 @@ interface Run {
   dirty?: boolean;
   platforms?: Platform[];
   openFindings?: boolean;
+  unfixedFindings?: string;
 }
 
 function makeSUT(fixture: Fixture) {
@@ -1201,7 +1211,8 @@ class SpyAgents implements Agents {
         this.calls.push("review");
         this.reviewFeedback.push(feedback);
         agentRun();
-        return { log: `logs/review-${this.reviewFeedback.length}`, openFindings: run().openFindings ?? false };
+        const { openFindings = false, unfixedFindings } = run();
+        return { log: `logs/review-${this.reviewFeedback.length}`, openFindings, unfixedFindings };
       },
       inspect: async () => {
         this.calls.push("inspect");
