@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.dailyquest.android.library)
+    alias(libs.plugins.dailyquest.android.libraryCompose)
 }
 
 android {

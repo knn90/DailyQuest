@@ -42,7 +42,7 @@ android/
 ├── core/           Domain, persistence, design system              (= ios/Packages/Core)
 ├── features/
 │   └── today/  checklistitem/  onboarding/  reminders/             (= ios/Features/*)
-└── build-logic/    convention plugins: Android library, Android library with Compose, plain Kotlin
+└── build-logic/    convention plugins: Android application, Android library, Android library with Compose, plain Kotlin
 ```
 
 - One Gradle module per feature, each depending on `core` alone.
@@ -118,7 +118,7 @@ The iOS suites are the oracle: Android behaviour is proven by porting them case 
 - Test doubles are hand-written `private class`es in the test file that uses them, named by role: `Stub…`, `Spy…`, `Fake…`.
 - Test behaviour through each type's API: ViewModels against stubbed services, `Local…Service` against a real in-memory database (`Room.inMemoryDatabaseBuilder` with `BundledSQLiteDriver`).
 - Domain, service, ViewModel and store tests run on the plain JVM, without Robolectric. Store tests need `sqlite-bundled-jvm` as a test dependency.
-- Robolectric is for Compose UI tests only, pinned to SDK 35 in `robolectric.properties` (SDK 37 needs Java 21). Use the v2 `createComposeRule`.
+- Robolectric is for Compose UI tests only, pinned to SDK 35 in `android/gradle/robolectric/robolectric.properties` (SDK 37 needs Java 21); the Compose convention plugins put that one file on every test classpath. Use the v2 `createComposeRule`.
 - No instrumented tests. Previews are not tested.
 - Deterministic time: a fixed `Clock` in UTC; `day(n)` is `LocalDate.of(2024, 1, 1).plusDays(n)`, a Monday.
 

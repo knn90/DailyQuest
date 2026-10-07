@@ -3,9 +3,9 @@ plugins {
 }
 
 java {
-    val jvmTarget = JavaVersion.toVersion(libs.versions.jvmTarget.get())
-    sourceCompatibility = jvmTarget
-    targetCompatibility = jvmTarget
+    val javaVersion = JavaVersion.toVersion(libs.versions.jdk.get())
+    sourceCompatibility = javaVersion
+    targetCompatibility = javaVersion
 }
 
 dependencies {
@@ -16,12 +16,16 @@ dependencies {
 
 gradlePlugin {
     plugins {
+        register("androidApplication") {
+            id = libs.plugins.dailyquest.android.application.get().pluginId
+            implementationClass = "AndroidApplicationConventionPlugin"
+        }
         register("androidLibrary") {
             id = libs.plugins.dailyquest.android.library.get().pluginId
             implementationClass = "AndroidLibraryConventionPlugin"
         }
         register("androidLibraryCompose") {
-            id = libs.plugins.dailyquest.android.compose.get().pluginId
+            id = libs.plugins.dailyquest.android.libraryCompose.get().pluginId
             implementationClass = "AndroidLibraryComposeConventionPlugin"
         }
         register("kotlinLibrary") {

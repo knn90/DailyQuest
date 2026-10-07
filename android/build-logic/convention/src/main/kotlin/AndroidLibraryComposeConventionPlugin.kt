@@ -7,23 +7,13 @@ import org.gradle.kotlin.dsl.dependencies
 class AndroidLibraryComposeConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         applyPlugin("dailyquest-android-library")
-        applyPlugin("kotlin-compose")
 
         extensions.configure<LibraryExtension> {
-            buildFeatures.compose = true
-            testOptions.unitTests.isIncludeAndroidResources = true
+            configureCompose(this)
         }
 
         dependencies {
-            val bom = platform(libs.library("androidx-compose-bom"))
-            add("implementation", bom)
-            add("implementation", libs.library("androidx-compose-material3"))
-            add("implementation", libs.library("androidx-compose-ui-tooling-preview"))
-            add("debugImplementation", libs.library("androidx-compose-ui-tooling"))
-            add("debugImplementation", libs.library("androidx-compose-ui-test-manifest"))
-            add("testImplementation", bom)
-            add("testImplementation", libs.library("androidx-compose-ui-test-junit4"))
-            add("testImplementation", libs.library("robolectric"))
+            add("debugImplementation", libs.library("compose-ui-test-manifest"))
         }
     }
 }
