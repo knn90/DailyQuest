@@ -798,15 +798,35 @@ describe("runAfkLoop, Revision", () => {
 });
 
 describe("runAfkLoop, PR body", () => {
-  test("the Reviewer's draft sits between the Closes line and the loop's own lines", async () => {
-    const { sut, tracker } = makeSUT({ issues: [issue(1)], runs: { 1: [{}, { pullRequestBody: "## Summary\n\nShows the Streak badge." }] } });
+  test("the Reviewer's draft sits between the Closes line and the Host's own lines", async () => {
+    const { sut, tracker } = makeSUT({ issues: [issue(1)], runs: { 1: [{}, { pullRequestDraft: "## Summary\n\nShows the Streak badge." }] } });
 
     await sut.run();
 
     assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #1\.\n\n## Summary\n\nShows the Streak badge\.\n\nImplemented by the AFK loop's Implementer/);
   });
 
-  test("with no draft the loop's own lines follow the Closes line", async () => {
+  test("a draft closes no issue of its own", async () => {
+    const { sut, tracker } = makeSUT({ issues: [issue(1)], runs: { 1: [{}, { pullRequestDraft: "Fixes #9 and closes: knn90/DailyQuest#10. The dialog closes on Save." }] } });
+
+    await sut.run();
+
+    assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #1\.\n\nRefs #9 and Refs: knn90\/DailyQuest#10\. The dialog closes on Save\.\n\n/);
+  });
+
+  test("the draft of the review is kept when a Test run fix follows it", async () => {
+    const { sut, tracker } = makeSUT({
+      issues: [issue(1)],
+      runs: { 1: [{}, { pullRequestDraft: "## Summary" }, { pullRequestDraft: "## Later" }] },
+      testRunResults: [null, "error: boom", null],
+    });
+
+    await sut.run();
+
+    assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #1\.\n\n## Summary\n\n/);
+  });
+
+  test("with no draft the Host's own lines follow the Closes line", async () => {
     const { sut, tracker } = makeSUT({ issues: [issue(1)] });
 
     await sut.run();
@@ -1033,7 +1053,7 @@ interface Run {
   platforms?: Platform[];
   openFindings?: boolean;
   unfixedFindings?: string;
-  pullRequestBody?: string;
+  pullRequestDraft?: string;
 }
 
 function makeSUT(fixture: Fixture) {
@@ -1247,8 +1267,8 @@ class SpyAgents implements Agents {
         this.calls.push("review");
         this.reviewFeedback.push(feedback);
         agentRun();
-        const { openFindings = false, unfixedFindings, pullRequestBody } = run();
-        return { log: `logs/review-${this.reviewFeedback.length}`, openFindings, unfixedFindings, pullRequestBody };
+        const { openFindings = false, unfixedFindings, pullRequestDraft } = run();
+        return { log: `logs/review-${this.reviewFeedback.length}`, openFindings, unfixedFindings, pullRequestDraft };
       },
       inspect: async () => {
         this.calls.push("inspect");

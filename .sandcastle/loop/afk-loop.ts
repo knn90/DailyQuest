@@ -112,7 +112,7 @@ export interface Review {
   readonly log: string;
   readonly openFindings: boolean;
   readonly unfixedFindings?: string;
-  readonly pullRequestBody?: string;
+  readonly pullRequestDraft?: string;
 }
 
 export interface RevisionRun {
@@ -160,7 +160,7 @@ export interface ReviewedOutcome {
   readonly platforms: readonly Platform[];
   readonly openFindings: boolean;
   readonly unfixedFindings?: string;
-  readonly pullRequestBody?: string;
+  readonly pullRequestDraft?: string;
 }
 
 export type RevisionHandoffOutcome = {
@@ -291,7 +291,7 @@ async function spendAttempts(issue: Issue, branch: string, session: IssueSession
   const reviewLogs: string[] = [];
   let openFindings = false;
   let unfixedFindings: string | undefined;
-  let pullRequestBody: string | undefined;
+  let pullRequestDraft: string | undefined;
   const fail = (nextFeedback: string) => {
     feedback = nextFeedback;
     failures += 1;
@@ -300,7 +300,7 @@ async function spendAttempts(issue: Issue, branch: string, session: IssueSession
     if (lastGreenHead) {
       const review = await session.review(feedback);
       reviewLogs.push(review.log);
-      if (!feedback) ({ openFindings, unfixedFindings, pullRequestBody } = review);
+      if (!feedback) ({ openFindings, unfixedFindings, pullRequestDraft } = review);
     } else await session.implement(feedback);
 
     worktree = await session.inspect();
@@ -313,7 +313,7 @@ async function spendAttempts(issue: Issue, branch: string, session: IssueSession
       fail(lostCommitsFeedback(lastGreenHead));
       continue;
     }
-    const reviewed: Outcome = { issue: issue.number, kind: "pull-request", branch, reviewLogs, platforms: worktree.platforms, openFindings, ...(unfixedFindings ? { unfixedFindings } : {}), ...(pullRequestBody ? { pullRequestBody } : {}) };
+    const reviewed: Outcome = { issue: issue.number, kind: "pull-request", branch, reviewLogs, platforms: worktree.platforms, openFindings, ...(unfixedFindings ? { unfixedFindings } : {}), ...(pullRequestDraft ? { pullRequestDraft } : {}) };
     if (worktree.head === lastGreenHead) return reviewed;
     if (worktree.head === lastFailure?.head) {
       fail(`${unchangedHeadFeedback}\n\n${lastFailure.log}`);
@@ -349,14 +349,18 @@ function lostCommitsFeedback(lastGreenHead: string): string {
   return `Your last run removed the branch's commits. Restore them: the last commit that passed the Test run is ${lastGreenHead}.`;
 }
 
-async function openPullRequest(issue: Issue, { branch, reviewLogs, platforms, unfixedFindings, pullRequestBody }: ReviewedOutcome, tracker: Tracker): Promise<string> {
+function withoutClosingKeywords(draft: string): string {
+  return draft.replace(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)(:?\s+(?:[\w.-]+\/[\w.-]+)?#\d+)/gi, "Refs$1");
+}
+
+async function openPullRequest(issue: Issue, { branch, reviewLogs, platforms, unfixedFindings, pullRequestDraft }: ReviewedOutcome, tracker: Tracker): Promise<string> {
   await tracker.pushBranch(branch);
   const pullRequest = await tracker.openPullRequest({
     branch,
     title: `[#${issue.number}] - ${summary(issue)}`,
     body: [
       `Closes #${issue.number}.`,
-      ...(pullRequestBody ? [pullRequestBody] : []),
+      ...(pullRequestDraft ? [withoutClosingKeywords(pullRequestDraft)] : []),
       implementedBy,
       `${reviewedBy} ${unfixedFindings ? leftUnfixed : allFixed} Its logs on the Host: ${reviewLogs.map((log) => `\`${log}\``).join(", ")}.`,
       ...(unfixedFindings ? [unfixedFindings] : []),

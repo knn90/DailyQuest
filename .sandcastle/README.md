@@ -57,7 +57,7 @@ What each Test run covers: `CONTEXT.md`; the commands: `loop/xcode-test-run.ts`,
 The Implementer has no diff to route on yet, so its prompt names both standards files, to follow by folder.
 
 - A Reviewer with no new commits skips the re-test: that commit is already green.
-- The PR body: `Closes #n.`, then the Reviewer's draft from the `mattpocock-skills:pr` skill (its last `<pr-body>` block), then the Host's own lines: who worked it, the unfixed findings, what the Test run verified. With no draft, the Host's lines alone.
+- The PR body: `Closes #n.`, then the Reviewer's draft from the `mattpocock-skills:pr` skill (its last `<pr-body>` block), then the Host's own lines: who worked it, the unfixed findings, what the Test run verified. With no draft, the Host's lines alone. The Host turns a closing keyword in the draft (`Fixes #n`) into `Refs #n`. The draft is from the review: commits a later Test run fix adds are not in it.
 - A branch touching build configuration (`Package.swift`, `project.pbxproj`, schemes, Gradle files) is tested and pushed like any other: none of it runs on the Host.
 - After every agent run the Host fetches the Sandbox's commits as a git bundle onto the local branch, subject and hash unchanged. Uncommitted changes left in the Sandbox are a failed Attempt.
 - The Sandbox is deleted when the issue's run ends; one left by an interrupted run is deleted at the next loop start.

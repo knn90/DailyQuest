@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { Issue } from "./afk-loop.js";
-import { hasOpenFindings, pullRequestBody, reviewerPrompt, unfixedFindings } from "./reviewer-prompt.js";
+import { hasOpenFindings, pullRequestDraft, reviewerPrompt, unfixedFindings } from "./reviewer-prompt.js";
 
 describe("reviewerPrompt", () => {
   test("names the code-review skill and inlines its Spec, Standards and diff range", () => {
@@ -113,6 +113,22 @@ describe("reviewerPrompt, PR body", () => {
     assert.match(prompt, /`mattpocock-skills:pr` skill[^\n]*`<pr-body>`/);
   });
 
+  test("the draft starts at the Summary, cites the Sandbox's own output and leaves the Closes line to the Host", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /starts at `## Summary`[^\n]*only output of commands you ran in this Sandbox[^\n]*`Refs #n`[^\n]*The Host puts `Closes #7\.` above it/);
+  });
+
+  test("a review is done only once the PR body is drafted", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /Done means[^\n]*every finding is fixed or answered, the PR body is drafted/);
+  });
+
   test("a run with host feedback drafts no PR body", () => {
     const sut = makeSUT();
 
@@ -122,11 +138,11 @@ describe("reviewerPrompt, PR body", () => {
   });
 });
 
-describe("pullRequestBody", () => {
+describe("pullRequestDraft", () => {
   test("a reply with a draft gives the draft", () => {
     const sut = makeSUT();
 
-    const body = sut.pullRequestBody("Done.\n<pr-body>\n## Summary\n\nShows the Streak badge.\n</pr-body>\n<open-findings>0</open-findings>");
+    const body = sut.pullRequestDraft("Done.\n<pr-body>\n## Summary\n\nShows the Streak badge.\n</pr-body>\n<open-findings>0</open-findings>");
 
     assert.equal(body, "## Summary\n\nShows the Streak badge.");
   });
@@ -134,7 +150,7 @@ describe("pullRequestBody", () => {
   test("a reply with no draft gives none", () => {
     const sut = makeSUT();
 
-    const body = sut.pullRequestBody("All fixed.\n<open-findings>0</open-findings>");
+    const body = sut.pullRequestDraft("All fixed.\n<open-findings>0</open-findings>");
 
     assert.equal(body, undefined);
   });
@@ -142,7 +158,17 @@ describe("pullRequestBody", () => {
   test("the last draft in the reply is the one given", () => {
     const sut = makeSUT();
 
-    const body = sut.pullRequestBody("I put it in `<pr-body>…</pr-body>`.\n<pr-body>## Summary</pr-body>");
+    const body = sut.pullRequestDraft("I put it in `<pr-body>…</pr-body>`.\n<pr-body>## Summary</pr-body>");
+
+    assert.equal(body, "## Summary");
+  });
+});
+
+describe("pullRequestDraft, stray tags", () => {
+  test("an unclosed mention before the draft stays out of it", () => {
+    const sut = makeSUT();
+
+    const body = sut.pullRequestDraft("The draft goes after `<pr-body>`.\n<pr-body>## Summary</pr-body>");
 
     assert.equal(body, "## Summary");
   });
@@ -223,7 +249,7 @@ function makeSUT(standards = ["Prefer value types."]) {
   return {
     hasOpenFindings,
     unfixedFindings,
-    pullRequestBody,
+    pullRequestDraft,
     prompt: (feedback?: string) =>
       reviewerPrompt({ issue, branch: "issue/7-fix-streak", base: "abc123", standards, feedback }),
   };
