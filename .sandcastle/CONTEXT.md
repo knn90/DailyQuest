@@ -30,6 +30,9 @@ The Sandbox agent that writes the tests and code for one Eligible issue, and tha
 **Reviewer**:
 The Sandbox agent that reviews the Implementer's branch against the issue and coding standards, and fixes what it finds.
 
+**Drafter**:
+The Sandbox agent that drafts the PR body for a branch the Reviewer left green. It changes no file.
+
 **Open finding**:
 A finding the Reviewer left unfixed that the maintainer must decide. An unfixed finding the issue itself settles, or that belongs to a later issue, is not open.
 _Avoid_: declined finding

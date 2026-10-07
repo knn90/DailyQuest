@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { Issue } from "./afk-loop.js";
-import { hasOpenFindings, pullRequestDraft, reviewerPrompt, unfixedFindings } from "./reviewer-prompt.js";
+import { hasOpenFindings, reviewerPrompt, unfixedFindings } from "./reviewer-prompt.js";
 
 describe("reviewerPrompt", () => {
   test("names the code-review skill and inlines its Spec, Standards and diff range", () => {
@@ -105,72 +105,13 @@ describe("reviewerPrompt", () => {
 });
 
 describe("reviewerPrompt, PR body", () => {
-  test("a review asks for a PR body drafted with the pr skill", () => {
+  test("a review drafts no PR body: that is the Drafter's", () => {
     const sut = makeSUT();
 
     const prompt = sut.prompt();
-
-    assert.match(prompt, /`mattpocock-skills:pr` skill[^\n]*`<pr-body>`/);
-  });
-
-  test("the draft starts at the Summary, cites the Sandbox's own output and leaves the Closes line to the Host", () => {
-    const sut = makeSUT();
-
-    const prompt = sut.prompt();
-
-    assert.match(prompt, /starts at `## Summary`[^\n]*only output of commands you ran in this Sandbox[^\n]*`Refs #n`[^\n]*The Host puts `Closes #7\.` above it/);
-  });
-
-  test("a review is done only once the PR body is drafted", () => {
-    const sut = makeSUT();
-
-    const prompt = sut.prompt();
-
-    assert.match(prompt, /Done means[^\n]*every finding is fixed or answered, the PR body is drafted/);
-  });
-
-  test("a run with host feedback drafts no PR body", () => {
-    const sut = makeSUT();
-
-    const prompt = sut.prompt("error: boom");
 
     assert.ok(!prompt.includes("pr-body"));
-  });
-});
-
-describe("pullRequestDraft", () => {
-  test("a reply with a draft gives the draft", () => {
-    const sut = makeSUT();
-
-    const body = sut.pullRequestDraft("Done.\n<pr-body>\n## Summary\n\nShows the Streak badge.\n</pr-body>\n<open-findings>0</open-findings>");
-
-    assert.equal(body, "## Summary\n\nShows the Streak badge.");
-  });
-
-  test("a reply with no draft gives none", () => {
-    const sut = makeSUT();
-
-    const body = sut.pullRequestDraft("All fixed.\n<open-findings>0</open-findings>");
-
-    assert.equal(body, undefined);
-  });
-
-  test("the last draft in the reply is the one given", () => {
-    const sut = makeSUT();
-
-    const body = sut.pullRequestDraft("I put it in `<pr-body>…</pr-body>`.\n<pr-body>## Summary</pr-body>");
-
-    assert.equal(body, "## Summary");
-  });
-});
-
-describe("pullRequestDraft, stray tags", () => {
-  test("an unclosed mention before the draft stays out of it", () => {
-    const sut = makeSUT();
-
-    const body = sut.pullRequestDraft("The draft goes after `<pr-body>`.\n<pr-body>## Summary</pr-body>");
-
-    assert.equal(body, "## Summary");
+    assert.match(prompt, /Done means every finding is fixed or answered, all committed/);
   });
 });
 
@@ -249,7 +190,6 @@ function makeSUT(standards = ["Prefer value types."]) {
   return {
     hasOpenFindings,
     unfixedFindings,
-    pullRequestDraft,
     prompt: (feedback?: string) =>
       reviewerPrompt({ issue, branch: "issue/7-fix-streak", base: "abc123", standards, feedback }),
   };
