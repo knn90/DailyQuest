@@ -4,6 +4,8 @@ package co.kndev.dailyquest.today.presentation
 internal object TodayCopy {
     const val emptyStateTitle = "No tasks yet"
     const val emptyStateMessage = "Add a task to start a streak."
+    const val nothingDueLine = "Nothing due today — enjoy the rest day."
     const val previewWithTasks = "With tasks"
+    const val previewNothingDue = "Nothing due, off-schedule exist"
     const val previewNoTasks = "No tasks yet"
 }
