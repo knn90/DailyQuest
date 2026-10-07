@@ -1,5 +1,5 @@
 import { issueNumberOf, type Issue, type RevisionPullRequest, type Tracker } from "./afk-loop.js";
-import { gh, hostGitWithGitHub, lines, repo, repoUrl } from "./host.js";
+import { check, gh, hostGitWithGitHub, lines, repo, repoUrl } from "./host.js";
 import { readyForAgent } from "./loop-rules.js";
 import { openReviewComments, revisionNumber, type AuthoredComment } from "./review-comments.js";
 
@@ -105,6 +105,17 @@ function pushedBranches(): string[] {
   return lines(gh("api", "--paginate", `repos/${repo}/branches?per_page=100`, "--jq", ".[].name"));
 }
 
+const pollMs = 2000;
+const pollLimit = 30;
+
+async function waitWhile(pending: string, read: () => string): Promise<string> {
+  for (let polls = 1; ; polls += 1) {
+    const value = read().trim();
+    if (value !== pending || polls >= pollLimit) return value;
+    await new Promise((resolve) => setTimeout(resolve, pollMs));
+  }
+}
+
 export const githubTracker: Tracker = {
   async backlog() {
     return { issues: openIssues(`&labels=${readyForAgent}`), issuesWithOpenPullRequest: issuesWithOpenPullRequest(), pushedBranches: pushedBranches() };
@@ -140,6 +151,16 @@ export const githubTracker: Tracker = {
 
   async openPullRequest({ branch, title, body, label }) {
     return gh("pr", "create", "-R", repo, "--base", "main", "--head", branch, "--title", title, "--body", body, "--label", label).trim();
+  },
+
+  async mergePullRequest(pullRequest, closes) {
+    const mergeable = await waitWhile("UNKNOWN", () => gh("pr", "view", pullRequest, "--json", "mergeable", "--jq", ".mergeable"));
+    if (mergeable === "CONFLICTING") return "conflict";
+    check(mergeable === "MERGEABLE", `GitHub reports ${pullRequest} as ${mergeable}, not merged`);
+    gh("pr", "merge", pullRequest, "--merge");
+    const state = await waitWhile("OPEN", () => gh("issue", "view", String(closes), "-R", repo, "--json", "state", "--jq", ".state"));
+    check(state !== "OPEN", `${pullRequest} is merged but #${closes} is still open`);
+    return "merged";
   },
 
   async comment(issueOrPullRequest, body) {

@@ -20,6 +20,7 @@ import {
   revisionSummaryMarker,
   unchangedHeadFeedback,
 } from "./loop-rules.js";
+import { testChangedPlatforms } from "./platforms.js";
 import { readReplies, unansweredFeedback, verdicts, type Reply } from "./revision-replies.js";
 
 type Pass =
@@ -111,7 +112,7 @@ async function spendAttempts(branch: string, comments: NumberedComment[], sessio
       continue;
     }
 
-    const testRun = await testRunner.run(session.exec, branch);
+    const testRun = await testChangedPlatforms(testRunner, session.exec, branch, worktree.platforms);
     if (testRun.passed) return { kind: "answered", replies, log: run.log, head: worktree.head };
     lastFailure = { head: worktree.head, log: testRun.log };
     fail(testRun.log);

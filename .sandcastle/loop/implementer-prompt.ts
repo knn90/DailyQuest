@@ -1,6 +1,6 @@
 import type { Issue } from "./afk-loop.js";
 import { repo } from "./host.js";
-import { sandboxLimits, doneTail, hostFeedbackBlock, issueBlock } from "./prompt-parts.js";
+import { sandboxLimits, doneTail, hostFeedbackBlock, issueBlock, standardsByFolder } from "./prompt-parts.js";
 
 export function implementerPrompt(issue: Issue, branch: string, feedback?: string): string {
   const feedbackDone = feedback ? ", every failure in <host-feedback> is fixed" : "";
@@ -11,8 +11,8 @@ ${issueBlock(issue)}${hostFeedbackBlock(feedback)}
 
 How to work:
 
-- Read CONTEXT.md and use its vocabulary. Follow docs/agents/coding-standards-ios.md and docs/agents/git-conventions.md.
-- Invoke the \`mattpocock-skills:tdd\` skill with the Skill tool and work the issue test-first with it: for each behaviour the issue asks for, a Swift Testing test that would fail without it, then the code that makes it pass.
+- Read CONTEXT.md and use its vocabulary. Follow ${standardsByFolder} and docs/agents/git-conventions.md.
+- Invoke the \`mattpocock-skills:tdd\` skill with the Skill tool and work the issue test-first with it: for each behaviour the issue asks for, a test that would fail without it, in the test framework those standards name, then the code that makes it pass.
 ${sandboxLimits}
 - Commit every change on this branch as \`[#${issue.number}] - Imperative summary\`.
 

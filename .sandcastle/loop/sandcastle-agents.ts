@@ -4,15 +4,16 @@ import { claudeCode, createSandbox } from "@ai-hero/sandcastle";
 import { issueBranchPrefix, type Agents, type Session, type WorktreeState } from "./afk-loop.js";
 import { baseVm, branchFileName, check, configDir, hostGit, hostGitWithGitHub, issueVmPrefix, lines, model, repoRoot, repoUrl } from "./host.js";
 import { implementerPrompt } from "./implementer-prompt.js";
+import { gradleWrapper } from "./gradle-test-run.js";
+import { platformRules, platformsChanged, type Platform } from "./platforms.js";
 import { completionSignal } from "./prompt-parts.js";
-import { reviewerPrompt } from "./reviewer-prompt.js";
+import { hasOpenFindings, reviewerPrompt } from "./reviewer-prompt.js";
 import { revisionPrompt } from "./revision-prompt.js";
 import { copyFileOut, guestExec, guestRepo, quote, repoExec, tartSandbox } from "./tart.js";
 
 const worktreesDir = `${configDir}worktrees/`;
 const runsDir = `${configDir}runs/`;
 const logsDir = `${configDir}logs/`;
-const codingStandards = "docs/agents/coding-standards-ios.md";
 const sandcastleSyncBase = "refs/sandcastle/sync-base";
 const guestBundle = "/tmp/sandbox-commits.bundle";
 
@@ -52,6 +53,11 @@ function commitAt(ref: string): string {
   return hostGit("rev-parse", ref).trim();
 }
 
+function platformsChangedBetween(base: string, head: string): Platform[] {
+  const changed = platformsChanged(lines(hostGit("diff", "--name-only", "--no-renames", `${base}...${head}`)));
+  return changed.filter((platform) => platform !== "android" || succeeds("cat-file", "-e", `${head}:${gradleWrapper}`));
+}
+
 function mergeMain(issueNumber: number, branch: string, main: string): { conflicts: string[] } {
   const head = commitAt(`refs/heads/${branch}`);
   if (succeeds("merge-base", "--is-ancestor", main, head)) return { conflicts: [] };
@@ -70,7 +76,7 @@ function mergeMain(issueNumber: number, branch: string, main: string): { conflic
 
 interface AgentSandbox extends Omit<Session, "inspect"> {
   runAgent(name: string, logName: string, prompt: string): Promise<{ output: string; log: string }>;
-  inspect(pushed: string): Promise<WorktreeState>;
+  inspect(base: string, pushed?: string): Promise<WorktreeState>;
   remove(): Promise<void>;
 }
 
@@ -127,7 +133,7 @@ export async function openSandbox(vm: string, branch: string, label: string): Pr
       });
       return { output: run.stdout, log: relative(repoRoot, logPath) };
     },
-    async inspect(pushed) {
+    async inspect(base, pushed = base) {
       const head = await guestGit("rev-parse HEAD");
       const dirty = (await guestGit("status --porcelain --untracked-files=all")) !== "";
       await fetchFromSandbox(head);
@@ -138,7 +144,8 @@ export async function openSandbox(vm: string, branch: string, label: string): Pr
         worktree("clean", "-ffdxq");
       }
       await guestGit(`update-ref ${sandcastleSyncBase} HEAD`);
-      return { dirty, head, commitsAhead: Number(hostGit("rev-list", "--count", `${pushed}..${head}`).trim()) };
+      const commitsAhead = Number(hostGit("rev-list", "--count", `${pushed}..${head}`).trim());
+      return { dirty, head, commitsAhead, platforms: platformsChangedBetween(base, head) };
     },
     close,
     async remove() {
@@ -168,10 +175,9 @@ export const sandcastleAgents: Agents = {
     const base = commitAt("refs/remotes/origin/main");
     const sandbox = await openSandbox(`${issueVmPrefix}${issue.number}`, branch, `#${issue.number}`);
     const agentRuns = { Implementer: 0, Reviewer: 0 };
-    const runAgent = async (role: keyof typeof agentRuns, prompt: string) => {
+    const runAgent = (role: keyof typeof agentRuns, prompt: string) => {
       agentRuns[role] += 1;
-      const run = await sandbox.runAgent(role, `issue-${issue.number}-${role.toLowerCase()}-${agentRuns[role]}`, prompt);
-      return run.log;
+      return sandbox.runAgent(role, `issue-${issue.number}-${role.toLowerCase()}-${agentRuns[role]}`, prompt);
     };
 
     return {
@@ -180,8 +186,10 @@ export const sandcastleAgents: Agents = {
         await runAgent("Implementer", implementerPrompt(issue, branch, feedback));
       },
       async review(feedback) {
-        const standards = hostGit("show", `${base}:${codingStandards}`);
-        return runAgent("Reviewer", reviewerPrompt({ issue, branch, base, standards, feedback }));
+        const changed = platformsChangedBetween(base, `refs/heads/${branch}`);
+        const standards = changed.map((platform) => hostGit("show", `${base}:${platformRules[platform].standards}`).trim());
+        const run = await runAgent("Reviewer", reviewerPrompt({ issue, branch, base, standards, feedback }));
+        return { log: run.log, openFindings: hasOpenFindings(run.output) };
       },
       inspect: () => sandbox.inspect(base),
       async close() {
@@ -226,7 +234,7 @@ export const sandcastleAgents: Agents = {
           const prompt = revisionPrompt({ issue, pullRequest: pullRequest.number, branch, base, comments, feedback });
           return sandbox.runAgent("Implementer", logName(runs), prompt);
         },
-        inspect: () => sandbox.inspect(pushed),
+        inspect: () => sandbox.inspect(base, pushed),
         async discard() {
           await sandbox.remove();
           hostGit("update-ref", local, pushed);

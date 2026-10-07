@@ -20,12 +20,23 @@ describe("implementerPrompt", () => {
     assert.match(prompt, /Invoke the `mattpocock-skills:tdd` skill with the Skill tool/);
   });
 
+  test("names both platforms' coding standards, to follow by the folder changed", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(
+      prompt,
+      /Follow the coding standards for the folder you change \(docs\/agents\/coding-standards-ios\.md for `ios\/`, docs\/agents\/coding-standards-android\.md for `android\/`\)/,
+    );
+  });
+
   test("the agent builds and tests in the Sandbox, and the loop's Test run decides", () => {
     const sut = makeSUT();
 
     const prompt = sut.prompt();
 
-    assert.match(prompt, /run `xcodebuild` on the iPhone 17 simulator/);
+    assert.match(prompt, /for `ios\/`, run `xcodebuild` on the iPhone 17 simulator; for `android\/`, run `\.\/gradlew/);
     assert.match(prompt, /The loop's Test run follows your run and decides/);
     assert.ok(!prompt.includes("container"));
   });

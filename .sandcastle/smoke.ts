@@ -1,6 +1,6 @@
 import { check, checkTart, gh, hostGit, loadHostEnv, repo } from "./loop/host.js";
 import { openSandbox } from "./loop/sandcastle-agents.js";
-import { xcodeTestRun } from "./loop/xcode-test-run.js";
+import { routedTestRun } from "./loop/test-run.js";
 
 const branch = "sandcastle/smoke";
 const vm = "dailyquest-smoke";
@@ -41,8 +41,8 @@ try {
   check(hostGit("rev-parse", branch).trim() === sandboxHead, "Host branch isn't at the Sandbox commit");
   check(hostGit("log", "-1", "--format=%s", branch).trim() === subject, "commit subject changed on the way to the Host");
 
-  const testRun = await xcodeTestRun.run(sandbox.exec, branch);
-  check(testRun.passed, `Test run failed, log: ${xcodeTestRun.rawLogPath(branch)}\n${testRun.log}`);
+  const testRun = await routedTestRun.run(sandbox.exec, branch, ["ios"]);
+  check(testRun.passed, `Test run failed, log: ${routedTestRun.rawLogPath(branch)}\n${testRun.log}`);
   check(!(await sandbox.inspect(base)).dirty, "Test run left uncommitted changes");
   console.log("Smoke passed");
 } finally {

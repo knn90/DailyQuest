@@ -1,6 +1,6 @@
 # AFK Loop
 
-The Sandcastle loop that takes `ready-for-agent` issues, has agents implement, review and test them in a Sandbox, and hands back a PR; then takes that PR's review comments and revises it.
+The Sandcastle loop that takes `ready-for-agent` issues, has agents implement, review and test them in a Sandbox, and hands back a PR, or merges it under Auto-merge; then takes a handed-back PR's review comments and revises it.
 
 ## Language
 
@@ -31,8 +31,12 @@ The Sandbox agent that writes the tests and code for one Eligible issue, and tha
 The Sandbox agent that reviews the Implementer's branch against the issue and coding standards, and fixes what it finds.
 
 **Test run**:
-The full test suite (every package plus the app build) the loop executes in the issue's Sandbox, judged by its exit code.
+The checks the loop executes in the issue's Sandbox, judged by exit code, for each platform folder the branch changes against `main`: Xcode for `ios/` (every package's tests plus the app build), Gradle for `android/` (unit tests, debug build, Lint). A branch changing neither folder has no Test run.
 _Avoid_: Host test run, CI, build
+
+**Auto-merge**:
+The Host merging a green PR in a run started with `--auto-merge`, then picking the next Eligible issue. Green: no finding left unfixed by the Reviewer, a passed Test run on the reviewed commit, and a clean merge into `main`.
+_Avoid_: auto-approve, squash
 
 **Attempt**:
 One agent run followed by its Test run.
@@ -42,7 +46,7 @@ The 3 failed Attempts an issue may spend, shared by Implementer and Reviewer. Ea
 _Avoid_: retries, max tries
 
 **Handoff**:
-Returning an issue, or a Revision PR, to the maintainer as `ready-for-human` when the Attempt budget runs out; for a Revision PR, also when `main` no longer merges cleanly.
+Returning an issue, or a Revision PR, to the maintainer as `ready-for-human` when the Attempt budget runs out; for a Revision PR, and for a green PR under Auto-merge, also when `main` no longer merges cleanly. Under Auto-merge a Handoff ends the run.
 _Avoid_: failure, abort
 
 **Leftover**:
