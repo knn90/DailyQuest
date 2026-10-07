@@ -1,0 +1,45 @@
+package co.kndev.dailyquest.di
+
+import android.content.Context
+import co.kndev.dailyquest.LaunchTask
+import co.kndev.dailyquest.core.persistence.RoomChecklistItemStore
+import co.kndev.dailyquest.today.data.LocalTodayService
+import co.kndev.dailyquest.today.domain.TodayService
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.Multibinds
+import java.time.Clock
+import java.time.ZoneId
+import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+
+/** The single composition root: the one place that picks the clock, the time zone and the database. */
+@Module
+@InstallIn(SingletonComponent::class)
+internal object AppModule {
+    @Provides
+    fun clock(): Clock = Clock.systemDefaultZone()
+
+    @Provides
+    fun zone(): ZoneId = ZoneId.systemDefault()
+
+    @Provides
+    @Singleton
+    fun checklistItemStore(@ApplicationContext context: Context): RoomChecklistItemStore =
+        RoomChecklistItemStore.onDisk(context, queryContext = Dispatchers.IO)
+
+    @Provides
+    fun todayService(store: RoomChecklistItemStore, clock: Clock, zone: ZoneId): TodayService =
+        LocalTodayService(store = store, clock = clock, zone = zone)
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+internal interface LaunchTaskModule {
+    /** Empty in release builds; the debug source set adds its seed. */
+    @Multibinds
+    fun launchTasks(): Set<LaunchTask>
+}
