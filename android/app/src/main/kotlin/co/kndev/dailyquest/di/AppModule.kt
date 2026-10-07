@@ -13,10 +13,11 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.Multibinds
 import java.time.Clock
 import java.time.ZoneId
+import java.util.Locale
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 
-/** The single composition root: the one place that picks the clock, the time zone and the database. */
+/** The single composition root: the one place that picks the clock, the time zone, the locale and the database. */
 @Module
 @InstallIn(SingletonComponent::class)
 internal object AppModule {
@@ -27,13 +28,16 @@ internal object AppModule {
     fun zone(): ZoneId = ZoneId.systemDefault()
 
     @Provides
+    fun locale(): Locale = Locale.getDefault()
+
+    @Provides
     @Singleton
     fun checklistItemStore(@ApplicationContext context: Context): RoomChecklistItemStore =
         RoomChecklistItemStore.onDisk(context, queryContext = Dispatchers.IO)
 
     @Provides
-    fun todayService(store: RoomChecklistItemStore, clock: Clock, zone: ZoneId): TodayService =
-        LocalTodayService(store = store, clock = clock, zone = zone)
+    fun todayService(store: RoomChecklistItemStore, clock: Clock, zone: ZoneId, locale: Locale): TodayService =
+        LocalTodayService(store = store, clock = clock, zone = zone, locale = locale)
 }
 
 @Module

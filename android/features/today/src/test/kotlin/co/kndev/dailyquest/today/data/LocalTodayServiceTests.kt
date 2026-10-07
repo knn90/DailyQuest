@@ -10,6 +10,7 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
+import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -151,5 +152,6 @@ class LocalTodayServiceTests {
         // Noon, as on iOS.
         clock = Clock.fixed(today.atTime(12, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC),
         zone = ZoneOffset.UTC,
+        locale = Locale.ROOT,
     )
 }

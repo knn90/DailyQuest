@@ -6,10 +6,12 @@ import co.kndev.dailyquest.today.domain.OffScheduleChecklistItem
 import co.kndev.dailyquest.today.domain.TodayChecklistItem
 import co.kndev.dailyquest.today.domain.TodayService
 import co.kndev.dailyquest.today.domain.TodaySnapshot
+import java.text.Collator
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.util.Locale
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -17,7 +19,14 @@ class LocalTodayService(
     private val store: RoomChecklistItemStore,
     private val clock: Clock,
     private val zone: ZoneId,
+    locale: Locale,
 ) : TodayService {
+    private val titleOrder = Collator.getInstance(locale).apply { strength = Collator.SECONDARY }
+
+    /** Cue time ascending with untimed Tasks last, then title in the locale's order, ignoring case. */
+    private val byCueThenTitle = compareBy<ChecklistItem, LocalTime?>(nullsLast()) { it.cueTime }
+        .thenBy(titleOrder) { it.title }
+
     // One read of every Active task, partitioned here, as on iOS. Today is read per push, so a change after
     // midnight lands on the new day.
     override fun todaysSnapshot(): Flow<TodaySnapshot> = store.fetchActiveChecklistItems()
@@ -33,11 +42,5 @@ class LocalTodayService(
                 .sortedWith(byCueThenTitle)
                 .map { OffScheduleChecklistItem(id = it.id, title = it.title, schedule = it.schedule, cueTime = it.cueTime) },
         )
-    }
-
-    private companion object {
-        /** Cue time ascending with untimed Tasks last, then title ignoring case. */
-        val byCueThenTitle = compareBy<ChecklistItem, LocalTime?>(nullsLast()) { it.cueTime }
-            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
     }
 }
