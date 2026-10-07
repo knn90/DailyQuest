@@ -41,6 +41,8 @@ npx --prefix .sandcastle tsx .sandcastle/afk.ts [--cap 5] [--auto-merge]
 
 Works Revision PRs, then Eligible issues, one at a time, up to the cap. An Eligible issue: a fresh Sandbox (a Tart VM cloned from `dailyquest-base`, holding a copy of the repo), an Opus Implementer in it on `issue/<n>-<slug>`, then a Test run the loop executes in the same Sandbox. Failures go back to the Implementer. Once green, an Opus Reviewer in the same Sandbox runs the code-review skill against the issue and the coding standards (as on `main`), then reviews its design with the codebase-design skill, commits its fixes, and the loop re-tests; failures go back to the Reviewer, which then fixes only those. Both agents share the Attempt budget. The reviewed, green branch is pushed as a `ready-for-human` PR listing the findings the Reviewer left unfixed, each with its reason.
 
+The Sandbox has no GitHub access, so the Host pastes into each agent's prompt every issue the issue body names (title, body, the maintainer's comments), except those under its Parent and Blocked by headings; the limits are in `loop/linked-issues.ts`.
+
 The Test run and the Reviewer's standards follow what the branch changes against `main`:
 
 | Branch changes | Test run | Reviewer's standards |

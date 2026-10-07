@@ -26,7 +26,7 @@ export interface PullRequestComments {
 const writeAccess = ["OWNER", "COLLABORATOR"];
 const loopAuthor = "AFK loop";
 
-function hasWriteAccess(comment: Signed): boolean {
+export function hasWriteAccess(comment: Pick<Signed, "authorAssociation">): boolean {
   return writeAccess.includes(comment.authorAssociation);
 }
 
@@ -34,7 +34,7 @@ function isRevisionSummary(comment: Signed): boolean {
   return hasWriteAccess(comment) && comment.body.startsWith(revisionSummaryMarker);
 }
 
-function isLoopComment(comment: Signed): boolean {
+export function isLoopComment(comment: Signed): boolean {
   return isRevisionSummary(comment) || (hasWriteAccess(comment) && comment.body.startsWith(loopMarker));
 }
 

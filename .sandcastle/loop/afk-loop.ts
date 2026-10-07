@@ -7,6 +7,7 @@ import {
   readyForHuman,
   unchangedHeadFeedback,
 } from "./loop-rules.js";
+import { linkedIssueNumbers } from "./linked-issues.js";
 import { testChangedPlatforms, verifiedLine, type Platform } from "./platforms.js";
 import { revise } from "./revision.js";
 
@@ -16,6 +17,14 @@ export interface Issue {
   readonly body: string;
   readonly labels: readonly string[];
   readonly openBlockers: number;
+  readonly linkedIssues?: readonly LinkedIssue[];
+}
+
+export interface LinkedIssue {
+  readonly number: number;
+  readonly title: string;
+  readonly body: string;
+  readonly comments: readonly string[];
 }
 
 export interface Backlog {
@@ -58,6 +67,7 @@ export type NumberedComment = ReviewComment & { readonly id: string };
 export interface Tracker {
   backlog(): Promise<Backlog>;
   revisionPullRequests(): Promise<RevisionPullRequest[]>;
+  linkedIssues(numbers: readonly number[]): Promise<LinkedIssue[]>;
   reviewComments(pullRequest: number): Promise<ReviewComment[]>;
   replyInThread(thread: string, body: string): Promise<void>;
   resolveThread(thread: string): Promise<void>;
@@ -204,13 +214,18 @@ export async function runAfkLoop(loop: AfkLoopOptions): Promise<Outcome[]> {
     const pullRequest = await nextRevisionPullRequest(loop.tracker, revised);
     const issue = pullRequest?.issue ?? nextEligibleIssue(await loop.tracker.backlog(), outcomes);
     if (!issue) break;
-    const working = pullRequest ? revise(pullRequest, loop) : work(issue, loop);
+    const working = withLinkedIssues(issue, loop.tracker).then((briefed) => (pullRequest ? revise({ ...pullRequest, issue: briefed }, loop) : work(briefed, loop)));
     const outcome = await working.catch((error: unknown): Outcome => ({ issue: issue.number, kind: "error", message: String(error) }));
     outcomes.push(outcome);
     const handedOff = outcome.kind === "handoff" || outcome.kind === "revision-handoff";
     if (outcome.kind === "error" || (loop.autoMerge && handedOff)) break;
   }
   return outcomes;
+}
+
+async function withLinkedIssues(issue: Issue, tracker: Tracker): Promise<Issue> {
+  const numbers = linkedIssueNumbers(issue);
+  return numbers.length > 0 ? { ...issue, linkedIssues: await tracker.linkedIssues(numbers) } : issue;
 }
 
 async function nextRevisionPullRequest(tracker: Tracker, revised: Set<number>): Promise<RevisionPullRequest | undefined> {

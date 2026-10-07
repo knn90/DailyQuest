@@ -6,6 +6,7 @@ import {
   type Backlog,
   type Issue,
   type IssueSession,
+  type LinkedIssue,
   type LocalBranch,
   type PullRequest,
   type NumberedComment,
@@ -63,6 +64,15 @@ describe("runAfkLoop", () => {
     await sut.run();
 
     assert.deepEqual(agents.startedIssues, [3, 5, 4, 2, 1]);
+  });
+
+  test("an issue naming another issue is started with that issue's text", async () => {
+    const verified = { number: 224, title: "Verify the stack", body: "Catalog", comments: [] };
+    const { sut, agents } = makeSUT({ issues: [issue(1, { body: "Start from #224.\n\n## Blocked by\n\n- #229" })], linkedIssues: [verified, { ...verified, number: 229 }] });
+
+    await sut.run();
+
+    assert.deepEqual(agents.started[0]?.linkedIssues, [verified]);
   });
 
   test("a green Attempt is reviewed and re-tested, then pushed as a ready-for-human PR closing the issue", async () => {
@@ -988,6 +998,7 @@ interface Fixture {
   pullRequestFails?: boolean;
   autoMerge?: boolean;
   mergeConflicts?: boolean;
+  linkedIssues?: LinkedIssue[];
 }
 
 interface RevisionFixture {
@@ -1064,6 +1075,10 @@ class SpyTracker implements Tracker {
     return this.revisionQueue;
   }
 
+  async linkedIssues(numbers: readonly number[]) {
+    return (this.fixture.linkedIssues ?? []).filter((linked) => numbers.includes(linked.number));
+  }
+
   async reviewComments(pullRequest: number) {
     return this.fixture.reviewComments?.[pullRequest] ?? [];
   }
@@ -1124,6 +1139,7 @@ class SpyTracker implements Tracker {
 
 class SpyAgents implements Agents {
   startedIssues: number[] = [];
+  started: Issue[] = [];
   feedback: (string | undefined)[] = [];
   reviewFeedback: (string | undefined)[] = [];
   revisionFeedback: (string | undefined)[] = [];
@@ -1189,6 +1205,7 @@ class SpyAgents implements Agents {
   async start(issue: Issue, branch: string): Promise<IssueSession> {
     this.calls.push(`start ${branch}`);
     this.startedIssues.push(issue.number);
+    this.started.push(issue);
     const runs = this.fixture.runs?.[issue.number] ?? [];
     let runIndex = -1;
     let commitsAhead = 0;
