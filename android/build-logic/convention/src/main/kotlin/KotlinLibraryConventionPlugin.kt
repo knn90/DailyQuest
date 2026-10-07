@@ -9,12 +9,13 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 
 class KotlinLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
-        pluginManager.apply("org.jetbrains.kotlin.jvm")
+        applyPlugin("kotlin-jvm")
 
         val jvmTarget = libs.version("jvmTarget")
         extensions.configure<JavaPluginExtension> {
-            sourceCompatibility = JavaVersion.toVersion(jvmTarget)
-            targetCompatibility = JavaVersion.toVersion(jvmTarget)
+            val javaVersion = JavaVersion.toVersion(jvmTarget)
+            sourceCompatibility = javaVersion
+            targetCompatibility = javaVersion
         }
         extensions.configure<KotlinJvmProjectExtension> {
             compilerOptions.jvmTarget.set(JvmTarget.fromTarget(jvmTarget))

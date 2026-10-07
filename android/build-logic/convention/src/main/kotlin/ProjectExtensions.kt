@@ -10,3 +10,6 @@ internal fun VersionCatalog.version(alias: String): String =
     findVersion(alias).get().requiredVersion
 
 internal fun VersionCatalog.library(alias: String) = findLibrary(alias).get()
+
+internal fun Project.applyPlugin(alias: String) =
+    pluginManager.apply(libs.findPlugin(alias).get().get().pluginId)

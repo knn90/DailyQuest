@@ -7,7 +7,7 @@ import org.gradle.kotlin.dsl.dependencies
 
 class AndroidLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
-        pluginManager.apply("com.android.library")
+        applyPlugin("android-library")
 
         extensions.configure<LibraryExtension> {
             compileSdk = libs.version("compileSdk").toInt()

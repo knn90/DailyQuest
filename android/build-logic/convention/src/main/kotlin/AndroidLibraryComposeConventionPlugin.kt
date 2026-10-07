@@ -6,8 +6,8 @@ import org.gradle.kotlin.dsl.dependencies
 
 class AndroidLibraryComposeConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
-        pluginManager.apply("dailyquest.android.library")
-        pluginManager.apply("org.jetbrains.kotlin.plugin.compose")
+        applyPlugin("dailyquest-android-library")
+        applyPlugin("kotlin-compose")
 
         extensions.configure<LibraryExtension> {
             buildFeatures.compose = true

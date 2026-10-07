@@ -3,8 +3,9 @@ plugins {
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
+    val jvmTarget = JavaVersion.toVersion(libs.versions.jvmTarget.get())
+    sourceCompatibility = jvmTarget
+    targetCompatibility = jvmTarget
 }
 
 dependencies {
