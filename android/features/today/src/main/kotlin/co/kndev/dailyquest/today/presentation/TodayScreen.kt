@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -36,8 +37,12 @@ import co.kndev.dailyquest.core.domain.Weekday
 import co.kndev.dailyquest.core.ui.designsystem.DailyQuestTheme
 import co.kndev.dailyquest.today.domain.OffScheduleChecklistItem
 import co.kndev.dailyquest.today.domain.TodayChecklistItem
+import co.kndev.dailyquest.today.domain.TodayService
+import co.kndev.dailyquest.today.domain.TodaySnapshot
 import java.time.LocalTime
 import java.util.UUID
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 @Composable
 fun TodayScreen(modifier: Modifier = Modifier, viewModel: TodayViewModel = hiltViewModel()) {
@@ -171,39 +176,48 @@ private val previewOffSchedule = listOf(
 @Preview(name = TodayCopy.previewWithTasks, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun TodayWithTasksPreview() {
-    DailyQuestTheme {
-        TodayContent(
-            TodayUiState(
-                dueToday = listOf(
-                    TodayChecklistItem(
-                        id = UUID.randomUUID(),
-                        title = "Morning run",
-                        details = "Just put the shoes on",
-                        cueTime = LocalTime.of(7, 0),
-                    ),
-                    TodayChecklistItem(id = UUID.randomUUID(), title = "Read", cueTime = LocalTime.of(21, 30)),
-                    TodayChecklistItem(id = UUID.randomUUID(), title = "Stretch"),
+    TodayPreview(
+        PreviewTodayService(
+            checklistItems = listOf(
+                TodayChecklistItem(
+                    id = UUID.randomUUID(),
+                    title = "Morning run",
+                    details = "Just put the shoes on",
+                    cueTime = LocalTime.of(7, 0),
                 ),
-                notScheduledToday = previewOffSchedule,
+                TodayChecklistItem(id = UUID.randomUUID(), title = "Read", cueTime = LocalTime.of(21, 30)),
+                TodayChecklistItem(id = UUID.randomUUID(), title = "Stretch"),
             ),
-        )
-    }
+            offSchedule = previewOffSchedule,
+        ),
+    )
 }
 
 @Preview(name = TodayCopy.previewNothingDue)
 @Preview(name = TodayCopy.previewNothingDue, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun TodayNothingDuePreview() {
-    DailyQuestTheme {
-        TodayContent(TodayUiState(notScheduledToday = previewOffSchedule))
-    }
+    TodayPreview(PreviewTodayService(checklistItems = emptyList(), offSchedule = previewOffSchedule))
 }
 
 @Preview(name = TodayCopy.previewNoTasks)
 @Preview(name = TodayCopy.previewNoTasks, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun EmptyTodayPreview() {
+    TodayPreview(PreviewTodayService(checklistItems = emptyList()))
+}
+
+@Composable
+private fun TodayPreview(service: TodayService) {
     DailyQuestTheme {
-        TodayContent(TodayUiState())
+        TodayScreen(viewModel = remember { TodayViewModel(service) })
     }
+}
+
+private class PreviewTodayService(
+    private val checklistItems: List<TodayChecklistItem>,
+    private val offSchedule: List<OffScheduleChecklistItem> = emptyList(),
+) : TodayService {
+    override fun todaysSnapshot(): Flow<TodaySnapshot> =
+        flowOf(TodaySnapshot(dueToday = checklistItems, notScheduledToday = offSchedule))
 }
