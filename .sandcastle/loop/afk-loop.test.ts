@@ -868,6 +868,20 @@ describe("runAfkLoop, auto-merge", () => {
     assert.ok(!calls.some((call) => call.startsWith("merge")));
   });
 
+  test("on: findings left by the review still hold the PR after a Test run fix", async () => {
+    const { sut, calls } = makeSUT({
+      issues: [issue(1)],
+      runs: { 1: [{}, { openFindings: true }, { openFindings: false }] },
+      testRunResults: [null, "error: boom", null],
+      autoMerge: true,
+    });
+
+    const outcomes = await sut.run();
+
+    assert.equal(outcomes[0]?.kind, "pull-request");
+    assert.ok(!calls.some((call) => call.startsWith("merge")));
+  });
+
   test("on: the issue a merge unblocks is picked in the same run", async () => {
     const { sut, agents } = makeSUT({ issues: [issue(1), issue(2, { openBlockers: 1 }), issue(3, { openBlockers: 2 })], autoMerge: true });
 

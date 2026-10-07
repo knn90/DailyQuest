@@ -13,7 +13,7 @@ export interface Step {
   readonly name: string;
   readonly cwd: string;
   readonly command: string;
-  readonly failures: FailureFormat;
+  readonly format: FailureFormat;
 }
 
 export interface PlatformTestRun {
@@ -39,7 +39,7 @@ export async function runSteps(
       const { exitCode, output } = await sandbox(step.command, { cwd: step.cwd, timeoutMs });
       record(`=== ${step.name}: ${step.command}\n${output}\n`);
       if (exitCode === 0) continue;
-      failures.push({ name: step.name, output, failures: step.failures });
+      failures.push({ name: step.name, output, format: step.format });
       await testRun.afterFailure(sandbox, exitCode);
     }
   }

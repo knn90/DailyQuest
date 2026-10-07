@@ -5,10 +5,9 @@ import {
   lastAttemptDetails,
   readyForAgent,
   readyForHuman,
-  testChangedPlatforms,
   unchangedHeadFeedback,
 } from "./loop-rules.js";
-import { verifiedLine, type Platform } from "./platforms.js";
+import { testChangedPlatforms, verifiedLine, type Platform } from "./platforms.js";
 import { revise } from "./revision.js";
 
 export interface Issue {
@@ -141,8 +140,6 @@ export type HandoffOutcome = {
   | { readonly reason: "merge-conflict" }
 );
 
-type BudgetHandoff = Extract<HandoffOutcome, { reason: "attempt-budget" }>;
-
 export interface ReviewedOutcome {
   readonly issue: number;
   readonly kind: "pull-request";
@@ -251,10 +248,7 @@ async function work(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> {
 
 async function merge(issue: Issue, branch: string, pullRequest: string, tracker: Tracker): Promise<Outcome> {
   if ((await tracker.mergePullRequest(pullRequest, issue.number)) === "merged") return { issue: issue.number, kind: "merged", branch, pullRequest };
-  const handoff: HandoffOutcome = { issue: issue.number, kind: "handoff", branch, pullRequest, reason: "merge-conflict" };
-  await tracker.relabel(issue.number, { remove: readyForAgent, add: readyForHuman });
-  await tracker.comment(issue.number, [`Handed off to a human: ${describeHandoff(handoff).why}.`, `PR: ${pullRequest}`].join("\n\n"));
-  return handoff;
+  return handOff(issue, { issue: issue.number, kind: "handoff", branch, pullRequest, reason: "merge-conflict" }, tracker);
 }
 
 async function runSession(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> {
@@ -283,7 +277,7 @@ async function spendAttempts(issue: Issue, branch: string, session: IssueSession
     if (lastGreenHead) {
       const review = await session.review(feedback);
       reviewLogs.push(review.log);
-      openFindings = review.openFindings;
+      if (!feedback) openFindings = review.openFindings;
     } else await session.implement(feedback);
 
     worktree = await session.inspect();
@@ -349,11 +343,15 @@ async function openPullRequest(issue: Issue, { branch, reviewLogs, platforms }: 
   return pullRequest;
 }
 
-async function handOff(issue: Issue, handoff: BudgetHandoff, tracker: Tracker): Promise<HandoffOutcome> {
+async function handOff(issue: Issue, handoff: HandoffOutcome, tracker: Tracker): Promise<HandoffOutcome> {
   await tracker.relabel(issue.number, { remove: readyForAgent, add: readyForHuman });
   const { branch } = handoff;
   const { why, details, keptLocal } = describeHandoff(handoff);
   const headline = `Handed off to a human: ${why}.`;
+  if (handoff.reason === "merge-conflict") {
+    await tracker.comment(issue.number, [headline, `PR: ${handoff.pullRequest}`].join("\n\n"));
+    return handoff;
+  }
   let pushed = false;
   let pullRequest: string | undefined;
   if (!keptLocal) {
@@ -377,8 +375,8 @@ async function handOff(issue: Issue, handoff: BudgetHandoff, tracker: Tracker): 
   return pullRequest ? { ...handoff, pullRequest } : handoff;
 }
 
-export function describeHandoff(handoff: HandoffOutcome): { why: string; details: string; keptLocal?: string } {
-  if (handoff.reason === "merge-conflict") return { why: "the PR is green but no longer merges cleanly into `main`, so it wasn't merged", details: "" };
+export function describeHandoff(handoff: HandoffOutcome): { why: string; details?: string; keptLocal?: string } {
+  if (handoff.reason === "merge-conflict") return { why: "the PR is green but no longer merges cleanly into `main`, so it wasn't merged" };
   const { branch } = handoff;
   const why = handoff.lastGreenHead
     ? `the Attempt budget (${attemptBudget}) ran out in review, after the Implementer's green Test run (last green at \`${handoff.lastGreenHead}\`)`

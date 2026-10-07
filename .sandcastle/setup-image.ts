@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { baseVm, check, hostGit } from "./loop/host.js";
 import { boot, copyIn, deleteVm, guestExec, guestRepo, quote, repoExec, shutDown, tart } from "./loop/tart.js";
-import { androidRoot } from "./loop/gradle-test-run.js";
+import { androidRoot, gradleWrapper } from "./loop/gradle-test-run.js";
 import { allPlatforms, type Platform } from "./loop/platforms.js";
 import { routedTestRun } from "./loop/test-run.js";
 
@@ -48,7 +48,7 @@ try {
 
   await copyRepoIn();
   const repo = repoExec(baseVm);
-  const hasGradleProject = (await repo(`test -x ${androidRoot}/gradlew`)).exitCode === 0;
+  const hasGradleProject = (await repo(`test -x ${gradleWrapper}`)).exitCode === 0;
   if (!hasGradleProject) console.log(`No Gradle project in ${androidRoot}/: Gradle pre-warm skipped`);
   const platforms: Platform[] = hasGradleProject ? allPlatforms : ["ios"];
   const warmUp = await routedTestRun.run(repo, "base-image", platforms);

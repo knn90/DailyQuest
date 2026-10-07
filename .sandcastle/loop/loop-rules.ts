@@ -1,10 +1,3 @@
-import type { SandboxExec, TestRunner } from "./afk-loop.js";
-import type { Platform } from "./platforms.js";
-
-export async function testChangedPlatforms(testRunner: TestRunner, sandbox: SandboxExec, branch: string, platforms: readonly Platform[]) {
-  return platforms.length > 0 ? testRunner.run(sandbox, branch, platforms) : { passed: true, log: "" };
-}
-
 export const readyForAgent = "ready-for-agent";
 export const readyForHuman = "ready-for-human";
 export const attemptBudget = 3;

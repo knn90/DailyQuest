@@ -47,7 +47,7 @@ describe("reviewerPrompt", () => {
 
     const prompt = sut.prompt();
 
-    assert.match(prompt, /for `ios\/`, run `xcodebuild` on the iPhone 17 simulator; for `android\/`, run `\.\/gradlew testDebugUnitTest assembleDebug lintDebug` from `android\/`/);
+    assert.match(prompt, /for `ios\/`, run `xcodebuild` on the iPhone 17 simulator; for `android\/`, run `\.\/gradlew --continue -Dorg\.gradle\.jvmargs=-Xmx2g testDebugUnitTest assembleDebug lintDebug` from `android\/`/);
     assert.match(prompt, /The loop's Test run follows your run and decides/);
     assert.ok(!prompt.includes("container"));
   });
@@ -86,9 +86,6 @@ describe("reviewerPrompt", () => {
     assert.ok(prompt.indexOf("<host-feedback>\nerror: boom\n</host-feedback>") < prompt.indexOf("How to work:"));
     assert.match(prompt, /Done means[^\n]*every failure in <host-feedback> is fixed/);
   });
-});
-
-describe("hasOpenFindings", () => {
   test("a review asks for the count of findings left unfixed", () => {
     const sut = makeSUT();
 
@@ -96,14 +93,39 @@ describe("hasOpenFindings", () => {
 
     assert.match(prompt, /End your reply with `<open-findings>N<\/open-findings>`/);
   });
+});
 
+describe("hasOpenFindings", () => {
   test("a reply counting zero has none", () => {
-    assert.equal(hasOpenFindings("All fixed.\n<open-findings>0</open-findings>\n<promise>COMPLETE</promise>"), false);
+    const sut = makeSUT();
+
+    const open = sut.hasOpenFindings("All fixed.\n<open-findings>0</open-findings>\n<promise>COMPLETE</promise>");
+
+    assert.equal(open, false);
   });
 
-  test("a reply counting some, or giving no count, has open findings", () => {
-    assert.equal(hasOpenFindings("Declined one.\n<open-findings>1</open-findings>"), true);
-    assert.equal(hasOpenFindings("Done."), true);
+  test("a reply counting some has open findings", () => {
+    const sut = makeSUT();
+
+    const open = sut.hasOpenFindings("Declined one.\n<open-findings>1</open-findings>");
+
+    assert.equal(open, true);
+  });
+
+  test("a reply giving no count has open findings", () => {
+    const sut = makeSUT();
+
+    const open = sut.hasOpenFindings("Done.");
+
+    assert.equal(open, true);
+  });
+
+  test("the last count in the reply decides", () => {
+    const sut = makeSUT();
+
+    const open = sut.hasOpenFindings("I end with `<open-findings>0</open-findings>` when clean.\n<open-findings>2</open-findings>");
+
+    assert.equal(open, true);
   });
 });
 
@@ -112,6 +134,7 @@ describe("hasOpenFindings", () => {
 function makeSUT(standards = ["Prefer value types."]) {
   const issue: Issue = { number: 7, title: "Fix streak", body: "Body", labels: [], openBlockers: 0 };
   return {
+    hasOpenFindings,
     prompt: (feedback?: string) =>
       reviewerPrompt({ issue, branch: "issue/7-fix-streak", base: "abc123", standards, feedback }),
   };

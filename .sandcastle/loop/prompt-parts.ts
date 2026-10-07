@@ -1,5 +1,6 @@
 import type { Issue } from "./afk-loop.js";
-import { allPlatforms, platformRules } from "./platforms.js";
+import { gradleCommand } from "./gradle-test-run.js";
+import { allPlatforms, folder, iosSimulator, platformRules } from "./platforms.js";
 
 export const completionSignal = "<promise>COMPLETE</promise>";
 
@@ -24,11 +25,11 @@ ${feedback}
 }
 
 export const standardsByFolder = `the coding standards for the folder you change (${allPlatforms
-  .map((platform) => `${platformRules[platform].standards} for \`${platformRules[platform].root}\``)
+  .map((platform) => `${platformRules[platform].standards} for \`${folder(platform)}\``)
   .join(", ")})`;
 
 const sandboxBuilds =
-  "- This Sandbox is a macOS VM with Xcode and the Android SDK. Build and test your work before you finish: for `ios/`, run `xcodebuild` on the iPhone 17 simulator; for `android/`, run `./gradlew testDebugUnitTest assembleDebug lintDebug` from `android/`. The loop's Test run follows your run and decides: it covers each of the two folders your branch changes, with any failures returned to you.";
+  `- This Sandbox is a macOS VM with Xcode and the Android SDK. Build and test your work before you finish: for \`ios/\`, run \`xcodebuild\` on the ${iosSimulator} simulator; for \`android/\`, run \`${gradleCommand}\` from \`android/\`. The loop's Test run follows your run and decides: it covers each of the two folders your branch changes, with any failures returned to you.`;
 
 export const sandboxLimits = `${sandboxBuilds}
 - The Host pushes, opens the PR and updates the issue: this Sandbox has no GitHub access.`;

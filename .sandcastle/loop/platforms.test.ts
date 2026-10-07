@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { platformsTouched, verifiedLine } from "./platforms.js";
+import { platformsChanged, verifiedLine } from "./platforms.js";
 
-describe("platformsTouched", () => {
+describe("platformsChanged", () => {
   test("a path under ios/ routes to iOS", () => {
     const sut = makeSUT();
 
-    const platforms = sut.platformsTouched(["ios/Features/Today/Sources/Today/TodayView.swift", "README.md"]);
+    const platforms = sut.platformsChanged(["ios/Features/Today/Sources/Today/TodayView.swift", "README.md"]);
 
     assert.deepEqual(platforms, ["ios"]);
   });
@@ -14,7 +14,7 @@ describe("platformsTouched", () => {
   test("a path under android/ routes to Android", () => {
     const sut = makeSUT();
 
-    const platforms = sut.platformsTouched(["android/app/build.gradle.kts"]);
+    const platforms = sut.platformsChanged(["android/app/build.gradle.kts"]);
 
     assert.deepEqual(platforms, ["android"]);
   });
@@ -22,7 +22,7 @@ describe("platformsTouched", () => {
   test("paths under both route to both, iOS first", () => {
     const sut = makeSUT();
 
-    const platforms = sut.platformsTouched(["android/core/Streak.kt", "ios/Packages/Core/Streak.swift"]);
+    const platforms = sut.platformsChanged(["android/core/Streak.kt", "ios/Packages/Core/Streak.swift"]);
 
     assert.deepEqual(platforms, ["ios", "android"]);
   });
@@ -30,7 +30,7 @@ describe("platformsTouched", () => {
   test("docs and loop tooling route to neither", () => {
     const sut = makeSUT();
 
-    const platforms = sut.platformsTouched(["docs/agents/coding-standards-android.md", ".sandcastle/afk.ts", "iosevka.txt", "PRODUCT.md"]);
+    const platforms = sut.platformsChanged(["docs/agents/coding-standards-android.md", ".sandcastle/afk.ts", "iosevka.txt", "PRODUCT.md"]);
 
     assert.deepEqual(platforms, []);
   });
@@ -57,5 +57,5 @@ describe("verifiedLine", () => {
 // MARK: - Helpers
 
 function makeSUT() {
-  return { platformsTouched, verifiedLine };
+  return { platformsChanged, verifiedLine };
 }

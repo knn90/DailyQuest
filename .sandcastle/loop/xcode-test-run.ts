@@ -1,11 +1,12 @@
 import { dirname } from "node:path";
 import type { SandboxExec } from "./afk-loop.js";
 import { check, lines } from "./host.js";
+import { iosSimulator, platformRules } from "./platforms.js";
 import { xcodeFailures } from "./test-log.js";
 import type { PlatformTestRun, Step } from "./test-run.js";
 
-const destination = "platform=iOS Simulator,name=iPhone 17";
-const iosRoot = "ios";
+const destination = `platform=iOS Simulator,name=${iosSimulator}`;
+const iosRoot = platformRules.ios.root;
 const packageParents = [`${iosRoot}/Packages`, `${iosRoot}/Features`];
 const derivedData = "$HOME/Library/Caches/DailyQuest-sandcastle";
 
@@ -20,7 +21,7 @@ export const xcodeTestRun: PlatformTestRun = {
   async steps(sandbox) {
     const xcodebuild = (action: string, scheme: string) =>
       `xcodebuild ${action} -scheme ${scheme} -destination '${destination}' -derivedDataPath "${derivedData}/${scheme}" 2>&1`;
-    const step = (name: string, cwd: string, action: string): Step => ({ name, cwd, command: xcodebuild(action, name), failures: xcodeFailures });
+    const step = (name: string, cwd: string, action: string): Step => ({ name, cwd, command: xcodebuild(action, name), format: xcodeFailures });
     const packageSteps = (await packageDirs(sandbox)).map((path) => step(path.split("/").at(-1) ?? path, path, "test"));
     return [...packageSteps, step("DailyQuest", iosRoot, "build -workspace DailyQuest.xcworkspace")];
   },

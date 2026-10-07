@@ -18,9 +18,9 @@ import {
   readyForAgent,
   readyForHuman,
   revisionSummaryMarker,
-  testChangedPlatforms,
   unchangedHeadFeedback,
 } from "./loop-rules.js";
+import { testChangedPlatforms } from "./platforms.js";
 import { readReplies, unansweredFeedback, verdicts, type Reply } from "./revision-replies.js";
 
 type Pass =

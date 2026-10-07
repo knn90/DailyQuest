@@ -35,7 +35,7 @@ try {
   ].join("\n"));
   check(run.output.includes("<promise>COMPLETE</promise>"), `agent did not complete, log: ${run.log}`);
 
-  const returned = await sandbox.inspect(base, base);
+  const returned = await sandbox.inspect(base);
   check(!returned.dirty, "agent left uncommitted changes");
   check(returned.head === sandboxHead && returned.commitsAhead === 1, "agent moved HEAD");
   check(hostGit("rev-parse", branch).trim() === sandboxHead, "Host branch isn't at the Sandbox commit");
@@ -43,7 +43,7 @@ try {
 
   const testRun = await routedTestRun.run(sandbox.exec, branch, ["ios"]);
   check(testRun.passed, `Test run failed, log: ${routedTestRun.rawLogPath(branch)}\n${testRun.log}`);
-  check(!(await sandbox.inspect(base, base)).dirty, "Test run left uncommitted changes");
+  check(!(await sandbox.inspect(base)).dirty, "Test run left uncommitted changes");
   console.log("Smoke passed");
 } finally {
   await sandbox.remove();

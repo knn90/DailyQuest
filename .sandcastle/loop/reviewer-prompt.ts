@@ -1,5 +1,6 @@
 import type { Issue } from "./afk-loop.js";
 import { repo } from "./host.js";
+import { changesNoPlatform } from "./platforms.js";
 import { sandboxLimits, doneTail, hostFeedbackBlock, issueBlock } from "./prompt-parts.js";
 
 export interface ReviewBrief {
@@ -11,10 +12,11 @@ export interface ReviewBrief {
 }
 
 export function hasOpenFindings(reply: string): boolean {
-  return !reply.includes("<open-findings>0</open-findings>");
+  const counts = [...reply.matchAll(/<open-findings>(\d+)<\/open-findings>/g)];
+  return counts.at(-1)?.[1] !== "0";
 }
 
-const noStandards = "None apply: this branch changes neither `ios/` nor `android/`.";
+const noStandards = `None apply: this branch ${changesNoPlatform}.`;
 
 export function reviewerPrompt({ issue, branch, base, standards, feedback }: ReviewBrief): string {
   const task = feedback

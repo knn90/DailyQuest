@@ -108,7 +108,7 @@ function pushedBranches(): string[] {
 const pollMs = 2000;
 const pollLimit = 30;
 
-async function settled(read: () => string, pending: string): Promise<string> {
+async function waitWhile(pending: string, read: () => string): Promise<string> {
   for (let polls = 1; ; polls += 1) {
     const value = read().trim();
     if (value !== pending || polls >= pollLimit) return value;
@@ -154,11 +154,12 @@ export const githubTracker: Tracker = {
   },
 
   async mergePullRequest(pullRequest, closes) {
-    const mergeable = await settled(() => gh("pr", "view", pullRequest, "--json", "mergeable", "--jq", ".mergeable"), "UNKNOWN");
+    const mergeable = await waitWhile("UNKNOWN", () => gh("pr", "view", pullRequest, "--json", "mergeable", "--jq", ".mergeable"));
     if (mergeable === "CONFLICTING") return "conflict";
     check(mergeable === "MERGEABLE", `GitHub reports ${pullRequest} as ${mergeable}, not merged`);
     gh("pr", "merge", pullRequest, "--merge");
-    await settled(() => gh("issue", "view", String(closes), "-R", repo, "--json", "state", "--jq", ".state"), "OPEN");
+    const state = await waitWhile("OPEN", () => gh("issue", "view", String(closes), "-R", repo, "--json", "state", "--jq", ".state"));
+    check(state !== "OPEN", `${pullRequest} is merged but #${closes} is still open`);
     return "merged";
   },
 

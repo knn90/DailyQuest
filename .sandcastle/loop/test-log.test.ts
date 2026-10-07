@@ -103,10 +103,43 @@ describe("failureSummary", () => {
   });
 });
 
+describe("failureSummary, Gradle", () => {
+  test("keeps javac errors", () => {
+    const sut = makeSUT();
+    const error = "/w/android/app/src/main/java/Legacy.java:3: error: cannot find symbol";
+    const log = ["> Task :app:compileDebugJavaWithJavac", error, "  symbol: class Streak"].join("\n");
+
+    const summary = sut.failureSummary(log, gradleFailures);
+
+    assert.equal(summary, error);
+  });
+
+  test("keeps what went wrong for every failed task", () => {
+    const sut = makeSUT();
+    const wentWrong = (task: string) => ["* What went wrong:", `Execution failed for task '${task}'.`, ""];
+    const log = [...wentWrong(":core:testDebugUnitTest"), ...wentWrong(":app:lintDebug")].join("\n");
+
+    const summary = sut.failureSummary(log, gradleFailures);
+
+    assert.deepEqual(summary.split("\n"), wentWrong(":core:testDebugUnitTest").concat(wentWrong(":app:lintDebug")).filter(Boolean));
+  });
+
+  test("past the cap, what went wrong outlasts the compile errors", () => {
+    const sut = makeSUT();
+    const errors = Array.from({ length: 300 }, (_, i) => `e: file:///w/A.kt:${i}:1 Unresolved reference 'x'.`);
+    const log = [...errors, "* What went wrong:", "Execution failed for task ':core:compileDebugKotlin'."].join("\n");
+
+    const summary = sut.failureSummary(log, gradleFailures).split("\n");
+
+    assert.equal(summary.length, 200);
+    assert.deepEqual(summary.slice(-2), ["* What went wrong:", "Execution failed for task ':core:compileDebugKotlin'."]);
+  });
+});
+
 describe("failedStepsSummary", () => {
   test("gives each failing step an equal share of the 200 lines, under its name", () => {
     const sut = makeSUT();
-    const steps = ["Core", "Today"].map((name) => ({ name, output: errorLines(name, 150), failures: xcodeFailures }));
+    const steps = ["Core", "Today"].map((name) => ({ name, output: errorLines(name, 150), format: xcodeFailures }));
 
     const summary = sut.failedStepsSummary(steps).split("\n");
 
