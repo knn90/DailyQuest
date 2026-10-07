@@ -106,6 +106,7 @@ export interface Session {
 export interface IssueSession extends Session {
   implement(feedback?: string): Promise<void>;
   review(feedback?: string): Promise<Review>;
+  draft(testRun: string): Promise<string | undefined>;
 }
 
 export interface Review {
@@ -159,6 +160,7 @@ export interface ReviewedOutcome {
   readonly platforms: readonly Platform[];
   readonly openFindings: boolean;
   readonly unfixedFindings?: string;
+  readonly pullRequestDraft?: string;
 }
 
 export type RevisionHandoffOutcome = {
@@ -191,6 +193,7 @@ export interface AfkLoopOptions {
 
 export const defaultCap = 5;
 const priorities = ["priority:p0", "priority:p1", "priority:p2"];
+const draftRuns = 2;
 const implementedBy = "Implemented by the AFK loop's Implementer in the Sandbox.";
 const reviewedBy = "Reviewed by the AFK loop's Reviewer in the Sandbox; its fixes, if any, are on the branch.";
 const allFixed = "It left no finding unfixed.";
@@ -274,10 +277,21 @@ async function runSession(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> 
   const branch = branchName(issue);
   const session = await loop.agents.start(issue, branch);
   try {
-    return await spendAttempts(issue, branch, session, loop.testRunner);
+    const outcome = await spendAttempts(issue, branch, session, loop.testRunner);
+    if (outcome.kind !== "pull-request") return outcome;
+    const pullRequestDraft = await draftPullRequest(session, outcome.platforms);
+    return pullRequestDraft ? { ...outcome, pullRequestDraft } : outcome;
   } finally {
     await session.close();
   }
+}
+
+async function draftPullRequest(session: IssueSession, platforms: readonly Platform[]): Promise<string | undefined> {
+  for (let run = 0; run < draftRuns; run += 1) {
+    const draft = await session.draft(verifiedLine(platforms)).catch(() => undefined);
+    if (draft) return draft;
+  }
+  return undefined;
 }
 
 async function spendAttempts(issue: Issue, branch: string, session: IssueSession, testRunner: TestRunner): Promise<Outcome> {
@@ -346,13 +360,18 @@ function lostCommitsFeedback(lastGreenHead: string): string {
   return `Your last run removed the branch's commits. Restore them: the last commit that passed the Test run is ${lastGreenHead}.`;
 }
 
-async function openPullRequest(issue: Issue, { branch, reviewLogs, platforms, unfixedFindings }: ReviewedOutcome, tracker: Tracker): Promise<string> {
+function withoutClosingKeywords(draft: string): string {
+  return draft.replace(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)(:?\s+(?:[\w.-]+\/[\w.-]+)?#\d+)/gi, "Refs$1");
+}
+
+async function openPullRequest(issue: Issue, { branch, reviewLogs, platforms, unfixedFindings, pullRequestDraft }: ReviewedOutcome, tracker: Tracker): Promise<string> {
   await tracker.pushBranch(branch);
   const pullRequest = await tracker.openPullRequest({
     branch,
     title: `[#${issue.number}] - ${summary(issue)}`,
     body: [
       `Closes #${issue.number}.`,
+      ...(pullRequestDraft ? [withoutClosingKeywords(pullRequestDraft)] : []),
       implementedBy,
       `${reviewedBy} ${unfixedFindings ? leftUnfixed : allFixed} Its logs on the Host: ${reviewLogs.map((log) => `\`${log}\``).join(", ")}.`,
       ...(unfixedFindings ? [unfixedFindings] : []),

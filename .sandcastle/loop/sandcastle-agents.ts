@@ -7,6 +7,7 @@ import { implementerPrompt } from "./implementer-prompt.js";
 import { gradleWrapper } from "./gradle-test-run.js";
 import { platformRules, platformsChanged, type Platform } from "./platforms.js";
 import { completionSignal } from "./prompt-parts.js";
+import { drafterPrompt, pullRequestDraft } from "./drafter-prompt.js";
 import { hasOpenFindings, reviewerPrompt, unfixedFindings } from "./reviewer-prompt.js";
 import { revisionPrompt } from "./revision-prompt.js";
 import { copyFileOut, guestExec, guestRepo, quote, repoExec, tartSandbox } from "./tart.js";
@@ -76,6 +77,7 @@ function mergeMain(issueNumber: number, branch: string, main: string): { conflic
 
 interface AgentSandbox extends Omit<Session, "inspect"> {
   runAgent(name: string, logName: string, prompt: string): Promise<{ output: string; log: string }>;
+  runAgentKeepingHead(name: string, logName: string, prompt: string): Promise<{ output: string; log: string }>;
   inspect(base: string, pushed?: string): Promise<WorktreeState>;
   remove(): Promise<void>;
 }
@@ -117,21 +119,33 @@ export async function openSandbox(vm: string, branch: string, label: string): Pr
     clearRunMarker(branch);
   };
 
+  const runAgent: AgentSandbox["runAgent"] = async (name, logName, prompt) => {
+    const logPath = `${logsDir}${logName}.log`;
+    console.log(`${name} on ${label}, log: ${logPath}`);
+    worktree("reset", "--hard", "--quiet");
+    worktree("clean", "-ffdxq");
+    const run = await sandbox.run({
+      agent: claudeCode(model),
+      name: logName,
+      logging: { type: "file", path: logPath },
+      prompt,
+      completionSignal,
+    });
+    return { output: run.stdout, log: relative(repoRoot, logPath) };
+  };
+
   return {
     exec: repoExec(vm),
-    async runAgent(name, logName, prompt) {
-      const logPath = `${logsDir}${logName}.log`;
-      console.log(`${name} on ${label}, log: ${logPath}`);
-      worktree("reset", "--hard", "--quiet");
-      worktree("clean", "-ffdxq");
-      const run = await sandbox.run({
-        agent: claudeCode(model),
-        name: logName,
-        logging: { type: "file", path: logPath },
-        prompt,
-        completionSignal,
-      });
-      return { output: run.stdout, log: relative(repoRoot, logPath) };
+    runAgent,
+    async runAgentKeepingHead(name, logName, prompt) {
+      const kept = worktree("rev-parse", "HEAD");
+      try {
+        return await runAgent(name, logName, prompt);
+      } finally {
+        if (existsSync(worktree("rev-parse", "--path-format=absolute", "--git-path", "rebase-apply"))) worktree("am", "--quit");
+        worktree("reset", "--hard", "--quiet", kept);
+        worktree("clean", "-ffdxq");
+      }
     },
     async inspect(base, pushed = base) {
       const head = await guestGit("rev-parse HEAD");
@@ -174,11 +188,12 @@ export const sandcastleAgents: Agents = {
     fetchFromGitHub("main");
     const base = commitAt("refs/remotes/origin/main");
     const sandbox = await openSandbox(`${issueVmPrefix}${issue.number}`, branch, `#${issue.number}`);
-    const agentRuns = { Implementer: 0, Reviewer: 0 };
-    const runAgent = (role: keyof typeof agentRuns, prompt: string) => {
+    const agentRuns = { Implementer: 0, Reviewer: 0, Drafter: 0 };
+    const logName = (role: keyof typeof agentRuns) => {
       agentRuns[role] += 1;
-      return sandbox.runAgent(role, `issue-${issue.number}-${role.toLowerCase()}-${agentRuns[role]}`, prompt);
+      return `issue-${issue.number}-${role.toLowerCase()}-${agentRuns[role]}`;
     };
+    const runAgent = (role: keyof typeof agentRuns, prompt: string) => sandbox.runAgent(role, logName(role), prompt);
 
     return {
       exec: sandbox.exec,
@@ -190,6 +205,10 @@ export const sandcastleAgents: Agents = {
         const standards = changed.map((platform) => hostGit("show", `${base}:${platformRules[platform].standards}`).trim());
         const run = await runAgent("Reviewer", reviewerPrompt({ issue, branch, base, standards, feedback }));
         return { log: run.log, openFindings: hasOpenFindings(run.output), unfixedFindings: unfixedFindings(run.output) };
+      },
+      async draft(testRun) {
+        const run = await sandbox.runAgentKeepingHead("Drafter", logName("Drafter"), drafterPrompt({ issue, branch, base, testRun }));
+        return pullRequestDraft(run.output);
       },
       inspect: () => sandbox.inspect(base),
       async close() {

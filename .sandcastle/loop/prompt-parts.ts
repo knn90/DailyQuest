@@ -5,6 +5,11 @@ import { allPlatforms, folder, iosSimulator, platformRules } from "./platforms.j
 
 export const completionSignal = "<promise>COMPLETE</promise>";
 
+export function lastBlock(reply: string, tag: string): string | undefined {
+  const blocks = [...reply.matchAll(new RegExp(`<${tag}>((?:(?!<${tag}>)[\\s\\S])*?)</${tag}>`, "g"))];
+  return blocks.at(-1)?.[1]?.trim() || undefined;
+}
+
 export function issueBlock(issue: Issue): string {
   const linked = (issue.linkedIssues ?? []).map((linkedIssue) => `\n\n${linkedIssueBlock(linkedIssue)}`).join("");
   return `<issue>

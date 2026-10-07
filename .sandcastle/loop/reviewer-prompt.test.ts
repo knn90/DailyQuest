@@ -104,6 +104,17 @@ describe("reviewerPrompt", () => {
   });
 });
 
+describe("reviewerPrompt, PR body", () => {
+  test("a review drafts no PR body: that is the Drafter's", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.ok(!prompt.includes("pr-body"));
+    assert.match(prompt, /Done means every finding is fixed or answered, all committed/);
+  });
+});
+
 describe("unfixedFindings", () => {
   test("a reply listing findings gives the list", () => {
     const sut = makeSUT();

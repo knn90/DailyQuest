@@ -1,7 +1,7 @@
 import type { Issue } from "./afk-loop.js";
 import { repo } from "./host.js";
 import { changesNoPlatform } from "./platforms.js";
-import { sandboxLimits, doneTail, hostFeedbackBlock, issueBlock } from "./prompt-parts.js";
+import { sandboxLimits, doneTail, hostFeedbackBlock, issueBlock, lastBlock } from "./prompt-parts.js";
 
 export interface ReviewBrief {
   readonly issue: Issue;
@@ -17,8 +17,7 @@ export function hasOpenFindings(reply: string): boolean {
 }
 
 export function unfixedFindings(reply: string): string | undefined {
-  const blocks = [...reply.matchAll(/<unfixed-findings>([\s\S]*?)<\/unfixed-findings>/g)];
-  return blocks.at(-1)?.[1]?.trim() || undefined;
+  return lastBlock(reply, "unfixed-findings");
 }
 
 const noStandards = `None apply: this branch ${changesNoPlatform}.`;
