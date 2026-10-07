@@ -9,7 +9,7 @@ import kotlinx.coroutines.launch
 @HiltAndroidApp
 class DailyQuestApplication : Application() {
     @Inject
-    lateinit var launchTasks: Set<@JvmSuppressWildcards LaunchTask>
+    internal lateinit var launchTasks: Set<@JvmSuppressWildcards LaunchTask>
 
     private val scope = MainScope()
 
