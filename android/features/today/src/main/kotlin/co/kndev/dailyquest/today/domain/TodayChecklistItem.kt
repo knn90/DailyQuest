@@ -1,0 +1,12 @@
+package co.kndev.dailyquest.today.domain
+
+import java.time.LocalTime
+import java.util.UUID
+
+/** A Task Due today, as its Today row shows it. */
+data class TodayChecklistItem(
+    val id: UUID,
+    val title: String,
+    val details: String? = null,
+    val cueTime: LocalTime? = null,
+)
