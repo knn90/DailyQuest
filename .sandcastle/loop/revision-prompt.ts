@@ -2,6 +2,7 @@ import type { Issue, NumberedComment } from "./afk-loop.js";
 import type { Project } from "./loop-config.js";
 import { completionSignal, glossaryRule, hostFeedbackBlock, issueBlock, revisionSandboxLimits, standardsByFolder } from "./prompt-parts.js";
 import { repliesTemplate } from "./revision-replies.js";
+import { skill } from "./skills-plugin.js";
 
 export interface RevisionBrief {
   readonly project: Project;
@@ -49,7 +50,7 @@ How to work:
   - \`question\`: too unclear to act on; your reply asks the question.
   - A comment with several asks, only some of them fixable: fix those, and give \`declined\` or \`question\` with a reply naming what remains.${earlierRuns}
 - Judge each comment on its own: a \`declined\` or \`question\` comment still gets its reply, and every other comment is still worked.
-- Invoke the \`mattpocock-skills:tdd\` skill with the Skill tool and fix the valid comments with it: a comment that changes behaviour gets its failing test first.
+- Invoke the \`${skill("tdd")}\` skill with the Skill tool and fix the valid comments with it: a comment that changes behaviour gets its failing test first.
 ${revisionSandboxLimits(project)}
 - Commit every change on this branch as \`[#${issue.number}] - Imperative summary\`.
 

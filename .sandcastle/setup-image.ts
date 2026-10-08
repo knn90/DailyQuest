@@ -5,6 +5,7 @@ import loop from "./loop.config.js";
 import { check, hostGit } from "./loop/host.js";
 import { boot, copyIn, deleteVm, guestExec, guestRepo, quote, repoExec, shutDown, tart } from "./loop/tart.js";
 import { platformsPresent, presentInSandbox } from "./loop/platforms.js";
+import { checkSkillsPlugin, installSkillsPlugin } from "./loop/skills-plugin.js";
 import { routedTestRun } from "./loop/test-run.js";
 
 const { image } = loop;
@@ -14,16 +15,16 @@ const minClaudeCodePatch = 280;
 const provision = [
   "brew update --quiet && brew upgrade --cask claude-code",
   `claude --version | awk -F. '{ print; if ($1 < 2 || ($1 == 2 && $2 == 1 && $3 < ${minClaudeCodePatch})) exit 1 }'`,
-  "claude plugin marketplace add mattpocock/skills",
-  "claude plugin install mattpocock-skills@mattpocock",
+  ...installSkillsPlugin,
   ...image.provision,
   "! gh auth status",
 ];
 
-async function guest(script: string) {
+async function guest(script: string, onLine: (line: string) => void = console.log) {
   console.log(`$ ${script}`);
-  const result = await guestExec(baseVm, script, { onLine: console.log });
+  const result = await guestExec(baseVm, script, { onLine });
   check(result.exitCode === 0, `${script} failed in ${baseVm}: ${result.stderr}`);
+  return result.stdout;
 }
 
 async function copyRepoIn() {
@@ -44,6 +45,7 @@ try {
   tart("set", baseVm, "--cpu", String(image.cpus), "--memory", String(image.memoryMb));
   await boot(baseVm);
   for (const step of provision) await guest(step);
+  console.log(await checkSkillsPlugin((script) => guest(script, () => {})));
 
   await copyRepoIn();
   const repo = repoExec(baseVm);
