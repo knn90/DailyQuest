@@ -25,5 +25,5 @@ object DailyQuestTheme {
     val spacing = DesignSystem.Spacing.default
     val radius = DesignSystem.Radius.default
     val opacities = DesignSystem.Opacities.default
-    val colors = BrandColors.default
+    val colors = DesignSystem.Colors.default
 }
