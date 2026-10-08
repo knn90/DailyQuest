@@ -23,7 +23,7 @@ describe("platformsChanged", () => {
   test("paths under no platform's folder route to none", async () => {
     const sut = makeSUT();
 
-    const platforms = await sut.platformsChanged(["docs/standards-web.md", ".sandcastle/afk.ts", "website.txt", "webby/a.ts"]);
+    const platforms = await sut.platformsChanged(["docs/standards-web.md", ".sandcastle/loop.config.ts", "website.txt", "webby/a.ts"]);
 
     assert.deepEqual(platforms, []);
   });

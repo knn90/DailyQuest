@@ -835,11 +835,11 @@ describe("runAfkLoop, PR body", () => {
   });
 
   test("a draft closes no issue of its own", async () => {
-    const { sut, tracker } = makeSUT({ issues: [issue(1)], drafts: { 1: ["Fixes #9 and closes: knn90/DailyQuest#10. The dialog closes on Save."] } });
+    const { sut, tracker } = makeSUT({ issues: [issue(1)], drafts: { 1: ["Fixes #9 and closes: acme/Habitat#10. The dialog closes on Save."] } });
 
     await sut.run();
 
-    assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #1\.\n\nRefs #9 and Refs: knn90\/DailyQuest#10\. The dialog closes on Save\.\n\n/);
+    assert.match(tracker.pullRequests[0]?.body ?? "", /^Closes #1\.\n\nRefs #9 and Refs: acme\/Habitat#10\. The dialog closes on Save\.\n\n/);
   });
 
   test("a missing draft is asked for once more", async () => {

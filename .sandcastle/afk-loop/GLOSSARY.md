@@ -38,11 +38,11 @@ A finding the Reviewer left unfixed that the maintainer must decide. An unfixed 
 _Avoid_: declined finding
 
 **Platform**:
-One folder of the project with its own coding standards and Test run steps, handed to the loop by `loop.config.ts`. It is present unless it names a `presentWhen` file the branch lacks. DailyQuest's: iOS for `ios/` (Xcode), Android for `android/` (Gradle, present once `android/gradlew` is).
+One folder of the project with its own coding standards and Test run steps, handed to the loop by the project's `.sandcastle/loop.config.ts`. It is present unless it names a `presentWhen` file the branch lacks. For example iOS for `ios/` (Xcode), Android for `android/` (Gradle, present once `android/gradlew` is).
 _Avoid_: target, stack
 
 **Test run**:
-The checks the loop executes in the issue's Sandbox, judged by exit code: the steps of each present Platform whose folder the branch changes against `main`. For DailyQuest, every iOS package's tests plus the app build, and the Android unit tests, debug build and Lint. A branch changing no Platform's folder has no Test run.
+The checks the loop executes in the issue's Sandbox, judged by exit code: the steps of each present Platform whose folder the branch changes against the base branch. A branch changing no Platform's folder has no Test run.
 _Avoid_: Host test run, CI, build
 
 **Auto-merge**:

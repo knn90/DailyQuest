@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, describe, test } from "node:test";
 import { githubTracker } from "./github-tracker.js";
+import { hostAt } from "./host.js";
 import { defineLoop } from "./loop-config.js";
 
 describe("githubTracker", () => {
@@ -12,7 +13,7 @@ describe("githubTracker", () => {
   after(sut.uninstall);
 
   test("a PR is opened on the project's repo, against its base branch", async () => {
-    const tracker = githubTracker(defineLoop({ ...config, baseBranch: "develop" }));
+    const tracker = githubTracker(defineLoop({ ...config, baseBranch: "develop" }), hostAt(tmpdir()));
 
     const pullRequest = await tracker.openPullRequest({ branch: "issue/4-streak", title: "[#4] - Streak", body: "Closes #4.", label: "ready-for-human" });
 

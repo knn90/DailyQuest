@@ -18,7 +18,7 @@ describe("checkRepo", () => {
           "acme/shop lacks what the loop requires; nothing started:",
           "- GLOSSARY.md missing on origin/trunk: add it and push it to trunk",
           "- label ready-for-human missing: gh label create ready-for-human -R acme/shop",
-          "What a repo needs: .sandcastle/README.md#what-a-repo-needs",
+          "What a repo needs: afk-loop's README.md#what-a-repo-needs",
         ].join("\n"),
       );
       return true;

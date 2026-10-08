@@ -1,4 +1,4 @@
-import { fetchFromGitHub, gh, hostGit, lines } from "./host.js";
+import { gh, lines, type Host } from "./host.js";
 import type { Loop } from "./loop-config.js";
 import { readyForAgent, readyForHuman } from "./loop-rules.js";
 import type { Platform } from "./platforms.js";
@@ -27,17 +27,17 @@ export async function checkRepo({ repo, baseBranch, platforms }: RepoRequirement
     ...requiredLabels.filter((label) => !labels.includes(label)).map((label) => `label ${label} missing: gh label create ${label} -R ${repo}`),
   ];
   if (missing.length === 0) return;
-  throw new Error([`${repo} lacks what the loop requires; nothing started:`, ...missing.map((thing) => `- ${thing}`), "What a repo needs: .sandcastle/README.md#what-a-repo-needs"].join("\n"));
+  throw new Error([`${repo} lacks what the loop requires; nothing started:`, ...missing.map((thing) => `- ${thing}`), "What a repo needs: afk-loop's README.md#what-a-repo-needs"].join("\n"));
 }
 
 export function onRef(git: (...args: string[]) => string, ref: string): RepoProbe["isOnBase"] {
   return async (path) => lines(git("ls-tree", "--name-only", ref, "--", path)).includes(path);
 }
 
-export async function checkRepoOnGitHub(loop: Loop) {
-  fetchFromGitHub(loop.repo, loop.baseBranch);
+export async function checkRepoOnGitHub(loop: Loop, host: Host) {
+  host.fetchFromGitHub(loop.repo, loop.baseBranch);
   await checkRepo(loop, {
-    isOnBase: onRef(hostGit, remoteBase(loop)),
+    isOnBase: onRef(host.git, remoteBase(loop)),
     labels: async () => lines(gh("label", "list", "-R", loop.repo, "--limit", "1000", "--json", "name", "-q", ".[].name")),
   });
 }

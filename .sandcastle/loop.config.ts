@@ -1,9 +1,5 @@
 import { dirname } from "node:path";
-import { check, lines } from "./loop/host.js";
-import { defineLoop } from "./loop/loop-config.js";
-import type { Platform, Step } from "./loop/platforms.js";
-import { timedOutExitCode } from "./loop/tart.js";
-import { gradleFailures, xcodeFailures } from "./loop/test-log.js";
+import { check, defineLoop, gradleFailures, lines, timedOutExitCode, xcodeFailures, type Platform, type Step } from "afk-loop";
 
 const simulator = "iPhone 17";
 const packageParents = ["ios/Packages", "ios/Features"];

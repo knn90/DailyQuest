@@ -26,4 +26,4 @@ Example: `issue/165-day-progress-bar`.
 - Base: `main`. Title: same format as a commit, `[#<n>] - Imperative summary`.
 - Body opens with `Closes #<n>.` so merging closes the issue; one `Closes` line per issue when a PR covers several.
 - Then a short *what & why*, notable decisions, and how it was verified (tests run, simulator checks).
-- Only the maintainer merges, keeping merge commits. The one exception: the AFK loop run with `--auto-merge` merges its own green PRs, also as merge commits (`.sandcastle/README.md`). Pushed branches only move forward.
+- Only the maintainer merges, keeping merge commits. The one exception: the AFK loop run with `--auto-merge` merges its own green PRs, also as merge commits (`.sandcastle/afk-loop/README.md`). Pushed branches only move forward.

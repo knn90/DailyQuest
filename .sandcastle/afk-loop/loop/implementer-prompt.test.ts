@@ -90,7 +90,7 @@ function platform(name: string): Platform {
   return { name, folder: name, standards: `docs/standards-${name}.md`, agentBuildHint: `run \`make ${name}\``, verified: "", steps: async () => [] };
 }
 
-const project = { repo: "knn90/DailyQuest", platforms: [platform("web"), platform("server")], image: { tools: "Node and Go" } };
+const project = { repo: "acme/Habitat", platforms: [platform("web"), platform("server")], image: { tools: "Node and Go" } };
 
 function makeSUT() {
   const issue: Issue = { number: 7, title: "Fix streak", body: "Body", labels: [], openBlockers: 0 };

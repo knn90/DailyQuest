@@ -7,7 +7,7 @@ How the engineering skills consume this repo's domain documentation.
 `GLOSSARY-MAP.md` lists two contexts. Pick one by the files you're working in:
 
 - **DailyQuest** (the product, everything outside `.sandcastle/`): `GLOSSARY.md` + `docs/adr/`.
-- **AFK Loop** (Sandcastle tooling, `.sandcastle/`): `.sandcastle/GLOSSARY.md` + `.sandcastle/docs/adr/`.
+- **AFK Loop** (Sandcastle tooling, `.sandcastle/`): `.sandcastle/afk-loop/GLOSSARY.md` + `.sandcastle/afk-loop/docs/adr/`.
 
 Before exploring, read the context's glossary and the ADRs touching your area. Read whichever exist; `/domain-modeling` creates missing ones lazily as terms and decisions get resolved.
 

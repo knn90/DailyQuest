@@ -1,13 +1,19 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import loop, { android, ios } from "./loop.config.js";
-import type { CommandResult, Issue, SandboxExec } from "./loop/afk-loop.js";
-import { implementerPrompt } from "./loop/implementer-prompt.js";
-import { verifiedLine, type Platform } from "./loop/platforms.js";
-import { reviewerPrompt } from "./loop/reviewer-prompt.js";
-import { revisionPrompt } from "./loop/revision-prompt.js";
-import { timedOutExitCode } from "./loop/tart.js";
-import { runSteps } from "./loop/test-run.js";
+import {
+  implementerPrompt,
+  reviewerPrompt,
+  revisionPrompt,
+  runSteps,
+  timedOutExitCode,
+  verifiedLine,
+  type CommandResult,
+  type Issue,
+  type Platform,
+  type SandboxExec,
+} from "afk-loop";
 
 describe("DailyQuest's Test run", () => {
   test("iOS tests every package from its folder, then builds the app from ios/", async () => {
@@ -115,6 +121,15 @@ describe("DailyQuest's Verified line", () => {
 
   test("says there was no Test run for a branch changing neither platform", () => {
     assert.equal(verifiedLine(loop.platforms, []), "No Test run: the branch changes neither `ios/` nor `android/`.");
+  });
+});
+
+describe("DailyQuest's .sandcastle README", () => {
+  test("shows the afk-loop commands and points to the loop's README", () => {
+    const readme = readFileSync(new URL("README.md", import.meta.url), "utf8");
+
+    for (const command of ["afk-loop run", "afk-loop smoke", "afk-loop build-image"]) assert.ok(readme.includes(command), command);
+    assert.ok(readme.includes("(afk-loop/README.md)"));
   });
 });
 
