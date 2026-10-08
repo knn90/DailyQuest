@@ -3,6 +3,7 @@ import loop from "./loop.config.js";
 import { defaultCap, describeHandoff, runAfkLoop, type Outcome } from "./loop/afk-loop.js";
 import { githubTracker } from "./loop/github-tracker.js";
 import { check, checkTart, deleteLeftoverVms, loadHostEnv } from "./loop/host.js";
+import { checkRepoOnGitHub } from "./loop/preflight.js";
 import { describeRevisionHandoff } from "./loop/revision.js";
 import { sandcastleAgents } from "./loop/sandcastle-agents.js";
 import { routedTestRun } from "./loop/test-run.js";
@@ -15,6 +16,7 @@ check(Number.isInteger(cap) && cap > 0, "--cap must be a positive integer");
 
 loadHostEnv();
 checkTart(loop);
+await checkRepoOnGitHub(loop);
 deleteLeftoverVms(loop);
 
 function report(outcome: Outcome): string {

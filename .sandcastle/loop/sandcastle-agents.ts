@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { relative } from "node:path";
 import { claudeCode, createSandbox } from "@ai-hero/sandcastle";
 import { issueBranchPrefix, type Agents, type Session, type WorktreeState } from "./afk-loop.js";
-import { branchFileName, check, configDir, hostGit, hostGitWithGitHub, lines, repoRoot, repoUrl } from "./host.js";
+import { branchFileName, check, configDir, fetchFromGitHub, hostGit, lines, repoRoot } from "./host.js";
 import type { Loop } from "./loop-config.js";
 import { implementerPrompt } from "./implementer-prompt.js";
 import { platformsChanged, type Platform } from "./platforms.js";
@@ -44,10 +44,6 @@ function succeeds(...args: string[]): boolean {
   } catch {
     return false;
   }
-}
-
-function fetchFromGitHub(repo: string, ...branches: string[]) {
-  hostGitWithGitHub("fetch", repoUrl(repo), ...branches.map((branch) => `+refs/heads/${branch}:refs/remotes/origin/${branch}`));
 }
 
 function commitAt(ref: string): string {

@@ -1,5 +1,6 @@
 import loop from "./loop.config.js";
 import { check, checkTart, gh, hostGit, loadHostEnv } from "./loop/host.js";
+import { checkRepoOnGitHub } from "./loop/preflight.js";
 import { platformsPresent, presentInSandbox } from "./loop/platforms.js";
 import { openSandbox, remoteBase } from "./loop/sandcastle-agents.js";
 import { routedTestRun } from "./loop/test-run.js";
@@ -17,6 +18,7 @@ const issue = gh("issue", "view", String(loop.smokeIssue), "-R", loop.repo, "--j
 console.log(`Host gh: ${issue}`);
 
 checkTart(loop);
+await checkRepoOnGitHub(loop);
 deleteSmokeBranch();
 const base = hostGit("rev-parse", remoteBase(loop)).trim();
 const sandbox = await openSandbox(loop, loop.vms.smoke, branch, "smoke");
