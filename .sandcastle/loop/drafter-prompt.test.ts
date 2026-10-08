@@ -4,6 +4,15 @@ import type { Issue } from "./afk-loop.js";
 import { drafterPrompt, pullRequestDraft } from "./drafter-prompt.js";
 
 describe("drafterPrompt", () => {
+  test("reads the glossary, and the glossary map when it exists", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /Read GLOSSARY\.md and use its vocabulary; if GLOSSARY-MAP\.md exists, follow it to the context you change\./);
+    assert.ok(!prompt.includes("CONTEXT"));
+  });
+
   test("names the pr skill, the diff range and the reply tags", () => {
     const sut = makeSUT();
 

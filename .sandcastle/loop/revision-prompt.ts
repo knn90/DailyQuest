@@ -1,6 +1,6 @@
 import type { Issue, NumberedComment } from "./afk-loop.js";
 import { repo } from "./host.js";
-import { completionSignal, hostFeedbackBlock, issueBlock, revisionSandboxLimits, standardsByFolder } from "./prompt-parts.js";
+import { completionSignal, glossaryRule, hostFeedbackBlock, issueBlock, revisionSandboxLimits, standardsByFolder } from "./prompt-parts.js";
 import { repliesTemplate } from "./revision-replies.js";
 
 export interface RevisionBrief {
@@ -37,10 +37,10 @@ ${comments.map(commentBlock).join("\n")}
 
 How to work:
 
-- Read CONTEXT.md and use its vocabulary. Follow ${standardsByFolder} and docs/agents/git-conventions.md.
+- ${glossaryRule} Follow ${standardsByFolder} and docs/agents/git-conventions.md.
 - Give every comment a verdict before you edit anything. A comment is valid when all three checks hold, taken in order:
   1. It still applies to the current code.
-  2. It agrees with the <issue>, those coding standards and CONTEXT.md. A comment that contradicts them is \`declined\`, citing the rule.
+  2. It agrees with the <issue>, those coding standards and GLOSSARY.md. A comment that contradicts them is \`declined\`, citing the rule.
   3. Its fix belongs to this PR's change (\`git diff ${base}...HEAD\`, plus any new file that change needs) and stays outside build configuration and loop tooling: package manifests, Xcode project files, scripts, \`.github/\`, \`.sandcastle/\`. A commit touching one of those hands the whole Revision off to the maintainer.
 - The verdicts:
   - \`fixed\`: valid, and every ask in the comment is fixed on this branch.

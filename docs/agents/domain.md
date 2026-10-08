@@ -4,16 +4,16 @@ How the engineering skills consume this repo's domain documentation.
 
 ## Contexts
 
-`CONTEXT-MAP.md` lists two contexts. Pick one by the files you're working in:
+`GLOSSARY-MAP.md` lists two contexts. Pick one by the files you're working in:
 
-- **DailyQuest** (the product, everything outside `.sandcastle/`): `CONTEXT.md` + `docs/adr/`.
-- **AFK Loop** (Sandcastle tooling, `.sandcastle/`): `.sandcastle/CONTEXT.md` + `.sandcastle/docs/adr/`.
+- **DailyQuest** (the product, everything outside `.sandcastle/`): `GLOSSARY.md` + `docs/adr/`.
+- **AFK Loop** (Sandcastle tooling, `.sandcastle/`): `.sandcastle/GLOSSARY.md` + `.sandcastle/docs/adr/`.
 
 Before exploring, read the context's glossary and the ADRs touching your area. Read whichever exist; `/domain-modeling` creates missing ones lazily as terms and decisions get resolved.
 
 ## Precedence
 
-`CONTEXT.md` wins for domain vocabulary, `DESIGN.md` for anything visual, over `PRODUCT.md` and every other doc.
+`GLOSSARY.md` wins for domain vocabulary, `DESIGN.md` for anything visual, over `PRODUCT.md` and every other doc.
 
 ## Use the glossary's vocabulary
 

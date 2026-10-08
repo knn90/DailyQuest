@@ -1,6 +1,6 @@
 # Sandcastle
 
-Tooling for the AFK loop (#169). Vocabulary: [`CONTEXT.md`](CONTEXT.md). Decisions: [`docs/adr/`](docs/adr/).
+Tooling for the AFK loop (#169). Vocabulary: [`GLOSSARY.md`](GLOSSARY.md). Decisions: [`docs/adr/`](docs/adr/).
 
 Node lives here only; the repo root has no `package.json`.
 
@@ -52,7 +52,7 @@ The Test run and the Reviewer's standards follow what the branch changes against
 | both | both, Xcode first | both |
 | neither | none | none |
 
-What each Test run covers: `CONTEXT.md`; the commands: `loop/xcode-test-run.ts`, `loop/gradle-test-run.ts`. `android/` counts only when the branch has `android/gradlew`.
+What each Test run covers: `GLOSSARY.md`; the commands: `loop/xcode-test-run.ts`, `loop/gradle-test-run.ts`. `android/` counts only when the branch has `android/gradlew`.
 
 The Implementer has no diff to route on yet, so its prompt names both standards files, to follow by folder.
 
@@ -73,7 +73,7 @@ The Implementer has no diff to route on yet, so its prompt names both standards 
 
 With `--auto-merge` the loop merges each green PR it opens in that run, on either platform, and then picks the next Eligible issue; a chain of issues that block each other runs through without the maintainer. Off by default.
 
-- Green (defined in `CONTEXT.md`) is read from the last `<open-findings>N</open-findings>` in the Reviewer's review reply, the Test run on the reviewed commit, and GitHub's `mergeable`.
+- Green (defined in `GLOSSARY.md`) is read from the last `<open-findings>N</open-findings>` in the Reviewer's review reply, the Test run on the reviewed commit, and GitHub's `mergeable`.
 - A PR with an open finding, or with no Test run (the branch changes neither `ios/` nor `android/`), is handed back as without the flag.
 - A PR that conflicts with `main` is a Handoff: it stays open as `ready-for-human`, the issue moves to `ready-for-human` with a comment, and the run stops.
 - A spent Attempt budget is the usual Handoff, and the run stops too. So does a Revision's Handoff.

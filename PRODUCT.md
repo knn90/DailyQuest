@@ -62,7 +62,7 @@ The wording and concepts stay general on purpose, so the same packages can be em
 | Data | SwiftData inside an App Group | Room database; flags in Preferences DataStore |
 | Widget data | a shared snapshot read through the App Group | the app database, read directly |
 
-**Terminology**: use the glossary in `CONTEXT.md`.
+**Terminology**: use the glossary in `GLOSSARY.md`.
 
 ## Brand Commitments
 
