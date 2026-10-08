@@ -11,8 +11,8 @@ Under ADR 1 the agents ran in Docker (Linux) and the Mac built and tested every 
 The Sandbox is a Tart macOS VM on the Host machine. The agent, its builds and the Test run all happen inside it. The Host runs the loop script and talks to GitHub, nothing else.
 
 - **Provider**: Sandcastle stays; the VM plugs in as a custom isolated provider. The repo is copied in as a git bundle; the Host `.git` is never shared.
-- **One VM per issue**: cloned from the base VM `dailyquest-base`, kept running for the issue, deleted at close. A VM left by an interrupted run is deleted at the next loop start.
-- **Base VM**: Cirrus Labs `macos-tahoe-xcode:26.4` plus `setup-image.ts`: Claude Code upgraded, the skills plugin, one pre-warm Test run.
+- **One VM per issue**: cloned from the project's base VM `<name>-base`, kept running for the issue, deleted at close. A VM left by an interrupted run is deleted at the next loop start.
+- **Base VM**: Cirrus Labs `macos-tahoe-xcode:26.4` plus `afk-loop build-image`: Claude Code upgraded, the skills plugin, one pre-warm Test run.
 - **Test run**: the loop executes `xcodebuild` in the issue's VM after each agent run and reads the exit code. A green result is the loop's reading, not the agent's claim.
 - **Commits return as a git bundle** the Host fetches, so subject and hash are unchanged. Sandcastle's own return (`git format-patch` + `git am`) still runs after each agent run, but strips a leading `[#n]` and rewrites hashes; the Host then resets the branch to the VM's HEAD from the bundle.
 - **Credentials**: the VM gets only `CLAUDE_CODE_OAUTH_TOKEN`. The Host holds `GH_TOKEN` and does every push, PR, label and comment.

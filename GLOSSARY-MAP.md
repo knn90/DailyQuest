@@ -3,7 +3,7 @@
 ## Contexts
 
 - [DailyQuest](./GLOSSARY.md): the daily-checklist product: tasks, schedules, the Today screen
-- [AFK Loop](./.sandcastle/GLOSSARY.md): the Sandcastle loop that works `ready-for-agent` issues in a macOS VM Sandbox
+- [AFK Loop](./.sandcastle/afk-loop/GLOSSARY.md): the Sandcastle loop that works `ready-for-agent` issues in a macOS VM Sandbox
 
 ## Relationships
 

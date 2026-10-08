@@ -3,12 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit",
-    "test": "tsx --test loop.config.test.ts loop/*.test.ts",
-    "build-image": "tsx setup-image.ts"
+    "typecheck": "tsc --noEmit && npm --prefix afk-loop run typecheck",
+    "test": "tsx --test loop.config.test.ts afk-loop/loop/*.test.ts"
   },
   "dependencies": {
-    "@ai-hero/sandcastle": "0.12.0"
+    "afk-loop": "file:afk-loop"
   },
   "devDependencies": {
     "@types/node": "^22",

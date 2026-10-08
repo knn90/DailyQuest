@@ -25,7 +25,7 @@ describe("the skills the prompts name", () => {
 // MARK: - Helpers
 
 const platform: Platform = { name: "web", folder: "web", standards: "docs/standards-web.md", agentBuildHint: "run `make web`", verified: "", steps: async () => [] };
-const project = { repo: "knn90/DailyQuest", platforms: [platform], image: {} };
+const project = { repo: "acme/Habitat", platforms: [platform], image: {} };
 const issue: Issue = { number: 7, title: "Fix streak", body: "Body", labels: [], openBlockers: 0 };
 const branch = "issue/7-fix-streak";
 const base = "abc123";

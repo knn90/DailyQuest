@@ -1,13 +1,13 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname, relative } from "node:path";
 import type { SandboxExec, TestRunner } from "./afk-loop.js";
-import { branchFileName, configDir, repoRoot } from "./host.js";
+import { branchFileName, type Host } from "./host.js";
 import type { Platform } from "./platforms.js";
 import { failedStepsSummary, type StepOutput } from "./test-log.js";
 
 const timeoutMs = 30 * 60 * 1000;
 
-function rawLogFile(branch: string): string {
+function rawLogFile({ configDir }: Host, branch: string): string {
   return `${configDir}logs/${branchFileName(branch)}-test-run.log`;
 }
 
@@ -29,9 +29,9 @@ export async function runSteps(
   return failures.length > 0 ? { passed: false, log: failedStepsSummary(failures) } : { passed: true, log: "" };
 }
 
-export const routedTestRun: TestRunner = {
+export const routedTestRun = (host: Host): TestRunner => ({
   async run(sandbox, branch, platforms) {
-    const rawLog = rawLogFile(branch);
+    const rawLog = rawLogFile(host, branch);
     mkdirSync(dirname(rawLog), { recursive: true });
     console.log(`Test run (${platforms.map((platform) => platform.name).join(", ")}) on ${branch}, log: ${rawLog}`);
     appendFileSync(rawLog, `\n##### Test run ${new Date().toISOString()}\n`);
@@ -39,6 +39,6 @@ export const routedTestRun: TestRunner = {
   },
 
   rawLogPath(branch) {
-    return relative(repoRoot, rawLogFile(branch));
+    return relative(host.repoRoot, rawLogFile(host, branch));
   },
-};
+});

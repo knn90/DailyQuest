@@ -1,5 +1,5 @@
 import { issueNumberOf, type Issue, type LinkedIssue, type RevisionPullRequest, type Tracker } from "./afk-loop.js";
-import { check, gh, hostGitWithGitHub, lines, repoUrl } from "./host.js";
+import { check, gh, lines, repoUrl, type Host } from "./host.js";
 import type { Loop } from "./loop-config.js";
 import { readyForAgent } from "./loop-rules.js";
 import { hasWriteAccess, isLoopComment, openReviewComments, revisionNumber, type AuthoredComment } from "./review-comments.js";
@@ -140,7 +140,7 @@ async function waitWhile(pending: string, read: () => string): Promise<string> {
   }
 }
 
-export function githubTracker({ repo, baseBranch }: Loop): Tracker {
+export function githubTracker({ repo, baseBranch }: Loop, host: Host): Tracker {
   return {
     async backlog() {
       return { issues: openIssues(repo, `&labels=${readyForAgent}`), issuesWithOpenPullRequest: issuesWithOpenPullRequest(repo), pushedBranches: pushedBranches(repo) };
@@ -175,7 +175,7 @@ export function githubTracker({ repo, baseBranch }: Loop): Tracker {
     },
 
     async pushBranch(branch) {
-      hostGitWithGitHub("push", repoUrl(repo), `refs/heads/${branch}:refs/heads/${branch}`);
+      host.gitWithGitHub("push", repoUrl(repo), `refs/heads/${branch}:refs/heads/${branch}`);
     },
 
     async openPullRequest({ branch, title, body, label }) {

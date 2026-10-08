@@ -4,7 +4,7 @@ import { linkedIssueBlock, linkedIssueCharLimit, linkedIssueLimit, linkedIssueNu
 
 describe("linkedIssueNumbers", () => {
   test("finds issues named by number and by URL", () => {
-    const body = "Start from [the ticket](https://github.com/knn90/DailyQuest/issues/224), see also #212.";
+    const body = "Start from [the ticket](https://github.com/acme/Habitat/issues/224), see also #212.";
 
     const numbers = linkedIssueNumbers({ number: 230, body });
 
