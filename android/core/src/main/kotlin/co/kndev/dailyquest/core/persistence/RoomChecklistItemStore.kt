@@ -94,12 +94,14 @@ class RoomChecklistItemStore private constructor(
      * The days [checklistItem] was completed, from the day it was created in [zone] through [upTo] inclusive.
      * Today and the Widget both read through here so their Completion sets, and the Streaks from them, can't drift.
      */
-    fun completedDays(checklistItem: ChecklistItem, upTo: LocalDate, zone: ZoneId): Flow<Set<LocalDate>> =
-        fetchCompletions(
+    fun completedDays(checklistItem: ChecklistItem, upTo: LocalDate, zone: ZoneId): Flow<Set<LocalDate>> {
+        val window = completionWindow(checklistItem.createdAt, upTo, zone)
+        return fetchCompletions(
             checklistItemId = checklistItem.id,
-            from = createdDay(checklistItem.createdAt, zone),
-            to = upTo.plusDays(1),
+            from = window.start,
+            to = window.endInclusive.plusDays(1),
         ).map { completions -> completions.map { it.day }.toSet() }
+    }
 
     /** The Task's Completions from [from] inclusive to [to] exclusive, oldest first. */
     fun fetchCompletions(checklistItemId: UUID, from: LocalDate, to: LocalDate): Flow<List<ChecklistItemCompletion>> =
@@ -112,10 +114,10 @@ class RoomChecklistItemStore private constructor(
     fun allChecklistItemsWithCompletedDays(asOf: LocalDate, zone: ZoneId): Flow<List<ChecklistItemWithCompletedDays>> =
         dao.activeChecklistItemsWithCompletions().map { locals ->
             locals.map { local ->
-                val from = createdDay(local.checklistItem.createdAt, zone)
+                val window = completionWindow(local.checklistItem.createdAt, asOf, zone)
                 ChecklistItemWithCompletedDays(
                     checklistItem = local.checklistItem.toDomain(),
-                    completedDays = local.completions.map { it.day }.filter { it in from..asOf }.toSet(),
+                    completedDays = local.completions.map { it.day }.filter { it in window }.toSet(),
                 )
             }
         }
@@ -125,8 +127,10 @@ class RoomChecklistItemStore private constructor(
         allChecklistItemsWithCompletedDays(asOf = activeOn, zone = zone)
             .map { entries -> entries.filter { it.checklistItem.schedule.isScheduled(on = activeOn) } }
 
-    // LocalDate.ofInstant needs API 34; min SDK is 26.
-    private fun createdDay(createdAt: Instant, zone: ZoneId): LocalDate = createdAt.atZone(zone).toLocalDate()
+    /** The days a Task's Completions count on: the day it was created in [zone] through [upTo] inclusive. */
+    private fun completionWindow(createdAt: Instant, upTo: LocalDate, zone: ZoneId): ClosedRange<LocalDate> =
+        // LocalDate.ofInstant needs API 34; min SDK is 26.
+        createdAt.atZone(zone).toLocalDate()..upTo
 
     private fun requireFound(rowsChanged: Int) {
         if (rowsChanged == 0) throw StoreError.ChecklistItemNotFound
