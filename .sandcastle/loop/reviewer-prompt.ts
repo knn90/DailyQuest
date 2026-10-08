@@ -1,5 +1,5 @@
 import type { Issue } from "./afk-loop.js";
-import { repo } from "./host.js";
+import { loop } from "./host.js";
 import { changesNoPlatform } from "./platforms.js";
 import { sandboxLimits, doneTail, hostFeedbackBlock, issueBlock, lastBlock, glossaryRule } from "./prompt-parts.js";
 
@@ -36,7 +36,7 @@ export function reviewerPrompt({ issue, branch, base, standards, feedback }: Rev
   - End your reply with \`<open-findings>N</open-findings>\`, N being the number of open findings, 0 when there are none.`;
   const done = feedback ? "every failure in <host-feedback> is fixed" : "every finding is fixed or answered";
 
-  return `You are the Reviewer for issue #${issue.number} of ${repo}, working on branch \`${branch}\`. The Implementer's work on it passed the Test run.
+  return `You are the Reviewer for issue #${issue.number} of ${loop.repo}, working on branch \`${branch}\`. The Implementer's work on it passed the Test run.
 
 ${issueBlock(issue)}
 

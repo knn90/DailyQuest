@@ -1,9 +1,8 @@
-import { check, checkTart, gh, hostGit, loadHostEnv, repo } from "./loop/host.js";
+import { check, checkTart, gh, hostGit, loadHostEnv, loop } from "./loop/host.js";
 import { openSandbox } from "./loop/sandcastle-agents.js";
 import { routedTestRun } from "./loop/test-run.js";
 
 const branch = "sandcastle/smoke";
-const vm = "dailyquest-smoke";
 const subject = "[#0] - Smoke commit";
 
 function deleteSmokeBranch() {
@@ -12,13 +11,13 @@ function deleteSmokeBranch() {
 
 loadHostEnv();
 
-const issue = gh("issue", "view", "171", "-R", repo, "--json", "number,title", "-q", '"#\\(.number) \\(.title)"').trim();
+const issue = gh("issue", "view", String(loop.smokeIssue), "-R", loop.repo, "--json", "number,title", "-q", '"#\\(.number) \\(.title)"').trim();
 console.log(`Host gh: ${issue}`);
 
 checkTart();
 deleteSmokeBranch();
-const base = hostGit("rev-parse", "origin/main").trim();
-const sandbox = await openSandbox(vm, branch, "smoke");
+const base = hostGit("rev-parse", `origin/${loop.baseBranch}`).trim();
+const sandbox = await openSandbox(loop, loop.vms.smoke, branch, "smoke");
 
 try {
   const ghAuth = await sandbox.exec("gh auth status");

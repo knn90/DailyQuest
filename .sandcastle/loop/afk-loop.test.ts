@@ -600,10 +600,24 @@ describe("runAfkLoop, Revision", () => {
     const outcomes = await sut.run();
 
     assert.deepEqual(outcomes, [
-      { issue: 7, kind: "revision-handoff", pullRequest: 21, reason: "merge-conflict", files: ["Sources/Streak.swift"] },
+      { issue: 7, kind: "revision-handoff", pullRequest: 21, reason: "merge-conflict", baseBranch: "main", files: ["Sources/Streak.swift"] },
     ]);
     assert.deepEqual(calls, [`start revision ${branch}`, "comment on #21", "relabel #21: -ready-for-agent +ready-for-human"]);
     assert.match(tracker.comments[0] ?? "", /merging `main` into the branch conflicts[\s\S]*Sources\/Streak\.swift[\s\S]*Nothing was pushed/);
+  });
+
+  test("a merge conflict names the configured base branch", async () => {
+    const { sut, tracker } = makeSUT({
+      issues: [],
+      baseBranch: "develop",
+      revisionPullRequests: [pullRequest(21, 7)],
+      reviewComments: { 21: [thread("T1")] },
+      revisions: { 21: { start: { kind: "merge-conflict", files: ["Sources/Streak.swift"] } } },
+    });
+
+    await sut.run();
+
+    assert.match(tracker.comments[0] ?? "", /merging `develop` into the branch conflicts/);
   });
 
   test("hand work on the local branch is never overwritten: the PR is skipped with a comment", async () => {
@@ -986,13 +1000,21 @@ describe("runAfkLoop, auto-merge", () => {
     assert.deepEqual(agents.startedIssues, [1]);
   });
 
+  test("on: a PR that conflicts with the configured base branch names it", async () => {
+    const { sut, tracker } = makeSUT({ issues: [issue(1)], autoMerge: true, mergeConflicts: true, baseBranch: "develop" });
+
+    await sut.run();
+
+    assert.match(tracker.comments[0] ?? "", /^Handed off to a human: the PR is green but no longer merges cleanly into `develop`/);
+  });
+
   test("on: a PR that conflicts with main is a Handoff, left open with a comment, and the run stops", async () => {
     const { sut, agents, tracker, calls } = makeSUT({ issues: [issue(1), issue(2)], autoMerge: true, mergeConflicts: true });
     const branch = "issue/1-issue-1";
 
     const outcomes = await sut.run();
 
-    assert.deepEqual(outcomes, [{ issue: 1, kind: "handoff", branch, pullRequest: `https://pr/${branch}`, reason: "merge-conflict" }]);
+    assert.deepEqual(outcomes, [{ issue: 1, kind: "handoff", branch, pullRequest: `https://pr/${branch}`, reason: "merge-conflict", baseBranch: "main" }]);
     assert.equal(tracker.pullRequests[0]?.label, "ready-for-human");
     assert.equal(calls.at(-2), "relabel #1: -ready-for-agent +ready-for-human");
     assert.match(tracker.comments[0] ?? "", /^Handed off to a human: the PR is green but no longer merges cleanly into `main`[\s\S]*PR: https:\/\/pr\/issue\/1-issue-1$/);
@@ -1068,6 +1090,7 @@ interface Fixture {
   autoMerge?: boolean;
   mergeConflicts?: boolean;
   linkedIssues?: LinkedIssue[];
+  baseBranch?: string;
 }
 
 interface RevisionFixture {
@@ -1091,7 +1114,7 @@ function makeSUT(fixture: Fixture) {
   const tracker = new SpyTracker(fixture, calls);
   const agents = new SpyAgents(fixture, calls);
   const testRunner = new SpyTestRunner(fixture.testRunResults ?? [], calls);
-  const sut = { run: (cap?: number) => runAfkLoop({ tracker, agents, testRunner, cap, autoMerge: fixture.autoMerge }) };
+  const sut = { run: (cap?: number) => runAfkLoop({ tracker, agents, testRunner, cap, autoMerge: fixture.autoMerge, baseBranch: fixture.baseBranch ?? "main" }) };
   return { sut, tracker, agents, testRunner, calls };
 }
 

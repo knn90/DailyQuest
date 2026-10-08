@@ -4,6 +4,8 @@ Tooling for the AFK loop (#169). Vocabulary: [`GLOSSARY.md`](GLOSSARY.md). Decis
 
 Node lives here only; the repo root has no `package.json`.
 
+DailyQuest's own details live in [`loop.config.ts`](loop.config.ts): its name, repo, base image and Smoke issue. Every VM name comes from `name` (`<name>-base`, `<name>-issue-<n>`, `<name>-smoke`), and Leftover deletion touches only that project's issue VMs. `model` and `baseBranch` (`main`) are loop defaults the config may override.
+
 ## Setup
 
 Needs Node 22+, an Apple Silicon Mac and [Tart](https://tart.run) (`brew install cirruslabs/cli/tart`, or the release tarball with `tart` on `PATH` or at `~/.local/bin/tart`).
@@ -17,7 +19,7 @@ npm --prefix .sandcastle run build-image
 
 Fill both env files from the comments in each. `.env` is the Sandbox's env (Sandcastle injects every key in it); `host.env` stays on the Host.
 
-`build-image` runs `setup-image.ts`: it clones the Cirrus Labs macOS + Xcode 26.4 image (a 68 GB pull the first time, 86 GB on disk) into the base VM `dailyquest-base`, upgrades Claude Code, installs the skills plugin, runs one Test run to warm the caches, and shuts the VM down. Rebuild after changing `setup-image.ts` or updating Xcode.
+`build-image` runs `setup-image.ts`: it clones the config's image (DailyQuest's Cirrus Labs macOS + Xcode image is a 68 GB pull the first time, 86 GB on disk) into the base VM `dailyquest-base`, sizes it, upgrades Claude Code, installs the skills plugin, runs the config's provision steps, runs one Test run to warm the caches, and shuts the VM down. Rebuild after changing `setup-image.ts` or the config's image, or updating Xcode.
 
 The warm-up Test run covers Gradle once `android/gradlew` exists: it fills the Gradle caches and has the Android Gradle plugin install the SDK 37 platform. Without that file the Gradle part is skipped; rebuild when it first lands on `main`.
 

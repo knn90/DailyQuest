@@ -1,15 +1,14 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { baseVm, check, hostGit } from "./loop/host.js";
+import { check, hostGit, loop } from "./loop/host.js";
 import { boot, copyIn, deleteVm, guestExec, guestRepo, quote, repoExec, shutDown, tart } from "./loop/tart.js";
 import { androidRoot, gradleWrapper } from "./loop/gradle-test-run.js";
 import { allPlatforms, type Platform } from "./loop/platforms.js";
 import { routedTestRun } from "./loop/test-run.js";
 
-const cirrusImage = "ghcr.io/cirruslabs/macos-tahoe-xcode:26.4";
-const cpus = "6";
-const memoryMb = "8192";
+const { image } = loop;
+const baseVm = loop.vms.base;
 const guestBundle = "/tmp/repo.bundle";
 const minClaudeCodePatch = 280;
 const provision = [
@@ -17,7 +16,7 @@ const provision = [
   `claude --version | awk -F. '{ print; if ($1 < 2 || ($1 == 2 && $2 == 1 && $3 < ${minClaudeCodePatch})) exit 1 }'`,
   "claude plugin marketplace add mattpocock/skills",
   "claude plugin install mattpocock-skills@mattpocock",
-  "xcodebuild -version",
+  ...image.provision,
   "! gh auth status",
 ];
 
@@ -28,7 +27,7 @@ async function guest(script: string) {
 }
 
 async function copyRepoIn() {
-  const bundleDir = mkdtempSync(join(tmpdir(), "dailyquest-bundle-"));
+  const bundleDir = mkdtempSync(join(tmpdir(), `${loop.name}-bundle-`));
   try {
     hostGit("bundle", "create", "--quiet", `${bundleDir}/repo.bundle`, "HEAD");
     await copyIn(baseVm, `${bundleDir}/repo.bundle`, guestBundle);
@@ -39,10 +38,10 @@ async function copyRepoIn() {
 }
 
 deleteVm(baseVm);
-console.log(`Cloning ${cirrusImage} (first time: a 68 GB pull)`);
-tart("clone", cirrusImage, baseVm);
+console.log(`Cloning ${image.source}`);
+tart("clone", image.source, baseVm);
 try {
-  tart("set", baseVm, "--cpu", cpus, "--memory", memoryMb);
+  tart("set", baseVm, "--cpu", String(image.cpus), "--memory", String(image.memoryMb));
   await boot(baseVm);
   for (const step of provision) await guest(step);
 

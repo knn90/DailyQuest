@@ -1,5 +1,5 @@
 import type { Issue, NumberedComment } from "./afk-loop.js";
-import { repo } from "./host.js";
+import { loop } from "./host.js";
 import { completionSignal, glossaryRule, hostFeedbackBlock, issueBlock, revisionSandboxLimits, standardsByFolder } from "./prompt-parts.js";
 import { repliesTemplate } from "./revision-replies.js";
 
@@ -27,7 +27,7 @@ export function revisionPrompt({ issue, pullRequest, branch, base, comments, fee
     ? "\n- Your earlier runs of this Revision already committed on this branch. A comment that no longer applies because one of those commits fixed it keeps `fixed`."
     : "";
 
-  return `You are the Implementer revising PR #${pullRequest} for issue #${issue.number} of ${repo}, on branch \`${branch}\`. The maintainer reviewed the PR; their open comments follow the issue.
+  return `You are the Implementer revising PR #${pullRequest} for issue #${issue.number} of ${loop.repo}, on branch \`${branch}\`. The maintainer reviewed the PR; their open comments follow the issue.
 
 ${issueBlock(issue)}
 

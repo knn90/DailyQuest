@@ -50,7 +50,7 @@ export async function revise(pullRequest: RevisionPullRequest, loop: AfkLoopOpti
     return { issue, kind: "local-branch", branch };
   }
   if (start.kind === "merge-conflict") {
-    return handOff({ issue, kind: "revision-handoff", pullRequest: number, reason: "merge-conflict", files: start.files }, returnToMaintainer);
+    return handOff({ issue, kind: "revision-handoff", pullRequest: number, reason: "merge-conflict", baseBranch: loop.baseBranch, files: start.files }, returnToMaintainer);
   }
 
   const pass = await runPass(branch, comments, start.session, loop);
@@ -164,7 +164,7 @@ async function handOff(handoff: RevisionHandoffOutcome, returnToMaintainer: (bod
 export function describeRevisionHandoff(handoff: RevisionHandoffOutcome): { why: string; details: string } {
   switch (handoff.reason) {
     case "merge-conflict":
-      return { why: "merging `main` into the branch conflicts", details: `Conflicting files:\n\n${fenced(handoff.files.join("\n"))}` };
+      return { why: `merging \`${handoff.baseBranch}\` into the branch conflicts`, details: `Conflicting files:\n\n${fenced(handoff.files.join("\n"))}` };
     case "attempt-budget":
       return { why: budgetSpentWhy, details: lastAttemptDetails(handoff.log, handoff.rawLog) };
   }

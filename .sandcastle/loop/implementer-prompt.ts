@@ -1,11 +1,11 @@
 import type { Issue } from "./afk-loop.js";
-import { repo } from "./host.js";
+import { loop } from "./host.js";
 import { sandboxLimits, doneTail, hostFeedbackBlock, issueBlock, standardsByFolder, glossaryRule } from "./prompt-parts.js";
 
 export function implementerPrompt(issue: Issue, branch: string, feedback?: string): string {
   const feedbackDone = feedback ? ", every failure in <host-feedback> is fixed" : "";
 
-  return `You are the Implementer for issue #${issue.number} of ${repo}, working on branch \`${branch}\`.
+  return `You are the Implementer for issue #${issue.number} of ${loop.repo}, working on branch \`${branch}\`.
 
 ${issueBlock(issue)}${hostFeedbackBlock(feedback)}
 
