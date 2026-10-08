@@ -1,6 +1,7 @@
 package co.kndev.dailyquest
 
 import co.kndev.dailyquest.core.domain.ChecklistItem
+import co.kndev.dailyquest.core.domain.ChecklistItemCompletion
 import co.kndev.dailyquest.core.domain.Schedule
 import co.kndev.dailyquest.core.persistence.RoomChecklistItemStore
 import dagger.Binds
@@ -16,10 +17,9 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.first
 
 /**
- * Seeds a demo Task so Today shows realistic data during development. Debug builds only.
+ * Seeds a demo Task with its Completion history so Today shows realistic data during development. Debug builds only.
  *
  * Keyed on a fixed id, so it inserts once and never duplicates or disturbs real Tasks on later launches.
- * Its 100 days of Completions land with the Completions slice.
  */
 internal class DebugSeed @Inject constructor(
     private val store: RoomChecklistItemStore,
@@ -39,6 +39,13 @@ internal class DebugSeed @Inject constructor(
                 createdAt = today.minusDays(120).atStartOfDay(zone).toInstant(),
             ),
         )
+
+        // Complete most of the last 100 days: the recent stretch unbroken for a healthy current Streak, an
+        // occasional older day dropped for texture.
+        for (offset in 0L..100L) {
+            if (offset > 11 && offset % 9 == 0L) continue
+            store.insertCompletion(ChecklistItemCompletion(checklistItemId = demoChecklistItemId, day = today.minusDays(offset)))
+        }
     }
 
     private companion object {

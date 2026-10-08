@@ -25,6 +25,19 @@ class DebugSeedTests {
     }
 
     @Test
+    fun `seeding completes the last 100 days, today's unbroken stretch included, skipping an occasional older day`() = runTest {
+        val store = RoomChecklistItemStore.inMemory(queryContext = Dispatchers.IO)
+        val sut = makeSUT(store)
+
+        sut.run()
+
+        val completedDays = store.allChecklistItemsWithCompletedDays(asOf = day(0), zone = ZoneOffset.UTC).first()
+            .single().completedDays
+        val skipped = (18L..99L step 9).map { day(-it) }.toSet()
+        assertEquals((0L..100L).map { day(-it) }.toSet() - skipped, completedDays)
+    }
+
+    @Test
     fun `seeding again inserts nothing more`() = runTest {
         val store = RoomChecklistItemStore.inMemory(queryContext = Dispatchers.IO)
         makeSUT(store).run()
