@@ -1,7 +1,8 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { check, hostGit, loop } from "./loop/host.js";
+import loop from "./loop.config.js";
+import { check, hostGit } from "./loop/host.js";
 import { boot, copyIn, deleteVm, guestExec, guestRepo, quote, repoExec, shutDown, tart } from "./loop/tart.js";
 import { androidRoot, gradleWrapper } from "./loop/gradle-test-run.js";
 import { allPlatforms, type Platform } from "./loop/platforms.js";

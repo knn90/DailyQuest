@@ -1,9 +1,9 @@
 import type { Issue } from "./afk-loop.js";
-import { loop } from "./host.js";
 import { changesNoPlatform } from "./platforms.js";
 import { sandboxLimits, doneTail, hostFeedbackBlock, issueBlock, lastBlock, glossaryRule } from "./prompt-parts.js";
 
 export interface ReviewBrief {
+  readonly repo: string;
   readonly issue: Issue;
   readonly branch: string;
   readonly base: string;
@@ -22,7 +22,7 @@ export function unfixedFindings(reply: string): string | undefined {
 
 const noStandards = `None apply: this branch ${changesNoPlatform}.`;
 
-export function reviewerPrompt({ issue, branch, base, standards, feedback }: ReviewBrief): string {
+export function reviewerPrompt({ repo, issue, branch, base, standards, feedback }: ReviewBrief): string {
   const task = feedback
     ? `- Your review of this branch is done and its fixes are committed (\`git log ${base}..HEAD\`). Fix only what <host-feedback> reports.`
     : `- Invoke the \`mattpocock-skills:code-review\` skill with the Skill tool. Its inputs are all here:
@@ -36,7 +36,7 @@ export function reviewerPrompt({ issue, branch, base, standards, feedback }: Rev
   - End your reply with \`<open-findings>N</open-findings>\`, N being the number of open findings, 0 when there are none.`;
   const done = feedback ? "every failure in <host-feedback> is fixed" : "every finding is fixed or answered";
 
-  return `You are the Reviewer for issue #${issue.number} of ${loop.repo}, working on branch \`${branch}\`. The Implementer's work on it passed the Test run.
+  return `You are the Reviewer for issue #${issue.number} of ${repo}, working on branch \`${branch}\`. The Implementer's work on it passed the Test run.
 
 ${issueBlock(issue)}
 

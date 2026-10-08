@@ -1,5 +1,6 @@
-import { check, checkTart, gh, hostGit, loadHostEnv, loop } from "./loop/host.js";
-import { openSandbox } from "./loop/sandcastle-agents.js";
+import loop from "./loop.config.js";
+import { check, checkTart, gh, hostGit, loadHostEnv } from "./loop/host.js";
+import { openSandbox, remoteBase } from "./loop/sandcastle-agents.js";
 import { routedTestRun } from "./loop/test-run.js";
 
 const branch = "sandcastle/smoke";
@@ -14,9 +15,9 @@ loadHostEnv();
 const issue = gh("issue", "view", String(loop.smokeIssue), "-R", loop.repo, "--json", "number,title", "-q", '"#\\(.number) \\(.title)"').trim();
 console.log(`Host gh: ${issue}`);
 
-checkTart();
+checkTart(loop);
 deleteSmokeBranch();
-const base = hostGit("rev-parse", `origin/${loop.baseBranch}`).trim();
+const base = hostGit("rev-parse", remoteBase(loop)).trim();
 const sandbox = await openSandbox(loop, loop.vms.smoke, branch, "smoke");
 
 try {

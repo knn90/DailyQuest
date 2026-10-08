@@ -2,11 +2,9 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
-import loop from "../loop.config.js";
-import { leftoverVms } from "./loop-config.js";
+import { leftoverVms, type Loop } from "./loop-config.js";
 import { deleteVm, tartBin, vmNames } from "./tart.js";
 
-export { loop };
 export const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 export const configDir = fileURLToPath(new URL("..", import.meta.url));
 
@@ -35,12 +33,12 @@ export function loadHostEnv() {
   check(!!process.env.GH_TOKEN, "GH_TOKEN empty in .sandcastle/host.env");
 }
 
-export function checkTart() {
+export function checkTart(loop: Loop) {
   check(succeeds(tartBin, ["--version"]), "Tart isn't installed (see .sandcastle/README.md)");
   check(vmNames().includes(loop.vms.base), `base VM ${loop.vms.base} missing (npm --prefix .sandcastle run build-image)`);
 }
 
-export function deleteLeftoverVms() {
+export function deleteLeftoverVms(loop: Loop) {
   for (const vm of leftoverVms(loop, vmNames())) deleteVm(vm);
 }
 

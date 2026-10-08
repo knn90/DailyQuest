@@ -60,7 +60,7 @@ function platformsChangedBetween(base: string, head: string): Platform[] {
   return changed.filter((platform) => platform !== "android" || succeeds("cat-file", "-e", `${head}:${gradleWrapper}`));
 }
 
-function mergeBase(issueNumber: number, branch: string, baseBranch: string, base: string): { conflicts: string[] } {
+function mergeBaseBranch(issueNumber: number, branch: string, baseBranch: string, base: string): { conflicts: string[] } {
   const head = commitAt(`refs/heads/${branch}`);
   if (succeeds("merge-base", "--is-ancestor", base, head)) return { conflicts: [] };
   let tree: string;
@@ -83,7 +83,7 @@ interface AgentSandbox extends Omit<Session, "inspect"> {
   remove(): Promise<void>;
 }
 
-function remoteBase({ baseBranch }: Loop): string {
+export function remoteBase({ baseBranch }: Loop): string {
   return `refs/remotes/origin/${baseBranch}`;
 }
 
@@ -204,16 +204,16 @@ export function sandcastleAgents(loop: Loop): Agents {
       return {
         exec: sandbox.exec,
         async implement(feedback) {
-          await runAgent("Implementer", implementerPrompt(issue, branch, feedback));
+          await runAgent("Implementer", implementerPrompt(loop.repo, issue, branch, feedback));
         },
         async review(feedback) {
           const changed = platformsChangedBetween(base, `refs/heads/${branch}`);
           const standards = changed.map((platform) => hostGit("show", `${base}:${platformRules[platform].standards}`).trim());
-          const run = await runAgent("Reviewer", reviewerPrompt({ issue, branch, base, standards, feedback }));
+          const run = await runAgent("Reviewer", reviewerPrompt({ repo: loop.repo, issue, branch, base, standards, feedback }));
           return { log: run.log, openFindings: hasOpenFindings(run.output), unfixedFindings: unfixedFindings(run.output) };
         },
         async draft(testRun) {
-          const run = await sandbox.runAgentKeepingHead("Drafter", logName("Drafter"), drafterPrompt({ issue, branch, base, testRun }));
+          const run = await sandbox.runAgentKeepingHead("Drafter", logName("Drafter"), drafterPrompt({ repo: loop.repo, issue, branch, base, testRun }));
           return pullRequestDraft(run.output);
         },
         inspect: () => sandbox.inspect(base),
@@ -242,7 +242,7 @@ export function sandcastleAgents(loop: Loop): Agents {
       hostGit("update-ref", local, pushed);
       clearRunMarker(branch);
 
-      const { conflicts } = mergeBase(issue.number, branch, loop.baseBranch, base);
+      const { conflicts } = mergeBaseBranch(issue.number, branch, loop.baseBranch, base);
       if (conflicts.length > 0) return { kind: "merge-conflict", files: conflicts };
 
       const sandbox = await openSandbox(loop, loop.vms.issue(issue.number), branch, `#${issue.number}`);
@@ -256,7 +256,7 @@ export function sandcastleAgents(loop: Loop): Agents {
           close: sandbox.close,
           async revise(feedback) {
             runs += 1;
-            const prompt = revisionPrompt({ issue, pullRequest: pullRequest.number, branch, base, comments, feedback });
+            const prompt = revisionPrompt({ repo: loop.repo, issue, pullRequest: pullRequest.number, branch, base, comments, feedback });
             return sandbox.runAgent("Implementer", logName(runs), prompt);
           },
           inspect: () => sandbox.inspect(base, pushed),

@@ -1,9 +1,9 @@
 import type { Issue, NumberedComment } from "./afk-loop.js";
-import { loop } from "./host.js";
 import { completionSignal, glossaryRule, hostFeedbackBlock, issueBlock, revisionSandboxLimits, standardsByFolder } from "./prompt-parts.js";
 import { repliesTemplate } from "./revision-replies.js";
 
 export interface RevisionBrief {
+  readonly repo: string;
   readonly issue: Issue;
   readonly pullRequest: number;
   readonly branch: string;
@@ -20,14 +20,14 @@ function commentBlock(comment: NumberedComment): string {
   return `<comment id="${comment.id}"${place}>\n${hunk}${said.join("\n")}\n</comment>`;
 }
 
-export function revisionPrompt({ issue, pullRequest, branch, base, comments, feedback }: RevisionBrief): string {
+export function revisionPrompt({ repo, issue, pullRequest, branch, base, comments, feedback }: RevisionBrief): string {
   const feedbackDone = feedback ? ", every failure in <host-feedback> is fixed" : "";
   const ids = comments.map((comment) => comment.id).join(", ");
   const earlierRuns = feedback
     ? "\n- Your earlier runs of this Revision already committed on this branch. A comment that no longer applies because one of those commits fixed it keeps `fixed`."
     : "";
 
-  return `You are the Implementer revising PR #${pullRequest} for issue #${issue.number} of ${loop.repo}, on branch \`${branch}\`. The maintainer reviewed the PR; their open comments follow the issue.
+  return `You are the Implementer revising PR #${pullRequest} for issue #${issue.number} of ${repo}, on branch \`${branch}\`. The maintainer reviewed the PR; their open comments follow the issue.
 
 ${issueBlock(issue)}
 

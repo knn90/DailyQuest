@@ -88,6 +88,6 @@ function makeSUT() {
   const issue: Issue = { number: 7, title: "Fix streak", body: "Body", labels: [], openBlockers: 0 };
   return {
     pullRequestDraft,
-    prompt: () => drafterPrompt({ issue, branch: "issue/7-fix-streak", base: "abc123", testRun: "Verified: the Test run passed." }),
+    prompt: () => drafterPrompt({ repo: "knn90/DailyQuest", issue, branch: "issue/7-fix-streak", base: "abc123", testRun: "Verified: the Test run passed." }),
   };
 }

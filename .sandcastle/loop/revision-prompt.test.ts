@@ -187,6 +187,6 @@ function makeSUT() {
   ];
   return {
     prompt: (feedback?: string) =>
-      revisionPrompt({ issue, pullRequest: 21, branch: "issue/7-fix-streak", base: "abc123", comments, feedback }),
+      revisionPrompt({ repo: "knn90/DailyQuest", issue, pullRequest: 21, branch: "issue/7-fix-streak", base: "abc123", comments, feedback }),
   };
 }

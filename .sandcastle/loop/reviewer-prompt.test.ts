@@ -200,6 +200,6 @@ function makeSUT(standards = ["Prefer value types."]) {
     hasOpenFindings,
     unfixedFindings,
     prompt: (feedback?: string) =>
-      reviewerPrompt({ issue, branch: "issue/7-fix-streak", base: "abc123", standards, feedback }),
+      reviewerPrompt({ repo: "knn90/DailyQuest", issue, branch: "issue/7-fix-streak", base: "abc123", standards, feedback }),
   };
 }

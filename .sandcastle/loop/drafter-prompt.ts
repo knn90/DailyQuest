@@ -1,8 +1,8 @@
 import type { Issue } from "./afk-loop.js";
-import { loop } from "./host.js";
 import { completionSignal, glossaryRule, issueBlock, lastBlock } from "./prompt-parts.js";
 
 export interface DraftBrief {
+  readonly repo: string;
   readonly issue: Issue;
   readonly branch: string;
   readonly base: string;
@@ -13,8 +13,8 @@ export function pullRequestDraft(reply: string): string | undefined {
   return lastBlock(reply, "pr-body");
 }
 
-export function drafterPrompt({ issue, branch, base, testRun }: DraftBrief): string {
-  return `You are the Drafter for issue #${issue.number} of ${loop.repo}, working on branch \`${branch}\`. The Implementer's and the Reviewer's work on it is committed and passed the Test run.
+export function drafterPrompt({ repo, issue, branch, base, testRun }: DraftBrief): string {
+  return `You are the Drafter for issue #${issue.number} of ${repo}, working on branch \`${branch}\`. The Implementer's and the Reviewer's work on it is committed and passed the Test run.
 
 ${issueBlock(issue)}
 

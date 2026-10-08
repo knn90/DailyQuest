@@ -74,6 +74,6 @@ describe("implementerPrompt", () => {
 function makeSUT() {
   const issue: Issue = { number: 7, title: "Fix streak", body: "Body", labels: [], openBlockers: 0 };
   return {
-    prompt: (feedback?: string, linkedIssues?: LinkedIssue[]) => implementerPrompt({ ...issue, linkedIssues }, "issue/7-fix-streak", feedback),
+    prompt: (feedback?: string, linkedIssues?: LinkedIssue[]) => implementerPrompt("knn90/DailyQuest", { ...issue, linkedIssues }, "issue/7-fix-streak", feedback),
   };
 }
