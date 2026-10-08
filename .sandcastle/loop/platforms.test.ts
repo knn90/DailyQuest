@@ -1,61 +1,108 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { platformsChanged, verifiedLine } from "./platforms.js";
+import type { SandboxExec } from "./afk-loop.js";
+import { platformsChanged, platformsPresent, presentInSandbox, verifiedLine, type Platform } from "./platforms.js";
 
 describe("platformsChanged", () => {
-  test("a path under ios/ routes to iOS", () => {
+  test("a path under a platform's folder routes to that platform", async () => {
     const sut = makeSUT();
 
-    const platforms = sut.platformsChanged(["ios/Features/Today/Sources/Today/TodayView.swift", "README.md"]);
+    const platforms = await sut.platformsChanged(["web/src/app.ts", "README.md"]);
 
-    assert.deepEqual(platforms, ["ios"]);
+    assert.deepEqual(platforms, [web]);
   });
 
-  test("a path under android/ routes to Android", () => {
-    const sut = makeSUT();
+  test("paths under several folders route to each, in the config's order", async () => {
+    const sut = makeSUT(["server/go.mod"]);
 
-    const platforms = sut.platformsChanged(["android/app/build.gradle.kts"]);
+    const platforms = await sut.platformsChanged(["server/main.go", "web/src/app.ts"]);
 
-    assert.deepEqual(platforms, ["android"]);
+    assert.deepEqual(platforms, [web, server]);
   });
 
-  test("paths under both route to both, iOS first", () => {
+  test("paths under no platform's folder route to none", async () => {
     const sut = makeSUT();
 
-    const platforms = sut.platformsChanged(["android/core/Streak.kt", "ios/Packages/Core/Streak.swift"]);
-
-    assert.deepEqual(platforms, ["ios", "android"]);
-  });
-
-  test("docs and loop tooling route to neither", () => {
-    const sut = makeSUT();
-
-    const platforms = sut.platformsChanged(["docs/agents/coding-standards-android.md", ".sandcastle/afk.ts", "iosevka.txt", "PRODUCT.md"]);
+    const platforms = await sut.platformsChanged(["docs/standards-web.md", ".sandcastle/afk.ts", "website.txt", "webby/a.ts"]);
 
     assert.deepEqual(platforms, []);
+  });
+
+  test("a platform with presentWhen routes only once that file is on the branch", async () => {
+    const without = makeSUT();
+    const withFile = makeSUT(["server/go.mod"]);
+
+    assert.deepEqual(await without.platformsChanged(["server/main.go"]), []);
+    assert.deepEqual(await withFile.platformsChanged(["server/main.go"]), [server]);
+  });
+});
+
+describe("platformsPresent", () => {
+  test("are every platform without presentWhen, and those whose file is on the branch", async () => {
+    const without = makeSUT();
+    const withFile = makeSUT(["server/go.mod"]);
+
+    assert.deepEqual(await without.platformsPresent(), [web]);
+    assert.deepEqual(await withFile.platformsPresent(), [web, server]);
+  });
+});
+
+describe("presentInSandbox", () => {
+  test("a file is present when it exists in the Sandbox's repo", async () => {
+    const commands: string[] = [];
+    const sandbox: SandboxExec = async (command) => {
+      commands.push(command);
+      return { exitCode: command.includes("server/go.mod") ? 0 : 1, output: "" };
+    };
+
+    const present = await platformsPresent([web, server, platform("cli", "cli/Cargo.toml")], presentInSandbox(sandbox));
+
+    assert.deepEqual(present, [web, server]);
+    assert.deepEqual(commands, ["test -e 'server/go.mod'", "test -e 'cli/Cargo.toml'"]);
   });
 });
 
 describe("verifiedLine", () => {
-  test("names what each touched platform's Test run covered", () => {
+  test("names what each tested platform's Test run covered", () => {
     const sut = makeSUT();
 
-    const line = sut.verifiedLine(["ios", "android"]);
+    const line = sut.verifiedLine([web, server]);
 
-    assert.match(line, /^Verified: the Test run passed on the reviewed commit \(.*iPhone 17 simulator; .*Android unit tests, debug build and Lint\)\.$/);
+    assert.equal(line, "Verified: the Test run passed on the reviewed commit (the web tests; the server tests).");
   });
 
-  test("says there was no Test run when neither platform is touched", () => {
+  test("says there was no Test run when no platform is touched", () => {
     const sut = makeSUT();
 
     const line = sut.verifiedLine([]);
 
-    assert.match(line, /^No Test run/);
+    assert.equal(line, "No Test run: the branch changes neither `web/` nor `server/`.");
   });
 });
 
 // MARK: - Helpers
 
-function makeSUT() {
-  return { platformsChanged, verifiedLine };
+function platform(name: string, presentWhen?: string): Platform {
+  return {
+    name,
+    folder: name,
+    standards: `docs/standards-${name}.md`,
+    agentBuildHint: `run \`make ${name}\``,
+    verified: `the ${name} tests`,
+    ...(presentWhen ? { presentWhen } : {}),
+    steps: async () => [],
+  };
+}
+
+const web = platform("web");
+const server = platform("server", "server/go.mod");
+
+function makeSUT(filesOnBranch: string[] = []) {
+  const platforms = [web, server];
+  const isOnBranch = async (path: string) => filesOnBranch.includes(path);
+  return {
+    platformsChanged: (paths: string[]) => platformsChanged(platforms, paths, isOnBranch),
+    platformsPresent: () => platformsPresent(platforms, isOnBranch),
+    verifiedLine: (tested: Platform[]) => verifiedLine(platforms, tested),
+  };
 }

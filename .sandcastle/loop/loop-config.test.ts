@@ -54,6 +54,12 @@ describe("the loop's code", () => {
     assert.deepEqual(found.map(({ file }) => file), []);
   });
 
+  test("names no platform, build tool or simulator: those are the project's", () => {
+    const found = loopSources().filter(({ text }) => /\bios\b|android|xcodebuild|gradlew|simulator/i.test(text));
+
+    assert.deepEqual(found.map(({ file }) => file), []);
+  });
+
   test("names `main` only as the base branch default", () => {
     const found = loopSources().filter(({ text }) => /\bmain\b/.test(text.replace(`baseBranch: config.baseBranch ?? "main"`, "")));
 
@@ -75,4 +81,5 @@ const config = {
   repo: "acme/Habitat",
   image: { source: "ghcr.io/acme/macos:1", cpus: 4, memoryMb: 4096, provision: [] },
   smokeIssue: 3,
+  platforms: [],
 };

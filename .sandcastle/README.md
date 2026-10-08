@@ -4,7 +4,7 @@ Tooling for the AFK loop (#169). Vocabulary: [`GLOSSARY.md`](GLOSSARY.md). Decis
 
 Node lives here only; the repo root has no `package.json`.
 
-DailyQuest's own details live in [`loop.config.ts`](loop.config.ts): its name, repo, base image and Smoke issue. Every VM name comes from `name` (`<name>-base`, `<name>-issue-<n>`, `<name>-smoke`), and Leftover deletion touches only that project's issue VMs. `model` and `baseBranch` (`main`) are loop defaults the config may override.
+DailyQuest's own details live in [`loop.config.ts`](loop.config.ts): its name, repo, base image, Smoke issue and platforms. A platform names its folder, coding standards, the build line the agents' prompts give for it, the Verified line of its PRs, and its Test run steps, written as project code; the loop routes, tests and prompts over whatever platforms the config hands it. Every VM name comes from `name` (`<name>-base`, `<name>-issue-<n>`, `<name>-smoke`), and Leftover deletion touches only that project's issue VMs. `model` and `baseBranch` (`main`) are loop defaults the config may override.
 
 ## Setup
 
@@ -19,9 +19,9 @@ npm --prefix .sandcastle run build-image
 
 Fill both env files from the comments in each. `.env` is the Sandbox's env (Sandcastle injects every key in it); `host.env` stays on the Host.
 
-`build-image` runs `setup-image.ts`: it clones the config's image (DailyQuest's Cirrus Labs macOS + Xcode image is a 68 GB pull the first time, 86 GB on disk) into the base VM `dailyquest-base`, sizes it, upgrades Claude Code, installs the skills plugin, runs the config's provision steps, runs one Test run to warm the caches, and shuts the VM down. Rebuild after changing `setup-image.ts` or the config's image, or updating Xcode.
+`build-image` runs `setup-image.ts`: it clones the config's image (DailyQuest's Cirrus Labs macOS + Xcode image is a 68 GB pull the first time, 86 GB on disk) into the base VM `dailyquest-base`, sizes it, upgrades Claude Code, installs the skills plugin, runs the config's provision steps, runs one Test run over every present platform to warm the caches, and shuts the VM down. Rebuild after changing `setup-image.ts` or the config's image, or updating Xcode.
 
-The warm-up Test run covers Gradle once `android/gradlew` exists: it fills the Gradle caches and has the Android Gradle plugin install the SDK 37 platform. Without that file the Gradle part is skipped; rebuild when it first lands on `main`.
+A platform with `presentWhen` is present once that file is on the branch; DailyQuest's Android platform has `presentWhen: "android/gradlew"`. The warm-up Test run covers Gradle once `android/gradlew` exists: it fills the Gradle caches and has the Android Gradle plugin install the SDK 37 platform. Without that file the Gradle part is skipped; rebuild when it first lands on `main`.
 
 ## Smoke run
 
@@ -31,7 +31,7 @@ From the repo root:
 npx --prefix .sandcastle tsx .sandcastle/smoke.ts
 ```
 
-Passes when the Host reads an issue with `GH_TOKEN`, the Sandbox has no GitHub token, an Opus agent in the Sandbox reads the repo and lists its mattpocock-skills, a commit made in the Sandbox reaches the Host branch with the same subject and hash, and the Test run is green.
+Passes when the Host reads an issue with `GH_TOKEN`, the Sandbox has no GitHub token, an Opus agent in the Sandbox reads the repo and lists its mattpocock-skills, a commit made in the Sandbox reaches the Host branch with the same subject and hash, and the Test run over every present platform is green.
 
 ## AFK loop
 
@@ -54,7 +54,7 @@ The Test run and the Reviewer's standards follow what the branch changes against
 | both | both, Xcode first | both |
 | neither | none | none |
 
-What each Test run covers: `GLOSSARY.md`; the commands: `loop/xcode-test-run.ts`, `loop/gradle-test-run.ts`. `android/` counts only when the branch has `android/gradlew`.
+What each Test run covers: `GLOSSARY.md`; the commands: each platform's `steps` in `loop.config.ts`. `android/` counts only when the branch has `android/gradlew`, its `presentWhen`.
 
 The Implementer has no diff to route on yet, so its prompt names both standards files, to follow by folder.
 

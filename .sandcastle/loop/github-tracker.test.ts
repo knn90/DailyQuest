@@ -27,6 +27,7 @@ const config = {
   repo: "acme/Habitat",
   image: { source: "ghcr.io/acme/macos:1", cpus: 4, memoryMb: 4096, provision: [] },
   smokeIssue: 3,
+  platforms: [],
 };
 
 function makeSUT() {

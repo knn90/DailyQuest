@@ -1,9 +1,10 @@
 import type { Issue } from "./afk-loop.js";
+import type { Project } from "./loop-config.js";
 import { changesNoPlatform } from "./platforms.js";
 import { sandboxLimits, doneTail, hostFeedbackBlock, issueBlock, lastBlock, glossaryRule } from "./prompt-parts.js";
 
 export interface ReviewBrief {
-  readonly repo: string;
+  readonly project: Project;
   readonly issue: Issue;
   readonly branch: string;
   readonly base: string;
@@ -20,9 +21,7 @@ export function unfixedFindings(reply: string): string | undefined {
   return lastBlock(reply, "unfixed-findings");
 }
 
-const noStandards = `None apply: this branch ${changesNoPlatform}.`;
-
-export function reviewerPrompt({ repo, issue, branch, base, standards, feedback }: ReviewBrief): string {
+export function reviewerPrompt({ project, issue, branch, base, standards, feedback }: ReviewBrief): string {
   const task = feedback
     ? `- Your review of this branch is done and its fixes are committed (\`git log ${base}..HEAD\`). Fix only what <host-feedback> reports.`
     : `- Invoke the \`mattpocock-skills:code-review\` skill with the Skill tool. Its inputs are all here:
@@ -36,19 +35,19 @@ export function reviewerPrompt({ repo, issue, branch, base, standards, feedback 
   - End your reply with \`<open-findings>N</open-findings>\`, N being the number of open findings, 0 when there are none.`;
   const done = feedback ? "every failure in <host-feedback> is fixed" : "every finding is fixed or answered";
 
-  return `You are the Reviewer for issue #${issue.number} of ${repo}, working on branch \`${branch}\`. The Implementer's work on it passed the Test run.
+  return `You are the Reviewer for issue #${issue.number} of ${project.repo}, working on branch \`${branch}\`. The Implementer's work on it passed the Test run.
 
 ${issueBlock(issue)}
 
 <coding-standards>
-${standards.length > 0 ? standards.join("\n\n") : noStandards}
+${standards.length > 0 ? standards.join("\n\n") : `None apply: this branch ${changesNoPlatform(project.platforms)}.`}
 </coding-standards>${hostFeedbackBlock(feedback)}
 
 How to work:
 
 ${task}
 - ${glossaryRule} Follow docs/agents/git-conventions.md.
-${sandboxLimits}
+${sandboxLimits(project)}
 - Commit every fix on this branch as \`[#${issue.number}] - Imperative summary\`.
 
 Done means ${done}, ${doneTail}`;

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { Issue } from "./afk-loop.js";
+import type { Platform } from "./platforms.js";
 import { hasOpenFindings, reviewerPrompt, unfixedFindings } from "./reviewer-prompt.js";
 
 describe("reviewerPrompt", () => {
@@ -33,12 +34,12 @@ describe("reviewerPrompt", () => {
     assert.match(prompt, /<coding-standards>\n# iOS Coding Standards\n\n# Android Coding Standards\n<\/coding-standards>/);
   });
 
-  test("says no standards apply when the branch changes neither platform", () => {
+  test("says no standards apply when the branch changes no platform", () => {
     const sut = makeSUT([]);
 
     const prompt = sut.prompt();
 
-    assert.match(prompt, /<coding-standards>\nNone apply: this branch changes neither `ios\/` nor `android\/`\.\n<\/coding-standards>/);
+    assert.match(prompt, /<coding-standards>\nNone apply: this branch changes neither `web\/` nor `server\/`\.\n<\/coding-standards>/);
   });
 
   test("follows the code review with a Design review through the codebase-design skill", () => {
@@ -56,8 +57,11 @@ describe("reviewerPrompt", () => {
 
     const prompt = sut.prompt();
 
-    assert.match(prompt, /for `ios\/`, run `xcodebuild` on the iPhone 17 simulator; for `android\/`, run `\.\/gradlew --continue -Dorg\.gradle\.jvmargs=-Xmx2g testDebugUnitTest assembleDebug lintDebug` from `android\/`/);
-    assert.match(prompt, /The loop's Test run follows your run and decides/);
+    assert.ok(
+      prompt.includes(
+        "- This Sandbox is a macOS VM with Node and Go. Build and test your work before you finish: for `web/`, run `make web`; for `server/`, run `make server`. The loop's Test run follows your run and decides: it covers each of the two folders your branch changes, with any failures returned to you.",
+      ),
+    );
     assert.ok(!prompt.includes("container"));
   });
 
@@ -194,12 +198,18 @@ describe("hasOpenFindings", () => {
 
 // MARK: - Helpers
 
+function platform(name: string): Platform {
+  return { name, folder: name, standards: `docs/standards-${name}.md`, agentBuildHint: `run \`make ${name}\``, verified: "", steps: async () => [] };
+}
+
+const project = { repo: "knn90/DailyQuest", platforms: [platform("web"), platform("server")], image: { tools: "Node and Go" } };
+
 function makeSUT(standards = ["Prefer value types."]) {
   const issue: Issue = { number: 7, title: "Fix streak", body: "Body", labels: [], openBlockers: 0 };
   return {
     hasOpenFindings,
     unfixedFindings,
     prompt: (feedback?: string) =>
-      reviewerPrompt({ repo: "knn90/DailyQuest", issue, branch: "issue/7-fix-streak", base: "abc123", standards, feedback }),
+      reviewerPrompt({ project, issue, branch: "issue/7-fix-streak", base: "abc123", standards, feedback }),
   };
 }

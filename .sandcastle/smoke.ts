@@ -1,5 +1,6 @@
 import loop from "./loop.config.js";
 import { check, checkTart, gh, hostGit, loadHostEnv } from "./loop/host.js";
+import { platformsPresent, presentInSandbox } from "./loop/platforms.js";
 import { openSandbox, remoteBase } from "./loop/sandcastle-agents.js";
 import { routedTestRun } from "./loop/test-run.js";
 
@@ -41,7 +42,7 @@ try {
   check(hostGit("rev-parse", branch).trim() === sandboxHead, "Host branch isn't at the Sandbox commit");
   check(hostGit("log", "-1", "--format=%s", branch).trim() === subject, "commit subject changed on the way to the Host");
 
-  const testRun = await routedTestRun.run(sandbox.exec, branch, ["ios"]);
+  const testRun = await routedTestRun.run(sandbox.exec, branch, await platformsPresent(loop.platforms, presentInSandbox(sandbox.exec)));
   check(testRun.passed, `Test run failed, log: ${routedTestRun.rawLogPath(branch)}\n${testRun.log}`);
   check(!(await sandbox.inspect(base)).dirty, "Test run left uncommitted changes");
   console.log("Smoke passed");
