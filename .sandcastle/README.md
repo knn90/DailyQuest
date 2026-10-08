@@ -23,6 +23,18 @@ Fill both env files from the comments in each. `.env` is the Sandbox's env (Sand
 
 A platform with `presentWhen` is present once that file is on the branch; DailyQuest's Android platform has `presentWhen: "android/gradlew"`. The warm-up Test run covers Gradle once `android/gradlew` exists: it fills the Gradle caches and has the Android Gradle plugin install the SDK 37 platform. Without that file the Gradle part is skipped; rebuild when it first lands on `main`.
 
+## What a repo needs
+
+The loop requires these of the repo it works. Before `run` and `smoke` start anything, after the env and Tart checks, a preflight (`loop/preflight.ts`) checks them all and stops with one list of everything missing, each with its fix. No Sandbox is opened and no Attempt is spent.
+
+- On `origin/<baseBranch>`, not the working tree (the Sandbox and the Reviewer read the base branch's copy):
+  - `GLOSSARY.md` at the root. `GLOSSARY-MAP.md` is optional; the prompts follow it when it exists.
+  - `docs/agents/git-conventions.md`.
+  - Each platform's `standards` file, at the path `loop.config.ts` gives it.
+- On GitHub: the labels `ready-for-agent` and `ready-for-human`. When one is missing the list gives its `gh label create` command; the loop creates nothing in the repo.
+
+The loop also imposes its branch `issue/<n>-<slug>`, commit and PR title `[#n] - Summary`, and `Closes #n.`; the repo's `git-conventions.md` must agree. That is stated here, not checked.
+
 ## Smoke run
 
 From the repo root:

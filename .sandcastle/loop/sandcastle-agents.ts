@@ -46,7 +46,7 @@ function succeeds(...args: string[]): boolean {
   }
 }
 
-function fetchFromGitHub(repo: string, ...branches: string[]) {
+export function fetchFromGitHub(repo: string, ...branches: string[]) {
   hostGitWithGitHub("fetch", repoUrl(repo), ...branches.map((branch) => `+refs/heads/${branch}:refs/remotes/origin/${branch}`));
 }
 
