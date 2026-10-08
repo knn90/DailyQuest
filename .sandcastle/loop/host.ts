@@ -68,3 +68,7 @@ export function hostGit(...args: string[]): string {
 export function hostGitWithGitHub(...args: string[]): string {
   return hostGit("-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential", ...args);
 }
+
+export function fetchFromGitHub(repo: string, ...branches: string[]) {
+  hostGitWithGitHub("fetch", repoUrl(repo), ...branches.map((branch) => `+refs/heads/${branch}:refs/remotes/origin/${branch}`));
+}

@@ -16,7 +16,7 @@ describe("checkRepo", () => {
         error.message,
         [
           "acme/shop lacks what the loop requires; nothing started:",
-          "- GLOSSARY.md missing on origin/trunk: add it at the repo root and push it to trunk",
+          "- GLOSSARY.md missing on origin/trunk: add it and push it to trunk",
           "- label ready-for-human missing: gh label create ready-for-human -R acme/shop",
           "What a repo needs: .sandcastle/README.md#what-a-repo-needs",
         ].join("\n"),
@@ -27,6 +27,12 @@ describe("checkRepo", () => {
 
   test("passes with everything present", async () => {
     const sut = makeSUT();
+
+    await sut.check();
+  });
+
+  test("matches labels as GitHub does, ignoring case", async () => {
+    const sut = makeSUT({ labels: ["Ready-For-Agent", "READY-FOR-HUMAN"] });
 
     await sut.check();
   });
@@ -85,11 +91,11 @@ function platform(name: string): Platform {
   };
 }
 
-function makeSUT({ missingFiles = [], missingLabels = [] }: { missingFiles?: string[]; missingLabels?: string[] } = {}) {
+function makeSUT({ missingFiles = [], missingLabels = [], labels = ["bug", "ready-for-agent", "ready-for-human"] }: { missingFiles?: string[]; missingLabels?: string[]; labels?: string[] } = {}) {
   const project = { repo: "acme/shop", baseBranch: "trunk", platforms: [platform("web"), platform("server")] };
   const repo = {
     isOnBase: async (path: string) => !missingFiles.includes(path),
-    labels: async () => ["bug", "ready-for-agent", "ready-for-human"].filter((label) => !missingLabels.includes(label)),
+    labels: async () => labels.filter((label) => !missingLabels.includes(label)),
   };
   return { check: () => checkRepo(project, repo) };
 }

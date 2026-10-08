@@ -49,6 +49,9 @@ _Avoid_: Host test run, CI, build
 The Host merging a green PR in a run started with `--auto-merge`, then picking the next Eligible issue. Green: no open finding, a passed Test run on the reviewed commit, and a clean merge into `main`.
 _Avoid_: auto-approve, squash
 
+**Preflight**:
+The check at the start of `run` and `smoke`, beside the env and Tart checks, of what the loop requires of the repo: files on `origin/<baseBranch>` and labels on GitHub. It stops with one list of everything missing, before any Sandbox opens or Attempt is spent.
+
 **Attempt**:
 One agent run followed by its Test run.
 
