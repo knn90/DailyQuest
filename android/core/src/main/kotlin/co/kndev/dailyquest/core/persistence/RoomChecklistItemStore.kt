@@ -5,8 +5,11 @@ import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import co.kndev.dailyquest.core.domain.ChecklistItem
+import co.kndev.dailyquest.core.domain.ChecklistItemCompletion
+import co.kndev.dailyquest.core.domain.ChecklistItemWithCompletedDays
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.UUID
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.flow.Flow
@@ -72,6 +75,58 @@ class RoomChecklistItemStore private constructor(
     /** The Active tasks Due on [activeOn]. The Schedule is checked here rather than in SQL, as on iOS. */
     fun fetchChecklistItems(activeOn: LocalDate): Flow<List<ChecklistItem>> =
         fetchActiveChecklistItems().map { items -> items.filter { it.schedule.isScheduled(on = activeOn) } }
+
+    suspend fun insertCompletion(completion: ChecklistItemCompletion) {
+        if (!dao.insertCompletion(LocalChecklistItemCompletion(from = completion))) {
+            throw StoreError.ChecklistItemNotFound
+        }
+    }
+
+    suspend fun deleteCompletion(checklistItemId: UUID, day: LocalDate) {
+        dao.deleteCompletion(checklistItemId, day)
+    }
+
+    /** Completes the Task on [day] if it isn't, else clears that day's Completion. True when now completed. */
+    suspend fun toggleCompletion(checklistItemId: UUID, day: LocalDate): Boolean =
+        dao.toggleCompletion(checklistItemId, day) ?: throw StoreError.ChecklistItemNotFound
+
+    /**
+     * The days [checklistItem] was completed, from the day it was created in [zone] through [upTo] inclusive.
+     * Today and the Widget both read through here so their Completion sets, and the Streaks from them, can't drift.
+     */
+    fun completedDays(checklistItem: ChecklistItem, upTo: LocalDate, zone: ZoneId): Flow<Set<LocalDate>> =
+        fetchCompletions(
+            checklistItemId = checklistItem.id,
+            from = createdDay(checklistItem.createdAt, zone),
+            to = upTo.plusDays(1),
+        ).map { completions -> completions.map { it.day }.toSet() }
+
+    /** The Task's Completions from [from] inclusive to [to] exclusive, oldest first. */
+    fun fetchCompletions(checklistItemId: UUID, from: LocalDate, to: LocalDate): Flow<List<ChecklistItemCompletion>> =
+        dao.completions(checklistItemId, from, to).map { locals -> locals.map { it.toDomain() } }
+
+    /**
+     * Every Active task with its completed days, from the day it was created in [zone] through [asOf] inclusive,
+     * whatever its Schedule. One read of Tasks and Completions together, rather than one per Task.
+     */
+    fun allChecklistItemsWithCompletedDays(asOf: LocalDate, zone: ZoneId): Flow<List<ChecklistItemWithCompletedDays>> =
+        dao.activeChecklistItemsWithCompletions().map { locals ->
+            locals.map { local ->
+                val from = createdDay(local.checklistItem.createdAt, zone)
+                ChecklistItemWithCompletedDays(
+                    checklistItem = local.checklistItem.toDomain(),
+                    completedDays = local.completions.map { it.day }.filter { it in from..asOf }.toSet(),
+                )
+            }
+        }
+
+    /** The Active tasks Due on [activeOn] with their completed days: the as-of read narrowed to what's Due. */
+    fun checklistItemsWithCompletedDays(activeOn: LocalDate, zone: ZoneId): Flow<List<ChecklistItemWithCompletedDays>> =
+        allChecklistItemsWithCompletedDays(asOf = activeOn, zone = zone)
+            .map { entries -> entries.filter { it.checklistItem.schedule.isScheduled(on = activeOn) } }
+
+    // LocalDate.ofInstant needs API 34; min SDK is 26.
+    private fun createdDay(createdAt: Instant, zone: ZoneId): LocalDate = createdAt.atZone(zone).toLocalDate()
 
     private fun requireFound(rowsChanged: Int) {
         if (rowsChanged == 0) throw StoreError.ChecklistItemNotFound

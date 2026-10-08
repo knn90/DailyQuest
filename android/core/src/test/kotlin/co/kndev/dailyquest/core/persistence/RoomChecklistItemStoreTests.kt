@@ -2,10 +2,13 @@ package co.kndev.dailyquest.core.persistence
 
 import co.kndev.dailyquest.core.day
 import co.kndev.dailyquest.core.domain.ChecklistItem
+import co.kndev.dailyquest.core.domain.ChecklistItemCompletion
 import co.kndev.dailyquest.core.domain.Schedule
 import co.kndev.dailyquest.core.domain.Weekday
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneOffset
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -84,11 +87,15 @@ class RoomChecklistItemStoreTests {
         val sut = makeSUT()
         val checklistItem = makeChecklistItem(title = "Junk", schedule = Schedule.Daily)
         sut.insert(checklistItem)
+        sut.insertCompletion(ChecklistItemCompletion(checklistItemId = checklistItem.id, day = day(1)))
+        sut.insertCompletion(ChecklistItemCompletion(checklistItemId = checklistItem.id, day = day(2)))
 
         sut.delete(id = checklistItem.id)
 
-        // Completions arrive in Android 06; the cascade assertion joins this case then.
         assertNull(sut.fetchChecklistItem(id = checklistItem.id).first())
+        // No orphaned Completion survives the cascade: a Task re-inserted under the same id starts with none.
+        sut.insert(checklistItem)
+        assertTrue(sut.fetchCompletions(checklistItemId = checklistItem.id, from = day(0), to = day(10)).first().isEmpty())
     }
 
     @Test
@@ -186,6 +193,193 @@ class RoomChecklistItemStoreTests {
         assertTrue(sut.fetchActiveChecklistItems().first().isEmpty())
     }
 
+    // Completions
+
+    @Test
+    fun `insertCompletion attaches to the parent task`() = runTest {
+        val sut = makeSUT()
+        val checklistItem = makeChecklistItem(title = "Read", schedule = Schedule.Daily)
+        sut.insert(checklistItem)
+        val completion = ChecklistItemCompletion(checklistItemId = checklistItem.id, day = day(1))
+
+        sut.insertCompletion(completion)
+
+        val stored = sut.fetchCompletions(checklistItemId = checklistItem.id, from = day(0), to = day(10)).first()
+        assertEquals(listOf(completion), stored)
+    }
+
+    @Test
+    fun `insertCompletion throws when the parent task is missing`() = runTest {
+        val sut = makeSUT()
+        val completion = ChecklistItemCompletion(checklistItemId = UUID.randomUUID(), day = day(1))
+
+        val error = runCatching { sut.insertCompletion(completion) }
+
+        assertEquals(RoomChecklistItemStore.StoreError.ChecklistItemNotFound, error.exceptionOrNull())
+    }
+
+    @Test
+    fun `deleteCompletion removes only the matching date`() = runTest {
+        val sut = makeSUT()
+        val checklistItem = makeChecklistItem(title = "Read", schedule = Schedule.Daily)
+        sut.insert(checklistItem)
+        val keep = ChecklistItemCompletion(checklistItemId = checklistItem.id, day = day(1))
+        val drop = ChecklistItemCompletion(checklistItemId = checklistItem.id, day = day(2))
+        sut.insertCompletion(keep)
+        sut.insertCompletion(drop)
+
+        sut.deleteCompletion(checklistItemId = checklistItem.id, day = drop.day)
+
+        val remaining = sut.fetchCompletions(checklistItemId = checklistItem.id, from = day(0), to = day(10)).first()
+        assertEquals(listOf(keep), remaining)
+    }
+
+    // Adapted title: a JVM method name can't hold `[`, so iOS's "[from, to)" is spelt out.
+    @Test
+    fun `fetchCompletions returns only entries within from inclusive, to exclusive`() = runTest {
+        val sut = makeSUT()
+        val checklistItem = makeChecklistItem(title = "Read", schedule = Schedule.Daily)
+        sut.insert(checklistItem)
+        val before = ChecklistItemCompletion(checklistItemId = checklistItem.id, day = day(0))
+        val inRangeA = ChecklistItemCompletion(checklistItemId = checklistItem.id, day = day(1))
+        val inRangeB = ChecklistItemCompletion(checklistItemId = checklistItem.id, day = day(2))
+        val upperBound = ChecklistItemCompletion(checklistItemId = checklistItem.id, day = day(3))
+        for (completion in listOf(before, inRangeA, inRangeB, upperBound)) {
+            sut.insertCompletion(completion)
+        }
+
+        val result = sut.fetchCompletions(checklistItemId = checklistItem.id, from = day(1), to = day(3)).first()
+
+        assertEquals(listOf(inRangeA, inRangeB), result)
+    }
+
+    // completedDays(for, upTo)
+
+    // Adapted: Completions are whole days, so the iOS mid-day and hour-before-midnight instants become the day
+    // before creation (excluded), the upTo day (included) and the day after (excluded). A JVM method name can't
+    // hold `[` or `]`, so the title drops them.
+    @Test
+    fun `completedDays normalizes to midnights and spans createdAt to upTo inclusive`() = runTest {
+        val sut = makeSUT()
+        val checklistItem = makeChecklistItem(title = "Read", schedule = Schedule.Daily, createdAt = startOf(monday))
+        sut.insert(checklistItem)
+        for (completed in listOf(monday.minusDays(1), monday, monday.plusDays(1))) {
+            sut.insertCompletion(ChecklistItemCompletion(checklistItemId = checklistItem.id, day = completed))
+        }
+
+        val days = sut.completedDays(checklistItem = checklistItem, upTo = monday, zone = ZoneOffset.UTC).first()
+
+        assertEquals(setOf(monday), days)
+    }
+
+    @Test
+    fun `completedDays returns an empty set when the task has no completions`() = runTest {
+        val sut = makeSUT()
+        val checklistItem = makeChecklistItem(title = "Read", schedule = Schedule.Daily, createdAt = startOf(monday))
+        sut.insert(checklistItem)
+
+        assertTrue(sut.completedDays(checklistItem = checklistItem, upTo = monday, zone = ZoneOffset.UTC).first().isEmpty())
+    }
+
+    // checklistItemsWithCompletedDays(activeOn)
+
+    // The batched read stands in for a per-Task completedDays call. Pin it to that path: any divergence in
+    // filtering, bucketing or ordering shows up here rather than as drift between Today and the Widget.
+    @Test
+    fun `checklistItemsWithCompletedDays matches fetchChecklistItems + per-task completedDays`() = runTest {
+        val sut = makeSUT()
+        val daily = makeChecklistItem(title = "Daily", schedule = Schedule.Daily, createdAt = startOf(monday))
+        val mondays = makeChecklistItem(
+            title = "Mondays",
+            schedule = Schedule.Weekdays(setOf(Weekday.MONDAY)),
+            createdAt = startOf(monday),
+        )
+        sut.insert(daily)
+        sut.insert(mondays)
+        for (checklistItem in listOf(daily, mondays)) {
+            sut.insertCompletion(ChecklistItemCompletion(checklistItemId = checklistItem.id, day = monday))
+        }
+
+        val batched = sut.checklistItemsWithCompletedDays(activeOn = monday, zone = ZoneOffset.UTC).first()
+
+        val expected = sut.fetchChecklistItems(activeOn = monday).first()
+        assertEquals(expected, batched.map { it.checklistItem })
+        for (checklistItem in expected) {
+            val perChecklistItem = sut.completedDays(checklistItem = checklistItem, upTo = monday, zone = ZoneOffset.UTC).first()
+            assertEquals(perChecklistItem, batched.first { it.checklistItem.id == checklistItem.id }.completedDays)
+        }
+    }
+
+    @Test
+    fun `checklistItemsWithCompletedDays applies the same weekday filter as fetchChecklistItems`() = runTest {
+        val sut = makeSUT()
+        sut.insert(
+            makeChecklistItem(title = "Mondays", schedule = Schedule.Weekdays(setOf(Weekday.MONDAY)), createdAt = startOf(monday)),
+        )
+
+        val onMonday = sut.checklistItemsWithCompletedDays(activeOn = monday, zone = ZoneOffset.UTC).first()
+        val onFriday = sut.checklistItemsWithCompletedDays(activeOn = friday, zone = ZoneOffset.UTC).first()
+
+        assertEquals(1, onMonday.size)
+        assertTrue(onFriday.isEmpty())
+    }
+
+    @Test
+    fun `checklistItemsWithCompletedDays excludes completions after the requested day`() = runTest {
+        val sut = makeSUT()
+        val checklistItem = makeChecklistItem(title = "Daily", schedule = Schedule.Daily, createdAt = startOf(monday))
+        sut.insert(checklistItem)
+        val laterInWeek = monday.plusDays(2)
+        sut.insertCompletion(ChecklistItemCompletion(checklistItemId = checklistItem.id, day = monday))
+        sut.insertCompletion(ChecklistItemCompletion(checklistItemId = checklistItem.id, day = laterInWeek))
+
+        val entries = sut.checklistItemsWithCompletedDays(activeOn = monday, zone = ZoneOffset.UTC).first()
+
+        assertEquals(setOf(monday), entries.first().completedDays)
+    }
+
+    // allChecklistItemsWithCompletedDays(asOf)
+
+    // The primitive checklistItemsWithCompletedDays(activeOn) is defined in terms of: same Completion window,
+    // same exclusions, minus the weekday filter.
+
+    @Test
+    fun `allChecklistItemsWithCompletedDays returns tasks not scheduled on the requested day`() = runTest {
+        val sut = makeSUT()
+        sut.insert(
+            makeChecklistItem(title = "Mondays", schedule = Schedule.Weekdays(setOf(Weekday.MONDAY)), createdAt = startOf(monday)),
+        )
+
+        val unfiltered = sut.allChecklistItemsWithCompletedDays(asOf = friday, zone = ZoneOffset.UTC).first()
+
+        assertEquals(listOf("Mondays"), unfiltered.map { it.checklistItem.title })
+        assertTrue(sut.checklistItemsWithCompletedDays(activeOn = friday, zone = ZoneOffset.UTC).first().isEmpty())
+    }
+
+    @Test
+    fun `allChecklistItemsWithCompletedDays excludes archived tasks`() = runTest {
+        val sut = makeSUT()
+        val checklistItem = makeChecklistItem(title = "Read", schedule = Schedule.Daily, createdAt = startOf(monday))
+        sut.insert(checklistItem)
+        sut.archive(id = checklistItem.id, at = startOf(monday))
+
+        assertTrue(sut.allChecklistItemsWithCompletedDays(asOf = monday, zone = ZoneOffset.UTC).first().isEmpty())
+    }
+
+    @Test
+    fun `allChecklistItemsWithCompletedDays excludes completions after the requested day`() = runTest {
+        val sut = makeSUT()
+        val checklistItem = makeChecklistItem(title = "Daily", schedule = Schedule.Daily, createdAt = startOf(monday))
+        sut.insert(checklistItem)
+        val laterInWeek = monday.plusDays(2)
+        sut.insertCompletion(ChecklistItemCompletion(checklistItemId = checklistItem.id, day = monday))
+        sut.insertCompletion(ChecklistItemCompletion(checklistItemId = checklistItem.id, day = laterInWeek))
+
+        val entries = sut.allChecklistItemsWithCompletedDays(asOf = monday, zone = ZoneOffset.UTC).first()
+
+        assertEquals(setOf(monday), entries.first().completedDays)
+    }
+
     // Helpers
 
     private fun makeSUT() = RoomChecklistItemStore.inMemory(queryContext = Dispatchers.IO)
@@ -195,6 +389,8 @@ class RoomChecklistItemStoreTests {
         schedule: Schedule,
         createdAt: Instant = Instant.EPOCH,
     ) = ChecklistItem(id = UUID.randomUUID(), title = title, schedule = schedule, createdAt = createdAt)
+
+    private fun startOf(day: LocalDate): Instant = day.atStartOfDay(ZoneOffset.UTC).toInstant()
 
     private val monday = day(0)
     private val friday = day(4)

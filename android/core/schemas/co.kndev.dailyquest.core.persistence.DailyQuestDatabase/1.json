@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "619d685ffd3cfd49b366d95c1d1dbdd2",
+    "identityHash": "d8714f278ffa16874bbe1320034ce5ea",
     "entities": [
       {
         "tableName": "checklist_item",
@@ -60,11 +60,49 @@
             "id"
           ]
         }
+      },
+      {
+        "tableName": "checklist_item_completion",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`checklistItemId` TEXT NOT NULL, `day` TEXT NOT NULL, PRIMARY KEY(`checklistItemId`, `day`), FOREIGN KEY(`checklistItemId`) REFERENCES `checklist_item`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "checklistItemId",
+            "columnName": "checklistItemId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "day",
+            "columnName": "day",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "checklistItemId",
+            "day"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "checklist_item",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "checklistItemId"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '619d685ffd3cfd49b366d95c1d1dbdd2')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd8714f278ffa16874bbe1320034ce5ea')"
     ]
   }
 }
