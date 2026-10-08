@@ -50,7 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.kndev.dailyquest.core.domain.Schedule
@@ -201,6 +201,7 @@ private fun OffScheduleChecklistItemRow(checklistItem: OffScheduleChecklistItem,
             .heightIn(min = LocalMinimumInteractiveComponentSize.current)
             .dashedOutline(
                 color = MaterialTheme.colorScheme.outline.copy(alpha = DailyQuestTheme.opacities.hairlineDashed),
+                width = CardDefaults.outlinedCardBorder().width,
             )
             .padding(vertical = DailyQuestTheme.spacing.sm, horizontal = DailyQuestTheme.spacing.md)
             .semantics(mergeDescendants = true) {},
@@ -219,9 +220,9 @@ private fun OffScheduleChecklistItemRow(checklistItem: OffScheduleChecklistItem,
     }
 }
 
-/** The Dashed-Absence Rule's 1 dp dashed card outline, marking a surface as not in play today. */
-private fun Modifier.dashedOutline(color: Color): Modifier = drawBehind {
-    val strokeWidth = 1.dp.toPx()
+/** The Dashed-Absence Rule's dashed card outline, as wide as the Due row's, marking a surface as not in play today. */
+private fun Modifier.dashedOutline(color: Color, width: Dp): Modifier = drawBehind {
+    val strokeWidth = width.toPx()
     val dash = DailyQuestTheme.spacing.xs.toPx()
     val inset = strokeWidth / 2
     val radius = DailyQuestTheme.radius.card.toPx() - inset
