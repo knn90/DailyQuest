@@ -81,6 +81,9 @@ public struct TodayView: View {
             }
         }
         .task { await viewModel.load() }
+        // Day rollover while open: the scenePhase reload below only covers a return from the
+        // background, so a Today left open through midnight would keep yesterday's Due tasks.
+        .task { await viewModel.reloadOnDayRollover() }
         // The view owns the live expansion; the view model can interrupt it. Seed on first
         // appearance and re-seed only when the derived value itself flips — so toggling a
         // completion (which reloads but keeps the due list non-empty) never slams the section
@@ -396,7 +399,7 @@ private struct NothingDueTodayLine: View {
 #if DEBUG
 #Preview(TodayCopy.previewWithTasks) {
     NavigationStack {
-        TodayView(viewModel: TodayViewModel(service: PreviewTodayService(checklistItems: [
+        TodayView(viewModel: previewViewModel(PreviewTodayService(checklistItems: [
             TodayChecklistItem(id: UUID(), title: "Morning run", cueTime: DateComponents(hour: 7, minute: 0), isCompletedToday: true, currentStreak: 5, missedYesterday: false),
             TodayChecklistItem(id: UUID(), title: "Read", cueTime: DateComponents(hour: 21, minute: 30), isCompletedToday: false, currentStreak: 2, missedYesterday: true),
             TodayChecklistItem(id: UUID(), title: "Stretch", cueTime: nil, isCompletedToday: false, currentStreak: 0, missedYesterday: false)
@@ -409,7 +412,7 @@ private struct NothingDueTodayLine: View {
 
 #Preview("Nothing due, off-schedule exist") {
     NavigationStack {
-        TodayView(viewModel: TodayViewModel(service: PreviewTodayService(checklistItems: [], offSchedule: [
+        TodayView(viewModel: previewViewModel(PreviewTodayService(checklistItems: [], offSchedule: [
             OffScheduleChecklistItem(id: UUID(), title: "Gym", schedule: .weekdays([.monday, .thursday]), cueTime: DateComponents(hour: 6, minute: 30), currentStreak: 3),
             OffScheduleChecklistItem(id: UUID(), title: "Meal prep", schedule: .weekdays([.saturday]), cueTime: nil, currentStreak: 0)
         ])))
@@ -418,8 +421,13 @@ private struct NothingDueTodayLine: View {
 
 #Preview(TodayCopy.previewNoTasks) {
     NavigationStack {
-        TodayView(viewModel: TodayViewModel(service: PreviewTodayService(checklistItems: [])))
+        TodayView(viewModel: previewViewModel(PreviewTodayService(checklistItems: [])))
     }
+}
+
+@MainActor
+private func previewViewModel(_ service: PreviewTodayService) -> TodayViewModel {
+    TodayViewModel(service: service, dayChanges: { AsyncStream { $0.finish() } })
 }
 
 @MainActor

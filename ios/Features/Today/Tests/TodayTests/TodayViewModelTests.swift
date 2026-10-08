@@ -46,6 +46,29 @@ struct TodayViewModelTests {
         #expect(sut.notScheduledToday.map(\.title) == ["Off"])
     }
 
+    // MARK: - Day rollover
+
+    @Test("crossing midnight moves Today to the new day")
+    func crossingMidnightMovesTodayToTheNewDay() async {
+        let spy = SpyTodayService()
+        spy.nextChecklistItems = [makeChecklistItem(title: "Due yesterday")]
+        spy.nextOffSchedule = [makeOffScheduleChecklistItem(title: "Off yesterday")]
+        let (dayChangeStream, dayChange) = AsyncStream<Void>.makeStream()
+        let sut = makeSUT(service: spy, dayChanges: { dayChangeStream })
+        await sut.load()
+        spy.nextChecklistItems = [makeChecklistItem(title: "Due today", isCompletedToday: true)]
+        spy.nextOffSchedule = [makeOffScheduleChecklistItem(title: "Off today")]
+
+        dayChange.yield()
+        dayChange.finish()
+        await sut.reloadOnDayRollover()
+
+        #expect(sut.dueToday.map(\.title) == ["Due today"])
+        #expect(sut.notScheduledToday.map(\.title) == ["Off today"])
+        #expect(sut.markedCount == 1)
+        #expect(spy.loadCount == 2)
+    }
+
     // MARK: - toggle
 
     @Test("toggle() flips isCompletedToday optimistically before the service returns")
@@ -265,8 +288,11 @@ struct TodayViewModelTests {
 
     // MARK: - Helpers
 
-    private func makeSUT(service: TodayService) -> TodayViewModel {
-        TodayViewModel(service: service)
+    private func makeSUT(
+        service: TodayService,
+        dayChanges: @escaping @Sendable () -> AsyncStream<Void> = { AsyncStream { $0.finish() } }
+    ) -> TodayViewModel {
+        TodayViewModel(service: service, dayChanges: dayChanges)
     }
 
     private func loaded(due: [TodayChecklistItem], off: [OffScheduleChecklistItem]) async -> TodayViewModel {

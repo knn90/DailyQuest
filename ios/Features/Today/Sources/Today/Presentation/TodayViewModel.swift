@@ -47,15 +47,27 @@ public final class TodayViewModel {
     public var dueCount: Int { dueToday.count }
 
     private let service: TodayService
+    private let dayChanges: @Sendable () -> AsyncStream<Void>
 
-    public init(service: TodayService) {
+    /// `dayChanges` makes a fresh stream that emits each time the calendar day changes; it is a
+    /// factory so the view can start listening again each time it reappears.
+    public init(service: TodayService, dayChanges: @escaping @Sendable () -> AsyncStream<Void>) {
         self.service = service
+        self.dayChanges = dayChanges
     }
 
     public func load() async {
         let snapshot = await service.todaysSnapshot()
         dueToday = snapshot.dueToday
         notScheduledToday = snapshot.notScheduledToday
+    }
+
+    /// Day rollover while Today stays open: reloads on each day change until the stream ends or
+    /// the calling task is cancelled.
+    public func reloadOnDayRollover() async {
+        for await _ in dayChanges() {
+            await load()
+        }
     }
 
     public func toggle(checklistItemId: UUID) async {
