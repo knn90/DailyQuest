@@ -22,7 +22,7 @@ struct ViewFactory {
             store: store,
             onCompletionChanged: { WidgetCenter.shared.reloadAllTimelines() }
         )
-        return TodayViewModel(service: service)
+        return TodayViewModel(service: service, dayChanges: { SystemDayChanges.stream() })
     }
 
     func makeOnboardingView(onFinish: @escaping () -> Void) -> some View {

@@ -53,14 +53,14 @@ struct TodayViewModelTests {
         let spy = SpyTodayService()
         spy.nextChecklistItems = [makeChecklistItem(title: "Due yesterday")]
         spy.nextOffSchedule = [makeOffScheduleChecklistItem(title: "Off yesterday")]
-        let (dayChanges, midnight) = AsyncStream<Void>.makeStream()
-        let sut = makeSUT(service: spy, dayChanges: { dayChanges })
+        let (dayChangeStream, dayChange) = AsyncStream<Void>.makeStream()
+        let sut = makeSUT(service: spy, dayChanges: { dayChangeStream })
         await sut.load()
-
         spy.nextChecklistItems = [makeChecklistItem(title: "Due today", isCompletedToday: true)]
         spy.nextOffSchedule = [makeOffScheduleChecklistItem(title: "Off today")]
-        midnight.yield()
-        midnight.finish()
+
+        dayChange.yield()
+        dayChange.finish()
         await sut.reloadOnDayRollover()
 
         #expect(sut.dueToday.map(\.title) == ["Due today"])
