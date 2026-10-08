@@ -11,6 +11,16 @@ class TodayCopyTests {
     }
 
     @Test
+    fun `the not-scheduled label uses the singular for one task`() {
+        assertEquals("Not scheduled today, 1 task", TodayCopy.notScheduledAccessibilityLabel(count = 1))
+    }
+
+    @Test
+    fun `the not-scheduled label uses the plural for several tasks`() {
+        assertEquals("Not scheduled today, 3 tasks", TodayCopy.notScheduledAccessibilityLabel(count = 3))
+    }
+
+    @Test
     fun `previews are named for tasks`() {
         assertEquals("With tasks", TodayCopy.previewWithTasks)
         assertEquals("No tasks yet", TodayCopy.previewNoTasks)

@@ -1,10 +1,14 @@
 package co.kndev.dailyquest.today.presentation
 
 import android.content.res.Configuration
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -22,19 +27,36 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.kndev.dailyquest.core.domain.Schedule
 import co.kndev.dailyquest.core.domain.Weekday
 import co.kndev.dailyquest.core.ui.designsystem.DailyQuestTheme
+import co.kndev.dailyquest.today.R
 import co.kndev.dailyquest.today.domain.OffScheduleChecklistItem
 import co.kndev.dailyquest.today.domain.TodayChecklistItem
 import co.kndev.dailyquest.today.domain.TodayService
@@ -55,6 +77,11 @@ fun TodayScreen(modifier: Modifier = Modifier, viewModel: TodayViewModel = hiltV
 internal fun TodayContent(uiState: TodayUiState, modifier: Modifier = Modifier) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val paper = MaterialTheme.colorScheme.background
+    // The screen owns the live expansion; re-seeded only when the derived value flips, so editing the last Due
+    // task off today expands it while other pushes leave it as the person set it.
+    var offScheduleExpanded by rememberSaveable(uiState.offScheduleStartsExpanded) {
+        mutableStateOf(uiState.offScheduleStartsExpanded)
+    }
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -79,6 +106,22 @@ internal fun TodayContent(uiState: TodayUiState, modifier: Modifier = Modifier) 
                 uiState.showsNothingDueLine -> item { NothingDueTodayLine() }
                 else -> items(uiState.dueToday, key = { it.id }) { checklistItem ->
                     TodayChecklistItemRow(checklistItem)
+                }
+            }
+            if (uiState.showsOffScheduleSection) {
+                item(key = OFF_SCHEDULE_HEADER_KEY) {
+                    OffScheduleHeader(
+                        count = uiState.notScheduledToday.size,
+                        isExpanded = offScheduleExpanded,
+                        onToggle = { offScheduleExpanded = !offScheduleExpanded },
+                        // sm from the list's spacing plus xs: md between major blocks.
+                        modifier = Modifier.padding(top = DailyQuestTheme.spacing.xs),
+                    )
+                }
+                if (offScheduleExpanded) {
+                    items(uiState.notScheduledToday, key = { it.id }) { checklistItem ->
+                        OffScheduleChecklistItemRow(checklistItem)
+                    }
                 }
             }
         }
@@ -109,6 +152,86 @@ private fun TodayChecklistItemRow(checklistItem: TodayChecklistItem, modifier: M
             )
         }
     }
+}
+
+/** The "Not scheduled today" toggle: title, count and a chevron that turns to show the section's state. */
+@Composable
+private fun OffScheduleHeader(count: Int, isExpanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    val chevronRotation by animateFloatAsState(if (isExpanded) 0f else -90f, label = "chevron")
+    val label = TodayCopy.notScheduledAccessibilityLabel(count)
+    val state = if (isExpanded) "Expanded" else "Collapsed"
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = LocalMinimumInteractiveComponentSize.current)
+            .clickable(onClickLabel = if (isExpanded) "Collapse" else "Expand", role = Role.Button, onClick = onToggle)
+            .semantics(mergeDescendants = true) {
+                contentDescription = label
+                stateDescription = state
+            },
+        horizontalArrangement = Arrangement.spacedBy(DailyQuestTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            TodayCopy.notScheduledTitle,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            "$count",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.weight(1f))
+        Icon(
+            painterResource(R.drawable.ic_chevron_down),
+            contentDescription = null,
+            modifier = Modifier.rotate(chevronRotation),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** A Task Not scheduled today: dashed outline, muted text, its weekdays, and no check control. */
+@Composable
+private fun OffScheduleChecklistItemRow(checklistItem: OffScheduleChecklistItem, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = LocalMinimumInteractiveComponentSize.current)
+            .dashedOutline(
+                color = MaterialTheme.colorScheme.outline.copy(alpha = DailyQuestTheme.opacities.hairlineDashed),
+            )
+            .padding(vertical = DailyQuestTheme.spacing.sm, horizontal = DailyQuestTheme.spacing.md)
+            .semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            checklistItem.title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            WeekdaySummaryFormatter.string(checklistItem.schedule),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** The Dashed-Absence Rule's 1 dp dashed card outline, marking a surface as not in play today. */
+private fun Modifier.dashedOutline(color: Color): Modifier = drawBehind {
+    val strokeWidth = 1.dp.toPx()
+    val dash = DailyQuestTheme.spacing.xs.toPx()
+    val inset = strokeWidth / 2
+    val radius = DailyQuestTheme.radius.card.toPx() - inset
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(inset, inset),
+        size = Size(size.width - strokeWidth, size.height - strokeWidth),
+        cornerRadius = CornerRadius(radius, radius),
+        style = Stroke(width = strokeWidth, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))),
+    )
 }
 
 @Composable
@@ -157,6 +280,8 @@ private operator fun PaddingValues.plus(other: PaddingValues): PaddingValues {
         bottom = calculateBottomPadding() + other.calculateBottomPadding(),
     )
 }
+
+private const val OFF_SCHEDULE_HEADER_KEY = "offScheduleHeader"
 
 private val previewOffSchedule = listOf(
     OffScheduleChecklistItem(
