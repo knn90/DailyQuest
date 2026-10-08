@@ -5,7 +5,7 @@ import loop from "./loop.config.js";
 import { check, hostGit } from "./loop/host.js";
 import { boot, copyIn, deleteVm, guestExec, guestRepo, quote, repoExec, shutDown, tart } from "./loop/tart.js";
 import { platformsPresent, presentInSandbox } from "./loop/platforms.js";
-import { checkSkillsPlugin, installSkillsPlugin, skillsPluginPath } from "./loop/skills-plugin.js";
+import { checkSkillsPlugin, installSkillsPlugin } from "./loop/skills-plugin.js";
 import { routedTestRun } from "./loop/test-run.js";
 
 const { image } = loop;
@@ -27,11 +27,6 @@ async function guest(script: string, onLine: (line: string) => void = console.lo
   return result.stdout;
 }
 
-async function checkSkills() {
-  const installPath = skillsPluginPath(await guest("claude plugin list --json", () => {}));
-  console.log(checkSkillsPlugin(await guest(`cat ${quote(`${installPath}/.claude-plugin/plugin.json`)}`, () => {})));
-}
-
 async function copyRepoIn() {
   const bundleDir = mkdtempSync(join(tmpdir(), `${loop.name}-bundle-`));
   try {
@@ -50,7 +45,7 @@ try {
   tart("set", baseVm, "--cpu", String(image.cpus), "--memory", String(image.memoryMb));
   await boot(baseVm);
   for (const step of provision) await guest(step);
-  await checkSkills();
+  console.log(await checkSkillsPlugin((script) => guest(script, () => {})));
 
   await copyRepoIn();
   const repo = repoExec(baseVm);

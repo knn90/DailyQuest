@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { checkSkillsPlugin, installSkillsPlugin, skillsPluginPath } from "./skills-plugin.js";
+import { checkSkillsPlugin, installSkillsPlugin } from "./skills-plugin.js";
 
 describe("installSkillsPlugin", () => {
   test("adds the marketplace at the pinned tag, then installs the plugin", () => {
@@ -11,48 +11,41 @@ describe("installSkillsPlugin", () => {
   });
 });
 
-describe("skillsPluginPath", () => {
-  test("finds the installed plugin among those listed", () => {
-    const list = JSON.stringify([
-      { id: "other@elsewhere", installPath: "/plugins/other" },
-      { id: "mattpocock-skills@mattpocock", installPath: "/plugins/mattpocock-skills/1.3.1" },
-    ]);
-
-    assert.equal(skillsPluginPath(list), "/plugins/mattpocock-skills/1.3.1");
-  });
-
-  test("fails when the plugin isn't installed", () => {
-    assert.throws(() => skillsPluginPath("[]"), /mattpocock-skills@mattpocock is not installed/);
-  });
-});
-
 describe("checkSkillsPlugin", () => {
-  test("reports the pinned version when every required skill is there", () => {
-    const report = checkSkillsPlugin(manifest("1.3.1", allSkills));
+  test("reports the pinned version when every required skill is there", async () => {
+    const sut = makeSUT();
+
+    const report = await checkSkillsPlugin(sut.guest);
 
     assert.equal(report, "skills plugin mattpocock-skills 1.3.1 (mattpocock/skills#v1.3.1) has tdd, code-review, codebase-design, pr");
   });
 
-  test("fails naming each required skill that is absent", () => {
-    const skills = allSkills.filter((path) => !path.endsWith("/pr") && !path.endsWith("/tdd"));
+  test("fails when the plugin isn't installed", async () => {
+    const sut = makeSUT({ plugins: [] });
 
-    assert.throws(() => checkSkillsPlugin(manifest("1.3.1", skills)), {
-      message: "skills plugin mattpocock-skills 1.3.1 lacks the required skills tdd, pr",
-    });
+    await assert.rejects(checkSkillsPlugin(sut.guest), { message: "mattpocock-skills@mattpocock is not installed" });
   });
 
-  test("a skill only named in a longer path doesn't count", () => {
-    const skills = [...allSkills.filter((path) => !path.endsWith("/pr")), "./skills/engineering/pr-draft"];
+  test("fails naming each required skill that is absent", async () => {
+    const sut = makeSUT({ skills: allSkills.filter((path) => !path.endsWith("/pr") && !path.endsWith("/tdd")) });
 
-    assert.throws(() => checkSkillsPlugin(manifest("1.3.1", skills)), /lacks the required skills pr$/);
+    await assert.rejects(checkSkillsPlugin(sut.guest), { message: "skills plugin mattpocock-skills 1.3.1 lacks the required skills tdd, pr" });
   });
 
-  test("fails when the installed version isn't the pinned one", () => {
-    assert.throws(() => checkSkillsPlugin(manifest("1.4.0", allSkills)), {
-      message: "skills plugin mattpocock-skills is 1.4.0, not the pinned v1.3.1",
-    });
+  test("a skill only named in a longer path doesn't count", async () => {
+    const sut = makeSUT({ skills: [...allSkills.filter((path) => !path.endsWith("/pr")), "./skills/engineering/pr-draft"] });
+
+    await assert.rejects(checkSkillsPlugin(sut.guest), /lacks the required skills pr$/);
+  });
+
+  test("fails when the installed version isn't the pinned one", async () => {
+    const sut = makeSUT({ version: "1.4.0" });
+
+    await assert.rejects(checkSkillsPlugin(sut.guest), { message: "skills plugin mattpocock-skills is 1.4.0, not the pinned 1.3.1" });
   });
 });
+
+// MARK: - Helpers
 
 const allSkills = [
   "./skills/engineering/tdd",
@@ -62,6 +55,16 @@ const allSkills = [
   "./skills/engineering/pr",
 ];
 
-function manifest(version: string, skills: readonly string[]): string {
-  return JSON.stringify({ name: "mattpocock-skills", version, skills });
+const listed = [
+  { id: "other@elsewhere", installPath: "/plugins/other" },
+  { id: "mattpocock-skills@mattpocock", installPath: "/plugins/mattpocock-skills/1.3.1" },
+];
+
+function makeSUT({ plugins = listed, version = "1.3.1", skills = allSkills }: { plugins?: typeof listed; version?: string; skills?: readonly string[] } = {}) {
+  const guest = async (script: string) => {
+    if (script === "claude plugin list --json") return JSON.stringify(plugins);
+    if (script === "cat '/plugins/mattpocock-skills/1.3.1/.claude-plugin/plugin.json'") return JSON.stringify({ name: "mattpocock-skills", version, skills });
+    throw new Error(`unexpected guest script: ${script}`);
+  };
+  return { guest };
 }
