@@ -27,11 +27,11 @@ describe("reviewerPrompt", () => {
   });
 
   test("inlines the standards of every platform the branch changes", () => {
-    const sut = makeSUT(["# iOS Coding Standards", "# Android Coding Standards"]);
+    const sut = makeSUT(["# Web Coding Standards", "# Server Coding Standards"]);
 
     const prompt = sut.prompt();
 
-    assert.match(prompt, /<coding-standards>\n# iOS Coding Standards\n\n# Android Coding Standards\n<\/coding-standards>/);
+    assert.match(prompt, /<coding-standards>\n# Web Coding Standards\n\n# Server Coding Standards\n<\/coding-standards>/);
   });
 
   test("says no standards apply when the branch changes no platform", () => {
