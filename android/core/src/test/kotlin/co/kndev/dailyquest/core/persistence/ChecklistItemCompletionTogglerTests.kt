@@ -114,9 +114,9 @@ class ChecklistItemCompletionTogglerTests {
         return ChecklistItemCompletionToggler(store = store, clock = clock, zone = ZoneOffset.UTC) to store
     }
 
-    private fun makeChecklistItem(createdAt: LocalDate, title: String = "Read") = ChecklistItem(
+    private fun makeChecklistItem(createdAt: LocalDate) = ChecklistItem(
         id = UUID.randomUUID(),
-        title = title,
+        title = "Read",
         schedule = Schedule.Daily,
         createdAt = createdAt.atStartOfDay(ZoneOffset.UTC).toInstant(),
     )

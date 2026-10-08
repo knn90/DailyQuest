@@ -82,6 +82,8 @@ class RoomChecklistItemStoreTests {
         assertEquals(RoomChecklistItemStore.StoreError.ChecklistItemNotFound, error.exceptionOrNull())
     }
 
+    // Adapted: iOS spreads its Completions over one day by time of day; here they sit on separate days, one per
+    // day, and the orphan check reads the Completion table directly instead of from a fresh context.
     @Test
     fun `delete removes the task and cascades its completions`() = runTest {
         val sut = makeSUT()
@@ -93,8 +95,6 @@ class RoomChecklistItemStoreTests {
         sut.delete(id = checklistItem.id)
 
         assertNull(sut.fetchChecklistItem(id = checklistItem.id).first())
-        // No orphaned Completion survives the cascade: a Task re-inserted under the same id starts with none.
-        sut.insert(checklistItem)
         assertTrue(sut.fetchCompletions(checklistItemId = checklistItem.id, from = day(0), to = day(10)).first().isEmpty())
     }
 
@@ -195,6 +195,7 @@ class RoomChecklistItemStoreTests {
 
     // Completions
 
+    // Adapted: iOS times its Completion of day; here it is a whole day.
     @Test
     fun `insertCompletion attaches to the parent task`() = runTest {
         val sut = makeSUT()
@@ -218,6 +219,8 @@ class RoomChecklistItemStoreTests {
         assertEquals(RoomChecklistItemStore.StoreError.ChecklistItemNotFound, error.exceptionOrNull())
     }
 
+    // Adapted: iOS keeps and drops two times of one day; one Completion per day collapses that, so the kept and
+    // dropped Completions sit on neighbouring days.
     @Test
     fun `deleteCompletion removes only the matching date`() = runTest {
         val sut = makeSUT()
@@ -234,7 +237,8 @@ class RoomChecklistItemStoreTests {
         assertEquals(listOf(keep), remaining)
     }
 
-    // Adapted title: a JVM method name can't hold `[`, so iOS's "[from, to)" is spelt out.
+    // Adapted: a JVM method name can't hold `[`, so iOS's "[from, to)" is spelt out; its times of day become
+    // whole days, one per Completion.
     @Test
     fun `fetchCompletions returns only entries within from inclusive, to exclusive`() = runTest {
         val sut = makeSUT()
@@ -278,7 +282,9 @@ class RoomChecklistItemStoreTests {
         val checklistItem = makeChecklistItem(title = "Read", schedule = Schedule.Daily, createdAt = startOf(monday))
         sut.insert(checklistItem)
 
-        assertTrue(sut.completedDays(checklistItem = checklistItem, upTo = monday, zone = ZoneOffset.UTC).first().isEmpty())
+        val days = sut.completedDays(checklistItem = checklistItem, upTo = monday, zone = ZoneOffset.UTC).first()
+
+        assertTrue(days.isEmpty())
     }
 
     // checklistItemsWithCompletedDays(activeOn)
@@ -363,7 +369,9 @@ class RoomChecklistItemStoreTests {
         sut.insert(checklistItem)
         sut.archive(id = checklistItem.id, at = startOf(monday))
 
-        assertTrue(sut.allChecklistItemsWithCompletedDays(asOf = monday, zone = ZoneOffset.UTC).first().isEmpty())
+        val entries = sut.allChecklistItemsWithCompletedDays(asOf = monday, zone = ZoneOffset.UTC).first()
+
+        assertTrue(entries.isEmpty())
     }
 
     @Test
