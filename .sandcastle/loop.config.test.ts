@@ -129,7 +129,7 @@ describe("DailyQuest's .sandcastle README", () => {
     const readme = readFileSync(new URL("README.md", import.meta.url), "utf8");
 
     for (const command of ["afk-loop run", "afk-loop smoke", "afk-loop build-image"]) assert.ok(readme.includes(command), command);
-    assert.ok(readme.includes("(afk-loop/README.md)"));
+    assert.ok(readme.includes("(https://github.com/knn90/afk-loop#readme)"));
   });
 });
 

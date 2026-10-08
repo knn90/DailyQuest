@@ -3,11 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "tsc --noEmit && npm --prefix afk-loop run typecheck",
-    "test": "tsx --test loop.config.test.ts afk-loop/loop/*.test.ts"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test loop.config.test.ts"
   },
   "dependencies": {
-    "afk-loop": "file:afk-loop"
+    "afk-loop": "git+https://github.com/knn90/afk-loop.git"
   },
   "devDependencies": {
     "@types/node": "^22",

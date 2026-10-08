@@ -33,9 +33,9 @@ The git remote uses the SSH host alias `github-knn90` (see `~/.ssh/config`), so 
 
 Pick from `gh label list -R knn90/DailyQuest`: one type, one `area:*`, optionally one `priority:*`. Triage roles and platform labels: `docs/agents/triage-labels.md`. Parent/roadmap issues are `/wayfinder` maps (`wayfinder:map`).
 
-## Sandcastle containers
+## The AFK loop's Sandbox
 
-`gh auth switch` is a host-only step. Sandcastle containers get no GitHub token; the host orchestrator does every push, PR, label and comment using `GH_TOKEN`.
+`gh auth switch` is a host-only step. The Sandbox (a Tart VM) gets no GitHub token; the loop on the host does every push, PR, label and comment using `GH_TOKEN` from `.sandcastle/host.env`.
 
 ## Pull requests as a triage surface
 

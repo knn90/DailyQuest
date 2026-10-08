@@ -2,14 +2,11 @@
 
 How the engineering skills consume this repo's domain documentation.
 
-## Contexts
+## Context
 
-`GLOSSARY-MAP.md` lists two contexts. Pick one by the files you're working in:
+One context: `GLOSSARY.md` + `docs/adr/`. The AFK loop's vocabulary and decisions live in its own repo, [`afk-loop`](https://github.com/knn90/afk-loop).
 
-- **DailyQuest** (the product, everything outside `.sandcastle/`): `GLOSSARY.md` + `docs/adr/`.
-- **AFK Loop** (Sandcastle tooling, `.sandcastle/`): `.sandcastle/afk-loop/GLOSSARY.md` + `.sandcastle/afk-loop/docs/adr/`.
-
-Before exploring, read the context's glossary and the ADRs touching your area. Read whichever exist; `/domain-modeling` creates missing ones lazily as terms and decisions get resolved.
+Before exploring, read the glossary and the ADRs touching your area. Read whichever exist; `/domain-modeling` creates missing ones lazily as terms and decisions get resolved.
 
 ## Precedence
 
