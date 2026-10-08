@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test loop/*.test.ts",
+    "test": "tsx --test loop.config.test.ts loop/*.test.ts",
     "build-image": "tsx setup-image.ts"
   },
   "dependencies": {

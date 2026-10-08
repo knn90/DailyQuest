@@ -1,103 +1,87 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { CommandResult, SandboxExec } from "./afk-loop.js";
-import type { Platform } from "./platforms.js";
-import { timedOutExitCode } from "./tart.js";
+import type { Platform, Step } from "./platforms.js";
+import type { FailureFormat } from "./test-log.js";
 import { runSteps } from "./test-run.js";
 
 describe("runSteps", () => {
-  test("iOS tests every package from its folder, then builds the app from ios/", async () => {
+  test("runs each platform's steps from their folders, platform by platform", async () => {
     const { sut, commands } = makeSUT();
 
-    const testRun = await sut.run(["ios"]);
+    const testRun = await sut.run([web, server]);
 
     assert.equal(testRun.passed, true);
-    assert.deepEqual(
-      commands.slice(1).map(({ cwd, command }) => [cwd, command.split(" -destination")[0]]),
-      [
-        ["ios/Packages/Core", "xcodebuild test -scheme Core"],
-        ["ios/Features/Today", "xcodebuild test -scheme Today"],
-        ["ios", "xcodebuild build -workspace DailyQuest.xcworkspace -scheme DailyQuest"],
-      ],
-    );
-  });
-
-  test("Android runs the unit tests, debug build and Lint from android/ with a 2 GB Gradle heap", async () => {
-    const { sut, commands } = makeSUT();
-
-    const testRun = await sut.run(["android"]);
-
-    assert.equal(testRun.passed, true);
-    assert.equal(commands.length, 1);
-    assert.equal(commands[0]?.cwd, "android");
-    assert.match(commands[0]?.command ?? "", /^\.\/gradlew .*-Dorg\.gradle\.jvmargs=-Xmx2g testDebugUnitTest assembleDebug lintDebug/);
-  });
-
-  test("both platforms run both, iOS first", async () => {
-    const { sut, commands } = makeSUT();
-
-    await sut.run(["ios", "android"]);
-
-    assert.deepEqual(commands.map(({ command }) => command.split(" ")[0]), ["find", "xcodebuild", "xcodebuild", "xcodebuild", "./gradlew"]);
-  });
-
-  test("a failing step fails the Test run with its filtered output under its name, and the later steps still run", async () => {
-    const { sut, commands } = makeSUT({ "./gradlew": { exitCode: 1, output: "noise\ne: file:///w/A.kt:1:1 Unresolved reference 'x'." } });
-
-    const testRun = await sut.run(["android", "ios"]);
-
-    assert.deepEqual(testRun, { passed: false, log: "## Gradle\ne: file:///w/A.kt:1:1 Unresolved reference 'x'." });
-    assert.equal(commands.filter(({ command }) => command.startsWith("xcodebuild")).length, 3);
-  });
-
-  test("a failed xcodebuild is killed before the next step", async () => {
-    const { sut, commands } = makeSUT({ "xcodebuild test -scheme Core": { exitCode: 65, output: "error: boom" } });
-
-    await sut.run(["ios"]);
-
-    assert.deepEqual(commands.map(({ command }) => command.split(" ").slice(0, 2).join(" ")).slice(1, 4), [
-      "xcodebuild test",
-      "pkill -9",
-      "xcodebuild test",
+    assert.deepEqual(commands, [
+      { cwd: "web", command: "npm test" },
+      { cwd: "web", command: "npm run build" },
+      { cwd: "server", command: "go test ./..." },
     ]);
   });
 
-  test("a timed-out Gradle run has its daemons killed", async () => {
-    const { sut, commands } = makeSUT({ "./gradlew": { exitCode: timedOutExitCode, output: "" } });
+  test("a platform's steps are asked of the Sandbox the Test run executes in", async () => {
+    const { sut, commands } = makeSUT();
 
-    await sut.run(["android"]);
+    await sut.run([listed]);
 
-    assert.match(commands.at(-1)?.command ?? "", /^pkill .*GradleDaemon/);
+    assert.deepEqual(commands, [{ cwd: undefined, command: "ls" }, { cwd: "lib/a", command: "make" }, { cwd: "lib/b", command: "make" }]);
   });
 
-  test("a failed Gradle run keeps its daemons warm", async () => {
-    const { sut, commands } = makeSUT({ "./gradlew": { exitCode: 1, output: "" } });
+  test("a failing step fails the Test run with its filtered output under its name, and the later steps still run", async () => {
+    const { sut, commands } = makeSUT({ "npm test": { exitCode: 1, output: "noise\nFAIL: renders" } });
 
-    await sut.run(["android"]);
+    const testRun = await sut.run([web, server]);
 
-    assert.equal(commands.length, 1);
+    assert.deepEqual(testRun, { passed: false, log: "## web tests\nFAIL: renders" });
+    assert.deepEqual(commands.map(({ command }) => command), ["npm test", "cleanup 1", "npm run build", "go test ./..."]);
+  });
+
+  test("a platform without afterFailure goes on to its next step after a failure", async () => {
+    const { sut, commands } = makeSUT({ "go test ./...": { exitCode: 2, output: "FAIL: handler" } });
+
+    const testRun = await sut.run([server]);
+
+    assert.equal(testRun.passed, false);
+    assert.deepEqual(commands.map(({ command }) => command), ["go test ./..."]);
   });
 
   test("every step's raw output is recorded", async () => {
-    const { sut, recorded } = makeSUT({ "./gradlew": { exitCode: 0, output: "BUILD SUCCESSFUL" } });
+    const { sut, recorded } = makeSUT({ "go test ./...": { exitCode: 0, output: "ok" } });
 
-    await sut.run(["android"]);
+    await sut.run([server]);
 
-    assert.match(recorded.join(""), /^=== Gradle: \.\/gradlew .*\nBUILD SUCCESSFUL\n$/);
+    assert.equal(recorded.join(""), "=== server: go test ./...\nok\n");
   });
 });
 
 // MARK: - Helpers
 
+const format: FailureFormat = { line: /^FAIL/, blockHeader: /(?!)/, blockLine: /(?!)/ };
+const step = (name: string, cwd: string, command: string): Step => ({ name, cwd, command, format });
+
+function platform(name: string, overrides: Partial<Platform>): Platform {
+  return { name, folder: name, standards: "", agentBuildHint: "", verified: "", steps: async () => [], ...overrides };
+}
+
+const web = platform("web", {
+  steps: async () => [step("web tests", "web", "npm test"), step("web build", "web", "npm run build")],
+  afterFailure: async (sandbox, exitCode) => void (await sandbox(`cleanup ${exitCode}`)),
+});
+const server = platform("server", { steps: async () => [step("server", "server", "go test ./...")] });
+const listed = platform("lib", {
+  async steps(sandbox) {
+    const found = await sandbox("ls");
+    return found.output.split("\n").filter(Boolean).map((dir) => step(dir, `lib/${dir}`, "make"));
+  },
+});
+
 function makeSUT(results: Record<string, CommandResult> = {}) {
   const commands: { cwd?: string; command: string }[] = [];
   const recorded: string[] = [];
-  const packages = "ios/Features/Today/Package.swift\nios/Packages/Core/Package.swift\n";
   const sandbox: SandboxExec = async (command, options) => {
     commands.push({ cwd: options?.cwd, command });
-    if (command.startsWith("find ")) return { exitCode: 0, output: packages };
-    const stubbed = Object.entries(results).find(([prefix]) => command.startsWith(prefix));
-    return stubbed?.[1] ?? { exitCode: 0, output: "" };
+    if (command === "ls") return { exitCode: 0, output: "a\nb\n" };
+    return results[command] ?? { exitCode: 0, output: "" };
   };
   const sut = { run: (platforms: Platform[]) => runSteps(sandbox, platforms, (text) => recorded.push(text)) };
   return { sut, commands, recorded };

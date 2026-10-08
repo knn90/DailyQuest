@@ -43,6 +43,7 @@ const outcomes = await runAfkLoop({
   cap,
   autoMerge: values["auto-merge"],
   baseBranch: loop.baseBranch,
+  platforms: loop.platforms,
 });
 if (outcomes.length === 0) console.log("No Revision PR or Eligible issue");
 for (const outcome of outcomes) console.log(`#${outcome.issue}: ${report(outcome)}`);

@@ -1,8 +1,11 @@
+import type { Platform } from "./platforms.js";
+
 export interface Image {
   readonly source: string;
   readonly cpus: number;
   readonly memoryMb: number;
   readonly provision: readonly string[];
+  readonly tools?: string;
 }
 
 export interface LoopConfig {
@@ -10,8 +13,15 @@ export interface LoopConfig {
   readonly repo: string;
   readonly image: Image;
   readonly smokeIssue: number;
+  readonly platforms: readonly Platform[];
   readonly model?: string;
   readonly baseBranch?: string;
+}
+
+export interface Project {
+  readonly repo: string;
+  readonly image: Pick<Image, "tools">;
+  readonly platforms: readonly Platform[];
 }
 
 export interface Loop extends Required<LoopConfig> {

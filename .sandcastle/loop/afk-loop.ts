@@ -190,6 +190,7 @@ export interface AfkLoopOptions {
   readonly cap?: number;
   readonly autoMerge?: boolean;
   readonly baseBranch: string;
+  readonly platforms: readonly Platform[];
 }
 
 export const defaultCap = 5;
@@ -264,7 +265,7 @@ async function work(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> {
   const outcome = await runSession(issue, loop);
   if (outcome.kind === "handoff" && outcome.reason === "attempt-budget") return handOff(issue, outcome, loop.tracker);
   if (outcome.kind !== "pull-request") return outcome;
-  const pullRequest = await openPullRequest(issue, outcome, loop.tracker);
+  const pullRequest = await openPullRequest(issue, outcome, loop);
   const green = outcome.platforms.length > 0 && !outcome.openFindings;
   return loop.autoMerge && green ? merge(issue, outcome.branch, pullRequest, loop) : outcome;
 }
@@ -280,16 +281,16 @@ async function runSession(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> 
   try {
     const outcome = await spendAttempts(issue, branch, session, loop.testRunner);
     if (outcome.kind !== "pull-request") return outcome;
-    const pullRequestDraft = await draftPullRequest(session, outcome.platforms);
+    const pullRequestDraft = await draftPullRequest(session, verifiedLine(loop.platforms, outcome.platforms));
     return pullRequestDraft ? { ...outcome, pullRequestDraft } : outcome;
   } finally {
     await session.close();
   }
 }
 
-async function draftPullRequest(session: IssueSession, platforms: readonly Platform[]): Promise<string | undefined> {
+async function draftPullRequest(session: IssueSession, verified: string): Promise<string | undefined> {
   for (let run = 0; run < draftRuns; run += 1) {
-    const draft = await session.draft(verifiedLine(platforms)).catch(() => undefined);
+    const draft = await session.draft(verified).catch(() => undefined);
     if (draft) return draft;
   }
   return undefined;
@@ -365,9 +366,9 @@ function withoutClosingKeywords(draft: string): string {
   return draft.replace(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)(:?\s+(?:[\w.-]+\/[\w.-]+)?#\d+)/gi, "Refs$1");
 }
 
-async function openPullRequest(issue: Issue, { branch, reviewLogs, platforms, unfixedFindings, pullRequestDraft }: ReviewedOutcome, tracker: Tracker): Promise<string> {
-  await tracker.pushBranch(branch);
-  const pullRequest = await tracker.openPullRequest({
+async function openPullRequest(issue: Issue, { branch, reviewLogs, platforms, unfixedFindings, pullRequestDraft }: ReviewedOutcome, loop: AfkLoopOptions): Promise<string> {
+  await loop.tracker.pushBranch(branch);
+  const pullRequest = await loop.tracker.openPullRequest({
     branch,
     title: `[#${issue.number}] - ${summary(issue)}`,
     body: [
@@ -376,11 +377,11 @@ async function openPullRequest(issue: Issue, { branch, reviewLogs, platforms, un
       implementedBy,
       `${reviewedBy} ${unfixedFindings ? leftUnfixed : allFixed} Its logs on the Host: ${reviewLogs.map((log) => `\`${log}\``).join(", ")}.`,
       ...(unfixedFindings ? [unfixedFindings] : []),
-      verifiedLine(platforms),
+      verifiedLine(loop.platforms, platforms),
     ].join("\n\n"),
     label: readyForHuman,
   });
-  await tracker.relabel(issue.number, { remove: readyForAgent });
+  await loop.tracker.relabel(issue.number, { remove: readyForAgent });
   return pullRequest;
 }
 

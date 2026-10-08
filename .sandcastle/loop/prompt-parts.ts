@@ -1,7 +1,7 @@
 import type { Issue } from "./afk-loop.js";
-import { gradleCommand } from "./gradle-test-run.js";
 import { linkedIssueBlock } from "./linked-issues.js";
-import { allPlatforms, folder, iosSimulator, platformRules } from "./platforms.js";
+import type { Project } from "./loop-config.js";
+import { folder, type Platform } from "./platforms.js";
 
 export const completionSignal = "<promise>COMPLETE</promise>";
 
@@ -33,17 +33,32 @@ ${feedback}
     : "";
 }
 
-export const standardsByFolder = `the coding standards for the folder you change (${allPlatforms
-  .map((platform) => `${platformRules[platform].standards} for \`${folder(platform)}\``)
-  .join(", ")})`;
+export function standardsByFolder(platforms: readonly Platform[]): string {
+  return `the coding standards for the folder you change (${platforms.map((platform) => `${platform.standards} for \`${folder(platform)}\``).join(", ")})`;
+}
 
-const sandboxBuilds =
-  `- This Sandbox is a macOS VM with Xcode and the Android SDK. Build and test your work before you finish: for \`ios/\`, run \`xcodebuild\` on the ${iosSimulator} simulator; for \`android/\`, run \`${gradleCommand}\` from \`android/\`. The loop's Test run follows your run and decides: it covers each of the two folders your branch changes, with any failures returned to you.`;
+const counts = ["", "one", "two", "three", "four", "five"];
 
-export const sandboxLimits = `${sandboxBuilds}
+function testRunCovers(platforms: readonly Platform[]): string {
+  const [only] = platforms;
+  if (platforms.length === 1 && only) return `\`${folder(only)}\` when your branch changes it`;
+  return `each of the ${counts[platforms.length] ?? platforms.length} folders your branch changes`;
+}
+
+function sandboxBuilds({ image, platforms }: Project): string {
+  const vm = image.tools ? `a macOS VM with ${image.tools}` : "a macOS VM";
+  const builds = platforms.map((platform) => `for \`${folder(platform)}\`, ${platform.agentBuildHint}`).join("; ");
+  return `- This Sandbox is ${vm}. Build and test your work before you finish: ${builds}. The loop's Test run follows your run and decides: it covers ${testRunCovers(platforms)}, with any failures returned to you.`;
+}
+
+export function sandboxLimits(project: Project): string {
+  return `${sandboxBuilds(project)}
 - The Host pushes, opens the PR and updates the issue: this Sandbox has no GitHub access.`;
+}
 
-export const revisionSandboxLimits = `${sandboxBuilds}
+export function revisionSandboxLimits(project: Project): string {
+  return `${sandboxBuilds(project)}
 - The Host pushes, posts your replies on the PR and resolves the \`fixed\` threads once the branch is green: this Sandbox has no GitHub access.`;
+}
 
 export const doneTail = `all committed, and \`git status\` is clean. Then reply with ${completionSignal}.`;
