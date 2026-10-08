@@ -149,7 +149,7 @@ export type HandoffOutcome = {
   readonly pullRequest?: string;
 } & (
   | { readonly reason: "attempt-budget"; readonly lastGreenHead?: string; readonly hasCommits: boolean; readonly log: string; readonly rawLog?: string }
-  | { readonly reason: "merge-conflict" }
+  | { readonly reason: "merge-conflict"; readonly baseBranch: string }
 );
 
 export interface ReviewedOutcome {
@@ -168,7 +168,7 @@ export type RevisionHandoffOutcome = {
   readonly kind: "revision-handoff";
   readonly pullRequest: number;
 } & (
-  | { readonly reason: "merge-conflict"; readonly files: string[] }
+  | { readonly reason: "merge-conflict"; readonly baseBranch: string; readonly files: string[] }
   | { readonly reason: "attempt-budget"; readonly log: string; readonly rawLog?: string }
 );
 
@@ -189,6 +189,7 @@ export interface AfkLoopOptions {
   readonly testRunner: TestRunner;
   readonly cap?: number;
   readonly autoMerge?: boolean;
+  readonly baseBranch: string;
 }
 
 export const defaultCap = 5;
@@ -265,12 +266,12 @@ async function work(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> {
   if (outcome.kind !== "pull-request") return outcome;
   const pullRequest = await openPullRequest(issue, outcome, loop.tracker);
   const green = outcome.platforms.length > 0 && !outcome.openFindings;
-  return loop.autoMerge && green ? merge(issue, outcome.branch, pullRequest, loop.tracker) : outcome;
+  return loop.autoMerge && green ? merge(issue, outcome.branch, pullRequest, loop) : outcome;
 }
 
-async function merge(issue: Issue, branch: string, pullRequest: string, tracker: Tracker): Promise<Outcome> {
+async function merge(issue: Issue, branch: string, pullRequest: string, { tracker, baseBranch }: AfkLoopOptions): Promise<Outcome> {
   if ((await tracker.mergePullRequest(pullRequest, issue.number)) === "merged") return { issue: issue.number, kind: "merged", branch, pullRequest };
-  return handOff(issue, { issue: issue.number, kind: "handoff", branch, pullRequest, reason: "merge-conflict" }, tracker);
+  return handOff(issue, { issue: issue.number, kind: "handoff", branch, pullRequest, reason: "merge-conflict", baseBranch }, tracker);
 }
 
 async function runSession(issue: Issue, loop: AfkLoopOptions): Promise<Outcome> {
@@ -416,7 +417,7 @@ async function handOff(issue: Issue, handoff: HandoffOutcome, tracker: Tracker):
 }
 
 export function describeHandoff(handoff: HandoffOutcome): { why: string; details?: string; keptLocal?: string } {
-  if (handoff.reason === "merge-conflict") return { why: "the PR is green but no longer merges cleanly into `main`, so it wasn't merged" };
+  if (handoff.reason === "merge-conflict") return { why: `the PR is green but no longer merges cleanly into \`${handoff.baseBranch}\`, so it wasn't merged` };
   const { branch } = handoff;
   const why = handoff.lastGreenHead
     ? `the Attempt budget (${attemptBudget}) ran out in review, after the Implementer's green Test run (last green at \`${handoff.lastGreenHead}\`)`

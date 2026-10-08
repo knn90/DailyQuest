@@ -2,7 +2,8 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { relative } from "node:path";
 import { claudeCode, createSandbox } from "@ai-hero/sandcastle";
 import { issueBranchPrefix, type Agents, type Session, type WorktreeState } from "./afk-loop.js";
-import { baseVm, branchFileName, check, configDir, hostGit, hostGitWithGitHub, issueVmPrefix, lines, model, repoRoot, repoUrl } from "./host.js";
+import { branchFileName, check, configDir, hostGit, hostGitWithGitHub, lines, repoRoot, repoUrl } from "./host.js";
+import type { Loop } from "./loop-config.js";
 import { implementerPrompt } from "./implementer-prompt.js";
 import { gradleWrapper } from "./gradle-test-run.js";
 import { platformRules, platformsChanged, type Platform } from "./platforms.js";
@@ -46,8 +47,8 @@ function succeeds(...args: string[]): boolean {
   }
 }
 
-function fetchFromGitHub(...branches: string[]) {
-  hostGitWithGitHub("fetch", repoUrl, ...branches.map((branch) => `+refs/heads/${branch}:refs/remotes/origin/${branch}`));
+function fetchFromGitHub(repo: string, ...branches: string[]) {
+  hostGitWithGitHub("fetch", repoUrl(repo), ...branches.map((branch) => `+refs/heads/${branch}:refs/remotes/origin/${branch}`));
 }
 
 function commitAt(ref: string): string {
@@ -59,18 +60,18 @@ function platformsChangedBetween(base: string, head: string): Platform[] {
   return changed.filter((platform) => platform !== "android" || succeeds("cat-file", "-e", `${head}:${gradleWrapper}`));
 }
 
-function mergeMain(issueNumber: number, branch: string, main: string): { conflicts: string[] } {
+function mergeBaseBranch(issueNumber: number, branch: string, baseBranch: string, base: string): { conflicts: string[] } {
   const head = commitAt(`refs/heads/${branch}`);
-  if (succeeds("merge-base", "--is-ancestor", main, head)) return { conflicts: [] };
+  if (succeeds("merge-base", "--is-ancestor", base, head)) return { conflicts: [] };
   let tree: string;
   try {
-    tree = hostGit("merge-tree", "--write-tree", "--name-only", "--no-messages", head, main).trim();
+    tree = hostGit("merge-tree", "--write-tree", "--name-only", "--no-messages", head, base).trim();
   } catch (error) {
     const { status, stdout } = error as { status?: number; stdout?: string };
     if (status !== 1 || !stdout) throw error;
     return { conflicts: lines(stdout).slice(1) };
   }
-  const merge = hostGit("commit-tree", tree, "-p", head, "-p", main, "-m", `[#${issueNumber}] - Merge main into ${branch}`).trim();
+  const merge = hostGit("commit-tree", tree, "-p", head, "-p", base, "-m", `[#${issueNumber}] - Merge ${baseBranch} into ${branch}`).trim();
   hostGit("update-ref", `refs/heads/${branch}`, merge, head);
   return { conflicts: [] };
 }
@@ -82,14 +83,18 @@ interface AgentSandbox extends Omit<Session, "inspect"> {
   remove(): Promise<void>;
 }
 
-export async function openSandbox(vm: string, branch: string, label: string): Promise<AgentSandbox> {
+export function remoteBase({ baseBranch }: Loop): string {
+  return `refs/remotes/origin/${baseBranch}`;
+}
+
+export async function openSandbox(loop: Loop, vm: string, branch: string, label: string): Promise<AgentSandbox> {
   mkdirSync(runsDir, { recursive: true });
   writeFileSync(runMarker(branch), `${label}\n`);
   const sandbox = await createSandbox({
     branch,
-    baseBranch: "origin/main",
+    baseBranch: remoteBase(loop),
     cwd: repoRoot,
-    sandbox: tartSandbox({ baseVm, vm }),
+    sandbox: tartSandbox({ baseVm: loop.vms.base, vm }),
   });
 
   const githubEnv = await sandbox.exec("printenv GH_TOKEN GITHUB_TOKEN");
@@ -125,7 +130,7 @@ export async function openSandbox(vm: string, branch: string, label: string): Pr
     worktree("reset", "--hard", "--quiet");
     worktree("clean", "-ffdxq");
     const run = await sandbox.run({
-      agent: claudeCode(model),
+      agent: claudeCode(loop.model),
       name: logName,
       logging: { type: "file", path: logPath },
       prompt,
@@ -170,95 +175,97 @@ export async function openSandbox(vm: string, branch: string, label: string): Pr
   };
 }
 
-export const sandcastleAgents: Agents = {
-  async localBranches(issueNumber) {
-    hostGit("worktree", "prune");
-    const branches = lines(hostGit("branch", "--list", `${issueBranchPrefix(issueNumber)}*`, "--format=%(refname:short)"));
-    return branches.map((name) => ({ name, leftover: isLeftover(name) }));
-  },
+export function sandcastleAgents(loop: Loop): Agents {
+  return {
+    async localBranches(issueNumber) {
+      hostGit("worktree", "prune");
+      const branches = lines(hostGit("branch", "--list", `${issueBranchPrefix(issueNumber)}*`, "--format=%(refname:short)"));
+      return branches.map((name) => ({ name, leftover: isLeftover(name) }));
+    },
 
-  async discardLeftover(branch) {
-    const path = worktreePath(branch);
-    if (path) hostGit("worktree", "remove", "--force", path);
-    hostGit("branch", "-D", branch);
-    clearRunMarker(branch);
-  },
+    async discardLeftover(branch) {
+      const path = worktreePath(branch);
+      if (path) hostGit("worktree", "remove", "--force", path);
+      hostGit("branch", "-D", branch);
+      clearRunMarker(branch);
+    },
 
-  async start(issue, branch) {
-    fetchFromGitHub("main");
-    const base = commitAt("refs/remotes/origin/main");
-    const sandbox = await openSandbox(`${issueVmPrefix}${issue.number}`, branch, `#${issue.number}`);
-    const agentRuns = { Implementer: 0, Reviewer: 0, Drafter: 0 };
-    const logName = (role: keyof typeof agentRuns) => {
-      agentRuns[role] += 1;
-      return `issue-${issue.number}-${role.toLowerCase()}-${agentRuns[role]}`;
-    };
-    const runAgent = (role: keyof typeof agentRuns, prompt: string) => sandbox.runAgent(role, logName(role), prompt);
+    async start(issue, branch) {
+      fetchFromGitHub(loop.repo, loop.baseBranch);
+      const base = commitAt(remoteBase(loop));
+      const sandbox = await openSandbox(loop, loop.vms.issue(issue.number), branch, `#${issue.number}`);
+      const agentRuns = { Implementer: 0, Reviewer: 0, Drafter: 0 };
+      const logName = (role: keyof typeof agentRuns) => {
+        agentRuns[role] += 1;
+        return `issue-${issue.number}-${role.toLowerCase()}-${agentRuns[role]}`;
+      };
+      const runAgent = (role: keyof typeof agentRuns, prompt: string) => sandbox.runAgent(role, logName(role), prompt);
 
-    return {
-      exec: sandbox.exec,
-      async implement(feedback) {
-        await runAgent("Implementer", implementerPrompt(issue, branch, feedback));
-      },
-      async review(feedback) {
-        const changed = platformsChangedBetween(base, `refs/heads/${branch}`);
-        const standards = changed.map((platform) => hostGit("show", `${base}:${platformRules[platform].standards}`).trim());
-        const run = await runAgent("Reviewer", reviewerPrompt({ issue, branch, base, standards, feedback }));
-        return { log: run.log, openFindings: hasOpenFindings(run.output), unfixedFindings: unfixedFindings(run.output) };
-      },
-      async draft(testRun) {
-        const run = await sandbox.runAgentKeepingHead("Drafter", logName("Drafter"), drafterPrompt({ issue, branch, base, testRun }));
-        return pullRequestDraft(run.output);
-      },
-      inspect: () => sandbox.inspect(base),
-      async close() {
-        await sandbox.close();
-        const noCommits = hostGit("rev-list", "--count", `${base}..refs/heads/${branch}`).trim() === "0";
-        if (noCommits && !worktreePath(branch)) hostGit("branch", "-D", branch);
-      },
-    };
-  },
-
-  async startRevision(pullRequest, comments) {
-    const { branch, issue } = pullRequest;
-    hostGit("worktree", "prune");
-    fetchFromGitHub("main", branch);
-    const base = commitAt("refs/remotes/origin/main");
-    const pushed = commitAt(`refs/remotes/origin/${branch}`);
-    const local = `refs/heads/${branch}`;
-    const path = worktreePath(branch);
-
-    if (succeeds("rev-parse", "--verify", "--quiet", local) && !isLeftover(branch)) {
-      const unpushed = hostGit("rev-list", "--count", `${pushed}..${local}`).trim() !== "0";
-      if (unpushed || (path && !path.startsWith(worktreesDir))) return { kind: "hand-work" };
-    }
-    if (path) hostGit("worktree", "remove", "--force", path);
-    hostGit("update-ref", local, pushed);
-    clearRunMarker(branch);
-
-    const { conflicts } = mergeMain(issue.number, branch, base);
-    if (conflicts.length > 0) return { kind: "merge-conflict", files: conflicts };
-
-    const sandbox = await openSandbox(`${issueVmPrefix}${issue.number}`, branch, `#${issue.number}`);
-    const logName = (run: number) => `issue-${issue.number}-revision-${pullRequest.revision}-implementer-${run}`;
-    let runs = 0;
-    while (existsSync(`${logsDir}${logName(runs + 1)}.log`)) runs += 1;
-    return {
-      kind: "session",
-      session: {
+      return {
         exec: sandbox.exec,
-        close: sandbox.close,
-        async revise(feedback) {
-          runs += 1;
-          const prompt = revisionPrompt({ issue, pullRequest: pullRequest.number, branch, base, comments, feedback });
-          return sandbox.runAgent("Implementer", logName(runs), prompt);
+        async implement(feedback) {
+          await runAgent("Implementer", implementerPrompt(loop.repo, issue, branch, feedback));
         },
-        inspect: () => sandbox.inspect(base, pushed),
-        async discard() {
-          await sandbox.remove();
-          hostGit("update-ref", local, pushed);
+        async review(feedback) {
+          const changed = platformsChangedBetween(base, `refs/heads/${branch}`);
+          const standards = changed.map((platform) => hostGit("show", `${base}:${platformRules[platform].standards}`).trim());
+          const run = await runAgent("Reviewer", reviewerPrompt({ repo: loop.repo, issue, branch, base, standards, feedback }));
+          return { log: run.log, openFindings: hasOpenFindings(run.output), unfixedFindings: unfixedFindings(run.output) };
         },
-      },
-    };
-  },
-};
+        async draft(testRun) {
+          const run = await sandbox.runAgentKeepingHead("Drafter", logName("Drafter"), drafterPrompt({ repo: loop.repo, issue, branch, base, testRun }));
+          return pullRequestDraft(run.output);
+        },
+        inspect: () => sandbox.inspect(base),
+        async close() {
+          await sandbox.close();
+          const noCommits = hostGit("rev-list", "--count", `${base}..refs/heads/${branch}`).trim() === "0";
+          if (noCommits && !worktreePath(branch)) hostGit("branch", "-D", branch);
+        },
+      };
+    },
+
+    async startRevision(pullRequest, comments) {
+      const { branch, issue } = pullRequest;
+      hostGit("worktree", "prune");
+      fetchFromGitHub(loop.repo, loop.baseBranch, branch);
+      const base = commitAt(remoteBase(loop));
+      const pushed = commitAt(`refs/remotes/origin/${branch}`);
+      const local = `refs/heads/${branch}`;
+      const path = worktreePath(branch);
+
+      if (succeeds("rev-parse", "--verify", "--quiet", local) && !isLeftover(branch)) {
+        const unpushed = hostGit("rev-list", "--count", `${pushed}..${local}`).trim() !== "0";
+        if (unpushed || (path && !path.startsWith(worktreesDir))) return { kind: "hand-work" };
+      }
+      if (path) hostGit("worktree", "remove", "--force", path);
+      hostGit("update-ref", local, pushed);
+      clearRunMarker(branch);
+
+      const { conflicts } = mergeBaseBranch(issue.number, branch, loop.baseBranch, base);
+      if (conflicts.length > 0) return { kind: "merge-conflict", files: conflicts };
+
+      const sandbox = await openSandbox(loop, loop.vms.issue(issue.number), branch, `#${issue.number}`);
+      const logName = (run: number) => `issue-${issue.number}-revision-${pullRequest.revision}-implementer-${run}`;
+      let runs = 0;
+      while (existsSync(`${logsDir}${logName(runs + 1)}.log`)) runs += 1;
+      return {
+        kind: "session",
+        session: {
+          exec: sandbox.exec,
+          close: sandbox.close,
+          async revise(feedback) {
+            runs += 1;
+            const prompt = revisionPrompt({ repo: loop.repo, issue, pullRequest: pullRequest.number, branch, base, comments, feedback });
+            return sandbox.runAgent("Implementer", logName(runs), prompt);
+          },
+          inspect: () => sandbox.inspect(base, pushed),
+          async discard() {
+            await sandbox.remove();
+            hostGit("update-ref", local, pushed);
+          },
+        },
+      };
+    },
+  };
+}

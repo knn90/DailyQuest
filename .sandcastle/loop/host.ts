@@ -2,13 +2,9 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
+import { leftoverVms, type Loop } from "./loop-config.js";
 import { deleteVm, tartBin, vmNames } from "./tart.js";
 
-export const repo = "knn90/DailyQuest";
-export const repoUrl = `https://github.com/${repo}.git`;
-export const baseVm = "dailyquest-base";
-export const issueVmPrefix = "dailyquest-issue-";
-export const model = "claude-opus-5-5";
 export const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 export const configDir = fileURLToPath(new URL("..", import.meta.url));
 
@@ -37,13 +33,17 @@ export function loadHostEnv() {
   check(!!process.env.GH_TOKEN, "GH_TOKEN empty in .sandcastle/host.env");
 }
 
-export function checkTart() {
+export function checkTart(loop: Loop) {
   check(succeeds(tartBin, ["--version"]), "Tart isn't installed (see .sandcastle/README.md)");
-  check(vmNames().includes(baseVm), `base VM ${baseVm} missing (npm --prefix .sandcastle run build-image)`);
+  check(vmNames().includes(loop.vms.base), `base VM ${loop.vms.base} missing (npm --prefix .sandcastle run build-image)`);
 }
 
-export function deleteLeftoverVms() {
-  for (const vm of vmNames().filter((name) => name.startsWith(issueVmPrefix))) deleteVm(vm);
+export function deleteLeftoverVms(loop: Loop) {
+  for (const vm of leftoverVms(loop, vmNames())) deleteVm(vm);
+}
+
+export function repoUrl(repo: string): string {
+  return `https://github.com/${repo}.git`;
 }
 
 export function branchFileName(branch: string): string {

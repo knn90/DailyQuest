@@ -1,5 +1,6 @@
 import { issueNumberOf, type Issue, type LinkedIssue, type RevisionPullRequest, type Tracker } from "./afk-loop.js";
-import { check, gh, hostGitWithGitHub, lines, repo, repoUrl } from "./host.js";
+import { check, gh, hostGitWithGitHub, lines, repoUrl } from "./host.js";
+import type { Loop } from "./loop-config.js";
 import { readyForAgent } from "./loop-rules.js";
 import { hasWriteAccess, isLoopComment, openReviewComments, revisionNumber, type AuthoredComment } from "./review-comments.js";
 
@@ -13,7 +14,7 @@ interface RestIssue {
   issue_dependencies_summary?: { blocked_by: number };
 }
 
-function openIssues(filter = ""): Issue[] {
+function openIssues(repo: string, filter = ""): Issue[] {
   const pages: RestIssue[][] = JSON.parse(gh("api", "--paginate", "--slurp", `repos/${repo}/issues?state=open${filter}&per_page=100`));
   return pages
     .flat()
@@ -36,7 +37,7 @@ interface RestComment {
   author_association: string;
 }
 
-function linkedIssue(number: number): LinkedIssue[] {
+function linkedIssue(repo: string, number: number): LinkedIssue[] {
   try {
     const issue: RestIssue = JSON.parse(gh("api", `repos/${repo}/issues/${number}`));
     const pages: RestComment[][] = JSON.parse(gh("api", "--paginate", "--slurp", `repos/${repo}/issues/${number}/comments?per_page=100`));
@@ -50,8 +51,6 @@ function linkedIssue(number: number): LinkedIssue[] {
     return [];
   }
 }
-
-const [owner, name] = repo.split("/") as [string, string];
 
 function graphql<Data>(query: string, variables: Record<string, string | number>): Data {
   const fields = Object.entries(variables).flatMap(([key, value]) => [typeof value === "number" ? "-F" : "-f", `${key}=${value}`]);
@@ -102,10 +101,15 @@ interface ReviewCommentsData {
   };
 }
 
-function revisionPullRequests(): RevisionPullRequest[] {
-  const data = graphql<RevisionPullRequestsData>(revisionPullRequestsQuery, { owner, name, label: readyForAgent });
+function ownerAndName(repo: string): { owner: string; name: string } {
+  const [owner, name] = repo.split("/") as [string, string];
+  return { owner, name };
+}
+
+function revisionPullRequests(repo: string): RevisionPullRequest[] {
+  const data = graphql<RevisionPullRequestsData>(revisionPullRequestsQuery, { ...ownerAndName(repo), label: readyForAgent });
   const ownBranch = data.repository.pullRequests.nodes.filter((pullRequest) => !pullRequest.isCrossRepository);
-  const issues = ownBranch.length > 0 ? openIssues() : [];
+  const issues = ownBranch.length > 0 ? openIssues(repo) : [];
   return ownBranch.flatMap((pullRequest) => {
     const issueNumber = issueNumberOf(pullRequest.headRefName);
     const issue = issues.find((issue) => issue.number === issueNumber);
@@ -114,14 +118,14 @@ function revisionPullRequests(): RevisionPullRequest[] {
   });
 }
 
-function issuesWithOpenPullRequest(): number[] {
+function issuesWithOpenPullRequest(repo: string): number[] {
   const pullRequests: { closingIssuesReferences: { number: number }[] }[] = JSON.parse(
     gh("pr", "list", "-R", repo, "--state", "open", "--limit", "200", "--json", "closingIssuesReferences"),
   );
   return pullRequests.flatMap((pullRequest) => pullRequest.closingIssuesReferences.map((issue) => issue.number));
 }
 
-function pushedBranches(): string[] {
+function pushedBranches(repo: string): string[] {
   return lines(gh("api", "--paginate", `repos/${repo}/branches?per_page=100`, "--jq", ".[].name"));
 }
 
@@ -136,62 +140,64 @@ async function waitWhile(pending: string, read: () => string): Promise<string> {
   }
 }
 
-export const githubTracker: Tracker = {
-  async backlog() {
-    return { issues: openIssues(`&labels=${readyForAgent}`), issuesWithOpenPullRequest: issuesWithOpenPullRequest(), pushedBranches: pushedBranches() };
-  },
+export function githubTracker({ repo, baseBranch }: Loop): Tracker {
+  return {
+    async backlog() {
+      return { issues: openIssues(repo, `&labels=${readyForAgent}`), issuesWithOpenPullRequest: issuesWithOpenPullRequest(repo), pushedBranches: pushedBranches(repo) };
+    },
 
-  async revisionPullRequests() {
-    return revisionPullRequests();
-  },
+    async revisionPullRequests() {
+      return revisionPullRequests(repo);
+    },
 
-  async linkedIssues(numbers) {
-    return numbers.flatMap(linkedIssue);
-  },
+    async linkedIssues(numbers) {
+      return numbers.flatMap((number) => linkedIssue(repo, number));
+    },
 
-  async reviewComments(pullRequest) {
-    const { reviewThreads, comments, reviews } = graphql<ReviewCommentsData>(reviewCommentsQuery, { owner, name, number: pullRequest }).repository.pullRequest;
-    return openReviewComments({
-      threads: reviewThreads.nodes.map((thread) => ({ ...thread, diffHunk: thread.comments.nodes[0]?.diffHunk ?? "", comments: thread.comments.nodes })),
-      comments: comments.nodes,
-      reviews: reviews.nodes,
-    });
-  },
+    async reviewComments(pullRequest) {
+      const { reviewThreads, comments, reviews } = graphql<ReviewCommentsData>(reviewCommentsQuery, { ...ownerAndName(repo), number: pullRequest }).repository.pullRequest;
+      return openReviewComments({
+        threads: reviewThreads.nodes.map((thread) => ({ ...thread, diffHunk: thread.comments.nodes[0]?.diffHunk ?? "", comments: thread.comments.nodes })),
+        comments: comments.nodes,
+        reviews: reviews.nodes,
+      });
+    },
 
-  async replyInThread(thread, body) {
-    graphql(
-      `mutation($thread: ID!, $body: String!) { addPullRequestReviewThreadReply(input: { pullRequestReviewThreadId: $thread, body: $body }) { comment { id } } }`,
-      { thread, body },
-    );
-  },
+    async replyInThread(thread, body) {
+      graphql(
+        `mutation($thread: ID!, $body: String!) { addPullRequestReviewThreadReply(input: { pullRequestReviewThreadId: $thread, body: $body }) { comment { id } } }`,
+        { thread, body },
+      );
+    },
 
-  async resolveThread(thread) {
-    graphql(`mutation($thread: ID!) { resolveReviewThread(input: { threadId: $thread }) { thread { id } } }`, { thread });
-  },
+    async resolveThread(thread) {
+      graphql(`mutation($thread: ID!) { resolveReviewThread(input: { threadId: $thread }) { thread { id } } }`, { thread });
+    },
 
-  async pushBranch(branch) {
-    hostGitWithGitHub("push", repoUrl, `refs/heads/${branch}:refs/heads/${branch}`);
-  },
+    async pushBranch(branch) {
+      hostGitWithGitHub("push", repoUrl(repo), `refs/heads/${branch}:refs/heads/${branch}`);
+    },
 
-  async openPullRequest({ branch, title, body, label }) {
-    return gh("pr", "create", "-R", repo, "--base", "main", "--head", branch, "--title", title, "--body", body, "--label", label).trim();
-  },
+    async openPullRequest({ branch, title, body, label }) {
+      return gh("pr", "create", "-R", repo, "--base", baseBranch, "--head", branch, "--title", title, "--body", body, "--label", label).trim();
+    },
 
-  async mergePullRequest(pullRequest, closes) {
-    const mergeable = await waitWhile("UNKNOWN", () => gh("pr", "view", pullRequest, "--json", "mergeable", "--jq", ".mergeable"));
-    if (mergeable === "CONFLICTING") return "conflict";
-    check(mergeable === "MERGEABLE", `GitHub reports ${pullRequest} as ${mergeable}, not merged`);
-    gh("pr", "merge", pullRequest, "--merge");
-    const state = await waitWhile("OPEN", () => gh("issue", "view", String(closes), "-R", repo, "--json", "state", "--jq", ".state"));
-    check(state !== "OPEN", `${pullRequest} is merged but #${closes} is still open`);
-    return "merged";
-  },
+    async mergePullRequest(pullRequest, closes) {
+      const mergeable = await waitWhile("UNKNOWN", () => gh("pr", "view", pullRequest, "--json", "mergeable", "--jq", ".mergeable"));
+      if (mergeable === "CONFLICTING") return "conflict";
+      check(mergeable === "MERGEABLE", `GitHub reports ${pullRequest} as ${mergeable}, not merged`);
+      gh("pr", "merge", pullRequest, "--merge");
+      const state = await waitWhile("OPEN", () => gh("issue", "view", String(closes), "-R", repo, "--json", "state", "--jq", ".state"));
+      check(state !== "OPEN", `${pullRequest} is merged but #${closes} is still open`);
+      return "merged";
+    },
 
-  async comment(issueOrPullRequest, body) {
-    gh("issue", "comment", String(issueOrPullRequest), "-R", repo, "--body", body);
-  },
+    async comment(issueOrPullRequest, body) {
+      gh("issue", "comment", String(issueOrPullRequest), "-R", repo, "--body", body);
+    },
 
-  async relabel(issueOrPullRequest, { remove, add }) {
-    gh("issue", "edit", String(issueOrPullRequest), "-R", repo, "--remove-label", remove, ...(add ? ["--add-label", add] : []));
-  },
-};
+    async relabel(issueOrPullRequest, { remove, add }) {
+      gh("issue", "edit", String(issueOrPullRequest), "-R", repo, "--remove-label", remove, ...(add ? ["--add-label", add] : []));
+    },
+  };
+}

@@ -1,9 +1,9 @@
 import type { Issue } from "./afk-loop.js";
-import { repo } from "./host.js";
 import { changesNoPlatform } from "./platforms.js";
 import { sandboxLimits, doneTail, hostFeedbackBlock, issueBlock, lastBlock, glossaryRule } from "./prompt-parts.js";
 
 export interface ReviewBrief {
+  readonly repo: string;
   readonly issue: Issue;
   readonly branch: string;
   readonly base: string;
@@ -22,7 +22,7 @@ export function unfixedFindings(reply: string): string | undefined {
 
 const noStandards = `None apply: this branch ${changesNoPlatform}.`;
 
-export function reviewerPrompt({ issue, branch, base, standards, feedback }: ReviewBrief): string {
+export function reviewerPrompt({ repo, issue, branch, base, standards, feedback }: ReviewBrief): string {
   const task = feedback
     ? `- Your review of this branch is done and its fixes are committed (\`git log ${base}..HEAD\`). Fix only what <host-feedback> reports.`
     : `- Invoke the \`mattpocock-skills:code-review\` skill with the Skill tool. Its inputs are all here:

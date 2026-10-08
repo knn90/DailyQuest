@@ -1,9 +1,9 @@
 import type { Issue, NumberedComment } from "./afk-loop.js";
-import { repo } from "./host.js";
 import { completionSignal, glossaryRule, hostFeedbackBlock, issueBlock, revisionSandboxLimits, standardsByFolder } from "./prompt-parts.js";
 import { repliesTemplate } from "./revision-replies.js";
 
 export interface RevisionBrief {
+  readonly repo: string;
   readonly issue: Issue;
   readonly pullRequest: number;
   readonly branch: string;
@@ -20,7 +20,7 @@ function commentBlock(comment: NumberedComment): string {
   return `<comment id="${comment.id}"${place}>\n${hunk}${said.join("\n")}\n</comment>`;
 }
 
-export function revisionPrompt({ issue, pullRequest, branch, base, comments, feedback }: RevisionBrief): string {
+export function revisionPrompt({ repo, issue, pullRequest, branch, base, comments, feedback }: RevisionBrief): string {
   const feedbackDone = feedback ? ", every failure in <host-feedback> is fixed" : "";
   const ids = comments.map((comment) => comment.id).join(", ");
   const earlierRuns = feedback
