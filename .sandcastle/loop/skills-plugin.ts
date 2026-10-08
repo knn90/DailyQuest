@@ -16,6 +16,7 @@ export function skill(name: RequiredSkill): string {
   return `${plugin}:${name}`;
 }
 
+// `--help` omits it, but a GitHub source takes `#<ref>` and clones at that tag (checked 2026-10-08).
 export const installSkillsPlugin = [`claude plugin marketplace add ${quote(`${source}#${tag}`)}`, `claude plugin install ${pluginId}`];
 
 export async function checkSkillsPlugin(guest: (script: string) => Promise<string>): Promise<string> {
