@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AFK loop: Issue path and Revision path</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #1c2330; --muted: #5b6676; --line: #dfe3ea;
+    --agent: #e3ecff; --agent-line: #4a74d9;
+    --host: #eef1f5; --host-line: #8a94a6;
+    --test: #fff4d6; --test-line: #c9962a;
+    --good: #dff5e6; --good-line: #2f9a5b;
+    --bad: #fde4e1; --bad-line: #cf4a3c;
+    --skip: #efe9fb; --skip-line: #7c5fc4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --card: #1a1f28; --ink: #e7ebf2; --muted: #9aa5b6; --line: #2c3340;
+      --agent: #1f2f55; --agent-line: #7ea2ff;
+      --host: #262c37; --host-line: #7b8698;
+      --test: #43361a; --test-line: #e0b24c;
+      --good: #193a28; --good-line: #55c585;
+      --bad: #472220; --bad-line: #f0796c;
+      --skip: #2e2646; --skip-line: #a98df0;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  }
+  header { max-width: 1500px; margin: 0 auto 16px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 4px; }
+  p { margin: 0; color: var(--muted); }
+  code { font: 13px ui-monospace, "SF Mono", Menlo, monospace; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .legend i { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid; display: inline-block; }
+  .grid { max-width: 1500px; margin: 0 auto; display: grid; gap: 16px; grid-template-columns: 1fr 1fr; align-items: start; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } body { padding: 12px; } }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow-x: auto; }
+  .mermaid { margin-top: 12px; text-align: center; }
+  .mermaid svg { max-width: 100%; height: auto; }
+  .diff { max-width: 1500px; margin: 16px auto 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; border-top: 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AFK loop: Issue path and Revision path</h1>
+  <p>One iteration of <code>afk-loop run</code>, after work is picked. Source: knn90/afk-loop at <code>281cf16</code>.</p>
+  <div class="legend">
+    <span><i style="background:var(--agent);border-color:var(--agent-line)"></i>Agent run in sandbox</span>
+    <span><i style="background:var(--host);border-color:var(--host-line)"></i>Host step</span>
+    <span><i style="background:var(--test);border-color:var(--test-line)"></i>Check / decision</span>
+    <span><i style="background:var(--good);border-color:var(--good-line)"></i>Good end</span>
+    <span><i style="background:var(--bad);border-color:var(--bad-line)"></i>Failure / Handoff</span>
+    <span><i style="background:var(--skip);border-color:var(--skip-line)"></i>Skip / silent end</span>
+  </div>
+</header>
+
+<div class="grid">
+  <section>
+    <h2>Issue path</h2>
+    <p>Eligible issue → PR. Implementer and Reviewer share one budget of 3 failures.</p>
+    <pre class="mermaid">
+flowchart TD
+    A["Eligible issue picked"]:::host --> B{"Local issue/n-* branch<br/>that is not a Leftover?"}:::test
+    B -- yes --> SKIP(["Skip: local-branch<br/>no cap spent"]):::skip
+    B -- no --> C["Fetch base, clone VM,<br/>open sandbox on issue/n-slug"]:::host
+    C --> D["Implementer agent<br/>tdd skill"]:::agent
+    D --> E{"Host inspects"}:::test
+    E -- "first run, clean,<br/>0 commits" --> NC(["no-commits: silent end<br/>issue stays ready-for-agent"]):::skip
+    E -- "dirty / no commits /<br/>unchanged failing head" --> F1["Failed Attempt"]:::bad
+    E -- ok --> T1{"Test run<br/>changed platforms only"}:::test
+    T1 -- fail --> F1
+    F1 --> BUD{"3 failures spent?<br/>shared budget"}:::test
+    BUD -- "no, Implementer stage" --> D
+    BUD -- "no, Reviewer stage" --> R
+    BUD -- yes --> HO(["Handoff<br/>issue → ready-for-human<br/>Handoff PR, Refs issue, comment"]):::bad
+    T1 -- green --> R["Reviewer agent<br/>code-review + codebase-design"]:::agent
+    R --> I2{"New commits?"}:::test
+    I2 -- no --> DR
+    I2 -- yes --> T2{"Test run"}:::test
+    T2 -- fail --> F1
+    T2 -- green --> DR["Drafter agent, pr skill<br/>retry once if no draft"]:::agent
+    DR --> V["Delete VM"]:::host
+    V --> P["Host pushes, opens PR<br/>PR → ready-for-human<br/>issue loses ready-for-agent"]:::host
+    P --> AM{"--auto-merge and green?<br/>tests ran, 0 open findings"}:::test
+    AM -- no --> DONE(["PR waits for human"]):::good
+    AM -- yes --> M{"Mergeable?"}:::test
+    M -- yes --> MERGED(["gh pr merge --merge<br/>issue closed"]):::good
+    M -- conflict --> HO
+    </pre>
+  </section>
+
+  <section>
+    <h2>Revision path</h2>
+    <p>PR with open review comments → replies and fixes. Fresh budget of 3 failures.</p>
+    <pre class="mermaid">
+flowchart TD
+    A["Revision PR picked"]:::host --> B{"Open review comments?<br/>write-access authors only"}:::test
+    B -- none --> N(["Comment, PR → ready-for-human<br/>no cap spent"]):::skip
+    B -- yes --> C{"Local unpushed work?"}:::test
+    C -- yes --> S(["Skip with comment"]):::skip
+    C -- no --> D["Reset local to pushed,<br/>merge base in on host"]:::host
+    D -- conflict --> RH(["Revision Handoff"]):::bad
+    D -- clean --> E["Clone VM,<br/>open sandbox on PR branch"]:::host
+    E --> F["Implementer, revision prompt<br/>verdict per comment:<br/>fixed / declined / question<br/>ends with replies block"]:::agent
+    F --> G{"Host inspects"}:::test
+    G -- "dirty / missing verdict /<br/>fixed without commit" --> X["Failed Attempt"]:::bad
+    G -- "ok, no commits" --> OUT
+    G -- "ok, new commits" --> T{"Test run"}:::test
+    T -- fail --> X
+    X --> BUD{"3 failures spent?<br/>fresh budget"}:::test
+    BUD -- no --> F
+    BUD -- yes --> SP(["Nothing pushed or answered<br/>local reset, one comment<br/>PR → ready-for-human"]):::bad
+    T -- green --> OUT["Push, reply in each thread,<br/>resolve fixed ones,<br/>summary comment"]:::host
+    OUT --> Z(["PR → ready-for-human<br/>VM deleted"]):::good
+    </pre>
+  </section>
+</div>
+
+<div class="diff">
+  <h2>Where they differ</h2>
+  <table>
+    <tr><th></th><th>Issue path</th><th>Revision path</th></tr>
+    <tr><td>Agents</td><td>Implementer → Reviewer → Drafter</td><td>Implementer only</td></tr>
+    <tr><td>Failure budget</td><td>3, shared by Implementer and Reviewer stages</td><td>Fresh 3</td></tr>
+    <tr><td>Budget spent</td><td>Work pushed as Handoff PR</td><td>Nothing pushed</td></tr>
+    <tr><td>Auto-merge</td><td>Yes, when green</td><td>No</td></tr>
+  </table>
+</div>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  const css = getComputedStyle(document.documentElement);
+  const v = (name) => css.getPropertyValue(name).trim();
+  const classDefs = ["agent", "host", "test", "good", "bad", "skip"]
+    .map((k) => `classDef ${k} fill:${v(`--${k}`)},stroke:${v(`--${k}-line`)},color:${v("--ink")},stroke-width:1.5px;`)
+    .join("\n");
+  document.querySelectorAll("pre.mermaid").forEach((el) => { el.textContent += "\n" + classDefs; });
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: "base",
+    themeVariables: {
+      fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif",
+      fontSize: "14px",
+      lineColor: v("--muted"),
+      textColor: v("--ink"),
+      edgeLabelBackground: v("--card"),
+    },
+    flowchart: { htmlLabels: true, curve: "basis", nodeSpacing: 40, rankSpacing: 46 },
+  });
+  await mermaid.run({ querySelector: "pre.mermaid" });
+  document.body.dataset.rendered = "true";
+</script>
+</body>
+</html>
