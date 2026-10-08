@@ -26,9 +26,7 @@ class TodayScreenTests {
 
     @Test
     fun `tapping the control toggles the row`() {
-        val service = FakeTodayService(TodayChecklistItem(id = UUID.randomUUID(), title = "Meditate"))
-        val viewModel = TodayViewModel(service)
-        composeRule.setContent { DailyQuestTheme { TodayScreen(viewModel = viewModel) } }
+        makeSUT(service = FakeTodayService(TodayChecklistItem(id = UUID.randomUUID(), title = "Meditate")))
 
         composeRule.onNodeWithText("Meditate").performClick()
 
@@ -37,6 +35,13 @@ class TodayScreenTests {
         composeRule.onNodeWithText("Meditate").performClick()
 
         composeRule.onNodeWithText("Meditate").assertIsOff().assert(hasStateDescription("not completed"))
+    }
+
+    // Helpers
+
+    private fun makeSUT(service: TodayService) {
+        val sut = TodayViewModel(service = service)
+        composeRule.setContent { DailyQuestTheme { TodayScreen(viewModel = sut) } }
     }
 
     private fun hasStateDescription(state: String) = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, state)

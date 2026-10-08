@@ -71,6 +71,11 @@ class TodayViewModelTests {
     }
 
     // toggle
+    //
+    // Dropped: "toggle() flips isCompletedToday optimistically before the service returns" and "toggle() reconciles
+    // with the service's post-toggle state". Today observes the database, so there is no optimistic flip and no
+    // post-toggle read to reconcile; the new state is pushed, as "toggling a task moves it between marked and
+    // unmarked" checks.
 
     @Test
     fun `toggle() of an id not in the due list persists nothing`() {

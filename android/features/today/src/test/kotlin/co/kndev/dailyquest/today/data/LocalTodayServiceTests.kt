@@ -84,7 +84,7 @@ class LocalTodayServiceTests {
         assertEquals(listOf("Morning run", "Read", "Apple", "Brush teeth"), titles)
     }
 
-    // Partial
+    // Partial (Kotlin names can't hold ":", so Swift's ": " reads " - ")
 
     // Adapted: the Streak half of the iOS case waits for the Streak slice; this one checks the Completion only.
     @Test
@@ -150,6 +150,10 @@ class LocalTodayServiceTests {
     }
 
     // toggleCompletion
+    //
+    // Dropped: "toggleCompletion notifies onCompletionChanged on both the complete and clear paths" and
+    // "toggleCompletion does not notify when the task does not exist". onCompletionChanged refreshes the Widget,
+    // which has no Android counterpart yet; the Widget slice decides how it learns of a change.
 
     // Adapted: the Streak half of the iOS case waits for the Streak slice; this one checks the Completion only.
     @Test

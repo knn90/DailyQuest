@@ -46,17 +46,22 @@ class LocalTodayService(
             .sortedWith(compareBy(byCueThenTitle) { it.checklistItem })
             .partition { it.checklistItem.schedule.isScheduled(on = today) }
         return TodaySnapshot(
-            dueToday = due.map { (it, completedDays) ->
+            dueToday = due.map { (checklistItem, completedDays) ->
                 TodayChecklistItem(
-                    id = it.id,
-                    title = it.title,
-                    details = it.details,
-                    cueTime = it.cueTime,
+                    id = checklistItem.id,
+                    title = checklistItem.title,
+                    details = checklistItem.details,
+                    cueTime = checklistItem.cueTime,
                     isCompletedToday = today in completedDays,
                 )
             },
-            notScheduledToday = off.map { (it, _) ->
-                OffScheduleChecklistItem(id = it.id, title = it.title, schedule = it.schedule, cueTime = it.cueTime)
+            notScheduledToday = off.map { (checklistItem, _) ->
+                OffScheduleChecklistItem(
+                    id = checklistItem.id,
+                    title = checklistItem.title,
+                    schedule = checklistItem.schedule,
+                    cueTime = checklistItem.cueTime,
+                )
             },
         )
     }
