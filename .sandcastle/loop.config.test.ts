@@ -83,21 +83,21 @@ describe("DailyQuest's prompts", () => {
   const builds =
     "- This Sandbox is a macOS VM with Xcode and the Android SDK. Build and test your work before you finish: for `ios/`, run `xcodebuild` on the iPhone 17 simulator; for `android/`, run `./gradlew --continue -Dorg.gradle.jvmargs=-Xmx2g testDebugUnitTest assembleDebug lintDebug` from `android/`. The loop's Test run follows your run and decides: it covers each of the two folders your branch changes, with any failures returned to you.";
 
-  test("the Implementer's names both platforms' standards and builds", () => {
+  test("the Implementer's prompt names both platforms' standards and builds", () => {
     const prompt = implementerPrompt(loop, issue, "issue/7-fix-streak");
 
     assert.ok(prompt.includes(standards));
     assert.ok(prompt.includes(builds));
   });
 
-  test("a Revision's names both platforms' standards and builds", () => {
+  test("a Revision's prompt names both platforms' standards and builds", () => {
     const prompt = revisionPrompt({ project: loop, issue, pullRequest: 21, branch: "issue/7-fix-streak", base: "abc123", comments: [] });
 
     assert.ok(prompt.includes(standards));
     assert.ok(prompt.includes(builds));
   });
 
-  test("the Reviewer's names the builds, and no standards for a branch changing neither platform", () => {
+  test("the Reviewer's prompt names the builds, and no standards for a branch changing neither platform", () => {
     const prompt = reviewerPrompt({ project: loop, issue, branch: "issue/7-fix-streak", base: "abc123", standards: [] });
 
     assert.ok(prompt.includes(builds));

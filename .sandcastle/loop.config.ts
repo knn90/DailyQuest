@@ -1,4 +1,5 @@
 import { dirname } from "node:path";
+import { check, lines } from "./loop/host.js";
 import { defineLoop } from "./loop/loop-config.js";
 import type { Platform, Step } from "./loop/platforms.js";
 import { timedOutExitCode } from "./loop/tart.js";
@@ -19,8 +20,8 @@ export const ios: Platform = {
   verified: `every iOS package's tests and the app build on the ${simulator} simulator`,
   async steps(sandbox) {
     const found = await sandbox(`find ${packageParents.join(" ")} -mindepth 2 -maxdepth 2 -name Package.swift`);
-    if (found.exitCode !== 0) throw new Error(`listing packages in the Sandbox failed: ${found.output}`);
-    const dirs = found.output.split("\n").filter(Boolean).map(dirname);
+    check(found.exitCode === 0, `listing packages in the Sandbox failed: ${found.output}`);
+    const dirs = lines(found.output).map(dirname);
     const packages = packageParents.flatMap((parent) => dirs.filter((dir) => dirname(dir) === parent).sort());
     return [...packages.map((path) => xcodeStep(path.split("/").at(-1) ?? path, path, "test")), xcodeStep("DailyQuest", "ios", "build -workspace DailyQuest.xcworkspace")];
   },

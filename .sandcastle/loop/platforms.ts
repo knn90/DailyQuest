@@ -26,15 +26,11 @@ export function folder(platform: Platform): string {
   return `${platform.folder}/`;
 }
 
-function listed(items: readonly string[], conjunction: string): string {
-  return items.length < 2 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} ${conjunction} ${items.at(-1)}`;
-}
-
 export function changesNoPlatform(platforms: readonly Platform[]): string {
   const folders = platforms.map((platform) => `\`${folder(platform)}\``);
   if (folders.length === 1) return `doesn't change ${folders[0]}`;
   if (folders.length === 2) return `changes neither ${folders[0]} nor ${folders[1]}`;
-  return `changes none of ${listed(folders, "or")}`;
+  return `changes none of ${folders.slice(0, -1).join(", ")} or ${folders.at(-1)}`;
 }
 
 export async function platformsPresent(platforms: readonly Platform[], isOnBranch: IsOnBranch): Promise<Platform[]> {

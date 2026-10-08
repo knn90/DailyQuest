@@ -78,6 +78,11 @@ describe("verifiedLine", () => {
 
     assert.equal(line, "No Test run: the branch changes neither `web/` nor `server/`.");
   });
+
+  test("names the one folder, or lists three or more, of the project's platforms", () => {
+    assert.equal(verifiedLine([web], []), "No Test run: the branch doesn't change `web/`.");
+    assert.equal(verifiedLine([web, server, platform("cli")], []), "No Test run: the branch changes none of `web/`, `server/` or `cli/`.");
+  });
 });
 
 // MARK: - Helpers
