@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
@@ -56,6 +57,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.kndev.dailyquest.core.domain.Schedule
@@ -193,6 +195,8 @@ private fun CheckIcon(isChecked: Boolean, modifier: Modifier = Modifier) {
         Icon(
             painterResource(if (checked) R.drawable.ic_check_circle else R.drawable.ic_circle),
             contentDescription = null,
+            // 28 dp, as iOS's `.title` symbol.
+            modifier = Modifier.size(28.dp),
             tint = if (checked) DailyQuestTheme.colors.checkFill else MaterialTheme.colorScheme.onSurface,
         )
     }
