@@ -9,6 +9,14 @@ import androidx.compose.ui.graphics.compositeOver
 private val markerOrange = Color(0xFFF26834)
 private val ledgerGreen = Color(0xFF52B583)
 
+/** The brand colours no Material 3 role carries, applied by hand. Fixed: the same in light and dark. */
+data class BrandColors(val checkFill: Color) {
+    companion object {
+        /** Ledger Green at full strength marks a Completion: the check control and day progress. */
+        val default = BrandColors(checkFill = ledgerGreen)
+    }
+}
+
 private class Palette(val inkSlate: Color, val graphite: Color, val warmPaper: Color, val correctionRed: Color)
 
 private val lightPalette = Palette(
