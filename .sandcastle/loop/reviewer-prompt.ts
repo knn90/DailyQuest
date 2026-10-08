@@ -1,7 +1,7 @@
 import type { Issue } from "./afk-loop.js";
 import { repo } from "./host.js";
 import { changesNoPlatform } from "./platforms.js";
-import { sandboxLimits, doneTail, hostFeedbackBlock, issueBlock, lastBlock } from "./prompt-parts.js";
+import { sandboxLimits, doneTail, hostFeedbackBlock, issueBlock, lastBlock, glossaryRule } from "./prompt-parts.js";
 
 export interface ReviewBrief {
   readonly issue: Issue;
@@ -47,7 +47,7 @@ ${standards.length > 0 ? standards.join("\n\n") : noStandards}
 How to work:
 
 ${task}
-- Read CONTEXT.md and use its vocabulary. Follow docs/agents/git-conventions.md.
+- ${glossaryRule} Follow docs/agents/git-conventions.md.
 ${sandboxLimits}
 - Commit every fix on this branch as \`[#${issue.number}] - Imperative summary\`.
 

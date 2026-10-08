@@ -4,6 +4,15 @@ import type { Issue } from "./afk-loop.js";
 import { hasOpenFindings, reviewerPrompt, unfixedFindings } from "./reviewer-prompt.js";
 
 describe("reviewerPrompt", () => {
+  test("reads the glossary, and the glossary map when it exists", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /Read GLOSSARY\.md and use its vocabulary; if GLOSSARY-MAP\.md exists, follow it to the context you change\./);
+    assert.ok(!prompt.includes("CONTEXT"));
+  });
+
   test("names the code-review skill and inlines its Spec, Standards and diff range", () => {
     const sut = makeSUT();
 

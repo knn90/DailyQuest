@@ -29,8 +29,8 @@ try {
   const sandboxHead = commit.output.trim();
 
   const run = await sandbox.runAgent("Smoke agent", "smoke", [
-    "Read CONTEXT.md and list the skills you have from the mattpocock-skills plugin.",
-    "Reply with the first line of CONTEXT.md, then the number of those skills, then <promise>COMPLETE</promise>.",
+    "Read GLOSSARY.md and list the skills you have from the mattpocock-skills plugin.",
+    "Reply with the first line of GLOSSARY.md, then the number of those skills, then <promise>COMPLETE</promise>.",
     "Change no files.",
   ].join("\n"));
   check(run.output.includes("<promise>COMPLETE</promise>"), `agent did not complete, log: ${run.log}`);

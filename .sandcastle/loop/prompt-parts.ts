@@ -5,6 +5,8 @@ import { allPlatforms, folder, iosSimulator, platformRules } from "./platforms.j
 
 export const completionSignal = "<promise>COMPLETE</promise>";
 
+export const glossaryRule = "Read GLOSSARY.md and use its vocabulary; if GLOSSARY-MAP.md exists, follow it to the context you change.";
+
 export function lastBlock(reply: string, tag: string): string | undefined {
   const blocks = [...reply.matchAll(new RegExp(`<${tag}>((?:(?!<${tag}>)[\\s\\S])*?)</${tag}>`, "g"))];
   return blocks.at(-1)?.[1]?.trim() || undefined;

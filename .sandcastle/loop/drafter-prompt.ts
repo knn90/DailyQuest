@@ -1,6 +1,6 @@
 import type { Issue } from "./afk-loop.js";
 import { repo } from "./host.js";
-import { completionSignal, issueBlock, lastBlock } from "./prompt-parts.js";
+import { completionSignal, glossaryRule, issueBlock, lastBlock } from "./prompt-parts.js";
 
 export interface DraftBrief {
   readonly issue: Issue;
@@ -24,7 +24,8 @@ ${testRun}
 
 How to work:
 
-- Invoke the \`mattpocock-skills:pr\` skill with the Skill tool and draft the PR body for \`git diff ${base}...HEAD\`. CONTEXT.md is the skill's GLOSSARY.md.
+- Invoke the \`mattpocock-skills:pr\` skill with the Skill tool and draft the PR body for \`git diff ${base}...HEAD\`.
+- ${glossaryRule}
 - The draft starts at \`## Summary\` and names other issues as \`Refs #n\`. The Host puts \`Closes #${issue.number}.\` above it, and the Reviewer's unfixed findings and the Test run result below it.
 - Evidence: the After is <test-run>; beside it, quote only output of commands you run in this Sandbox.
 - The branch stays at the commit the Test run passed: your reply is your only output.

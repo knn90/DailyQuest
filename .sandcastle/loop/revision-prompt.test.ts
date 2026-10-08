@@ -4,6 +4,15 @@ import type { Issue, NumberedComment } from "./afk-loop.js";
 import { revisionPrompt } from "./revision-prompt.js";
 
 describe("revisionPrompt", () => {
+  test("reads the glossary, and the glossary map when it exists", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /Read GLOSSARY\.md and use its vocabulary; if GLOSSARY-MAP\.md exists, follow it to the context you change\./);
+    assert.ok(!prompt.includes("CONTEXT"));
+  });
+
   test("the issue and the review comments precede the instructions", () => {
     const sut = makeSUT();
 
@@ -59,7 +68,7 @@ describe("revisionPrompt", () => {
     const prompt = sut.prompt();
 
     const applies = prompt.indexOf("still applies to the current code");
-    const agrees = prompt.indexOf("agrees with the <issue>, those coding standards and CONTEXT.md");
+    const agrees = prompt.indexOf("agrees with the <issue>, those coding standards and GLOSSARY.md");
     const fixable = prompt.indexOf("belongs to this PR's change (`git diff abc123...HEAD`, plus any new file that change needs)");
     assert.ok(0 < applies && applies < agrees && agrees < fixable);
     assert.match(prompt, /contradicts them is `declined`, citing the rule/);

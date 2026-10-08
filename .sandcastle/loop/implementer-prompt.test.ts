@@ -4,6 +4,15 @@ import type { Issue, LinkedIssue } from "./afk-loop.js";
 import { implementerPrompt } from "./implementer-prompt.js";
 
 describe("implementerPrompt", () => {
+  test("reads the glossary, and the glossary map when it exists", () => {
+    const sut = makeSUT();
+
+    const prompt = sut.prompt();
+
+    assert.match(prompt, /Read GLOSSARY\.md and use its vocabulary; if GLOSSARY-MAP\.md exists, follow it to the context you change\./);
+    assert.ok(!prompt.includes("CONTEXT"));
+  });
+
   test("a first run carries no host feedback", () => {
     const sut = makeSUT();
 
