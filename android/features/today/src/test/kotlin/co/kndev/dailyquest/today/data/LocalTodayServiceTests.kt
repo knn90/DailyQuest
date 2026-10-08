@@ -1,6 +1,7 @@
 package co.kndev.dailyquest.today.data
 
 import co.kndev.dailyquest.core.domain.ChecklistItem
+import co.kndev.dailyquest.core.domain.ChecklistItemCompletion
 import co.kndev.dailyquest.core.domain.Schedule
 import co.kndev.dailyquest.core.domain.Weekday
 import co.kndev.dailyquest.core.persistence.RoomChecklistItemStore
@@ -8,6 +9,7 @@ import co.kndev.dailyquest.today.day
 import co.kndev.dailyquest.today.domain.TodaySnapshot
 import java.time.Clock
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.util.Locale
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -81,6 +84,25 @@ class LocalTodayServiceTests {
         assertEquals(listOf("Morning run", "Read", "Apple", "Brush teeth"), titles)
     }
 
+    // Partial
+
+    // Adapted: the Streak half of the iOS case waits for the Streak slice; this one checks the Completion only.
+    @Test
+    fun `partial - completed and incomplete tasks report independently`() = runTest {
+        val store = makeStore()
+        val done = makeChecklistItem(schedule = Schedule.Daily, createdAt = day(4), title = "Done")
+        val pending = makeChecklistItem(schedule = Schedule.Daily, createdAt = day(4), title = "Pending")
+        store.insert(done)
+        store.insert(pending)
+        store.insertCompletion(ChecklistItemCompletion(checklistItemId = done.id, day = day(4)))
+        val sut = makeSUT(store = store, today = day(4))
+
+        val checklistItems = sut.todaysSnapshot().first().dueToday
+
+        assertTrue(checklistItems.first { it.id == done.id }.isCompletedToday)
+        assertFalse(checklistItems.first { it.id == pending.id }.isCompletedToday)
+    }
+
     // Ordering & cueTime
 
     @Test
@@ -127,6 +149,39 @@ class LocalTodayServiceTests {
         assertEquals(listOf("Read"), snapshots.receive().dueToday.map { it.title })
     }
 
+    // toggleCompletion
+
+    // Adapted: the Streak half of the iOS case waits for the Streak slice; this one checks the Completion only.
+    @Test
+    fun `toggleCompletion completes an uncompleted task, then clears it again`() = runTest {
+        val store = makeStore()
+        val checklistItem = makeChecklistItem(schedule = Schedule.Daily, createdAt = day(4))
+        store.insert(checklistItem)
+        val sut = makeSUT(store = store, today = day(4))
+
+        sut.toggleCompletion(checklistItemId = checklistItem.id)
+
+        assertTrue(sut.todaysSnapshot().first().dueToday.first().isCompletedToday)
+
+        sut.toggleCompletion(checklistItemId = checklistItem.id)
+
+        assertFalse(sut.todaysSnapshot().first().dueToday.first().isCompletedToday)
+    }
+
+    // Adapted: a Completion holds a day, not a time of day, so "earlier today" is today's Completion.
+    @Test
+    fun `toggleCompletion clears a completion logged earlier today`() = runTest {
+        val store = makeStore()
+        val checklistItem = makeChecklistItem(schedule = Schedule.Daily, createdAt = day(4))
+        store.insert(checklistItem)
+        store.insertCompletion(ChecklistItemCompletion(checklistItemId = checklistItem.id, day = day(4)))
+        val sut = makeSUT(store = store, now = day(4).atTime(23, 59))
+
+        sut.toggleCompletion(checklistItemId = checklistItem.id)
+
+        assertFalse(sut.todaysSnapshot().first().dueToday.first().isCompletedToday)
+    }
+
     // Helpers
 
     private fun makeStore() = RoomChecklistItemStore.inMemory(queryContext = Dispatchers.IO)
@@ -147,10 +202,12 @@ class LocalTodayServiceTests {
     private fun checklistItem(title: String, cueTime: LocalTime?) =
         makeChecklistItem(schedule = Schedule.Daily, title = title, cueTime = cueTime)
 
-    private fun makeSUT(store: RoomChecklistItemStore, today: LocalDate) = LocalTodayService(
+    // Noon, as on iOS.
+    private fun makeSUT(store: RoomChecklistItemStore, today: LocalDate) = makeSUT(store, now = today.atTime(12, 0))
+
+    private fun makeSUT(store: RoomChecklistItemStore, now: LocalDateTime) = LocalTodayService(
         store = store,
-        // Noon, as on iOS.
-        clock = Clock.fixed(today.atTime(12, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC),
+        clock = Clock.fixed(now.toInstant(ZoneOffset.UTC), ZoneOffset.UTC),
         zone = ZoneOffset.UTC,
         locale = Locale.ROOT,
     )

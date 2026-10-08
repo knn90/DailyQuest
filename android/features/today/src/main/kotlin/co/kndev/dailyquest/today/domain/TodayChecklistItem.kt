@@ -9,4 +9,5 @@ data class TodayChecklistItem(
     val title: String,
     val details: String? = null,
     val cueTime: LocalTime? = null,
+    val isCompletedToday: Boolean = false,
 )

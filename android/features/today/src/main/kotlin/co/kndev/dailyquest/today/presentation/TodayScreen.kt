@@ -346,4 +346,6 @@ private class PreviewTodayService(
 ) : TodayService {
     override fun todaysSnapshot(): Flow<TodaySnapshot> =
         flowOf(TodaySnapshot(dueToday = checklistItems, notScheduledToday = offSchedule))
+
+    override suspend fun toggleCompletion(checklistItemId: UUID) {}
 }

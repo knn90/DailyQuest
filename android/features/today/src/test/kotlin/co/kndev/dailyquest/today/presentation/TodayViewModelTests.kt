@@ -169,4 +169,6 @@ private class SpyTodayService : TodayService {
     val observerCount: Int get() = snapshots.subscriptionCount.value
 
     override fun todaysSnapshot() = snapshots
+
+    override suspend fun toggleCompletion(checklistItemId: UUID) {}
 }
