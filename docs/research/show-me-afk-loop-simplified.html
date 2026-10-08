@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AFK loop, simplified</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #1c2330; --muted: #5b6676; --line: #dfe3ea;
+    --agent: #e3ecff; --agent-line: #4a74d9;
+    --host: #eef1f5; --host-line: #8a94a6;
+    --test: #fff4d6; --test-line: #c9962a;
+    --good: #dff5e6; --good-line: #2f9a5b;
+    --bad: #fde4e1; --bad-line: #cf4a3c;
+    --skip: #efe9fb; --skip-line: #7c5fc4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --card: #1a1f28; --ink: #e7ebf2; --muted: #9aa5b6; --line: #2c3340;
+      --agent: #1f2f55; --agent-line: #7ea2ff;
+      --host: #262c37; --host-line: #7b8698;
+      --test: #43361a; --test-line: #e0b24c;
+      --good: #193a28; --good-line: #55c585;
+      --bad: #472220; --bad-line: #f0796c;
+      --skip: #2e2646; --skip-line: #a98df0;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  }
+  header { max-width: 1500px; margin: 0 auto 16px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 4px; }
+  p { margin: 0; color: var(--muted); }
+  code { font: 13px ui-monospace, "SF Mono", Menlo, monospace; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .legend i { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid; display: inline-block; }
+  .grid { max-width: 1500px; margin: 0 auto; display: grid; gap: 16px; grid-template-columns: 1fr 1fr; align-items: start; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } body { padding: 12px; } }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; overflow-x: auto; }
+  .mermaid { margin-top: 12px; text-align: center; }
+  .mermaid svg { max-width: 100%; height: auto; }
+  .diff { max-width: 1500px; margin: 16px auto 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; border-top: 0; }
+</style>
+<style>
+  .grid { grid-template-columns: 3fr 2fr; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } }
+  ol { margin: 8px 0 0; padding-left: 20px; }
+  li { margin: 4px 0; }
+  .stack { display: grid; gap: 16px; }
+  del { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>AFK loop, simplified</h1>
+  <p>One path, two agents. As specified in knn90/afk-loop#2. Not implemented yet.</p>
+  <div class="legend">
+    <span><i style="background:var(--agent);border-color:var(--agent-line)"></i>Agent run in sandbox</span>
+    <span><i style="background:var(--host);border-color:var(--host-line)"></i>Host step</span>
+    <span><i style="background:var(--test);border-color:var(--test-line)"></i>Check / decision</span>
+    <span><i style="background:var(--good);border-color:var(--good-line)"></i>Good end</span>
+    <span><i style="background:var(--bad);border-color:var(--bad-line)"></i>Failure / Handoff</span>
+    <span><i style="background:var(--skip);border-color:var(--skip-line)"></i>Skip / silent end</span>
+  </div>
+</header>
+
+<div class="grid">
+  <section>
+    <h2>One iteration</h2>
+    <p>Eligible issue → PR waiting for you. One budget of 3 failed Attempts for the whole issue.</p>
+    <pre class="mermaid">
+flowchart TD
+    A["Pick Eligible issue<br/>ready-for-agent, unblocked,<br/>p0 → p1 → p2, lowest number"]:::host --> B{"Local issue/n-* branch?"}:::test
+    B -- "kept (not a Leftover)" --> SKIP(["Skip: local-branch<br/>no cap spent"]):::skip
+    B -- "none, or Leftover discarded" --> C["Clone VM, open Sandbox<br/>on issue/n-slug from base"]:::host
+    C --> D["Implementer<br/>tdd skill"]:::agent
+    D --> E{"Host inspects"}:::test
+    E -- "first run:<br/>clean, 0 commits" --> HO
+    E -- "uncommitted changes /<br/>same failing commit" --> F["Failed Attempt"]:::bad
+    E -- ok --> T1{"Test run<br/>changed platforms"}:::test
+    T1 -- fail --> F
+    F --> BUD{"3 failures spent?"}:::test
+    BUD -- no --> D
+    BUD -- yes --> HO(["Handoff<br/>issue → ready-for-human<br/>one comment: why, feedback, branch<br/>nothing pushed"]):::bad
+    T1 -- green --> R1["Reviewer, run 1 (read-only)<br/>code-review + codebase-design<br/>sorts findings: Fixable / Open"]:::agent
+    R1 --> Q{"Any Fixable finding?"}:::test
+    Q -- "no: run 1 also<br/>drafts PR body" --> P
+    Q -- yes --> FX["Implementer, fix round (once)<br/>gets only the Fixable findings"]:::agent
+    FX --> N{"New commits?"}:::test
+    N -- no --> R2
+    N -- yes --> T2{"Test run"}:::test
+    T2 -- "fail: Failed Attempt,<br/>same budget" --> FX
+    T2 -- "budget spent" --> HO
+    T2 -- green --> R2["Reviewer, run 2: wrap-up (read-only)<br/>checks fixes, unfixed → Open<br/>restates Open findings on final diff<br/>drafts PR body with pr skill"]:::agent
+    R2 --> P["Host pushes the tested commit,<br/>opens PR: Closes #n, ready-for-human"]:::host
+    P --> O{"Open findings?"}:::test
+    O -- yes --> RV["Host posts one PR review<br/>inline comment per finding with a line,<br/>the rest in the review body"]:::host
+    O -- no --> DONE
+    RV --> DONE(["PR waits for you<br/>loop never merges"]):::good
+    </pre>
+  </section>
+
+  <div class="stack">
+    <section>
+      <h2>One run</h2>
+      <p><code>afk-loop run --cap N</code></p>
+      <ol>
+        <li>Preflight, delete leftover VMs.</li>
+        <li>Repeat the iteration until N issues worked or none Eligible.</li>
+        <li>PR opened or Handoff: go to the next issue. Only an error stops the run.</li>
+        <li>Issue blocked by another: Eligible in a later run, after you merge the blocker's PR.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Two kinds of finding</h2>
+      <table>
+        <tr><th></th><th>Fixable</th><th>Open</th></tr>
+        <tr><td>Is</td><td>Valid, fixable with no more info or confirmation</td><td>Needs your confirmation</td></tr>
+        <tr><td>Goes to</td><td>Implementer, fix round</td><td>PR review comment, inline where it has a line</td></tr>
+        <tr><td>If not fixed</td><td>Becomes Open</td><td></td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>Agent runs per issue</h2>
+      <table>
+        <tr><th>Case</th><th>Runs</th></tr>
+        <tr><td>Nothing Fixable</td><td>2: Implementer, Reviewer</td></tr>
+        <tr><td>Fixable findings</td><td>4: Implementer, Reviewer, Implementer, Reviewer</td></tr>
+        <tr><td>Before</td><td>3: Implementer, Reviewer, Drafter</td></tr>
+      </table>
+    </section>
+
+    <section>
+      <h2>What went away</h2>
+      <table>
+        <tr><th>Before</th><th>Now</th></tr>
+        <tr><td><del>Revision path</del></td><td>Review comments on a PR are yours</td></tr>
+        <tr><td><del>Drafter</del></td><td>Reviewer drafts the PR body</td></tr>
+        <tr><td><del>Reviewer commits fixes</del></td><td>Reviewer read-only, Implementer fixes</td></tr>
+        <tr><td><del>Open findings in PR body</del></td><td>PR review comments</td></tr>
+        <tr><td><del>Handoff PR, 6 endings</del></td><td>Relabel + one comment, branch stays local</td></tr>
+        <tr><td><del>Silent no-commits</del></td><td>Handoff at once</td></tr>
+        <tr><td><del>Auto-merge</del></td><td>Only you merge</td></tr>
+        <tr><td>Leftover</td><td>Unchanged</td></tr>
+      </table>
+    </section>
+  </div>
+</div>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  const css = getComputedStyle(document.documentElement);
+  const v = (name) => css.getPropertyValue(name).trim();
+  const classDefs = ["agent", "host", "test", "good", "bad", "skip"]
+    .map((k) => `classDef ${k} fill:${v(`--${k}`)},stroke:${v(`--${k}-line`)},color:${v("--ink")},stroke-width:1.5px;`)
+    .join("\n");
+  document.querySelectorAll("pre.mermaid").forEach((el) => { el.textContent += "\n" + classDefs; });
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: "base",
+    themeVariables: {
+      fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif",
+      fontSize: "14px",
+      lineColor: v("--muted"),
+      textColor: v("--ink"),
+      edgeLabelBackground: v("--card"),
+    },
+    flowchart: { htmlLabels: true, curve: "basis", nodeSpacing: 40, rankSpacing: 46 },
+  });
+  await mermaid.run({ querySelector: "pre.mermaid" });
+  document.body.dataset.rendered = "true";
+</script>
+</body>
+</html>
