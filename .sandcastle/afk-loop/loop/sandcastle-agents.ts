@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { relative } from "node:path";
 import { claudeCode, createSandbox } from "@ai-hero/sandcastle";
 import { issueBranchPrefix, type Agents, type Session, type WorktreeState } from "./afk-loop.js";
-import { branchFileName, check, lines, type Host } from "./host.js";
+import { branchFileName, check, lines, logsDir, type Host } from "./host.js";
 import type { Loop } from "./loop-config.js";
 import { implementerPrompt } from "./implementer-prompt.js";
 import { platformsChanged, type Platform } from "./platforms.js";
@@ -17,7 +17,6 @@ const guestBundle = "/tmp/sandbox-commits.bundle";
 
 const worktreesDir = ({ configDir }: Host) => `${configDir}worktrees/`;
 const runsDir = ({ configDir }: Host) => `${configDir}runs/`;
-const logsDir = ({ configDir }: Host) => `${configDir}logs/`;
 
 function runMarker(host: Host, branch: string): string {
   return `${runsDir(host)}${branchFileName(branch)}`;

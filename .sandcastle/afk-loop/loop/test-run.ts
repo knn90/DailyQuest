@@ -1,14 +1,14 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname, relative } from "node:path";
 import type { SandboxExec, TestRunner } from "./afk-loop.js";
-import { branchFileName, type Host } from "./host.js";
+import { branchFileName, logsDir, type Host } from "./host.js";
 import type { Platform } from "./platforms.js";
 import { failedStepsSummary, type StepOutput } from "./test-log.js";
 
 const timeoutMs = 30 * 60 * 1000;
 
-function rawLogFile({ configDir }: Host, branch: string): string {
-  return `${configDir}logs/${branchFileName(branch)}-test-run.log`;
+function rawLogFile(host: Host, branch: string): string {
+  return `${logsDir(host)}${branchFileName(branch)}-test-run.log`;
 }
 
 export async function runSteps(

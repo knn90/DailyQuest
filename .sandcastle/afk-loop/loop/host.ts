@@ -5,8 +5,8 @@ import { parseEnv } from "node:util";
 import { leftoverVms, type Loop } from "./loop-config.js";
 import { deleteVm, tartBin, vmNames } from "./tart.js";
 
-export const configFolder = ".sandcastle";
-export const configFile = "loop.config.ts";
+const configFolder = ".sandcastle";
+const configFile = "loop.config.ts";
 
 export interface Host {
   readonly repoRoot: string;
@@ -43,24 +43,28 @@ export function findHost(cwd: string = process.cwd()): Host {
 }
 
 export function loadHostEnv({ configDir }: Host) {
-  check(existsSync(`${configDir}.env`), "missing .sandcastle/.env (copy .env.example)");
-  check(existsSync(`${configDir}host.env`), "missing .sandcastle/host.env (copy host.env.example)");
+  check(existsSync(`${configDir}.env`), `missing ${configFolder}/.env (copy .env.example)`);
+  check(existsSync(`${configDir}host.env`), `missing ${configFolder}/host.env (copy host.env.example)`);
 
   const sandboxEnv = parseEnv(readFileSync(`${configDir}.env`, "utf8"));
-  check(!!sandboxEnv.CLAUDE_CODE_OAUTH_TOKEN, "CLAUDE_CODE_OAUTH_TOKEN empty in .sandcastle/.env");
-  check(!("GH_TOKEN" in sandboxEnv) && !("GITHUB_TOKEN" in sandboxEnv), "GitHub token in .sandcastle/.env reaches the Sandbox");
+  check(!!sandboxEnv.CLAUDE_CODE_OAUTH_TOKEN, `CLAUDE_CODE_OAUTH_TOKEN empty in ${configFolder}/.env`);
+  check(!("GH_TOKEN" in sandboxEnv) && !("GITHUB_TOKEN" in sandboxEnv), `GitHub token in ${configFolder}/.env reaches the Sandbox`);
 
   process.loadEnvFile(`${configDir}host.env`);
-  check(!!process.env.GH_TOKEN, "GH_TOKEN empty in .sandcastle/host.env");
+  check(!!process.env.GH_TOKEN, `GH_TOKEN empty in ${configFolder}/host.env`);
 }
 
 export function checkTart(loop: Loop) {
   check(succeeds(tartBin, ["--version"]), "Tart isn't installed (see afk-loop's README.md)");
-  check(vmNames().includes(loop.vms.base), `base VM ${loop.vms.base} missing (npx --prefix .sandcastle afk-loop build-image)`);
+  check(vmNames().includes(loop.vms.base), `base VM ${loop.vms.base} missing (npx --prefix ${configFolder} afk-loop build-image)`);
 }
 
 export function deleteLeftoverVms(loop: Loop) {
   for (const vm of leftoverVms(loop, vmNames())) deleteVm(vm);
+}
+
+export function logsDir({ configDir }: Host): string {
+  return `${configDir}logs/`;
 }
 
 export function repoUrl(repo: string): string {
