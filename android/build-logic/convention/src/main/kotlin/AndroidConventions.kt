@@ -8,6 +8,8 @@ internal fun Project.configureAndroid(android: CommonExtension) {
     android.compileOptions.sourceCompatibility = javaVersion
     android.compileOptions.targetCompatibility = javaVersion
     android.lint.warningsAsErrors = true
+    // Reported, not failing: warningsAsErrors would promote these to errors whenever Gradle or AGP ships a release.
+    android.lint.informational += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable")
 
     dependencies {
         add("testImplementation", libs.library("junit"))
