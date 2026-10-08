@@ -74,6 +74,9 @@ _Avoid_: calendar, contribution graph
 The screen showing today's Due tasks and the Not scheduled today section.
 _Avoid_: home, dashboard
 
+**Day rollover**:
+Today moving to the new day when the calendar date changes, whether the app is open or returns later.
+
 **Widget**:
 The home-screen surface showing today's Due tasks, remaining count, next-up Task and the App streak.
 

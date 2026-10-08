@@ -81,6 +81,9 @@ public struct TodayView: View {
             }
         }
         .task { await viewModel.load() }
+        // Day rollover while open: the scenePhase reload below only covers a return from the
+        // background, so a Today left open through midnight would keep yesterday's Due tasks.
+        .task { await viewModel.reloadOnDayRollover() }
         // The view owns the live expansion; the view model can interrupt it. Seed on first
         // appearance and re-seed only when the derived value itself flips — so toggling a
         // completion (which reloads but keeps the due list non-empty) never slams the section
