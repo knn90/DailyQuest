@@ -174,8 +174,8 @@ class LocalTodayServiceTests {
     // missedYesterday
     //
     // Not ported here: the five missedYesterday cases (three here, two under weekday-only schedules) belong to the
-    // get-back-on-track banner, not the Streak. Their Streak assertions (0 after a skipped yesterday, 0 for a Task
-    // created today) are covered by "partial - completed and incomplete tasks report independently".
+    // get-back-on-track banner, not the Streak. Of their Streak assertions, 0 for a Task created today is covered by
+    // "partial - completed and incomplete tasks report independently"; 0 after a skipped yesterday waits for that slice.
 
     // Weekday-only schedules
 
