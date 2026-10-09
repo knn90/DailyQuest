@@ -4,8 +4,11 @@ import co.kndev.dailyquest.core.domain.ChecklistItem
 import co.kndev.dailyquest.core.domain.ChecklistItemCompletion
 import co.kndev.dailyquest.core.domain.Schedule
 import co.kndev.dailyquest.core.domain.Weekday
+import co.kndev.dailyquest.core.persistence.ChecklistItemCompletionToggler
 import co.kndev.dailyquest.core.persistence.RoomChecklistItemStore
 import co.kndev.dailyquest.today.day
+import co.kndev.dailyquest.today.domain.CurrentDay
+import co.kndev.dailyquest.today.domain.DayChanges
 import co.kndev.dailyquest.today.domain.TodaySnapshot
 import java.time.Clock
 import java.time.LocalDate
@@ -16,6 +19,8 @@ import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -335,6 +340,52 @@ class LocalTodayServiceTests {
         assertEquals(listOf("Read"), snapshots.receive().dueToday.map { it.title })
     }
 
+    // Day rollover
+    //
+    // Adapted: iOS has the first case in TodayViewModelTests and no case for the second, because its view asks for a
+    // reload. Here the service reads the day from a stream, so both cases feed it a fake one.
+
+    @Test
+    fun `crossing midnight moves Today to the new day`() = runTest {
+        val store = makeStore()
+        val daily = makeChecklistItem(schedule = Schedule.Daily, title = "Daily")
+        val fridayOnly = makeChecklistItem(schedule = Schedule.Weekdays(setOf(Weekday.FRIDAY)), title = "Friday only")
+        store.insert(daily)
+        store.insert(fridayOnly)
+        store.insertCompletion(ChecklistItemCompletion(checklistItemId = daily.id, day = day(4)))
+        val dayChanges = FakeDayChanges(day(4)) // Friday
+        val sut = makeSUT(store = store, now = day(4).atTime(23, 59), dayChanges = dayChanges)
+        val snapshots = Channel<TodaySnapshot>(Channel.UNLIMITED)
+        backgroundScope.launch(Dispatchers.Default) { sut.todaysSnapshot().collect { snapshots.send(it) } }
+        snapshots.receive()
+
+        dayChanges.moveTo(day(5)) // Saturday
+
+        val snapshot = snapshots.receive()
+        assertEquals(listOf(daily.id), snapshot.dueToday.map { it.id })
+        assertFalse(snapshot.dueToday.first().isCompletedToday)
+        assertEquals(listOf(fridayOnly.id), snapshot.notScheduledToday.map { it.id })
+    }
+
+    @Test
+    fun `returning on a new day shows the new day`() = runTest {
+        val store = makeStore()
+        val daily = makeChecklistItem(schedule = Schedule.Daily, title = "Daily")
+        store.insert(daily)
+        store.insertCompletion(ChecklistItemCompletion(checklistItemId = daily.id, day = day(4)))
+        val dayChanges = FakeDayChanges(day(4))
+        val sut = makeSUT(store = store, now = day(4).atTime(22, 0), dayChanges = dayChanges)
+        val snapshots = Channel<TodaySnapshot>(Channel.UNLIMITED)
+        backgroundScope.launch(Dispatchers.Default) { sut.todaysSnapshot().collect { snapshots.send(it) } }
+        snapshots.receive()
+
+        dayChanges.moveTo(day(6)) // away all of Saturday, back on Sunday
+
+        val today = snapshots.receive().dueToday.first()
+        assertFalse(today.isCompletedToday)
+        assertTrue(today.missedYesterday)
+    }
+
     // toggleCompletion
     //
     // Dropped: "toggleCompletion notifies onCompletionChanged on both the complete and clear paths" and
@@ -398,10 +449,29 @@ class LocalTodayServiceTests {
     // Noon, as on iOS.
     private fun makeSUT(store: RoomChecklistItemStore, today: LocalDate) = makeSUT(store, now = today.atTime(12, 0))
 
-    private fun makeSUT(store: RoomChecklistItemStore, now: LocalDateTime) = LocalTodayService(
+    private fun makeSUT(
+        store: RoomChecklistItemStore,
+        now: LocalDateTime,
+        dayChanges: DayChanges = FakeDayChanges(now.toLocalDate()),
+    ) = LocalTodayService(
         store = store,
-        clock = Clock.fixed(now.toInstant(ZoneOffset.UTC), ZoneOffset.UTC),
-        zone = ZoneOffset.UTC,
+        dayChanges = dayChanges,
+        toggler = ChecklistItemCompletionToggler(
+            store = store,
+            clock = Clock.fixed(now.toInstant(ZoneOffset.UTC), ZoneOffset.UTC),
+            zone = ZoneOffset.UTC,
+        ),
         locale = Locale.ROOT,
     )
+}
+
+/** The current day on the test's say-so, in UTC. */
+private class FakeDayChanges(day: LocalDate) : DayChanges {
+    private val days = MutableStateFlow(CurrentDay(day = day, zone = ZoneOffset.UTC))
+
+    fun moveTo(day: LocalDate) {
+        days.value = CurrentDay(day = day, zone = ZoneOffset.UTC)
+    }
+
+    override fun stream(): Flow<CurrentDay> = days
 }

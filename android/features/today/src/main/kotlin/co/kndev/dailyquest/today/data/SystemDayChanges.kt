@@ -1,32 +1,48 @@
 package co.kndev.dailyquest.today.data
 
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
+import androidx.lifecycle.Lifecycle
+import co.kndev.dailyquest.today.domain.CurrentDay
 import co.kndev.dailyquest.today.domain.DayChanges
-import kotlinx.coroutines.channels.awaitClose
+import java.time.Clock
+import java.time.Duration
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /**
- * Adapter over the system's date broadcasts: midnight, and a clock or time-zone change that may move the date. A
- * fresh registration per collection, dropped when the collector stops.
+ * Reads the day when collected, on each return to the foreground and at each midnight while there, asking for the
+ * device's time zone every time. It listens to no system broadcast, so a clock or zone change shows on the next
+ * return or midnight.
  */
-class SystemDayChanges(private val context: Context) : DayChanges {
-    override fun stream(): Flow<Unit> = callbackFlow {
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                trySend(Unit)
-            }
+class SystemDayChanges(
+    private val lifecycle: Lifecycle,
+    private val clock: Clock,
+    private val zone: () -> ZoneId,
+) : DayChanges {
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun stream(): Flow<CurrentDay> = lifecycle.currentStateFlow
+        .map { it.isAtLeast(Lifecycle.State.STARTED) }
+        .distinctUntilChanged()
+        .flatMapLatest { inForeground -> if (inForeground) dayAtEachMidnight() else flowOf(now().currentDay) }
+        .distinctUntilChanged()
+
+    private fun dayAtEachMidnight(): Flow<CurrentDay> = flow {
+        while (true) {
+            val now = now()
+            emit(now.currentDay)
+            val nextMidnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
+            delay(Duration.between(now, nextMidnight).toMillis())
         }
-        val filter = IntentFilter().apply {
-            addAction(Intent.ACTION_DATE_CHANGED)
-            addAction(Intent.ACTION_TIME_CHANGED)
-            addAction(Intent.ACTION_TIMEZONE_CHANGED)
-        }
-        // System broadcasts only, so no exported flag is needed.
-        context.registerReceiver(receiver, filter)
-        awaitClose { context.unregisterReceiver(receiver) }
     }
+
+    private fun now(): ZonedDateTime = clock.instant().atZone(zone())
+
+    private val ZonedDateTime.currentDay get() = CurrentDay(day = toLocalDate(), zone = zone)
 }

@@ -2,25 +2,14 @@ package co.kndev.dailyquest.today.presentation
 
 import co.kndev.dailyquest.core.domain.Schedule
 import co.kndev.dailyquest.core.domain.Weekday
-import co.kndev.dailyquest.today.day
-import co.kndev.dailyquest.today.domain.DayChanges
 import co.kndev.dailyquest.today.domain.OffScheduleChecklistItem
 import co.kndev.dailyquest.today.domain.TodayChecklistItem
 import co.kndev.dailyquest.today.domain.TodayService
 import co.kndev.dailyquest.today.domain.TodaySnapshot
-import java.time.Clock
-import java.time.Instant
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.ZoneOffset
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -81,47 +70,8 @@ class TodayViewModelTests {
         assertEquals(listOf("Off"), uiState.notScheduledToday.map { it.title })
     }
 
-    // Day rollover
-
-    @Test
-    fun `crossing midnight moves Today to the new day`() {
-        val spy = SpyTodayService()
-        spy.nextChecklistItems = listOf(makeChecklistItem(title = "Due yesterday"))
-        spy.nextOffSchedule = listOf(makeOffScheduleChecklistItem(title = "Off yesterday"))
-        val clock = MutableClock(day(4).atTime(23, 59))
-        val dayChanges = FakeDayChanges()
-        val sut = makeSUT(service = spy, dayChanges = dayChanges, clock = clock)
-        spy.stageNextRead(
-            due = listOf(makeChecklistItem(title = "Due today", isCompletedToday = true)),
-            off = listOf(makeOffScheduleChecklistItem(title = "Off today")),
-        )
-
-        clock.now = day(5).atStartOfDay()
-        dayChanges.emit()
-
-        val uiState = sut.uiState.value
-        assertEquals(listOf("Due today"), uiState.dueToday.map { it.title })
-        assertEquals(listOf("Off today"), uiState.notScheduledToday.map { it.title })
-        assertEquals(1, uiState.markedCount)
-        assertEquals(2, spy.loadCount)
-    }
-
-    // Added: iOS reloads on return from the background in TodayView's scenePhase handler, which has no test; the
-    // issue asks for this criterion to be covered.
-    @Test
-    fun `returning to the app on a new day shows the new day`() {
-        val spy = SpyTodayService()
-        spy.nextChecklistItems = listOf(makeChecklistItem(title = "Due yesterday"))
-        val clock = MutableClock(day(4).atTime(22, 0))
-        val sut = makeSUT(service = spy, clock = clock)
-        spy.stageNextRead(due = listOf(makeChecklistItem(title = "Due today")), off = emptyList())
-
-        clock.now = day(5).atTime(8, 0)
-        sut.onReturnToForeground()
-
-        assertEquals(listOf("Due today"), sut.uiState.value.dueToday.map { it.title })
-        assertEquals(2, spy.loadCount)
-    }
+    // Moved: "crossing midnight moves Today to the new day" is in LocalTodayServiceTests. The day reaches the service
+    // on a stream, so this ViewModel has no reload to test.
 
     // toggle
     //
@@ -331,11 +281,7 @@ class TodayViewModelTests {
 
     // Helpers
 
-    private fun makeSUT(
-        service: TodayService,
-        dayChanges: DayChanges = FakeDayChanges(),
-        clock: MutableClock = MutableClock(day(4).atTime(12, 0)),
-    ) = TodayViewModel(service = service, dayChanges = dayChanges, clock = clock, zone = ZoneOffset.UTC)
+    private fun makeSUT(service: TodayService) = TodayViewModel(service = service)
 
     private fun loaded(due: List<TodayChecklistItem>, off: List<OffScheduleChecklistItem>): TodayViewModel {
         val spy = SpyTodayService()
@@ -362,26 +308,6 @@ class TodayViewModelTests {
         OffScheduleChecklistItem(id = id, title = title, schedule = Schedule.Weekdays(setOf(Weekday.MONDAY)))
 }
 
-/** The calendar date changing while Today is open, on the test's say-so. */
-private class FakeDayChanges : DayChanges {
-    private val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-
-    fun emit() {
-        changes.tryEmit(Unit)
-    }
-
-    override fun stream(): Flow<Unit> = changes
-}
-
-/** A UTC clock the test moves forward. */
-private class MutableClock(var now: LocalDateTime) : Clock() {
-    override fun getZone(): ZoneId = ZoneOffset.UTC
-
-    override fun withZone(zone: ZoneId): Clock = this
-
-    override fun instant(): Instant = now.toInstant(ZoneOffset.UTC)
-}
-
 /** Stands in for the database: setting a list pushes a new snapshot to whoever observes. Records each toggle. */
 private class SpyTodayService : TodayService {
     private val snapshots = MutableStateFlow(TodaySnapshot(dueToday = emptyList(), notScheduledToday = emptyList()))
@@ -400,23 +326,10 @@ private class SpyTodayService : TodayService {
 
     var toggleHook: (() -> Unit)? = null
     val toggledIds = mutableListOf<UUID>()
-    var loadCount = 0
-        private set
-    private var stagedRead: TodaySnapshot? = null
 
     val observerCount: Int get() = snapshots.subscriptionCount.value
 
-    /** What the next read returns, as the database would on a new day, without pushing it to current observers. */
-    fun stageNextRead(due: List<TodayChecklistItem>, off: List<OffScheduleChecklistItem>) {
-        stagedRead = TodaySnapshot(dueToday = due, notScheduledToday = off)
-    }
-
-    override fun todaysSnapshot(): Flow<TodaySnapshot> = flow {
-        loadCount += 1
-        stagedRead?.let { snapshots.value = it }
-        stagedRead = null
-        emitAll(snapshots)
-    }
+    override fun todaysSnapshot() = snapshots
 
     override suspend fun toggleCompletion(checklistItemId: UUID) {
         toggledIds += checklistItemId
