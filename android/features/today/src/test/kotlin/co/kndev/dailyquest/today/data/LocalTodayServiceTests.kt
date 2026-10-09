@@ -116,7 +116,6 @@ class LocalTodayServiceTests {
 
     // All complete (Kotlin names can't hold ":", so Swift's ": " reads " - ")
 
-    // Adapted: the missedYesterday half waits for the get-back-on-track banner's slice.
     @Test
     fun `all complete - a daily task completed every day reports the full streak`() = runTest {
         val store = makeStore()
@@ -132,6 +131,7 @@ class LocalTodayServiceTests {
         val today = snapshot.dueToday.first()
         assertTrue(today.isCompletedToday)
         assertEquals(5, today.currentStreak)
+        assertFalse(today.missedYesterday)
     }
 
     // Partial
@@ -172,14 +172,50 @@ class LocalTodayServiceTests {
     }
 
     // missedYesterday
-    //
-    // Not ported here: the five missedYesterday cases (three here, two under weekday-only schedules) belong to the
-    // get-back-on-track banner, not the Streak. Of their Streak assertions, 0 for a Task created today is covered by
-    // "partial - completed and incomplete tasks report independently"; 0 after a skipped yesterday waits for that slice.
+
+    @Test
+    fun `missedYesterday is true when a scheduled task was skipped yesterday`() = runTest {
+        val store = makeStore()
+        val checklistItem = makeChecklistItem(schedule = Schedule.Daily, createdAt = day(0))
+        store.insert(checklistItem)
+        val sut = makeSUT(store = store, today = day(4))
+
+        val snapshot = sut.todaysSnapshot().first()
+
+        val today = snapshot.dueToday.first()
+        assertTrue(today.missedYesterday)
+        assertEquals(0, today.currentStreak)
+    }
+
+    @Test
+    fun `missedYesterday is false when yesterday was completed`() = runTest {
+        val store = makeStore()
+        val checklistItem = makeChecklistItem(schedule = Schedule.Daily, createdAt = day(0))
+        store.insert(checklistItem)
+        store.insertCompletion(ChecklistItemCompletion(checklistItemId = checklistItem.id, day = day(3)))
+        val sut = makeSUT(store = store, today = day(4))
+
+        val snapshot = sut.todaysSnapshot().first()
+
+        assertFalse(snapshot.dueToday.first().missedYesterday)
+    }
+
+    @Test
+    fun `missedYesterday is false for a task created today`() = runTest {
+        val store = makeStore()
+        val checklistItem = makeChecklistItem(schedule = Schedule.Daily, createdAt = day(4))
+        store.insert(checklistItem)
+        val sut = makeSUT(store = store, today = day(4))
+
+        val snapshot = sut.todaysSnapshot().first()
+
+        val today = snapshot.dueToday.first()
+        assertFalse(today.missedYesterday)
+        assertEquals(0, today.currentStreak)
+    }
 
     // Weekday-only schedules
 
-    // Adapted: the missedYesterday half waits for the get-back-on-track banner's slice.
     @Test
     fun `weekday schedule - streak counts only scheduled days`() = runTest {
         val store = makeStore()
@@ -198,12 +234,43 @@ class LocalTodayServiceTests {
         val today = snapshot.dueToday.first()
         assertTrue(today.isCompletedToday)
         assertEquals(3, today.currentStreak)
+        assertFalse(today.missedYesterday) // Thursday is unscheduled
+    }
+
+    @Test
+    fun `weekday schedule - missedYesterday is true when yesterday was scheduled and skipped`() = runTest {
+        val store = makeStore()
+        val checklistItem = makeChecklistItem(
+            schedule = Schedule.Weekdays(setOf(Weekday.THURSDAY, Weekday.FRIDAY)),
+            createdAt = day(0),
+        )
+        store.insert(checklistItem)
+        val sut = makeSUT(store = store, today = day(4)) // Friday, Thursday skipped
+
+        val snapshot = sut.todaysSnapshot().first()
+
+        assertTrue(snapshot.dueToday.first().missedYesterday)
+    }
+
+    @Test
+    fun `weekday schedule - missedYesterday is false when yesterday was unscheduled`() = runTest {
+        val store = makeStore()
+        val checklistItem = makeChecklistItem(
+            schedule = Schedule.Weekdays(setOf(Weekday.MONDAY, Weekday.FRIDAY)),
+            createdAt = day(0),
+        )
+        store.insert(checklistItem)
+        val sut = makeSUT(store = store, today = day(4)) // Friday, Thursday unscheduled
+
+        val snapshot = sut.todaysSnapshot().first()
+
+        assertFalse(snapshot.dueToday.first().missedYesterday)
     }
 
     // Midnight boundary
 
     // Adapted: a Completion holds the day the person saw, not a timestamp, so the case checks that one minute before
-    // midnight still reads Friday's and Thursday's Completions; the missedYesterday half waits for its slice.
+    // midnight still reads Friday's and Thursday's Completions.
     @Test
     fun `midnight boundary - completions are bucketed by calendar day, not timestamp`() = runTest {
         val store = makeStore()
@@ -219,6 +286,7 @@ class LocalTodayServiceTests {
         val today = snapshot.dueToday.first()
         assertTrue(today.isCompletedToday)
         assertEquals(2, today.currentStreak)
+        assertFalse(today.missedYesterday)
     }
 
     // Ordering & cueTime

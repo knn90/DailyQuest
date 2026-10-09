@@ -56,6 +56,7 @@ class LocalTodayService(
                     cueTime = checklistItem.cueTime,
                     isCompletedToday = today in completedDays,
                     currentStreak = currentStreak(checklistItem, completedDays, today),
+                    missedYesterday = missedYesterday(checklistItem, completedDays, today),
                 )
             },
             notScheduledToday = off.map { (checklistItem, completedDays) ->
@@ -78,4 +79,11 @@ class LocalTodayService(
             createdAt = checklistItem.createdAt,
             zone = zone,
         )
+
+    /** Never before the Task existed, so a Task created today has nothing to have missed. */
+    private fun missedYesterday(checklistItem: ChecklistItem, completedDays: Set<LocalDate>, today: LocalDate): Boolean {
+        val yesterday = today.minusDays(1)
+        if (yesterday < checklistItem.createdAt.atZone(zone).toLocalDate()) return false
+        return checklistItem.schedule.isScheduled(on = yesterday) && yesterday !in completedDays
+    }
 }

@@ -4,6 +4,7 @@ package co.kndev.dailyquest.today.presentation
 internal object TodayCopy {
     const val emptyStateTitle = "No tasks yet"
     const val emptyStateMessage = "Add a task to start a streak."
+    const val missedYesterdayNudge = "Get back on track — don't miss twice."
     const val nothingDueLine = "Nothing due today — enjoy the rest day."
     const val notScheduledTitle = "Not scheduled today"
     const val dayProgressAccessibilityLabel = "Today's progress"

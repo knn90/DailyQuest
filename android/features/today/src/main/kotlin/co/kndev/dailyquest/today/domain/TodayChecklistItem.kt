@@ -11,4 +11,6 @@ data class TodayChecklistItem(
     val cueTime: LocalTime? = null,
     val isCompletedToday: Boolean = false,
     val currentStreak: Int = 0,
+    /** Due yesterday and not done, which shows the get-back-on-track nudge. */
+    val missedYesterday: Boolean = false,
 )

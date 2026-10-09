@@ -121,6 +121,47 @@ class TodayViewModelTests {
         assertTrue(spy.toggledIds.isEmpty())
     }
 
+    // missed-yesterday nudge
+
+    @Test
+    fun `nudge is shown when any task was missed yesterday`() {
+        val spy = SpyTodayService()
+        spy.nextChecklistItems = listOf(
+            makeChecklistItem(title = "A", missedYesterday = false),
+            makeChecklistItem(title = "B", missedYesterday = true),
+        )
+        val sut = makeSUT(service = spy)
+
+        val uiState = sut.uiState.value
+
+        assertTrue(uiState.showsMissedYesterdayNudge)
+    }
+
+    @Test
+    fun `nudge is hidden when no task was missed yesterday`() {
+        val spy = SpyTodayService()
+        spy.nextChecklistItems = listOf(makeChecklistItem(missedYesterday = false))
+        val sut = makeSUT(service = spy)
+
+        val uiState = sut.uiState.value
+
+        assertFalse(uiState.showsMissedYesterdayNudge)
+    }
+
+    // Adapted: the reload is the database pushing the new list.
+    @Test
+    fun `nudge disappears after a reload returns no missed tasks`() {
+        val spy = SpyTodayService()
+        spy.nextChecklistItems = listOf(makeChecklistItem(missedYesterday = true))
+        val sut = makeSUT(service = spy)
+
+        assertTrue(sut.uiState.value.showsMissedYesterdayNudge)
+
+        spy.nextChecklistItems = listOf(makeChecklistItem(missedYesterday = false))
+
+        assertFalse(sut.uiState.value.showsMissedYesterdayNudge)
+    }
+
     // empty-state matrix (Kotlin names can't hold ":", so Swift's ": " reads " - ")
 
     @Test
@@ -251,7 +292,14 @@ class TodayViewModelTests {
         title: String = "Task",
         isCompletedToday: Boolean = false,
         currentStreak: Int = 0,
-    ) = TodayChecklistItem(id = id, title = title, isCompletedToday = isCompletedToday, currentStreak = currentStreak)
+        missedYesterday: Boolean = false,
+    ) = TodayChecklistItem(
+        id = id,
+        title = title,
+        isCompletedToday = isCompletedToday,
+        currentStreak = currentStreak,
+        missedYesterday = missedYesterday,
+    )
 
     private fun makeOffScheduleChecklistItem(id: UUID = UUID.randomUUID(), title: String = "Off-schedule") =
         OffScheduleChecklistItem(id = id, title = title, schedule = Schedule.Weekdays(setOf(Weekday.MONDAY)))
