@@ -10,4 +10,5 @@ data class TodayChecklistItem(
     val details: String? = null,
     val cueTime: LocalTime? = null,
     val isCompletedToday: Boolean = false,
+    val currentStreak: Int = 0,
 )
