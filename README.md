@@ -36,7 +36,7 @@ Select the `DailyQuest` scheme and run. Signing uses team `RR9SG6C2AJ` and App G
 | `ios/DailyQuestWidget/` | Widget extension and its App Intent |
 | `ios/Packages/Core/` | Shared kernel — SwiftData store, streak calculation, App Group access, design system |
 | `ios/Features/` | Local SPM packages, one per feature: `Today`, `ChecklistItem`, `Reminders`, `Onboarding` |
-| `.sandcastle/` | AFK loop tooling (Node, Tart VMs), run with `npx --prefix .sandcastle afk-loop run` (or `smoke`, `build-image`): see [`.sandcastle/README.md`](.sandcastle/README.md) |
+| `.sandcastle/` | DailyQuest's setup for the AFK loop (the [`afk-loop`](https://github.com/knn90/afk-loop) package; Node, Tart VMs), run with `npx --prefix .sandcastle afk-loop run` (or `smoke`, `build-image`): see [`.sandcastle/README.md`](.sandcastle/README.md) |
 
 Architecture is MVVM-C with `@Observable` view models and manual dependency injection through `ViewFactory`. Each feature package defines its own narrow service protocol over `Core`.
 

@@ -5,7 +5,6 @@ import loop, { android, ios } from "./loop.config.js";
 import {
   implementerPrompt,
   reviewerPrompt,
-  revisionPrompt,
   runSteps,
   timedOutExitCode,
   verifiedLine,
@@ -89,15 +88,11 @@ describe("DailyQuest's prompts", () => {
   const builds =
     "- This Sandbox is a macOS VM with Xcode and the Android SDK. Build and test your work before you finish: for `ios/`, run `xcodebuild` on the iPhone 17 simulator; for `android/`, run `./gradlew --continue -Dorg.gradle.jvmargs=-Xmx2g testDebugUnitTest assembleDebug lintDebug` from `android/`. The loop's Test run follows your run and decides: it covers each of the two folders your branch changes, with any failures returned to you.";
 
+  const reviewerBuilds =
+    "- This Sandbox is a macOS VM with Xcode and the Android SDK. To check a finding you may build and test: for `ios/`, run `xcodebuild` on the iPhone 17 simulator; for `android/`, run `./gradlew --continue -Dorg.gradle.jvmargs=-Xmx2g testDebugUnitTest assembleDebug lintDebug` from `android/`. No Test run follows your run.";
+
   test("the Implementer's prompt names both platforms' standards and builds", () => {
     const prompt = implementerPrompt(loop, issue, "issue/7-fix-streak");
-
-    assert.ok(prompt.includes(standards));
-    assert.ok(prompt.includes(builds));
-  });
-
-  test("a Revision's prompt names both platforms' standards and builds", () => {
-    const prompt = revisionPrompt({ project: loop, issue, pullRequest: 21, branch: "issue/7-fix-streak", base: "abc123", comments: [] });
 
     assert.ok(prompt.includes(standards));
     assert.ok(prompt.includes(builds));
@@ -106,7 +101,7 @@ describe("DailyQuest's prompts", () => {
   test("the Reviewer's prompt names the builds, and no standards for a branch changing neither platform", () => {
     const prompt = reviewerPrompt({ project: loop, issue, branch: "issue/7-fix-streak", base: "abc123", standards: [] });
 
-    assert.ok(prompt.includes(builds));
+    assert.ok(prompt.includes(reviewerBuilds));
     assert.match(prompt, /<coding-standards>\nNone apply: this branch changes neither `ios\/` nor `android\/`\.\n<\/coding-standards>/);
   });
 });
@@ -129,7 +124,7 @@ describe("DailyQuest's .sandcastle README", () => {
     const readme = readFileSync(new URL("README.md", import.meta.url), "utf8");
 
     for (const command of ["afk-loop run", "afk-loop smoke", "afk-loop build-image"]) assert.ok(readme.includes(command), command);
-    assert.ok(readme.includes("(afk-loop/README.md)"));
+    assert.ok(readme.includes("(https://github.com/knn90/afk-loop#readme)"));
   });
 });
 

@@ -1,8 +1,9 @@
 # Sandcastle
 
-DailyQuest's setup for the AFK loop (#169). The loop itself lives in [`afk-loop/`](afk-loop/README.md), with its glossary, ADRs and tests; this folder holds only DailyQuest's details.
+DailyQuest's setup for the AFK loop (#169). The loop itself is the [`afk-loop`](https://github.com/knn90/afk-loop) package, with its glossary, ADRs and tests; this folder holds only DailyQuest's details.
 
 - [`loop.config.ts`](loop.config.ts): the name `dailyquest`, the repo, the base image (Cirrus Labs macOS + Xcode, a 68 GB pull the first time, 86 GB on disk), the Smoke issue, and the iOS and Android platforms with their Test run steps. Android is present once `android/gradlew` is on the branch.
+- `package.json` and its lockfile, which pins the `afk-loop` commit. `npm --prefix .sandcastle install afk-loop@github:knn90/afk-loop` moves it to the latest `main`.
 - `.env` and `host.env`, from their `.example` files.
 
 Node lives here only; the repo root has no `package.json`.
@@ -26,12 +27,12 @@ From the repo root:
 
 ```bash
 npx --prefix .sandcastle afk-loop smoke
-npx --prefix .sandcastle afk-loop run [--cap 5] [--auto-merge]
+npx --prefix .sandcastle afk-loop run [--cap 5]
 ```
 
 From a subfolder, give `--prefix` the repo's `.sandcastle/`: `npx --prefix "$(git rev-parse --show-toplevel)/.sandcastle" afk-loop run`.
 
-What each command does, Auto-merge and Revision: [`afk-loop/README.md`](afk-loop/README.md).
+What each command does: [`afk-loop`'s README](https://github.com/knn90/afk-loop#readme).
 
 ## Tests
 
