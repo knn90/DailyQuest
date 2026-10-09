@@ -13,4 +13,5 @@ data class OffScheduleChecklistItem(
     val title: String,
     val schedule: Schedule,
     val cueTime: LocalTime? = null,
+    val currentStreak: Int = 0,
 )

@@ -2,6 +2,7 @@ package co.kndev.dailyquest.today.data
 
 import co.kndev.dailyquest.core.domain.ChecklistItem
 import co.kndev.dailyquest.core.domain.ChecklistItemWithCompletedDays
+import co.kndev.dailyquest.core.domain.StreakCalculator
 import co.kndev.dailyquest.core.persistence.ChecklistItemCompletionToggler
 import co.kndev.dailyquest.core.persistence.RoomChecklistItemStore
 import co.kndev.dailyquest.today.domain.OffScheduleChecklistItem
@@ -25,6 +26,7 @@ class LocalTodayService(
     locale: Locale,
 ) : TodayService {
     private val toggler = ChecklistItemCompletionToggler(store = store, clock = clock, zone = zone)
+    private val streakCalculator = StreakCalculator()
     private val titleOrder = Collator.getInstance(locale).apply { strength = Collator.SECONDARY }
 
     /** Cue time ascending with untimed Tasks last, then title in the locale's order, ignoring case. */
@@ -53,16 +55,27 @@ class LocalTodayService(
                     details = checklistItem.details,
                     cueTime = checklistItem.cueTime,
                     isCompletedToday = today in completedDays,
+                    currentStreak = currentStreak(checklistItem, completedDays, today),
                 )
             },
-            notScheduledToday = off.map { (checklistItem, _) ->
+            notScheduledToday = off.map { (checklistItem, completedDays) ->
                 OffScheduleChecklistItem(
                     id = checklistItem.id,
                     title = checklistItem.title,
                     schedule = checklistItem.schedule,
                     cueTime = checklistItem.cueTime,
+                    currentStreak = currentStreak(checklistItem, completedDays, today),
                 )
             },
         )
     }
+
+    private fun currentStreak(checklistItem: ChecklistItem, completedDays: Set<LocalDate>, today: LocalDate): Int =
+        streakCalculator.currentStreak(
+            completedDays = completedDays,
+            schedule = checklistItem.schedule,
+            asOf = today,
+            createdAt = checklistItem.createdAt,
+            zone = zone,
+        )
 }

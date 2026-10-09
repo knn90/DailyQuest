@@ -3,6 +3,7 @@ package co.kndev.dailyquest.today.presentation
 import android.content.res.Configuration
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,10 +49,12 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -142,8 +146,8 @@ internal fun TodayContent(uiState: TodayUiState, onToggle: (UUID) -> Unit, modif
 }
 
 /**
- * A Due task. Its left region, check control and text, toggles today's Completion; the right region, opening the
- * Task, arrives with the Task screen.
+ * A Due task. Its left region, check control and text, toggles today's Completion; the right region shows the Streak
+ * badge, and opens the Task once the Task screen arrives.
  */
 @Composable
 private fun TodayChecklistItemRow(checklistItem: TodayChecklistItem, onToggle: () -> Unit, modifier: Modifier = Modifier) {
@@ -185,6 +189,14 @@ private fun TodayChecklistItemRow(checklistItem: TodayChecklistItem, onToggle: (
                 }
             }
         }
+        StreakBadge(
+            streak = checklistItem.currentStreak,
+            // Muted at zero: the badge stays on every Due row, but nothing is running yet.
+            muted = checklistItem.currentStreak == 0,
+            modifier = Modifier
+                .align(Alignment.CenterVertically)
+                .padding(end = DailyQuestTheme.spacing.md),
+        )
     }
 }
 
@@ -199,6 +211,37 @@ private fun CheckIcon(isChecked: Boolean, modifier: Modifier = Modifier) {
             modifier = Modifier.size(28.dp),
             tint = if (checked) DailyQuestTheme.colors.checkFill else MaterialTheme.colorScheme.onSurface,
         )
+    }
+}
+
+/** A capsule pairing a flame with the Streak count: Ledger Green 40% when running, Graphite 15% when muted. */
+@Composable
+private fun StreakBadge(streak: Int, muted: Boolean, modifier: Modifier = Modifier) {
+    val style = MaterialTheme.typography.bodySmall
+    val contentColor = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSecondaryContainer
+    val fill = if (muted) {
+        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = MUTED_BADGE_FILL_ALPHA)
+    } else {
+        MaterialTheme.colorScheme.secondaryContainer
+    }
+    Row(
+        modifier = modifier
+            .background(fill, CircleShape)
+            .padding(horizontal = DailyQuestTheme.spacing.sm, vertical = DailyQuestTheme.spacing.xs)
+            // Silent at zero, as iOS reads a Streak only while one runs.
+            .clearAndSetSemantics { if (streak > 0) contentDescription = TodayCopy.streakAccessibilityLabel(streak) },
+        // 2 dp, as iOS's 2 pt between flame and count.
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_flame),
+            contentDescription = null,
+            // The caption's size, so the flame scales with the count beside it.
+            modifier = Modifier.size(with(LocalDensity.current) { style.fontSize.toDp() }),
+            tint = contentColor,
+        )
+        Text("$streak", style = style, color = contentColor)
     }
 }
 
@@ -240,10 +283,13 @@ private fun OffScheduleHeader(count: Int, isExpanded: Boolean, onToggle: () -> U
     }
 }
 
-/** A Task Not scheduled today: dashed outline, muted text, its weekdays, and no check control. */
+/**
+ * A Task Not scheduled today: dashed outline, muted text, its weekdays, a muted Streak badge while one runs, and no
+ * check control.
+ */
 @Composable
 private fun OffScheduleChecklistItemRow(checklistItem: OffScheduleChecklistItem, modifier: Modifier = Modifier) {
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = LocalMinimumInteractiveComponentSize.current)
@@ -253,18 +299,24 @@ private fun OffScheduleChecklistItemRow(checklistItem: OffScheduleChecklistItem,
             )
             .padding(vertical = DailyQuestTheme.spacing.sm, horizontal = DailyQuestTheme.spacing.md)
             .semantics(mergeDescendants = true) {},
-        verticalArrangement = Arrangement.Center,
+        horizontalArrangement = Arrangement.spacedBy(DailyQuestTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            checklistItem.title,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            WeekdaySummaryFormatter.string(checklistItem.schedule),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                checklistItem.title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                WeekdaySummaryFormatter.string(checklistItem.schedule),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (checklistItem.currentStreak > 0) {
+            StreakBadge(streak = checklistItem.currentStreak, muted = true)
+        }
     }
 }
 
@@ -333,12 +385,16 @@ private operator fun PaddingValues.plus(other: PaddingValues): PaddingValues {
 private const val DAY_PROGRESS_KEY = "dayProgress"
 private const val OFF_SCHEDULE_HEADER_KEY = "offScheduleHeader"
 
+/** Graphite at 15% behind a muted Streak badge, as on iOS. */
+private const val MUTED_BADGE_FILL_ALPHA = 0.15f
+
 private val previewOffSchedule = listOf(
     OffScheduleChecklistItem(
         id = UUID.randomUUID(),
         title = "Gym",
         schedule = Schedule.Weekdays(setOf(Weekday.MONDAY, Weekday.THURSDAY)),
         cueTime = LocalTime.of(6, 30),
+        currentStreak = 3,
     ),
     OffScheduleChecklistItem(
         id = UUID.randomUUID(),
@@ -360,8 +416,14 @@ private fun TodayWithTasksPreview() {
                     details = "Just put the shoes on",
                     cueTime = LocalTime.of(7, 0),
                     isCompletedToday = true,
+                    currentStreak = 5,
                 ),
-                TodayChecklistItem(id = UUID.randomUUID(), title = "Read", cueTime = LocalTime.of(21, 30)),
+                TodayChecklistItem(
+                    id = UUID.randomUUID(),
+                    title = "Read",
+                    cueTime = LocalTime.of(21, 30),
+                    currentStreak = 2,
+                ),
                 TodayChecklistItem(id = UUID.randomUUID(), title = "Stretch"),
             ),
             offSchedule = previewOffSchedule,
