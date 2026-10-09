@@ -70,6 +70,38 @@ class TodayViewModelTests {
         assertEquals(listOf("Off"), uiState.notScheduledToday.map { it.title })
     }
 
+    // toggle
+    //
+    // Dropped: "toggle() flips isCompletedToday optimistically before the service returns" and "toggle() reconciles
+    // with the service's post-toggle state". Today observes the database, so there is no optimistic flip and no
+    // post-toggle read to reconcile; the new state is pushed, as "toggling a task moves it between marked and
+    // unmarked" checks.
+
+    @Test
+    fun `toggle() of an id not in the due list persists nothing`() {
+        val spy = SpyTodayService()
+        val sut = makeSUT(service = spy)
+        val id = UUID.randomUUID()
+
+        sut.toggle(checklistItemId = id)
+
+        assertTrue(spy.toggledIds.isEmpty())
+        assertTrue(sut.uiState.value.dueToday.isEmpty())
+    }
+
+    // Adapted: no load count to assert, as there is no post-toggle read to skip.
+    @Test
+    fun `toggle() of an off-schedule id persists nothing`() {
+        val id = UUID.randomUUID()
+        val spy = SpyTodayService()
+        spy.nextOffSchedule = listOf(makeOffScheduleChecklistItem(id = id))
+        val sut = makeSUT(service = spy)
+
+        sut.toggle(checklistItemId = id)
+
+        assertTrue(spy.toggledIds.isEmpty())
+    }
+
     // empty-state matrix (Kotlin names can't hold ":", so Swift's ": " reads " - ")
 
     @Test
@@ -132,6 +164,58 @@ class TodayViewModelTests {
         assertTrue(sut.uiState.value.offScheduleStartsExpanded)
     }
 
+    // Day progress
+
+    @Test
+    fun `markedCount and dueCount count only the tasks due today`() {
+        val spy = SpyTodayService()
+        spy.nextChecklistItems = listOf(
+            makeChecklistItem(title = "Done", isCompletedToday = true),
+            makeChecklistItem(title = "Todo", isCompletedToday = false),
+            makeChecklistItem(title = "Also todo", isCompletedToday = false),
+        )
+        // Off-schedule tasks share the screen but are not in play today, so neither count sees them.
+        spy.nextOffSchedule = listOf(makeOffScheduleChecklistItem(title = "Off"))
+        val sut = makeSUT(service = spy)
+
+        val uiState = sut.uiState.value
+
+        assertEquals(1, uiState.markedCount)
+        assertEquals(3, uiState.dueCount)
+    }
+
+    // Adapted: there is no load() to wait for, so "before a load" is the state before the first push.
+    @Test
+    fun `progress counts are zero before a load and when nothing is due`() {
+        val before = TodayUiState()
+
+        val sut = makeSUT(service = SpyTodayService())
+
+        assertEquals(0, before.markedCount)
+        assertEquals(0, before.dueCount)
+        assertEquals(0, sut.uiState.value.markedCount)
+        assertEquals(0, sut.uiState.value.dueCount)
+    }
+
+    @Test
+    fun `toggling a task moves it between marked and unmarked`() {
+        val id = UUID.randomUUID()
+        val other = makeChecklistItem()
+        val spy = SpyTodayService()
+        spy.nextChecklistItems = listOf(makeChecklistItem(id = id, isCompletedToday = false), other)
+        // The spy doesn't persist, so stand in for the database: a toggle pushes the Task marked.
+        spy.toggleHook = { spy.nextChecklistItems = listOf(makeChecklistItem(id = id, isCompletedToday = true), other) }
+        val sut = makeSUT(service = spy)
+
+        assertEquals(0, sut.uiState.value.markedCount)
+
+        sut.toggle(checklistItemId = id)
+
+        assertEquals(1, sut.uiState.value.markedCount)
+        assertEquals(2, sut.uiState.value.dueCount)
+        assertEquals(listOf(id), spy.toggledIds)
+    }
+
     // Helpers
 
     private fun makeSUT(service: TodayService) = TodayViewModel(service = service)
@@ -143,14 +227,17 @@ class TodayViewModelTests {
         return makeSUT(service = spy)
     }
 
-    private fun makeChecklistItem(id: UUID = UUID.randomUUID(), title: String = "Task") =
-        TodayChecklistItem(id = id, title = title)
+    private fun makeChecklistItem(
+        id: UUID = UUID.randomUUID(),
+        title: String = "Task",
+        isCompletedToday: Boolean = false,
+    ) = TodayChecklistItem(id = id, title = title, isCompletedToday = isCompletedToday)
 
     private fun makeOffScheduleChecklistItem(id: UUID = UUID.randomUUID(), title: String = "Off-schedule") =
         OffScheduleChecklistItem(id = id, title = title, schedule = Schedule.Weekdays(setOf(Weekday.MONDAY)))
 }
 
-/** Stands in for the database: setting a list pushes a new snapshot to whoever observes. */
+/** Stands in for the database: setting a list pushes a new snapshot to whoever observes. Records each toggle. */
 private class SpyTodayService : TodayService {
     private val snapshots = MutableStateFlow(TodaySnapshot(dueToday = emptyList(), notScheduledToday = emptyList()))
 
@@ -166,7 +253,15 @@ private class SpyTodayService : TodayService {
             snapshots.value = snapshots.value.copy(notScheduledToday = value)
         }
 
+    var toggleHook: (() -> Unit)? = null
+    val toggledIds = mutableListOf<UUID>()
+
     val observerCount: Int get() = snapshots.subscriptionCount.value
 
     override fun todaysSnapshot() = snapshots
+
+    override suspend fun toggleCompletion(checklistItemId: UUID) {
+        toggledIds += checklistItemId
+        toggleHook?.invoke()
+    }
 }

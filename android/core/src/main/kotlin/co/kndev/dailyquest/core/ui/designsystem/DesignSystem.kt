@@ -1,5 +1,6 @@
 package co.kndev.dailyquest.core.ui.designsystem
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -22,6 +23,14 @@ object DesignSystem {
     data class Opacities(val hairline: Float, val hairlineDashed: Float, val tonalFill: Float) {
         companion object {
             val default = Opacities(hairline = 0.2f, hairlineDashed = 0.4f, tonalFill = 0.4f)
+        }
+    }
+
+    /** The brand colours no Material 3 role carries, applied by hand. Fixed: the same in light and dark. */
+    data class Colors(val checkFill: Color) {
+        companion object {
+            /** Ledger Green at full strength marks a Completion: the check control and day progress. */
+            val default = Colors(checkFill = ledgerGreen)
         }
     }
 }

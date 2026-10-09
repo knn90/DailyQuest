@@ -17,4 +17,10 @@ data class TodayUiState(
 
     /** Expanded when nothing is Due, so the Tasks below aren't stranded under a closed section. */
     val offScheduleStartsExpanded: Boolean get() = dueToday.isEmpty()
+
+    /** Due tasks already marked. Not scheduled today tasks are not in play, so they sit on neither side. */
+    val markedCount: Int get() = dueToday.count { it.isCompletedToday }
+
+    /** Due tasks, marked or not: one day progress segment each. */
+    val dueCount: Int get() = dueToday.size
 }

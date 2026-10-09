@@ -6,9 +6,16 @@ internal object TodayCopy {
     const val emptyStateMessage = "Add a task to start a streak."
     const val nothingDueLine = "Nothing due today — enjoy the rest day."
     const val notScheduledTitle = "Not scheduled today"
+    const val dayProgressAccessibilityLabel = "Today's progress"
+    const val completedState = "completed"
+    const val notCompletedState = "not completed"
+    const val previewDayProgressCounts = "Counts"
     const val previewWithTasks = "With tasks"
     const val previewNothingDue = "Nothing due, off-schedule exist"
     const val previewNoTasks = "No tasks yet"
+
+    fun dayProgressLabel(marked: Int, total: Int): String =
+        if (marked == total) "All $total marked" else "$marked of $total marked"
 
     fun notScheduledAccessibilityLabel(count: Int): String =
         "$notScheduledTitle, $count ${if (count == 1) "task" else "tasks"}"

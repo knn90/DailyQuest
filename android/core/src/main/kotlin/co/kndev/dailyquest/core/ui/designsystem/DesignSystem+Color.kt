@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 
 private val markerOrange = Color(0xFFF26834)
-private val ledgerGreen = Color(0xFF52B583)
+internal val ledgerGreen = Color(0xFF52B583)
 
 private class Palette(val inkSlate: Color, val graphite: Color, val warmPaper: Color, val correctionRed: Color)
 

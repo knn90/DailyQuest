@@ -18,11 +18,12 @@ fun DailyQuestTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Compos
 }
 
 /**
- * The brand tokens Material 3 has no slot for; colour, type and shape are read from `MaterialTheme`.
+ * The brand tokens Material 3 has no slot for; other colours, type and shape are read from `MaterialTheme`.
  * They are fixed: unlike iOS's environment theme, nothing overrides them.
  */
 object DailyQuestTheme {
     val spacing = DesignSystem.Spacing.default
     val radius = DesignSystem.Radius.default
     val opacities = DesignSystem.Opacities.default
+    val colors = DesignSystem.Colors.default
 }

@@ -1,6 +1,7 @@
 package co.kndev.dailyquest.today.presentation
 
 import android.content.res.Configuration
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,8 +15,10 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -33,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
@@ -41,7 +45,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -51,6 +57,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.kndev.dailyquest.core.domain.Schedule
@@ -64,17 +71,18 @@ import co.kndev.dailyquest.today.domain.TodaySnapshot
 import java.time.LocalTime
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 @Composable
 fun TodayScreen(modifier: Modifier = Modifier, viewModel: TodayViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    TodayContent(uiState = uiState, modifier = modifier)
+    TodayContent(uiState = uiState, onToggle = viewModel::toggle, modifier = modifier)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun TodayContent(uiState: TodayUiState, modifier: Modifier = Modifier) {
+internal fun TodayContent(uiState: TodayUiState, onToggle: (UUID) -> Unit, modifier: Modifier = Modifier) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val paper = MaterialTheme.colorScheme.background
     // The screen owns the live expansion; re-seeded only when the derived value flips, so editing the last Due
@@ -104,8 +112,13 @@ internal fun TodayContent(uiState: TodayUiState, modifier: Modifier = Modifier) 
                     EmptyTodayState(Modifier.padding(top = DailyQuestTheme.spacing.lg))
                 }
                 uiState.showsNothingDueLine -> item { NothingDueTodayLine() }
-                else -> items(uiState.dueToday, key = { it.id }) { checklistItem ->
-                    TodayChecklistItemRow(checklistItem)
+                else -> {
+                    item(key = DAY_PROGRESS_KEY) {
+                        DayProgressBar(marked = uiState.markedCount, total = uiState.dueCount)
+                    }
+                    items(uiState.dueToday, key = { it.id }) { checklistItem ->
+                        TodayChecklistItemRow(checklistItem, onToggle = { onToggle(checklistItem.id) })
+                    }
                 }
             }
             if (uiState.showsOffScheduleSection) {
@@ -128,29 +141,64 @@ internal fun TodayContent(uiState: TodayUiState, modifier: Modifier = Modifier) 
     }
 }
 
+/**
+ * A Due task. Its left region, check control and text, toggles today's Completion; the right region, opening the
+ * Task, arrives with the Task screen.
+ */
 @Composable
-private fun TodayChecklistItemRow(checklistItem: TodayChecklistItem, modifier: Modifier = Modifier) {
-    Column(
+private fun TodayChecklistItemRow(checklistItem: TodayChecklistItem, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    val haptics = LocalHapticFeedback.current
+    val state = if (checklistItem.isCompletedToday) TodayCopy.completedState else TodayCopy.notCompletedState
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = LocalMinimumInteractiveComponentSize.current)
-            .border(CardDefaults.outlinedCardBorder(), MaterialTheme.shapes.medium)
-            .padding(vertical = DailyQuestTheme.spacing.sm, horizontal = DailyQuestTheme.spacing.md)
-            .semantics(mergeDescendants = true) {},
-        verticalArrangement = Arrangement.Center,
+            .clip(MaterialTheme.shapes.medium)
+            .border(CardDefaults.outlinedCardBorder(), MaterialTheme.shapes.medium),
     ) {
-        Text(
-            checklistItem.title,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        checklistItem.details?.let { details ->
-            Text(
-                details,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = LocalMinimumInteractiveComponentSize.current)
+                .toggleable(value = checklistItem.isCompletedToday, role = Role.Checkbox) { marking ->
+                    // Felt on marking only: undoing is a correction, not an achievement.
+                    if (marking) haptics.performHapticFeedback(HapticFeedbackType.ToggleOn)
+                    onToggle()
+                }
+                .semantics { stateDescription = state }
+                .padding(vertical = DailyQuestTheme.spacing.sm, horizontal = DailyQuestTheme.spacing.md),
+            horizontalArrangement = Arrangement.spacedBy(DailyQuestTheme.spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CheckIcon(isChecked = checklistItem.isCompletedToday)
+            Column {
+                Text(
+                    checklistItem.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                checklistItem.details?.let { details ->
+                    Text(
+                        details,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
+    }
+}
+
+/** The round check control: an Ink Slate outlined circle, a Ledger Green filled check circle when done. */
+@Composable
+private fun CheckIcon(isChecked: Boolean, modifier: Modifier = Modifier) {
+    Crossfade(targetState = isChecked, modifier = modifier, label = "check") { checked ->
+        Icon(
+            painterResource(if (checked) R.drawable.ic_check_circle else R.drawable.ic_circle),
+            contentDescription = null,
+            // 28 dp, as iOS's `.title` symbol.
+            modifier = Modifier.size(28.dp),
+            tint = if (checked) DailyQuestTheme.colors.checkFill else MaterialTheme.colorScheme.onSurface,
+        )
     }
 }
 
@@ -282,6 +330,7 @@ private operator fun PaddingValues.plus(other: PaddingValues): PaddingValues {
     )
 }
 
+private const val DAY_PROGRESS_KEY = "dayProgress"
 private const val OFF_SCHEDULE_HEADER_KEY = "offScheduleHeader"
 
 private val previewOffSchedule = listOf(
@@ -310,6 +359,7 @@ private fun TodayWithTasksPreview() {
                     title = "Morning run",
                     details = "Just put the shoes on",
                     cueTime = LocalTime.of(7, 0),
+                    isCompletedToday = true,
                 ),
                 TodayChecklistItem(id = UUID.randomUUID(), title = "Read", cueTime = LocalTime.of(21, 30)),
                 TodayChecklistItem(id = UUID.randomUUID(), title = "Stretch"),
@@ -340,10 +390,22 @@ private fun TodayPreview(service: TodayService) {
     }
 }
 
+/** Flips a toggled Task and pushes it back, as the database would, so interactive previews can mark rows. */
 private class PreviewTodayService(
-    private val checklistItems: List<TodayChecklistItem>,
-    private val offSchedule: List<OffScheduleChecklistItem> = emptyList(),
+    checklistItems: List<TodayChecklistItem>,
+    offSchedule: List<OffScheduleChecklistItem> = emptyList(),
 ) : TodayService {
-    override fun todaysSnapshot(): Flow<TodaySnapshot> =
-        flowOf(TodaySnapshot(dueToday = checklistItems, notScheduledToday = offSchedule))
+    private val snapshots = MutableStateFlow(TodaySnapshot(dueToday = checklistItems, notScheduledToday = offSchedule))
+
+    override fun todaysSnapshot(): Flow<TodaySnapshot> = snapshots
+
+    override suspend fun toggleCompletion(checklistItemId: UUID) {
+        snapshots.update { snapshot ->
+            snapshot.copy(
+                dueToday = snapshot.dueToday.map {
+                    if (it.id == checklistItemId) it.copy(isCompletedToday = !it.isCompletedToday) else it
+                },
+            )
+        }
+    }
 }
