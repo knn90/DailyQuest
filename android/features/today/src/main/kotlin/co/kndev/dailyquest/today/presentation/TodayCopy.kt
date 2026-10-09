@@ -17,6 +17,8 @@ internal object TodayCopy {
     fun dayProgressLabel(marked: Int, total: Int): String =
         if (marked == total) "All $total marked" else "$marked of $total marked"
 
+    fun streakAccessibilityLabel(streak: Int): String = "streak $streak"
+
     fun notScheduledAccessibilityLabel(count: Int): String =
         "$notScheduledTitle, $count ${if (count == 1) "task" else "tasks"}"
 }
