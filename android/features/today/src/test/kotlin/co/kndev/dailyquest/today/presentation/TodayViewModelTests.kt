@@ -72,10 +72,29 @@ class TodayViewModelTests {
 
     // toggle
     //
-    // Dropped: "toggle() flips isCompletedToday optimistically before the service returns" and "toggle() reconciles
-    // with the service's post-toggle state". Today observes the database, so there is no optimistic flip and no
-    // post-toggle read to reconcile; the new state is pushed, as "toggling a task moves it between marked and
-    // unmarked" checks.
+    // Dropped: "toggle() flips isCompletedToday optimistically before the service returns". Today observes the
+    // database, so there is no optimistic flip; the new state is pushed, as "toggling a task moves it between marked
+    // and unmarked" checks.
+
+    // Adapted: there is no post-toggle read, so the spy pushes the stored state the database would, and the case
+    // checks that state, Streak included, reaches the UI.
+    @Test
+    fun `toggle() reconciles with the service's post-toggle state`() {
+        val id = UUID.randomUUID()
+        val spy = SpyTodayService()
+        spy.nextChecklistItems = listOf(makeChecklistItem(id = id, isCompletedToday = false, currentStreak = 0))
+        // The stored Streak (7) is something the toggle alone cannot predict.
+        spy.toggleHook = {
+            spy.nextChecklistItems = listOf(makeChecklistItem(id = id, isCompletedToday = true, currentStreak = 7))
+        }
+        val sut = makeSUT(service = spy)
+
+        sut.toggle(checklistItemId = id)
+
+        assertTrue(sut.uiState.value.dueToday.first().isCompletedToday)
+        assertEquals(7, sut.uiState.value.dueToday.first().currentStreak)
+        assertEquals(listOf(id), spy.toggledIds)
+    }
 
     @Test
     fun `toggle() of an id not in the due list persists nothing`() {
@@ -231,7 +250,8 @@ class TodayViewModelTests {
         id: UUID = UUID.randomUUID(),
         title: String = "Task",
         isCompletedToday: Boolean = false,
-    ) = TodayChecklistItem(id = id, title = title, isCompletedToday = isCompletedToday)
+        currentStreak: Int = 0,
+    ) = TodayChecklistItem(id = id, title = title, isCompletedToday = isCompletedToday, currentStreak = currentStreak)
 
     private fun makeOffScheduleChecklistItem(id: UUID = UUID.randomUUID(), title: String = "Off-schedule") =
         OffScheduleChecklistItem(id = id, title = title, schedule = Schedule.Weekdays(setOf(Weekday.MONDAY)))
