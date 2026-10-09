@@ -7,7 +7,7 @@
     "test": "tsx --test loop.config.test.ts"
   },
   "dependencies": {
-    "afk-loop": "git+https://github.com/knn90/afk-loop.git"
+    "afk-loop": "github:knn90/afk-loop"
   },
   "devDependencies": {
     "@types/node": "^22",
