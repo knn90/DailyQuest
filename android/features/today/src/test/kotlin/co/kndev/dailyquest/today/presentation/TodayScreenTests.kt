@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import co.kndev.dailyquest.core.ui.designsystem.DailyQuestTheme
@@ -35,6 +36,20 @@ class TodayScreenTests {
         composeRule.onNodeWithText("Meditate").performClick()
 
         composeRule.onNodeWithText("Meditate").assertIsOff().assert(hasStateDescription("not completed"))
+    }
+
+    @Test
+    fun `a running Streak badge reads its count`() {
+        makeSUT(service = FakeTodayService(TodayChecklistItem(id = UUID.randomUUID(), title = "Meditate", currentStreak = 3)))
+
+        composeRule.onNodeWithContentDescription("streak 3").assertExists()
+    }
+
+    @Test
+    fun `a zero Streak badge reads nothing`() {
+        makeSUT(service = FakeTodayService(TodayChecklistItem(id = UUID.randomUUID(), title = "Meditate", currentStreak = 0)))
+
+        composeRule.onNodeWithContentDescription("streak", substring = true).assertDoesNotExist()
     }
 
     // Helpers

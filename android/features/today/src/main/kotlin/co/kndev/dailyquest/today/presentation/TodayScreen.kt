@@ -224,12 +224,12 @@ private fun StreakBadge(streak: Int, muted: Boolean, modifier: Modifier = Modifi
     } else {
         MaterialTheme.colorScheme.secondaryContainer
     }
-    val label = TodayCopy.streakAccessibilityLabel(streak)
     Row(
         modifier = modifier
             .background(fill, CircleShape)
             .padding(horizontal = DailyQuestTheme.spacing.sm, vertical = DailyQuestTheme.spacing.xs)
-            .clearAndSetSemantics { contentDescription = label },
+            // Silent at zero, as iOS reads a Streak only while one runs.
+            .clearAndSetSemantics { if (streak > 0) contentDescription = TodayCopy.streakAccessibilityLabel(streak) },
         // 2 dp, as iOS's 2 pt between flame and count.
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
