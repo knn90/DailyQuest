@@ -20,7 +20,7 @@ class StreakCalculator {
         createdAt: Instant,
         zone: ZoneId,
     ): Int {
-        val earliest = LocalDate.ofInstant(createdAt, zone)
+        val earliest = createdAt.atZone(zone).toLocalDate()
         var day = asOf
         var streak = 0
         while (day >= earliest) {
@@ -44,7 +44,7 @@ class StreakCalculator {
         createdAt: Instant,
         zone: ZoneId,
     ): Int {
-        var day = LocalDate.ofInstant(createdAt, zone)
+        var day = createdAt.atZone(zone).toLocalDate()
         var best = 0
         var run = 0
         while (day <= asOf) {
