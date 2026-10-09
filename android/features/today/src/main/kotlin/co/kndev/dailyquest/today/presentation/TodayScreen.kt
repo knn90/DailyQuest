@@ -63,24 +63,33 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.kndev.dailyquest.core.domain.Schedule
 import co.kndev.dailyquest.core.domain.Weekday
 import co.kndev.dailyquest.core.ui.designsystem.DailyQuestTheme
 import co.kndev.dailyquest.today.R
+import co.kndev.dailyquest.today.domain.DayChanges
 import co.kndev.dailyquest.today.domain.OffScheduleChecklistItem
 import co.kndev.dailyquest.today.domain.TodayChecklistItem
 import co.kndev.dailyquest.today.domain.TodayService
 import co.kndev.dailyquest.today.domain.TodaySnapshot
+import java.time.Clock
+import java.time.Instant
 import java.time.LocalTime
+import java.time.ZoneOffset
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 
 @Composable
 fun TodayScreen(modifier: Modifier = Modifier, viewModel: TodayViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // Day rollover on return: a day may have passed while Today was away.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onReturnToForeground() }
     TodayContent(uiState = uiState, onToggle = viewModel::toggle, modifier = modifier)
 }
 
@@ -483,8 +492,22 @@ private fun EmptyTodayPreview() {
 @Composable
 private fun TodayPreview(service: TodayService) {
     DailyQuestTheme {
-        TodayScreen(viewModel = remember { TodayViewModel(service) })
+        TodayScreen(
+            viewModel = remember {
+                TodayViewModel(
+                    service = service,
+                    dayChanges = PreviewDayChanges(),
+                    clock = Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
+                    zone = ZoneOffset.UTC,
+                )
+            },
+        )
     }
+}
+
+/** A preview stays on one day. */
+private class PreviewDayChanges : DayChanges {
+    override fun stream(): Flow<Unit> = emptyFlow()
 }
 
 /** Flips a toggled Task and pushes it back, as the database would, so interactive previews can mark rows. */

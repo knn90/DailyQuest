@@ -4,6 +4,8 @@ import android.content.Context
 import co.kndev.dailyquest.LaunchTask
 import co.kndev.dailyquest.core.persistence.RoomChecklistItemStore
 import co.kndev.dailyquest.today.data.LocalTodayService
+import co.kndev.dailyquest.today.data.SystemDayChanges
+import co.kndev.dailyquest.today.domain.DayChanges
 import co.kndev.dailyquest.today.domain.TodayService
 import dagger.Module
 import dagger.Provides
@@ -38,6 +40,9 @@ internal object AppModule {
     @Provides
     fun todayService(store: RoomChecklistItemStore, clock: Clock, zone: ZoneId, locale: Locale): TodayService =
         LocalTodayService(store = store, clock = clock, zone = zone, locale = locale)
+
+    @Provides
+    fun dayChanges(@ApplicationContext context: Context): DayChanges = SystemDayChanges(context)
 }
 
 @Module
