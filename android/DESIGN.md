@@ -24,7 +24,7 @@ The brand carries over unchanged; structure and controls are Material 3. Each pl
 | `error` | Correction Red (validation errors only) |
 
 - Light and dark pairs as in the root `DESIGN.md`; both first-class.
-- No role carries Ledger Green at full strength, so no stock component can show it. The app applies it by hand: at 40% as a container, and in the check control and day progress marks.
+- No role carries Ledger Green at full strength, so no stock component can show it. The app applies it by hand: at 40% as a container, at 50% behind the nudge banner, and in the check control and day progress marks.
 - Orange means *do*. Stock controls that would take `primary` without being the next action are set to Ink Slate in the theme's component defaults: text buttons, switches, text-field focus and cursor, time picker selection.
 - Delete is never red: Correction Red keeps its one job. Destructive buttons take Ink Slate like any other text button, and the confirmation dialog carries the warning. **Deviation** from Material convention.
 
@@ -59,6 +59,7 @@ The brand carries over unchanged; structure and controls are Material 3. Each pl
 |---|---|
 | Top bar | `LargeTopAppBar`, collapsing, "Today", paper container in both states |
 | Add task | Extended floating action button, Marker Orange, "Add task". Replaces the iOS toolbar `+`. **Deviation**, taken because it is the expected Android affordance |
+| Nudge banner | As iOS: a 12 dp card on Ledger Green 50%, feedback icon + the nudge copy in Ink Slate, above the day progress |
 | Task row | Custom outlined row, two tap regions as on iOS: left toggles the Completion, right opens the Task |
 | Check control | Round: outlined circle in Ink Slate, filled check circle in Ledger Green when done. Not the square Material `Checkbox` |
 | Day progress | Segmented bar, one capsule per Due task, Ledger Green when marked |
