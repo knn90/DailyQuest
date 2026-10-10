@@ -48,8 +48,8 @@ internal object AppModule {
     ): TodayService = LocalTodayService(store = store, dayChanges = dayChanges, toggler = toggler, locale = locale)
 
     @Provides
-    fun completionToggler(store: RoomChecklistItemStore, clock: Clock, zone: ZoneId): ChecklistItemCompletionToggler =
-        ChecklistItemCompletionToggler(store = store, clock = clock, zone = zone)
+    fun completionToggler(store: RoomChecklistItemStore, clock: Clock): ChecklistItemCompletionToggler =
+        ChecklistItemCompletionToggler(store = store, clock = clock, zone = ZoneId::systemDefault)
 
     @Provides
     fun dayChanges(clock: Clock): DayChanges =

@@ -8,6 +8,7 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -104,14 +105,31 @@ class ChecklistItemCompletionTogglerTests {
         assertTrue(completions(store, checklistItem).isEmpty())
     }
 
+    // Added: Swift's toggler holds one Calendar; here the time zone is asked for at each toggle.
+    @Test
+    fun `toggle uses the time zone the device is in at the tap`() = runTest {
+        var zone: ZoneId = ZoneOffset.UTC
+        val (sut, store) = makeSUT(now = day(4).atTime(23, 0), zone = { zone })
+        val checklistItem = makeChecklistItem(createdAt = day(4))
+        store.insert(checklistItem)
+
+        zone = ZoneOffset.ofHours(2)
+        sut.toggle(checklistItemId = checklistItem.id)
+
+        assertEquals(listOf(day(5)), completions(store, checklistItem).map { it.day })
+    }
+
     // Helpers
 
     private fun makeSUT(today: LocalDate) = makeSUT(now = today.atTime(LocalTime.NOON))
 
-    private fun makeSUT(now: LocalDateTime): Pair<ChecklistItemCompletionToggler, RoomChecklistItemStore> {
+    private fun makeSUT(
+        now: LocalDateTime,
+        zone: () -> ZoneId = { ZoneOffset.UTC },
+    ): Pair<ChecklistItemCompletionToggler, RoomChecklistItemStore> {
         val store = RoomChecklistItemStore.inMemory(queryContext = Dispatchers.IO)
         val clock = Clock.fixed(now.toInstant(ZoneOffset.UTC), ZoneOffset.UTC)
-        return ChecklistItemCompletionToggler(store = store, clock = clock, zone = ZoneOffset.UTC) to store
+        return ChecklistItemCompletionToggler(store = store, clock = clock, zone = zone) to store
     }
 
     private fun makeChecklistItem(createdAt: LocalDate) = ChecklistItem(

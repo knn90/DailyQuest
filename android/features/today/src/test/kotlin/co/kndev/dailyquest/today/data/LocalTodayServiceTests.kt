@@ -459,7 +459,7 @@ class LocalTodayServiceTests {
         toggler = ChecklistItemCompletionToggler(
             store = store,
             clock = Clock.fixed(now.toInstant(ZoneOffset.UTC), ZoneOffset.UTC),
-            zone = ZoneOffset.UTC,
+            zone = { ZoneOffset.UTC },
         ),
         locale = Locale.ROOT,
     )

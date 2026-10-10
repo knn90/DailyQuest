@@ -12,11 +12,11 @@ import java.util.UUID
 class ChecklistItemCompletionToggler(
     private val store: RoomChecklistItemStore,
     private val clock: Clock,
-    private val zone: ZoneId,
+    private val zone: () -> ZoneId,
 ) {
     /** Completes the Task if it isn't completed today, otherwise clears today's Completion. False when no Task has the id. */
     suspend fun toggle(checklistItemId: UUID): Boolean {
-        val today = LocalDate.now(clock.withZone(zone))
+        val today = LocalDate.now(clock.withZone(zone()))
         return try {
             store.toggleCompletion(checklistItemId = checklistItemId, day = today)
             true
