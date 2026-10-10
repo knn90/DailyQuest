@@ -2,11 +2,16 @@ package co.kndev.dailyquest.today.presentation
 
 import co.kndev.dailyquest.today.domain.OffScheduleChecklistItem
 import co.kndev.dailyquest.today.domain.TodayChecklistItem
+import java.time.LocalDate
 
 data class TodayUiState(
+    val day: LocalDate? = null,
     val dueToday: List<TodayChecklistItem> = emptyList(),
     val notScheduledToday: List<OffScheduleChecklistItem> = emptyList(),
 ) {
+    /** The get-back-on-track nudge: any Due task missed yesterday. */
+    val showsMissedYesterdayNudge: Boolean get() = dueToday.any { it.missedYesterday }
+
     /** The large empty state, reserved for having no Active tasks at all. */
     val showsFullEmptyState: Boolean get() = dueToday.isEmpty() && notScheduledToday.isEmpty()
 

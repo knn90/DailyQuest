@@ -1,9 +1,13 @@
 package co.kndev.dailyquest.di
 
 import android.content.Context
+import androidx.lifecycle.ProcessLifecycleOwner
 import co.kndev.dailyquest.LaunchTask
+import co.kndev.dailyquest.core.persistence.ChecklistItemCompletionToggler
 import co.kndev.dailyquest.core.persistence.RoomChecklistItemStore
 import co.kndev.dailyquest.today.data.LocalTodayService
+import co.kndev.dailyquest.today.data.SystemDayChanges
+import co.kndev.dailyquest.today.domain.DayChanges
 import co.kndev.dailyquest.today.domain.TodayService
 import dagger.Module
 import dagger.Provides
@@ -36,8 +40,20 @@ internal object AppModule {
         RoomChecklistItemStore.onDisk(context, queryContext = Dispatchers.IO)
 
     @Provides
-    fun todayService(store: RoomChecklistItemStore, clock: Clock, zone: ZoneId, locale: Locale): TodayService =
-        LocalTodayService(store = store, clock = clock, zone = zone, locale = locale)
+    fun todayService(
+        store: RoomChecklistItemStore,
+        dayChanges: DayChanges,
+        toggler: ChecklistItemCompletionToggler,
+        locale: Locale,
+    ): TodayService = LocalTodayService(store = store, dayChanges = dayChanges, toggler = toggler, locale = locale)
+
+    @Provides
+    fun completionToggler(store: RoomChecklistItemStore): ChecklistItemCompletionToggler =
+        ChecklistItemCompletionToggler(store = store)
+
+    @Provides
+    fun dayChanges(clock: Clock): DayChanges =
+        SystemDayChanges(lifecycle = ProcessLifecycleOwner.get().lifecycle, clock = clock, zone = ZoneId::systemDefault)
 }
 
 @Module

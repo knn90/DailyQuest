@@ -13,6 +13,7 @@ import co.kndev.dailyquest.core.ui.designsystem.DailyQuestTheme
 import co.kndev.dailyquest.today.domain.TodayChecklistItem
 import co.kndev.dailyquest.today.domain.TodayService
 import co.kndev.dailyquest.today.domain.TodaySnapshot
+import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
@@ -64,11 +65,13 @@ class TodayScreenTests {
 
 /** Stands in for the database: a toggle flips the stored Task and pushes it back. */
 private class FakeTodayService(checklistItem: TodayChecklistItem) : TodayService {
-    private val snapshots = MutableStateFlow(TodaySnapshot(dueToday = listOf(checklistItem), notScheduledToday = emptyList()))
+    private val snapshots = MutableStateFlow(
+        TodaySnapshot(day = LocalDate.of(2024, 1, 1), dueToday = listOf(checklistItem), notScheduledToday = emptyList()),
+    )
 
     override fun todaysSnapshot() = snapshots
 
-    override suspend fun toggleCompletion(checklistItemId: UUID) {
+    override suspend fun toggleCompletion(checklistItemId: UUID, day: LocalDate) {
         snapshots.value = snapshots.value.copy(
             dueToday = snapshots.value.dueToday.map {
                 if (it.id == checklistItemId) it.copy(isCompletedToday = !it.isCompletedToday) else it

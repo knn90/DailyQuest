@@ -72,6 +72,7 @@ import co.kndev.dailyquest.today.domain.OffScheduleChecklistItem
 import co.kndev.dailyquest.today.domain.TodayChecklistItem
 import co.kndev.dailyquest.today.domain.TodayService
 import co.kndev.dailyquest.today.domain.TodaySnapshot
+import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
@@ -111,6 +112,11 @@ internal fun TodayContent(uiState: TodayUiState, onToggle: (UUID) -> Unit, modif
             contentPadding = innerPadding + PaddingValues(DailyQuestTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(DailyQuestTheme.spacing.sm),
         ) {
+            if (uiState.showsMissedYesterdayNudge) {
+                item(key = NUDGE_KEY) {
+                    MissedYesterdayBanner(Modifier.padding(bottom = DailyQuestTheme.spacing.xs))
+                }
+            }
             when {
                 uiState.showsFullEmptyState -> item {
                     EmptyTodayState(Modifier.padding(top = DailyQuestTheme.spacing.lg))
@@ -335,6 +341,30 @@ private fun Modifier.dashedOutline(color: Color, width: Dp): Modifier = drawBehi
     )
 }
 
+/** The one answer to a missed day: a soft green nudge to come back, never a warning. */
+@Composable
+private fun MissedYesterdayBanner(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(DailyQuestTheme.colors.checkFill.copy(alpha = NUDGE_FILL_ALPHA), MaterialTheme.shapes.medium)
+            .padding(DailyQuestTheme.spacing.md),
+        horizontalArrangement = Arrangement.spacedBy(DailyQuestTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_feedback),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            TodayCopy.missedYesterdayNudge,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
 @Composable
 private fun EmptyTodayState(modifier: Modifier = Modifier) {
     Column(
@@ -382,11 +412,15 @@ private operator fun PaddingValues.plus(other: PaddingValues): PaddingValues {
     )
 }
 
+private const val NUDGE_KEY = "nudge"
 private const val DAY_PROGRESS_KEY = "dayProgress"
 private const val OFF_SCHEDULE_HEADER_KEY = "offScheduleHeader"
 
 /** Graphite at 15% behind a muted Streak badge, as on iOS. */
 private const val MUTED_BADGE_FILL_ALPHA = 0.15f
+
+/** Ledger Green at 50% behind the get-back-on-track banner, as on iOS. */
+private const val NUDGE_FILL_ALPHA = 0.5f
 
 private val previewOffSchedule = listOf(
     OffScheduleChecklistItem(
@@ -423,6 +457,7 @@ private fun TodayWithTasksPreview() {
                     title = "Read",
                     cueTime = LocalTime.of(21, 30),
                     currentStreak = 2,
+                    missedYesterday = true,
                 ),
                 TodayChecklistItem(id = UUID.randomUUID(), title = "Stretch"),
             ),
@@ -457,11 +492,13 @@ private class PreviewTodayService(
     checklistItems: List<TodayChecklistItem>,
     offSchedule: List<OffScheduleChecklistItem> = emptyList(),
 ) : TodayService {
-    private val snapshots = MutableStateFlow(TodaySnapshot(dueToday = checklistItems, notScheduledToday = offSchedule))
+    private val snapshots = MutableStateFlow(
+        TodaySnapshot(day = LocalDate.of(2024, 1, 1), dueToday = checklistItems, notScheduledToday = offSchedule),
+    )
 
     override fun todaysSnapshot(): Flow<TodaySnapshot> = snapshots
 
-    override suspend fun toggleCompletion(checklistItemId: UUID) {
+    override suspend fun toggleCompletion(checklistItemId: UUID, day: LocalDate) {
         snapshots.update { snapshot ->
             snapshot.copy(
                 dueToday = snapshot.dueToday.map {

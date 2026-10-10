@@ -6,6 +6,7 @@ import co.kndev.dailyquest.today.domain.OffScheduleChecklistItem
 import co.kndev.dailyquest.today.domain.TodayChecklistItem
 import co.kndev.dailyquest.today.domain.TodayService
 import co.kndev.dailyquest.today.domain.TodaySnapshot
+import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -70,6 +71,9 @@ class TodayViewModelTests {
         assertEquals(listOf("Off"), uiState.notScheduledToday.map { it.title })
     }
 
+    // Moved: "crossing midnight moves Today to the new day" is in LocalTodayServiceTests. The day reaches the service
+    // on a stream, so this ViewModel has no reload to test.
+
     // toggle
     //
     // Dropped: "toggle() flips isCompletedToday optimistically before the service returns". Today observes the
@@ -96,6 +100,20 @@ class TodayViewModelTests {
         assertEquals(listOf(id), spy.toggledIds)
     }
 
+    // Added: iOS's service works out the day itself; here a Completion goes on the day Today shows.
+    @Test
+    fun `toggle() completes the task on the day Today shows`() {
+        val id = UUID.randomUUID()
+        val spy = SpyTodayService()
+        spy.day = LocalDate.of(2024, 1, 5)
+        spy.nextChecklistItems = listOf(makeChecklistItem(id = id))
+        val sut = makeSUT(service = spy)
+
+        sut.toggle(checklistItemId = id)
+
+        assertEquals(listOf(LocalDate.of(2024, 1, 5)), spy.toggledDays)
+    }
+
     @Test
     fun `toggle() of an id not in the due list persists nothing`() {
         val spy = SpyTodayService()
@@ -119,6 +137,47 @@ class TodayViewModelTests {
         sut.toggle(checklistItemId = id)
 
         assertTrue(spy.toggledIds.isEmpty())
+    }
+
+    // missed-yesterday nudge
+
+    @Test
+    fun `nudge is shown when any task was missed yesterday`() {
+        val spy = SpyTodayService()
+        spy.nextChecklistItems = listOf(
+            makeChecklistItem(title = "A", missedYesterday = false),
+            makeChecklistItem(title = "B", missedYesterday = true),
+        )
+        val sut = makeSUT(service = spy)
+
+        val uiState = sut.uiState.value
+
+        assertTrue(uiState.showsMissedYesterdayNudge)
+    }
+
+    @Test
+    fun `nudge is hidden when no task was missed yesterday`() {
+        val spy = SpyTodayService()
+        spy.nextChecklistItems = listOf(makeChecklistItem(missedYesterday = false))
+        val sut = makeSUT(service = spy)
+
+        val uiState = sut.uiState.value
+
+        assertFalse(uiState.showsMissedYesterdayNudge)
+    }
+
+    // Adapted: the reload is the database pushing the new list.
+    @Test
+    fun `nudge disappears after a reload returns no missed tasks`() {
+        val spy = SpyTodayService()
+        spy.nextChecklistItems = listOf(makeChecklistItem(missedYesterday = true))
+        val sut = makeSUT(service = spy)
+
+        assertTrue(sut.uiState.value.showsMissedYesterdayNudge)
+
+        spy.nextChecklistItems = listOf(makeChecklistItem(missedYesterday = false))
+
+        assertFalse(sut.uiState.value.showsMissedYesterdayNudge)
     }
 
     // empty-state matrix (Kotlin names can't hold ":", so Swift's ": " reads " - ")
@@ -251,7 +310,14 @@ class TodayViewModelTests {
         title: String = "Task",
         isCompletedToday: Boolean = false,
         currentStreak: Int = 0,
-    ) = TodayChecklistItem(id = id, title = title, isCompletedToday = isCompletedToday, currentStreak = currentStreak)
+        missedYesterday: Boolean = false,
+    ) = TodayChecklistItem(
+        id = id,
+        title = title,
+        isCompletedToday = isCompletedToday,
+        currentStreak = currentStreak,
+        missedYesterday = missedYesterday,
+    )
 
     private fun makeOffScheduleChecklistItem(id: UUID = UUID.randomUUID(), title: String = "Off-schedule") =
         OffScheduleChecklistItem(id = id, title = title, schedule = Schedule.Weekdays(setOf(Weekday.MONDAY)))
@@ -259,7 +325,9 @@ class TodayViewModelTests {
 
 /** Stands in for the database: setting a list pushes a new snapshot to whoever observes. Records each toggle. */
 private class SpyTodayService : TodayService {
-    private val snapshots = MutableStateFlow(TodaySnapshot(dueToday = emptyList(), notScheduledToday = emptyList()))
+    private val snapshots = MutableStateFlow(
+        TodaySnapshot(day = LocalDate.of(2024, 1, 1), dueToday = emptyList(), notScheduledToday = emptyList()),
+    )
 
     var nextChecklistItems: List<TodayChecklistItem>
         get() = snapshots.value.dueToday
@@ -273,15 +341,23 @@ private class SpyTodayService : TodayService {
             snapshots.value = snapshots.value.copy(notScheduledToday = value)
         }
 
+    var day: LocalDate
+        get() = snapshots.value.day
+        set(value) {
+            snapshots.value = snapshots.value.copy(day = value)
+        }
+
     var toggleHook: (() -> Unit)? = null
     val toggledIds = mutableListOf<UUID>()
+    val toggledDays = mutableListOf<LocalDate>()
 
     val observerCount: Int get() = snapshots.subscriptionCount.value
 
     override fun todaysSnapshot() = snapshots
 
-    override suspend fun toggleCompletion(checklistItemId: UUID) {
+    override suspend fun toggleCompletion(checklistItemId: UUID, day: LocalDate) {
         toggledIds += checklistItemId
+        toggledDays += day
         toggleHook?.invoke()
     }
 }

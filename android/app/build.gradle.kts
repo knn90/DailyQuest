@@ -24,6 +24,7 @@ dependencies {
     implementation(project(":core"))
     implementation(project(":features:today"))
     implementation(libs.activity.compose)
+    implementation(libs.lifecycle.process)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.navigation3.runtime)

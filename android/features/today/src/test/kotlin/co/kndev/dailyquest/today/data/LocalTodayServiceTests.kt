@@ -4,18 +4,21 @@ import co.kndev.dailyquest.core.domain.ChecklistItem
 import co.kndev.dailyquest.core.domain.ChecklistItemCompletion
 import co.kndev.dailyquest.core.domain.Schedule
 import co.kndev.dailyquest.core.domain.Weekday
+import co.kndev.dailyquest.core.persistence.ChecklistItemCompletionToggler
 import co.kndev.dailyquest.core.persistence.RoomChecklistItemStore
 import co.kndev.dailyquest.today.day
+import co.kndev.dailyquest.today.domain.CurrentDay
+import co.kndev.dailyquest.today.domain.DayChanges
 import co.kndev.dailyquest.today.domain.TodaySnapshot
-import java.time.Clock
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -116,7 +119,6 @@ class LocalTodayServiceTests {
 
     // All complete (Kotlin names can't hold ":", so Swift's ": " reads " - ")
 
-    // Adapted: the missedYesterday half waits for the get-back-on-track banner's slice.
     @Test
     fun `all complete - a daily task completed every day reports the full streak`() = runTest {
         val store = makeStore()
@@ -132,6 +134,7 @@ class LocalTodayServiceTests {
         val today = snapshot.dueToday.first()
         assertTrue(today.isCompletedToday)
         assertEquals(5, today.currentStreak)
+        assertFalse(today.missedYesterday)
     }
 
     // Partial
@@ -172,14 +175,50 @@ class LocalTodayServiceTests {
     }
 
     // missedYesterday
-    //
-    // Not ported here: the five missedYesterday cases (three here, two under weekday-only schedules) belong to the
-    // get-back-on-track banner, not the Streak. Of their Streak assertions, 0 for a Task created today is covered by
-    // "partial - completed and incomplete tasks report independently"; 0 after a skipped yesterday waits for that slice.
+
+    @Test
+    fun `missedYesterday is true when a scheduled task was skipped yesterday`() = runTest {
+        val store = makeStore()
+        val checklistItem = makeChecklistItem(schedule = Schedule.Daily, createdAt = day(0))
+        store.insert(checklistItem)
+        val sut = makeSUT(store = store, today = day(4))
+
+        val snapshot = sut.todaysSnapshot().first()
+
+        val today = snapshot.dueToday.first()
+        assertTrue(today.missedYesterday)
+        assertEquals(0, today.currentStreak)
+    }
+
+    @Test
+    fun `missedYesterday is false when yesterday was completed`() = runTest {
+        val store = makeStore()
+        val checklistItem = makeChecklistItem(schedule = Schedule.Daily, createdAt = day(0))
+        store.insert(checklistItem)
+        store.insertCompletion(ChecklistItemCompletion(checklistItemId = checklistItem.id, day = day(3)))
+        val sut = makeSUT(store = store, today = day(4))
+
+        val snapshot = sut.todaysSnapshot().first()
+
+        assertFalse(snapshot.dueToday.first().missedYesterday)
+    }
+
+    @Test
+    fun `missedYesterday is false for a task created today`() = runTest {
+        val store = makeStore()
+        val checklistItem = makeChecklistItem(schedule = Schedule.Daily, createdAt = day(4))
+        store.insert(checklistItem)
+        val sut = makeSUT(store = store, today = day(4))
+
+        val snapshot = sut.todaysSnapshot().first()
+
+        val today = snapshot.dueToday.first()
+        assertFalse(today.missedYesterday)
+        assertEquals(0, today.currentStreak)
+    }
 
     // Weekday-only schedules
 
-    // Adapted: the missedYesterday half waits for the get-back-on-track banner's slice.
     @Test
     fun `weekday schedule - streak counts only scheduled days`() = runTest {
         val store = makeStore()
@@ -198,12 +237,43 @@ class LocalTodayServiceTests {
         val today = snapshot.dueToday.first()
         assertTrue(today.isCompletedToday)
         assertEquals(3, today.currentStreak)
+        assertFalse(today.missedYesterday) // Thursday is unscheduled
+    }
+
+    @Test
+    fun `weekday schedule - missedYesterday is true when yesterday was scheduled and skipped`() = runTest {
+        val store = makeStore()
+        val checklistItem = makeChecklistItem(
+            schedule = Schedule.Weekdays(setOf(Weekday.THURSDAY, Weekday.FRIDAY)),
+            createdAt = day(0),
+        )
+        store.insert(checklistItem)
+        val sut = makeSUT(store = store, today = day(4)) // Friday, Thursday skipped
+
+        val snapshot = sut.todaysSnapshot().first()
+
+        assertTrue(snapshot.dueToday.first().missedYesterday)
+    }
+
+    @Test
+    fun `weekday schedule - missedYesterday is false when yesterday was unscheduled`() = runTest {
+        val store = makeStore()
+        val checklistItem = makeChecklistItem(
+            schedule = Schedule.Weekdays(setOf(Weekday.MONDAY, Weekday.FRIDAY)),
+            createdAt = day(0),
+        )
+        store.insert(checklistItem)
+        val sut = makeSUT(store = store, today = day(4)) // Friday, Thursday unscheduled
+
+        val snapshot = sut.todaysSnapshot().first()
+
+        assertFalse(snapshot.dueToday.first().missedYesterday)
     }
 
     // Midnight boundary
 
     // Adapted: a Completion holds the day the person saw, not a timestamp, so the case checks that one minute before
-    // midnight still reads Friday's and Thursday's Completions; the missedYesterday half waits for its slice.
+    // midnight still reads Friday's and Thursday's Completions.
     @Test
     fun `midnight boundary - completions are bucketed by calendar day, not timestamp`() = runTest {
         val store = makeStore()
@@ -212,13 +282,14 @@ class LocalTodayServiceTests {
         store.insertCompletion(ChecklistItemCompletion(checklistItemId = checklistItem.id, day = day(4)))
         store.insertCompletion(ChecklistItemCompletion(checklistItemId = checklistItem.id, day = day(3)))
         // "Now" is one minute before midnight on Friday.
-        val sut = makeSUT(store = store, now = day(4).atTime(23, 59))
+        val sut = makeSUT(store = store, today = day(4))
 
         val snapshot = sut.todaysSnapshot().first()
 
         val today = snapshot.dueToday.first()
         assertTrue(today.isCompletedToday)
         assertEquals(2, today.currentStreak)
+        assertFalse(today.missedYesterday)
     }
 
     // Ordering & cueTime
@@ -267,6 +338,52 @@ class LocalTodayServiceTests {
         assertEquals(listOf("Read"), snapshots.receive().dueToday.map { it.title })
     }
 
+    // Day rollover
+    //
+    // Adapted: iOS has the first case in TodayViewModelTests and no case for the second, because its view asks for a
+    // reload. Here the service reads the day from a stream, so both cases feed it a fake one.
+
+    @Test
+    fun `crossing midnight moves Today to the new day`() = runTest {
+        val store = makeStore()
+        val daily = makeChecklistItem(schedule = Schedule.Daily, title = "Daily")
+        val fridayOnly = makeChecklistItem(schedule = Schedule.Weekdays(setOf(Weekday.FRIDAY)), title = "Friday only")
+        store.insert(daily)
+        store.insert(fridayOnly)
+        store.insertCompletion(ChecklistItemCompletion(checklistItemId = daily.id, day = day(4)))
+        val dayChanges = FakeDayChanges(day(4)) // Friday
+        val sut = makeSUT(store = store, today = day(4), dayChanges = dayChanges)
+        val snapshots = Channel<TodaySnapshot>(Channel.UNLIMITED)
+        backgroundScope.launch(Dispatchers.Default) { sut.todaysSnapshot().collect { snapshots.send(it) } }
+        snapshots.receive()
+
+        dayChanges.moveTo(day(5)) // Saturday
+
+        val snapshot = snapshots.receive()
+        assertEquals(listOf(daily.id), snapshot.dueToday.map { it.id })
+        assertFalse(snapshot.dueToday.first().isCompletedToday)
+        assertEquals(listOf(fridayOnly.id), snapshot.notScheduledToday.map { it.id })
+    }
+
+    @Test
+    fun `returning on a new day shows the new day`() = runTest {
+        val store = makeStore()
+        val daily = makeChecklistItem(schedule = Schedule.Daily, title = "Daily")
+        store.insert(daily)
+        store.insertCompletion(ChecklistItemCompletion(checklistItemId = daily.id, day = day(4)))
+        val dayChanges = FakeDayChanges(day(4))
+        val sut = makeSUT(store = store, today = day(4), dayChanges = dayChanges)
+        val snapshots = Channel<TodaySnapshot>(Channel.UNLIMITED)
+        backgroundScope.launch(Dispatchers.Default) { sut.todaysSnapshot().collect { snapshots.send(it) } }
+        snapshots.receive()
+
+        dayChanges.moveTo(day(6)) // away all of Saturday, back on Sunday
+
+        val today = snapshots.receive().dueToday.first()
+        assertFalse(today.isCompletedToday)
+        assertTrue(today.missedYesterday)
+    }
+
     // toggleCompletion
     //
     // Dropped: "toggleCompletion notifies onCompletionChanged on both the complete and clear paths" and
@@ -280,13 +397,13 @@ class LocalTodayServiceTests {
         store.insert(checklistItem)
         val sut = makeSUT(store = store, today = day(4))
 
-        sut.toggleCompletion(checklistItemId = checklistItem.id)
+        sut.toggleCompletion(checklistItemId = checklistItem.id, day = day(4))
 
         var today = sut.todaysSnapshot().first().dueToday.first()
         assertTrue(today.isCompletedToday)
         assertEquals(1, today.currentStreak)
 
-        sut.toggleCompletion(checklistItemId = checklistItem.id)
+        sut.toggleCompletion(checklistItemId = checklistItem.id, day = day(4))
 
         today = sut.todaysSnapshot().first().dueToday.first()
         assertFalse(today.isCompletedToday)
@@ -300,9 +417,9 @@ class LocalTodayServiceTests {
         val checklistItem = makeChecklistItem(schedule = Schedule.Daily, createdAt = day(4))
         store.insert(checklistItem)
         store.insertCompletion(ChecklistItemCompletion(checklistItemId = checklistItem.id, day = day(4)))
-        val sut = makeSUT(store = store, now = day(4).atTime(23, 59))
+        val sut = makeSUT(store = store, today = day(4))
 
-        sut.toggleCompletion(checklistItemId = checklistItem.id)
+        sut.toggleCompletion(checklistItemId = checklistItem.id, day = day(4))
 
         assertFalse(sut.todaysSnapshot().first().dueToday.first().isCompletedToday)
     }
@@ -328,12 +445,25 @@ class LocalTodayServiceTests {
         makeChecklistItem(schedule = Schedule.Daily, title = title, cueTime = cueTime)
 
     // Noon, as on iOS.
-    private fun makeSUT(store: RoomChecklistItemStore, today: LocalDate) = makeSUT(store, now = today.atTime(12, 0))
-
-    private fun makeSUT(store: RoomChecklistItemStore, now: LocalDateTime) = LocalTodayService(
+    private fun makeSUT(
+        store: RoomChecklistItemStore,
+        today: LocalDate,
+        dayChanges: DayChanges = FakeDayChanges(today),
+    ) = LocalTodayService(
         store = store,
-        clock = Clock.fixed(now.toInstant(ZoneOffset.UTC), ZoneOffset.UTC),
-        zone = ZoneOffset.UTC,
+        dayChanges = dayChanges,
+        toggler = ChecklistItemCompletionToggler(store = store),
         locale = Locale.ROOT,
     )
+}
+
+/** The current day on the test's say-so, in UTC. */
+private class FakeDayChanges(day: LocalDate) : DayChanges {
+    private val days = MutableStateFlow(CurrentDay(day = day, zone = ZoneOffset.UTC))
+
+    fun moveTo(day: LocalDate) {
+        days.value = CurrentDay(day = day, zone = ZoneOffset.UTC)
+    }
+
+    override fun stream(): Flow<CurrentDay> = days
 }
