@@ -72,6 +72,7 @@ import co.kndev.dailyquest.today.domain.OffScheduleChecklistItem
 import co.kndev.dailyquest.today.domain.TodayChecklistItem
 import co.kndev.dailyquest.today.domain.TodayService
 import co.kndev.dailyquest.today.domain.TodaySnapshot
+import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
@@ -491,11 +492,13 @@ private class PreviewTodayService(
     checklistItems: List<TodayChecklistItem>,
     offSchedule: List<OffScheduleChecklistItem> = emptyList(),
 ) : TodayService {
-    private val snapshots = MutableStateFlow(TodaySnapshot(dueToday = checklistItems, notScheduledToday = offSchedule))
+    private val snapshots = MutableStateFlow(
+        TodaySnapshot(day = LocalDate.of(2024, 1, 1), dueToday = checklistItems, notScheduledToday = offSchedule),
+    )
 
     override fun todaysSnapshot(): Flow<TodaySnapshot> = snapshots
 
-    override suspend fun toggleCompletion(checklistItemId: UUID) {
+    override suspend fun toggleCompletion(checklistItemId: UUID, day: LocalDate) {
         snapshots.update { snapshot ->
             snapshot.copy(
                 dueToday = snapshot.dueToday.map {

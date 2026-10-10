@@ -10,9 +10,7 @@ import co.kndev.dailyquest.today.day
 import co.kndev.dailyquest.today.domain.CurrentDay
 import co.kndev.dailyquest.today.domain.DayChanges
 import co.kndev.dailyquest.today.domain.TodaySnapshot
-import java.time.Clock
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.util.Locale
@@ -284,7 +282,7 @@ class LocalTodayServiceTests {
         store.insertCompletion(ChecklistItemCompletion(checklistItemId = checklistItem.id, day = day(4)))
         store.insertCompletion(ChecklistItemCompletion(checklistItemId = checklistItem.id, day = day(3)))
         // "Now" is one minute before midnight on Friday.
-        val sut = makeSUT(store = store, now = day(4).atTime(23, 59))
+        val sut = makeSUT(store = store, today = day(4))
 
         val snapshot = sut.todaysSnapshot().first()
 
@@ -354,7 +352,7 @@ class LocalTodayServiceTests {
         store.insert(fridayOnly)
         store.insertCompletion(ChecklistItemCompletion(checklistItemId = daily.id, day = day(4)))
         val dayChanges = FakeDayChanges(day(4)) // Friday
-        val sut = makeSUT(store = store, now = day(4).atTime(23, 59), dayChanges = dayChanges)
+        val sut = makeSUT(store = store, today = day(4), dayChanges = dayChanges)
         val snapshots = Channel<TodaySnapshot>(Channel.UNLIMITED)
         backgroundScope.launch(Dispatchers.Default) { sut.todaysSnapshot().collect { snapshots.send(it) } }
         snapshots.receive()
@@ -374,7 +372,7 @@ class LocalTodayServiceTests {
         store.insert(daily)
         store.insertCompletion(ChecklistItemCompletion(checklistItemId = daily.id, day = day(4)))
         val dayChanges = FakeDayChanges(day(4))
-        val sut = makeSUT(store = store, now = day(4).atTime(22, 0), dayChanges = dayChanges)
+        val sut = makeSUT(store = store, today = day(4), dayChanges = dayChanges)
         val snapshots = Channel<TodaySnapshot>(Channel.UNLIMITED)
         backgroundScope.launch(Dispatchers.Default) { sut.todaysSnapshot().collect { snapshots.send(it) } }
         snapshots.receive()
@@ -399,13 +397,13 @@ class LocalTodayServiceTests {
         store.insert(checklistItem)
         val sut = makeSUT(store = store, today = day(4))
 
-        sut.toggleCompletion(checklistItemId = checklistItem.id)
+        sut.toggleCompletion(checklistItemId = checklistItem.id, day = day(4))
 
         var today = sut.todaysSnapshot().first().dueToday.first()
         assertTrue(today.isCompletedToday)
         assertEquals(1, today.currentStreak)
 
-        sut.toggleCompletion(checklistItemId = checklistItem.id)
+        sut.toggleCompletion(checklistItemId = checklistItem.id, day = day(4))
 
         today = sut.todaysSnapshot().first().dueToday.first()
         assertFalse(today.isCompletedToday)
@@ -419,9 +417,9 @@ class LocalTodayServiceTests {
         val checklistItem = makeChecklistItem(schedule = Schedule.Daily, createdAt = day(4))
         store.insert(checklistItem)
         store.insertCompletion(ChecklistItemCompletion(checklistItemId = checklistItem.id, day = day(4)))
-        val sut = makeSUT(store = store, now = day(4).atTime(23, 59))
+        val sut = makeSUT(store = store, today = day(4))
 
-        sut.toggleCompletion(checklistItemId = checklistItem.id)
+        sut.toggleCompletion(checklistItemId = checklistItem.id, day = day(4))
 
         assertFalse(sut.todaysSnapshot().first().dueToday.first().isCompletedToday)
     }
@@ -447,20 +445,14 @@ class LocalTodayServiceTests {
         makeChecklistItem(schedule = Schedule.Daily, title = title, cueTime = cueTime)
 
     // Noon, as on iOS.
-    private fun makeSUT(store: RoomChecklistItemStore, today: LocalDate) = makeSUT(store, now = today.atTime(12, 0))
-
     private fun makeSUT(
         store: RoomChecklistItemStore,
-        now: LocalDateTime,
-        dayChanges: DayChanges = FakeDayChanges(now.toLocalDate()),
+        today: LocalDate,
+        dayChanges: DayChanges = FakeDayChanges(today),
     ) = LocalTodayService(
         store = store,
         dayChanges = dayChanges,
-        toggler = ChecklistItemCompletionToggler(
-            store = store,
-            clock = Clock.fixed(now.toInstant(ZoneOffset.UTC), ZoneOffset.UTC),
-            zone = { ZoneOffset.UTC },
-        ),
+        toggler = ChecklistItemCompletionToggler(store = store),
         locale = Locale.ROOT,
     )
 }

@@ -19,12 +19,14 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class TodayViewModel @Inject constructor(private val service: TodayService) : ViewModel() {
     val uiState: StateFlow<TodayUiState> = service.todaysSnapshot()
-        .map { TodayUiState(dueToday = it.dueToday, notScheduledToday = it.notScheduledToday) }
+        .map { TodayUiState(day = it.day, dueToday = it.dueToday, notScheduledToday = it.notScheduledToday) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, TodayUiState())
 
     fun toggle(checklistItemId: UUID) {
         // Only Due tasks are completable: a Not scheduled today id, which has no check control, never writes one.
-        if (uiState.value.dueToday.none { it.id == checklistItemId }) return
-        viewModelScope.launch { service.toggleCompletion(checklistItemId = checklistItemId) }
+        val shown = uiState.value
+        if (shown.dueToday.none { it.id == checklistItemId }) return
+        val day = shown.day ?: return
+        viewModelScope.launch { service.toggleCompletion(checklistItemId = checklistItemId, day = day) }
     }
 }

@@ -6,6 +6,7 @@ import co.kndev.dailyquest.today.domain.OffScheduleChecklistItem
 import co.kndev.dailyquest.today.domain.TodayChecklistItem
 import co.kndev.dailyquest.today.domain.TodayService
 import co.kndev.dailyquest.today.domain.TodaySnapshot
+import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -97,6 +98,20 @@ class TodayViewModelTests {
         assertTrue(sut.uiState.value.dueToday.first().isCompletedToday)
         assertEquals(7, sut.uiState.value.dueToday.first().currentStreak)
         assertEquals(listOf(id), spy.toggledIds)
+    }
+
+    // Added: iOS's service works out the day itself; here a Completion goes on the day Today shows.
+    @Test
+    fun `toggle() completes the task on the day Today shows`() {
+        val id = UUID.randomUUID()
+        val spy = SpyTodayService()
+        spy.day = LocalDate.of(2024, 1, 5)
+        spy.nextChecklistItems = listOf(makeChecklistItem(id = id))
+        val sut = makeSUT(service = spy)
+
+        sut.toggle(checklistItemId = id)
+
+        assertEquals(listOf(LocalDate.of(2024, 1, 5)), spy.toggledDays)
     }
 
     @Test
@@ -310,7 +325,9 @@ class TodayViewModelTests {
 
 /** Stands in for the database: setting a list pushes a new snapshot to whoever observes. Records each toggle. */
 private class SpyTodayService : TodayService {
-    private val snapshots = MutableStateFlow(TodaySnapshot(dueToday = emptyList(), notScheduledToday = emptyList()))
+    private val snapshots = MutableStateFlow(
+        TodaySnapshot(day = LocalDate.of(2024, 1, 1), dueToday = emptyList(), notScheduledToday = emptyList()),
+    )
 
     var nextChecklistItems: List<TodayChecklistItem>
         get() = snapshots.value.dueToday
@@ -324,15 +341,23 @@ private class SpyTodayService : TodayService {
             snapshots.value = snapshots.value.copy(notScheduledToday = value)
         }
 
+    var day: LocalDate
+        get() = snapshots.value.day
+        set(value) {
+            snapshots.value = snapshots.value.copy(day = value)
+        }
+
     var toggleHook: (() -> Unit)? = null
     val toggledIds = mutableListOf<UUID>()
+    val toggledDays = mutableListOf<LocalDate>()
 
     val observerCount: Int get() = snapshots.subscriptionCount.value
 
     override fun todaysSnapshot() = snapshots
 
-    override suspend fun toggleCompletion(checklistItemId: UUID) {
+    override suspend fun toggleCompletion(checklistItemId: UUID, day: LocalDate) {
         toggledIds += checklistItemId
+        toggledDays += day
         toggleHook?.invoke()
     }
 }

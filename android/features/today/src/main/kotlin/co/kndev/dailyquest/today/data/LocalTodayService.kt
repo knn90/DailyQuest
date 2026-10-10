@@ -42,8 +42,8 @@ class LocalTodayService(
             .map { entries -> snapshot(entries, today) }
     }
 
-    override suspend fun toggleCompletion(checklistItemId: UUID) {
-        toggler.toggle(checklistItemId = checklistItemId)
+    override suspend fun toggleCompletion(checklistItemId: UUID, day: LocalDate) {
+        toggler.toggle(checklistItemId = checklistItemId, day = day)
     }
 
     private fun snapshot(entries: List<ChecklistItemWithCompletedDays>, today: CurrentDay): TodaySnapshot {
@@ -51,6 +51,7 @@ class LocalTodayService(
             .sortedWith(compareBy(byCueThenTitle) { it.checklistItem })
             .partition { it.checklistItem.schedule.isScheduled(on = today.day) }
         return TodaySnapshot(
+            day = today.day,
             dueToday = due.map { (checklistItem, completedDays) ->
                 TodayChecklistItem(
                     id = checklistItem.id,
