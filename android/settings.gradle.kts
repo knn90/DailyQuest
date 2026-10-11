@@ -21,3 +21,4 @@ include(":app")
 include(":core")
 
 include(":features:today")
+include(":features:checklistitem")
