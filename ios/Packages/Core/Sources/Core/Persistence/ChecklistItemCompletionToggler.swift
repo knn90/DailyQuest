@@ -7,12 +7,14 @@ import Foundation
 /// and stays free of WidgetKit/AppIntents so both sides can own their own refresh signalling.
 public struct ChecklistItemCompletionToggler: Sendable {
     private let store: SwiftDataChecklistItemStore
-    private let calendar: Calendar
+    private let calendar: @Sendable () -> Calendar
     private let now: @Sendable () -> Date
 
+    /// - Parameter calendar: Read once per toggle, so a toggle follows the device's time zone as it
+    ///   is now rather than as it was when the toggler was built.
     public init(
         store: SwiftDataChecklistItemStore,
-        calendar: Calendar = .current,
+        calendar: @escaping @Sendable () -> Calendar = { .current },
         now: @escaping @Sendable () -> Date = Date.init
     ) {
         self.store = store
@@ -28,6 +30,7 @@ public struct ChecklistItemCompletionToggler: Sendable {
     /// - Returns: `false` if nothing was written (unknown task, or the write failed); `true` otherwise.
     @discardableResult
     public func toggle(checklistItemId: UUID) async -> Bool {
+        let calendar = calendar()
         let today = calendar.startOfDay(for: now())
         let tomorrow = today.addingDays(1, in: calendar)
         do {

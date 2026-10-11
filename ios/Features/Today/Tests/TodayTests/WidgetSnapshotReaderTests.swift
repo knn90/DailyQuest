@@ -93,7 +93,7 @@ struct WidgetSnapshotReaderTests {
         let noonFriday = day(4).addingTimeInterval(43_200)
         let (sut, todayService) = makeSUT(store: store, now: noonFriday)
         // What the intent constructs, with the clock injected instead of `Date.init`.
-        let toggler = ChecklistItemCompletionToggler(store: store, calendar: calendar, now: { noonFriday })
+        let toggler = ChecklistItemCompletionToggler(store: store, calendar: { calendar }, now: { noonFriday })
 
         #expect(await todayService.todaysSnapshot().dueToday.first?.isCompletedToday == false)
         #expect(await sut.snapshot(asOf: noonFriday).checklistItems.first?.isCompletedToday == false)

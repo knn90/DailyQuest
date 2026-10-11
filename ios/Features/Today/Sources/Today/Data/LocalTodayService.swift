@@ -18,7 +18,7 @@ public struct LocalTodayService: TodayService {
         self.calendar = calendar
         self.now = now
         self.onCompletionChanged = onCompletionChanged
-        self.toggler = ChecklistItemCompletionToggler(store: store, calendar: calendar, now: now)
+        self.toggler = ChecklistItemCompletionToggler(store: store, calendar: { calendar }, now: now)
     }
 
     public func todaysSnapshot() async -> TodaySnapshot {
