@@ -2,6 +2,7 @@ package co.kndev.dailyquest.today.presentation
 
 /** Today's wording, and its preview names, kept in one place so the composables read it rather than inline it. */
 internal object TodayCopy {
+    const val addTaskAccessibilityLabel = "Add task"
     const val emptyStateTitle = "No tasks yet"
     const val emptyStateMessage = "Add a task to start a streak."
     const val missedYesterdayNudge = "Get back on track — don't miss twice."

@@ -23,8 +23,10 @@ android {
 dependencies {
     implementation(project(":core"))
     implementation(project(":features:today"))
+    implementation(project(":features:checklistitem"))
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.process)
+    implementation(libs.lifecycle.viewmodel.navigation3)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.navigation3.runtime)

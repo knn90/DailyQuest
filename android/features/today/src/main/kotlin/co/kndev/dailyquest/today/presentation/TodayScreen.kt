@@ -17,12 +17,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -80,14 +82,28 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
 @Composable
-fun TodayScreen(modifier: Modifier = Modifier, viewModel: TodayViewModel = hiltViewModel()) {
+fun TodayScreen(
+    onAddChecklistItem: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: TodayViewModel = hiltViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    TodayContent(uiState = uiState, onToggle = viewModel::toggle, modifier = modifier)
+    TodayContent(
+        uiState = uiState,
+        onToggle = viewModel::toggle,
+        onAddChecklistItem = onAddChecklistItem,
+        modifier = modifier,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun TodayContent(uiState: TodayUiState, onToggle: (UUID) -> Unit, modifier: Modifier = Modifier) {
+internal fun TodayContent(
+    uiState: TodayUiState,
+    onToggle: (UUID) -> Unit,
+    onAddChecklistItem: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val paper = MaterialTheme.colorScheme.background
     // The screen owns the live expansion; re-seeded only when the derived value flips, so editing the last Due
@@ -107,9 +123,21 @@ internal fun TodayContent(uiState: TodayUiState, onToggle: (UUID) -> Unit, modif
                 scrollBehavior = scrollBehavior,
             )
         },
+        floatingActionButton = {
+            // Marker Orange from the theme's primaryContainer: adding is the screen's next action.
+            // The always-expanded overload: the animated one keeps its label out of the button's merged semantics.
+            ExtendedFloatingActionButton(onClick = onAddChecklistItem) {
+                Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+                Spacer(Modifier.width(DailyQuestTheme.spacing.md))
+                Text(TodayCopy.addTaskAccessibilityLabel)
+            }
+        },
     ) { innerPadding ->
         LazyColumn(
-            contentPadding = innerPadding + PaddingValues(DailyQuestTheme.spacing.md),
+            contentPadding = innerPadding +
+                PaddingValues(DailyQuestTheme.spacing.md) +
+                // Lets the last row scroll clear of the floating button.
+                PaddingValues(bottom = FAB_CLEARANCE),
             verticalArrangement = Arrangement.spacedBy(DailyQuestTheme.spacing.sm),
         ) {
             if (uiState.showsMissedYesterdayNudge) {
@@ -412,6 +440,9 @@ private operator fun PaddingValues.plus(other: PaddingValues): PaddingValues {
     )
 }
 
+/** The extended floating button's 56 dp height plus its 16 dp margin. */
+private val FAB_CLEARANCE = 72.dp
+
 private const val NUDGE_KEY = "nudge"
 private const val DAY_PROGRESS_KEY = "dayProgress"
 private const val OFF_SCHEDULE_HEADER_KEY = "offScheduleHeader"
@@ -483,7 +514,7 @@ private fun EmptyTodayPreview() {
 @Composable
 private fun TodayPreview(service: TodayService) {
     DailyQuestTheme {
-        TodayScreen(viewModel = remember { TodayViewModel(service) })
+        TodayScreen(onAddChecklistItem = {}, viewModel = remember { TodayViewModel(service) })
     }
 }
 

@@ -1,10 +1,12 @@
 package co.kndev.dailyquest.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import co.kndev.dailyquest.checklistitem.presentation.ChecklistItemScreen
 import co.kndev.dailyquest.today.presentation.TodayScreen
 
 /** The one back stack. Only `app` touches it; screens navigate through callbacks. */
@@ -15,9 +17,11 @@ internal fun DailyQuestNavDisplay() {
     NavDisplay(
         backStack = backStack,
         onBack = { backStack.removeLastOrNull() },
-        entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
+        // Each entry owns its ViewModels: they outlast rotation, and leave with the entry, so a closed draft is gone.
+        entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
         entryProvider = entryProvider {
-            entry<Today> { TodayScreen() }
+            entry<Today> { TodayScreen(onAddChecklistItem = { backStack.add(ChecklistItem()) }) }
+            entry<ChecklistItem> { ChecklistItemScreen(onClose = { backStack.removeLastOrNull() }) }
         },
     )
 }
