@@ -1,5 +1,8 @@
 package co.kndev.dailyquest.checklistitem.presentation
 
+import co.kndev.dailyquest.checklistitem.domain.ChecklistItemDraft
+import co.kndev.dailyquest.checklistitem.domain.ChecklistItemValidationError
+
 /** Every user-facing string on the Task screen, so the wording lives in one place. */
 internal object ChecklistItemCopy {
     const val newTitle = "New Task"
@@ -17,3 +20,11 @@ internal object ChecklistItemCopy {
 
     fun titleTooLongMessage(maxLength: Int): String = "Keep the title to $maxLength characters or fewer."
 }
+
+/** Shown as the offending field's supporting text, in the iOS wording. */
+internal val ChecklistItemValidationError.message: String
+    get() = when (this) {
+        ChecklistItemValidationError.EMPTY_TITLE -> ChecklistItemCopy.emptyTitleMessage
+        ChecklistItemValidationError.TITLE_TOO_LONG ->
+            ChecklistItemCopy.titleTooLongMessage(maxLength = ChecklistItemDraft.TITLE_MAX_LENGTH)
+    }
