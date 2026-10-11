@@ -7,6 +7,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+// Ported: the title and Description cases. The weekday, every-violation-together and validity-on-edit cases arrive
+// with the Schedule section (Android 11); the cue-time case arrives with Reminders.
 class ChecklistItemDraftTests {
     @Test
     fun `a default draft is daily, has an empty title and is invalid`() {
