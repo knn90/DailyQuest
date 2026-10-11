@@ -119,7 +119,7 @@ struct WidgetSnapshotReaderTests {
     ) -> (sut: WidgetSnapshotReader, todayService: LocalTodayService) {
         (
             WidgetSnapshotReader(store: store, calendar: calendar),
-            LocalTodayService(store: store, calendar: calendar, now: { now })
+            LocalTodayService(store: store, calendar: { calendar }, now: { now })
         )
     }
 

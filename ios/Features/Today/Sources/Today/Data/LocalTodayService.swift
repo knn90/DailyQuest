@@ -3,14 +3,16 @@ import Foundation
 
 public struct LocalTodayService: TodayService {
     private let store: SwiftDataChecklistItemStore
-    private let calendar: Calendar
+    private let calendar: @Sendable () -> Calendar
     private let now: @Sendable () -> Date
     private let onCompletionChanged: (@Sendable () -> Void)?
     private let toggler: ChecklistItemCompletionToggler
 
+    /// - Parameter calendar: Read once per snapshot read, so Today follows the device's time zone as
+    ///   it is now rather than as it was when the service was built.
     public init(
         store: SwiftDataChecklistItemStore,
-        calendar: Calendar = .current,
+        calendar: @escaping @Sendable () -> Calendar = { .current },
         now: @escaping @Sendable () -> Date = Date.init,
         onCompletionChanged: (@Sendable () -> Void)? = nil
     ) {
@@ -18,10 +20,11 @@ public struct LocalTodayService: TodayService {
         self.calendar = calendar
         self.now = now
         self.onCompletionChanged = onCompletionChanged
-        self.toggler = ChecklistItemCompletionToggler(store: store, calendar: { calendar }, now: now)
+        self.toggler = ChecklistItemCompletionToggler(store: store, calendar: calendar, now: now)
     }
 
     public func todaysSnapshot() async -> TodaySnapshot {
+        let calendar = calendar()
         let today = calendar.startOfDay(for: now())
         // One unfiltered read, partitioned in Swift: the due half stays identical to the old filtered
         // read (which was this read `.filter(isScheduled)`), so the widget parity holds by construction.
@@ -47,7 +50,7 @@ public struct LocalTodayService: TodayService {
                     cueTime: checklistItem.cueTime,
                     isCompletedToday: completedDays.contains(today),
                     currentStreak: streak,
-                    missedYesterday: missedYesterday(for: checklistItem, today: today, completedDays: completedDays)
+                    missedYesterday: missedYesterday(for: checklistItem, today: today, completedDays: completedDays, calendar: calendar)
                 ))
             } else {
                 notScheduledToday.append(OffScheduleChecklistItem(
@@ -84,7 +87,12 @@ public struct LocalTodayService: TodayService {
         onCompletionChanged?()
     }
 
-    private func missedYesterday(for checklistItem: ChecklistItem, today: Date, completedDays: Set<Date>) -> Bool {
+    private func missedYesterday(
+        for checklistItem: ChecklistItem,
+        today: Date,
+        completedDays: Set<Date>,
+        calendar: Calendar
+    ) -> Bool {
         let yesterday = today.addingDays(-1, in: calendar)
         guard yesterday >= calendar.startOfDay(for: checklistItem.createdAt) else { return false }
         return checklistItem.schedule.isScheduled(on: yesterday, calendar: calendar) && !completedDays.contains(yesterday)
