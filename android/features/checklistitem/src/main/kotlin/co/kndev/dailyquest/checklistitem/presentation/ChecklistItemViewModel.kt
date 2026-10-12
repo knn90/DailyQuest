@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import co.kndev.dailyquest.checklistitem.domain.ChecklistItemEditorService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,7 +37,14 @@ class ChecklistItemViewModel @Inject constructor(
         }
         _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            val saved = runCatching { editorService.create(shown.draft) }.isSuccess
+            val saved = try {
+                editorService.create(shown.draft)
+                true
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                false
+            }
             _uiState.update { it.copy(isSaving = false, isSaved = saved) }
         }
     }
