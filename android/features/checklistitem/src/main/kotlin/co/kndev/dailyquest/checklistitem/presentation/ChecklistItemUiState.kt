@@ -5,8 +5,6 @@ import co.kndev.dailyquest.checklistitem.domain.ChecklistItemValidationError
 
 data class ChecklistItemUiState(
     val draft: ChecklistItemDraft = ChecklistItemDraft(),
-    /** Off until the first Save, so an untouched form doesn't open on an error. */
-    val showsValidationErrors: Boolean = false,
     val isSaving: Boolean = false,
     /** The Task is stored; the screen closes. */
     val isSaved: Boolean = false,
@@ -15,7 +13,9 @@ data class ChecklistItemUiState(
 
     val validationErrors: List<ChecklistItemValidationError> get() = draft.validationErrors
 
-    /** The title field's supporting text, once errors are shown. */
+    /** The title field's supporting text. */
     val titleError: String?
-        get() = validationErrors.takeIf { showsValidationErrors }?.firstOrNull()?.message
+        get() = validationErrors.firstOrNull { it in TITLE_ERRORS }?.message
 }
+
+private val TITLE_ERRORS = setOf(ChecklistItemValidationError.EMPTY_TITLE, ChecklistItemValidationError.TITLE_TOO_LONG)

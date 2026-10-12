@@ -30,11 +30,7 @@ class ChecklistItemViewModel @Inject constructor(
 
     fun save() {
         val shown = _uiState.value
-        if (shown.isSaving || shown.isSaved) return
-        if (!shown.isValid) {
-            _uiState.update { it.copy(showsValidationErrors = true) }
-            return
-        }
+        if (shown.isSaving || shown.isSaved || !shown.isValid) return
         _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
             val saved = try {

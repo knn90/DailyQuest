@@ -1,6 +1,7 @@
 package co.kndev.dailyquest.checklistitem.presentation
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -26,15 +27,11 @@ class ChecklistItemScreenTests {
     val composeRule = createComposeRule()
 
     @Test
-    fun `saving an empty title shows the error and saves nothing`() {
-        val editor = SpyChecklistItemEditorService()
-        val closes = makeSUT(editor = editor)
-
-        composeRule.onNodeWithText("Save").performClick()
+    fun `an empty title shows the error and Save is disabled`() {
+        makeSUT(editor = SpyChecklistItemEditorService())
 
         composeRule.onNodeWithText("Give the task a title.").assertIsDisplayed()
-        assertTrue(editor.created.isEmpty())
-        assertEquals(0, closes.count)
+        composeRule.onNodeWithText("Save").assertIsNotEnabled()
     }
 
     @Test

@@ -80,7 +80,7 @@ The brand carries over unchanged; structure and controls are Material 3. Each pl
 - A full-screen page over Today, for create and edit: close (X), "New Task" / "Edit Task" (the iOS titles), "Save". Not a bottom sheet. Close and system back discard unsaved edits silently.
 - One scrolling page in iOS section order: stat tiles, Heatmap, Task (title, description), Schedule, Reminder, Archive, Delete. Stat tiles, Heatmap, Archive and Delete only when editing.
 - Small section labels, outlined text fields, switch rows. The form sections are not carded.
-- Validation errors are the field's supporting text, in the iOS wording. They appear once Save is tapped, rather than iOS's disabled Save with the reason always shown, so an untouched form doesn't open on an error. **Deviation**.
+- Validation errors are the field's supporting text, in the iOS wording. Save is disabled while the draft is invalid, as on iOS.
 - Weekday picker: seven round toggle buttons, single letters, 48 dp targets, Marker Orange fill when on. Sunday first, always, as on iOS.
 - Cue time: a row showing the time; a tap opens the Material time picker dialog (dial plus keyboard entry). 12 or 24 hour follows the device.
 - Archive and Delete are two buttons at the bottom of the form. No overflow menu.

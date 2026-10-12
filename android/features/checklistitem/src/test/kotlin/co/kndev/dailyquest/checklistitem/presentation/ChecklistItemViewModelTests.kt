@@ -36,13 +36,11 @@ class ChecklistItemViewModelTests {
 
     // create mode: validation
 
-    // Adapted: drops the isEditing assertion, as this slice has create mode only. Adds that the error stays hidden
-    // until Save; see android/DESIGN.md.
+    // Adapted: drops the isEditing assertion. This slice has create mode only.
     @Test
     fun `create mode starts invalid with an empty-title error`() {
         val sut = makeSUT()
 
-        assertNull(sut.uiState.value.titleError)
         assertFalse(sut.uiState.value.isValid)
         assertTrue(ChecklistItemValidationError.EMPTY_TITLE in sut.uiState.value.validationErrors)
     }
@@ -115,8 +113,6 @@ class ChecklistItemViewModelTests {
         assertEquals("Reader", editor.created.first().details)
     }
 
-    // Adapted: also asserts the errors are now shown, as Android shows them once Save is tapped rather than
-    // disabling Save.
     @Test
     fun `save does nothing when the draft is invalid`() {
         val editor = SpyChecklistItemEditorService()
@@ -126,7 +122,6 @@ class ChecklistItemViewModelTests {
 
         assertFalse(sut.uiState.value.isSaved)
         assertTrue(editor.created.isEmpty())
-        assertEquals("Give the task a title.", sut.uiState.value.titleError)
     }
 
     @Test

@@ -80,7 +80,7 @@ internal fun ChecklistItemContent(
                     }
                 },
                 actions = {
-                    TextButton(onClick = onSave, enabled = !uiState.isSaving) { Text(ChecklistItemCopy.saveButton) }
+                    TextButton(onClick = onSave, enabled = uiState.isValid && !uiState.isSaving) { Text(ChecklistItemCopy.saveButton) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = paper, scrolledContainerColor = paper),
             )
@@ -130,25 +130,22 @@ private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 @Preview(name = "Create", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun CreatePreview() {
-    ChecklistItemPreview(showsErrors = false)
+    ChecklistItemPreview(title = "")
 }
 
-@Preview(name = "Empty title")
-@Preview(name = "Empty title", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Titled")
+@Preview(name = "Titled", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun EmptyTitlePreview() {
-    ChecklistItemPreview(showsErrors = true)
+private fun TitledPreview() {
+    ChecklistItemPreview(title = "Read")
 }
 
 @Composable
-private fun ChecklistItemPreview(showsErrors: Boolean) {
+private fun ChecklistItemPreview(title: String) {
     DailyQuestTheme {
         ChecklistItemScreen(
             onClose = {},
-            // Saving the untouched draft is what shows its errors.
-            viewModel = remember {
-                ChecklistItemViewModel(PreviewChecklistItemEditorService()).apply { if (showsErrors) save() }
-            },
+            viewModel = remember { ChecklistItemViewModel(PreviewChecklistItemEditorService()).apply { setTitle(title) } },
         )
     }
 }
