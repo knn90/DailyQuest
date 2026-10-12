@@ -20,8 +20,12 @@ internal fun DailyQuestNavDisplay() {
         // Each entry owns its ViewModels: they outlast rotation, and leave with the entry, so a closed draft is gone.
         entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
         entryProvider = entryProvider {
-            entry<Today> { TodayScreen(onAddChecklistItem = { backStack.add(ChecklistItem()) }) }
-            entry<ChecklistItem> { ChecklistItemScreen(onClose = { backStack.removeLastOrNull() }) }
+            entry<Today> {
+                TodayScreen(onAddChecklistItem = { if (backStack.lastOrNull() is Today) backStack.add(ChecklistItem()) })
+            }
+            entry<ChecklistItem> {
+                ChecklistItemScreen(onClose = { if (backStack.lastOrNull() is ChecklistItem) backStack.removeLastOrNull() })
+            }
         },
     )
 }
