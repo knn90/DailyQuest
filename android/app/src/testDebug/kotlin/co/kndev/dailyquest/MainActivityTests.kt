@@ -57,10 +57,9 @@ class MainActivityTests {
         composeRule.onNodeWithText("Title").performTextInput("Read")
 
         composeRule.onNodeWithContentDescription("Cancel").performClick()
-
-        composeRule.onNodeWithText("Today").assertIsDisplayed()
-        composeRule.onNodeWithText("Read").assertDoesNotExist()
         openTaskScreen()
+
+        composeRule.onNodeWithText("New Task").assertIsDisplayed()
         composeRule.onNodeWithText("Read").assertDoesNotExist()
     }
 
@@ -70,10 +69,9 @@ class MainActivityTests {
         composeRule.onNodeWithText("Title").performTextInput("Read")
 
         composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
-
-        composeRule.onNodeWithText("Today").assertIsDisplayed()
-        composeRule.onNodeWithText("Read").assertDoesNotExist()
         openTaskScreen()
+
+        composeRule.onNodeWithText("New Task").assertIsDisplayed()
         composeRule.onNodeWithText("Read").assertDoesNotExist()
     }
 

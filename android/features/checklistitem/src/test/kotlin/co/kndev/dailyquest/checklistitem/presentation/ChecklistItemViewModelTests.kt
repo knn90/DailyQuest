@@ -20,8 +20,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-// Ported: the create, validation and save cases. Weekday, Not scheduled today, cue time, edit-mode, progress,
-// archive and delete cases arrive with the slices that build them.
+// Ported: the create, validation and save cases. Weekday, Not scheduled today, cue time, edit-mode, load, progress,
+// archive and delete cases arrive with the slices that build them; create mode has no load, archive or delete yet.
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChecklistItemViewModelTests {
     @Before
@@ -36,11 +36,13 @@ class ChecklistItemViewModelTests {
 
     // create mode: validation
 
-    // Adapted: drops the isEditing assertion. This slice has create mode only.
+    // Adapted: drops the isEditing assertion, as this slice has create mode only. Adds that the error stays hidden
+    // until Save; see android/DESIGN.md.
     @Test
     fun `create mode starts invalid with an empty-title error`() {
         val sut = makeSUT()
 
+        assertNull(sut.uiState.value.titleError)
         assertFalse(sut.uiState.value.isValid)
         assertTrue(ChecklistItemValidationError.EMPTY_TITLE in sut.uiState.value.validationErrors)
     }

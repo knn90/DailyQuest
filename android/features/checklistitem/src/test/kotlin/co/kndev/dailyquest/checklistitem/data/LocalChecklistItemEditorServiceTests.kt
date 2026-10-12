@@ -17,6 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+// Ported: the create cases. Fetch, update, archive and delete cases arrive with the slices that build them.
 class LocalChecklistItemEditorServiceTests {
     // create
     //

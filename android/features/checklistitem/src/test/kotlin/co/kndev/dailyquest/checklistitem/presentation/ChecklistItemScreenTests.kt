@@ -30,8 +30,6 @@ class ChecklistItemScreenTests {
         val editor = SpyChecklistItemEditorService()
         val closes = makeSUT(editor = editor)
 
-        composeRule.onNodeWithText("Give the task a title.").assertDoesNotExist()
-
         composeRule.onNodeWithText("Save").performClick()
 
         composeRule.onNodeWithText("Give the task a title.").assertIsDisplayed()
@@ -66,12 +64,12 @@ class ChecklistItemScreenTests {
 
     // Helpers
 
-    private class CloseCounter {
+    private class SpyClose {
         var count = 0
     }
 
-    private fun makeSUT(editor: ChecklistItemEditorService): CloseCounter {
-        val closes = CloseCounter()
+    private fun makeSUT(editor: ChecklistItemEditorService): SpyClose {
+        val closes = SpyClose()
         val sut = ChecklistItemViewModel(editorService = editor)
         composeRule.setContent {
             DailyQuestTheme { ChecklistItemScreen(onClose = { closes.count++ }, viewModel = sut) }
