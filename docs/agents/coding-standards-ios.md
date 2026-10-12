@@ -65,6 +65,7 @@ New and changed tests follow these rules; older suites converge as they're touch
 - Test doubles are `private final class`es in the test file that uses them, named by role: `Stub…`, `Spy…`, `Fake…`.
 - Test behaviour through each type's API, via `@testable import`: view models against stubbed services, `Local…Service` against a real in-memory store (`ModelContainerFactory.make(inMemory: true)`).
 - Deterministic time: a fixed Gregorian calendar in UTC, fixed `Date(timeIntervalSince1970:)` values passed through `now:`.
+  - A test of a time-zone change swaps fixed, named time zones through a `Stub…` the `calendar:` closure reads.
 
 ## Verifying a change
 

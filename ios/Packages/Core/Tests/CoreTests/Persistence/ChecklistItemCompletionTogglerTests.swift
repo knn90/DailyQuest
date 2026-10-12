@@ -103,8 +103,8 @@ struct ChecklistItemCompletionTogglerTests {
         let (sut, store) = try makeSUT(now: day(4).addingTimeInterval(57_600), calendar: { deviceCalendar.current })
         let checklistItem = makeChecklistItem(createdAt: day(0))
         try await store.insert(checklistItem)
-        await sut.toggle(checklistItemId: checklistItem.id)
 
+        await sut.toggle(checklistItemId: checklistItem.id)
         deviceCalendar.timeZone = TimeZone(identifier: "Australia/Sydney")!
         await sut.toggle(checklistItemId: checklistItem.id)
 
@@ -151,7 +151,6 @@ struct ChecklistItemCompletionTogglerTests {
     }
 }
 
-/// The device's calendar, whose time zone a test changes between two calls.
 private final class StubDeviceCalendar: @unchecked Sendable {
     private let lock = NSLock()
     private var _timeZone: TimeZone
