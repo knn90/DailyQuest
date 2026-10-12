@@ -10,8 +10,6 @@ public struct ChecklistItemCompletionToggler: Sendable {
     private let calendar: @Sendable () -> Calendar
     private let now: @Sendable () -> Date
 
-    /// - Parameter calendar: Read once per toggle, so a toggle follows the device's time zone as it
-    ///   is now rather than as it was when the toggler was built.
     public init(
         store: SwiftDataChecklistItemStore,
         calendar: @escaping @Sendable () -> Calendar = { .current },

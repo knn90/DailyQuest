@@ -8,8 +8,6 @@ public struct LocalTodayService: TodayService {
     private let onCompletionChanged: (@Sendable () -> Void)?
     private let toggler: ChecklistItemCompletionToggler
 
-    /// - Parameter calendar: Read once per snapshot read, so Today follows the device's time zone as
-    ///   it is now rather than as it was when the service was built.
     public init(
         store: SwiftDataChecklistItemStore,
         calendar: @escaping @Sendable () -> Calendar = { .current },
