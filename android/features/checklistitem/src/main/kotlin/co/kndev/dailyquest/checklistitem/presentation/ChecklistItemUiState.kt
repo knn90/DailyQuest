@@ -31,6 +31,10 @@ data class ChecklistItemUiState(
     /** The title field's supporting text. */
     val titleError: String?
         get() = validationErrors.firstOrNull { it in TITLE_ERRORS }?.message
+
+    /** The weekday picker's supporting text. */
+    val weekdaysError: String?
+        get() = validationErrors.firstOrNull { it == ChecklistItemValidationError.NO_WEEKDAY_SELECTED }?.message
 }
 
 private val TITLE_ERRORS = setOf(ChecklistItemValidationError.EMPTY_TITLE, ChecklistItemValidationError.TITLE_TOO_LONG)

@@ -1,6 +1,7 @@
 package co.kndev.dailyquest.checklistitem.presentation
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -23,7 +24,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-// Added: iOS has no UI test to port; the issue asks for the validation error, closing and the save return.
+// Added: iOS has no UI test to port; the issues ask for the validation errors, closing, the save return and the
+// weekday buttons' TalkBack labels.
 @RunWith(RobolectricTestRunner::class)
 class ChecklistItemScreenTests {
     @get:Rule
@@ -60,6 +62,36 @@ class ChecklistItemScreenTests {
 
         assertTrue(editor.created.isEmpty())
         assertEquals(1, closes.count)
+    }
+
+    @Test
+    fun `the weekday buttons read full day names, Sunday first`() {
+        makeSUT(editor = SpyChecklistItemEditorService())
+
+        composeRule.onNodeWithText("Every day").performClick()
+
+        val names = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+        val lefts = names.map { name ->
+            composeRule.onNodeWithContentDescription(name).assertIsDisplayed().fetchSemanticsNode().boundsInRoot.left
+        }
+        assertEquals(lefts.sorted(), lefts)
+    }
+
+    @Test
+    fun `no weekday picked shows the error and Save is disabled until a day is picked`() {
+        val editor = SpyChecklistItemEditorService()
+        makeSUT(editor = editor)
+        composeRule.onNodeWithText("Title").performTextInput("Gym")
+
+        composeRule.onNodeWithText("Every day").performClick()
+
+        composeRule.onNodeWithText("Pick at least one day.").assertIsDisplayed()
+        composeRule.onNodeWithText("Save").assertIsNotEnabled()
+
+        composeRule.onNodeWithContentDescription("Tuesday").performClick()
+
+        composeRule.onNodeWithText("Pick at least one day.").assertDoesNotExist()
+        composeRule.onNodeWithText("Save").assertIsEnabled()
     }
 
     // Helpers

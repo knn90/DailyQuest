@@ -12,6 +12,10 @@ internal object ChecklistItemCopy {
     const val titlePlaceholder = "Title"
     const val detailsPlaceholder = "Description"
 
+    const val scheduleHeader = "Schedule"
+    const val everyDayToggle = "Every day"
+    const val notScheduledToday = "Not scheduled today"
+
     const val cancelButton = "Cancel"
     const val saveButton = "Save"
 
