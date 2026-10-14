@@ -33,7 +33,9 @@ import co.kndev.dailyquest.checklistitem.domain.ChecklistItemDraft
 import co.kndev.dailyquest.checklistitem.domain.ChecklistItemEditorService
 import co.kndev.dailyquest.core.domain.ChecklistItem
 import co.kndev.dailyquest.core.ui.designsystem.DailyQuestTheme
+import java.time.Clock
 import java.time.Instant
+import java.time.ZoneOffset
 import java.util.UUID
 
 /** The Task screen, a full page over Today. Close, system back and a finished save all leave through [onClose]. */
@@ -145,10 +147,16 @@ private fun ChecklistItemPreview(title: String) {
     DailyQuestTheme {
         ChecklistItemScreen(
             onClose = {},
-            viewModel = remember { ChecklistItemViewModel(PreviewChecklistItemEditorService()).apply { setTitle(title) } },
+            viewModel = remember {
+                ChecklistItemViewModel(PreviewChecklistItemEditorService(), clock = previewClock, zone = ZoneOffset.UTC)
+                    .apply { setTitle(title) }
+            },
         )
     }
 }
+
+/** A fixed Monday, so previews look the same on any day. */
+private val previewClock: Clock = Clock.fixed(Instant.parse("2024-01-01T12:00:00Z"), ZoneOffset.UTC)
 
 private class PreviewChecklistItemEditorService : ChecklistItemEditorService {
     override suspend fun create(draft: ChecklistItemDraft): ChecklistItem =

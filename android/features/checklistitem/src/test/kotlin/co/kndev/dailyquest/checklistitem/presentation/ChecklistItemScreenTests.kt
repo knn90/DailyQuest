@@ -7,11 +7,14 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import co.kndev.dailyquest.checklistitem.day
 import co.kndev.dailyquest.checklistitem.domain.ChecklistItemDraft
 import co.kndev.dailyquest.checklistitem.domain.ChecklistItemEditorService
 import co.kndev.dailyquest.core.domain.ChecklistItem
 import co.kndev.dailyquest.core.ui.designsystem.DailyQuestTheme
+import java.time.Clock
 import java.time.Instant
+import java.time.ZoneOffset
 import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -67,7 +70,11 @@ class ChecklistItemScreenTests {
 
     private fun makeSUT(editor: ChecklistItemEditorService): SpyClose {
         val closes = SpyClose()
-        val sut = ChecklistItemViewModel(editorService = editor)
+        val sut = ChecklistItemViewModel(
+            editorService = editor,
+            clock = Clock.fixed(day(0).atTime(12, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC),
+            zone = ZoneOffset.UTC,
+        )
         composeRule.setContent {
             DailyQuestTheme { ChecklistItemScreen(onClose = { closes.count++ }, viewModel = sut) }
         }
