@@ -1,0 +1,70 @@
+package co.kndev.dailyquest.checklistitem.data
+
+import co.kndev.dailyquest.checklistitem.day
+import co.kndev.dailyquest.checklistitem.domain.ChecklistItemDraft
+import co.kndev.dailyquest.checklistitem.domain.ChecklistItemValidationError
+import co.kndev.dailyquest.checklistitem.domain.ChecklistItemValidationException
+import co.kndev.dailyquest.core.domain.Schedule
+import co.kndev.dailyquest.core.persistence.RoomChecklistItemStore
+import java.time.Clock
+import java.time.LocalTime
+import java.time.ZoneOffset
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+// Ported: the create cases. Fetch, update, archive and delete cases arrive with the slices that build them.
+class LocalChecklistItemEditorServiceTests {
+    // create
+    //
+    // Adapted: both cases drop the editor-event assertions. No feature listens for those events yet; they arrive
+    // with Reminders.
+
+    @Test
+    fun `create persists the task and returns it with a generated id and createdAt`() = runTest {
+        val id = UUID.randomUUID()
+        val store = makeStore()
+        val sut = makeSUT(store = store, id = id)
+        val draft = ChecklistItemDraft(
+            title = "  Read  ",
+            details = "Reader",
+            schedule = Schedule.Daily,
+            cueTime = LocalTime.of(8, 30),
+        )
+
+        val created = sut.create(draft)
+
+        assertEquals(id, created.id)
+        assertEquals("Read", created.title) // trimmed
+        assertEquals("Reader", created.details)
+        assertEquals(day(0).atStartOfDay().toInstant(ZoneOffset.UTC), created.createdAt)
+        val stored = store.fetchChecklistItems(activeOn = day(0)).first().first()
+        assertEquals(id, stored.id)
+        assertEquals("Read", stored.title)
+    }
+
+    @Test
+    fun `create throws a validation error and persists nothing for an invalid draft`() = runTest {
+        val store = makeStore()
+        val sut = makeSUT(store = store)
+
+        val error = runCatching { sut.create(ChecklistItemDraft(title = "   ")) }.exceptionOrNull()
+
+        assertEquals(ChecklistItemValidationError.EMPTY_TITLE, (error as ChecklistItemValidationException).error)
+        assertTrue(store.fetchChecklistItems(activeOn = day(0)).first().isEmpty())
+    }
+
+    // Helpers
+
+    private fun makeStore() = RoomChecklistItemStore.inMemory(queryContext = Dispatchers.IO)
+
+    private fun makeSUT(store: RoomChecklistItemStore, id: UUID = UUID.randomUUID()) = LocalChecklistItemEditorService(
+        store = store,
+        clock = Clock.fixed(day(0).atStartOfDay().toInstant(ZoneOffset.UTC), ZoneOffset.UTC),
+        makeID = { id },
+    )
+}

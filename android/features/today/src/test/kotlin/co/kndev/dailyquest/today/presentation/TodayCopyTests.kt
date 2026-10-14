@@ -5,6 +5,11 @@ import org.junit.Test
 
 class TodayCopyTests {
     @Test
+    fun `the add button is labelled as adding a task`() {
+        assertEquals("Add task", TodayCopy.addTaskAccessibilityLabel)
+    }
+
+    @Test
     fun `the empty state speaks of tasks`() {
         assertEquals("No tasks yet", TodayCopy.emptyStateTitle)
         assertEquals("Add a task to start a streak.", TodayCopy.emptyStateMessage)

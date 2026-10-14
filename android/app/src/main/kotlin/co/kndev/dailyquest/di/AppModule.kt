@@ -3,6 +3,8 @@ package co.kndev.dailyquest.di
 import android.content.Context
 import androidx.lifecycle.ProcessLifecycleOwner
 import co.kndev.dailyquest.LaunchTask
+import co.kndev.dailyquest.checklistitem.data.LocalChecklistItemEditorService
+import co.kndev.dailyquest.checklistitem.domain.ChecklistItemEditorService
 import co.kndev.dailyquest.core.persistence.ChecklistItemCompletionToggler
 import co.kndev.dailyquest.core.persistence.RoomChecklistItemStore
 import co.kndev.dailyquest.today.data.LocalTodayService
@@ -46,6 +48,10 @@ internal object AppModule {
         toggler: ChecklistItemCompletionToggler,
         locale: Locale,
     ): TodayService = LocalTodayService(store = store, dayChanges = dayChanges, toggler = toggler, locale = locale)
+
+    @Provides
+    fun checklistItemEditorService(store: RoomChecklistItemStore, clock: Clock): ChecklistItemEditorService =
+        LocalChecklistItemEditorService(store = store, clock = clock)
 
     @Provides
     fun completionToggler(store: RoomChecklistItemStore): ChecklistItemCompletionToggler =
