@@ -1,14 +1,14 @@
 package co.kndev.dailyquest.checklistitem.domain
 
 import co.kndev.dailyquest.core.domain.Schedule
+import co.kndev.dailyquest.core.domain.Weekday
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// Ported: the title and Description cases. The weekday, every-violation-together and validity-on-edit cases arrive
-// with the Schedule section (Android 11); the cue-time case arrives with Reminders.
+// Ported: every case but the cue-time one, which arrives with Reminders.
 class ChecklistItemDraftTests {
     @Test
     fun `a default draft is daily, has an empty title and is invalid`() {
@@ -45,6 +45,42 @@ class ChecklistItemDraftTests {
     @Test
     fun `a daily schedule with a title is valid`() {
         val sut = makeSUT(title = "Read", schedule = Schedule.Daily)
+
+        assertTrue(sut.isValid)
+    }
+
+    @Test
+    fun `a weekday schedule with a selected day is valid`() {
+        val sut = makeSUT(title = "Read", schedule = Schedule.Weekdays(setOf(Weekday.MONDAY)))
+
+        assertTrue(sut.isValid)
+    }
+
+    @Test
+    fun `a weekday schedule with no selected day is invalid`() {
+        val sut = makeSUT(title = "Read", schedule = Schedule.Weekdays(emptySet()))
+
+        assertEquals(listOf(ChecklistItemValidationError.NO_WEEKDAY_SELECTED), sut.validationErrors)
+    }
+
+    @Test
+    fun `every violation is reported together`() {
+        val sut = makeSUT(title = "  ", schedule = Schedule.Weekdays(emptySet()))
+
+        assertEquals(
+            setOf(ChecklistItemValidationError.EMPTY_TITLE, ChecklistItemValidationError.NO_WEEKDAY_SELECTED),
+            sut.validationErrors.toSet(),
+        )
+    }
+
+    // Adapted: the draft is immutable, so editing is a copy.
+    @Test
+    fun `editing the draft's title and schedule updates its validity`() {
+        var sut = makeSUT()
+
+        assertFalse(sut.isValid)
+
+        sut = sut.copy(title = "Meditate", schedule = Schedule.Weekdays(setOf(Weekday.TUESDAY, Weekday.THURSDAY)))
 
         assertTrue(sut.isValid)
     }

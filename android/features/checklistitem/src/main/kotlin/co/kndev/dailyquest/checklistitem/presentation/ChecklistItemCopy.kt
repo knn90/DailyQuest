@@ -27,4 +27,5 @@ internal val ChecklistItemValidationError.message: String
         ChecklistItemValidationError.EMPTY_TITLE -> ChecklistItemCopy.emptyTitleMessage
         ChecklistItemValidationError.TITLE_TOO_LONG ->
             ChecklistItemCopy.titleTooLongMessage(maxLength = ChecklistItemDraft.TITLE_MAX_LENGTH)
+        ChecklistItemValidationError.NO_WEEKDAY_SELECTED -> ChecklistItemCopy.noWeekdaySelectedMessage
     }

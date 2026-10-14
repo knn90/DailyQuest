@@ -17,10 +17,14 @@ data class ChecklistItemDraft(
     val validationErrors: List<ChecklistItemValidationError>
         get() {
             val trimmedTitle = title.trim()
-            return when {
-                trimmedTitle.isEmpty() -> listOf(ChecklistItemValidationError.EMPTY_TITLE)
-                trimmedTitle.length > TITLE_MAX_LENGTH -> listOf(ChecklistItemValidationError.TITLE_TOO_LONG)
-                else -> emptyList()
+            return buildList {
+                when {
+                    trimmedTitle.isEmpty() -> add(ChecklistItemValidationError.EMPTY_TITLE)
+                    trimmedTitle.length > TITLE_MAX_LENGTH -> add(ChecklistItemValidationError.TITLE_TOO_LONG)
+                }
+                if (schedule is Schedule.Weekdays && schedule.days.isEmpty()) {
+                    add(ChecklistItemValidationError.NO_WEEKDAY_SELECTED)
+                }
             }
         }
 
