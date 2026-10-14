@@ -3,8 +3,8 @@ package co.kndev.dailyquest.checklistitem.presentation
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-// Ported: the title, field and schedule cases. Archive, delete, stats, heatmap and reminder copy arrive with the
-// slices that show them.
+// Ported: the title, field, schedule and reminder cases. Archive, delete, stats and heatmap copy arrive with the slices
+// that show them.
 class ChecklistItemCopyTests {
     @Test
     fun `navigation titles say task`() {
@@ -30,6 +30,13 @@ class ChecklistItemCopyTests {
         assertEquals("Schedule", ChecklistItemCopy.scheduleHeader)
         assertEquals("Every day", ChecklistItemCopy.everyDayToggle)
         assertEquals("Not scheduled today", ChecklistItemCopy.notScheduledToday)
+    }
+
+    @Test
+    fun `reminder section labels`() {
+        assertEquals("Reminder", ChecklistItemCopy.reminderHeader)
+        assertEquals("Remind me", ChecklistItemCopy.remindMeToggle)
+        assertEquals("Time", ChecklistItemCopy.reminderTimeLabel)
     }
 
     @Test

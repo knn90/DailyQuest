@@ -1,7 +1,9 @@
 package co.kndev.dailyquest.checklistitem.presentation
 
 import android.content.res.Configuration
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +17,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,17 +29,30 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimeInput
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDefaults
+import androidx.compose.material3.TimePickerDialog
+import androidx.compose.material3.TimePickerDialogDefaults
+import androidx.compose.material3.TimePickerDisplayMode
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -55,7 +71,9 @@ import co.kndev.dailyquest.core.domain.Weekday
 import co.kndev.dailyquest.core.ui.designsystem.DailyQuestTheme
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.UUID
 
@@ -76,6 +94,8 @@ fun ChecklistItemScreen(
         onDetailsChange = viewModel::setDetails,
         onDailyChange = viewModel::setDaily,
         onToggleWeekday = viewModel::toggle,
+        onHasCueTimeChange = viewModel::setHasCueTime,
+        onCueTimeChange = viewModel::setCueTime,
         onSave = viewModel::save,
         onClose = onClose,
         modifier = modifier,
@@ -90,6 +110,8 @@ internal fun ChecklistItemContent(
     onDetailsChange: (String) -> Unit,
     onDailyChange: (Boolean) -> Unit,
     onToggleWeekday: (Weekday) -> Unit,
+    onHasCueTimeChange: (Boolean) -> Unit,
+    onCueTimeChange: (LocalTime) -> Unit,
     onSave: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -144,6 +166,12 @@ internal fun ChecklistItemContent(
                 onToggleWeekday = onToggleWeekday,
                 modifier = Modifier.padding(top = DailyQuestTheme.spacing.md),
             )
+            CueSection(
+                uiState = uiState,
+                onHasCueTimeChange = onHasCueTimeChange,
+                onCueTimeChange = onCueTimeChange,
+                modifier = Modifier.padding(top = DailyQuestTheme.spacing.md),
+            )
         }
     }
 }
@@ -173,6 +201,121 @@ private fun ScheduleSection(
         }
     }
 }
+
+@Composable
+private fun CueSection(
+    uiState: ChecklistItemUiState,
+    onHasCueTimeChange: (Boolean) -> Unit,
+    onCueTimeChange: (LocalTime) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var isPicking by rememberSaveable { mutableStateOf(false) }
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(DailyQuestTheme.spacing.sm)) {
+        SectionLabel(ChecklistItemCopy.reminderHeader)
+        SwitchRow(label = ChecklistItemCopy.remindMeToggle, checked = uiState.hasCueTime, onCheckedChange = onHasCueTimeChange)
+        if (uiState.hasCueTime) {
+            CueTimeRow(cueTime = uiState.cueTime, is24Hour = is24Hour, onClick = { isPicking = true })
+        }
+    }
+    if (isPicking) {
+        CueTimePickerDialog(
+            initialTime = uiState.cueTime,
+            is24Hour = is24Hour,
+            onConfirm = { time ->
+                isPicking = false
+                onCueTimeChange(time)
+            },
+            onDismiss = { isPicking = false },
+        )
+    }
+}
+
+/** "Time" and the Cue time in the device's 12 or 24 hour format; a tap opens the picker. */
+@Composable
+private fun CueTimeRow(cueTime: LocalTime, is24Hour: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val locale = Locale.current.platformLocale
+    val formatter = remember(locale, is24Hour) {
+        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, if (is24Hour) "Hm" else "hm"), locale)
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = LocalMinimumInteractiveComponentSize.current)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            ChecklistItemCopy.reminderTimeLabel,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            cueTime.format(formatter),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** Material's time picker dialog, dial or keyboard entry, with selection in Ink Slate: picking a time is not the next action. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CueTimePickerDialog(
+    initialTime: LocalTime,
+    is24Hour: Boolean,
+    onConfirm: (LocalTime) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val state = rememberTimePickerState(initialHour = initialTime.hour, initialMinute = initialTime.minute, is24Hour = is24Hour)
+    var displayMode by rememberSaveable(stateSaver = DisplayModeSaver) { mutableStateOf(TimePickerDisplayMode.Picker) }
+    val inkButton = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary)
+    val colors = TimePickerDefaults.colors(
+        selectorColor = MaterialTheme.colorScheme.secondary,
+        periodSelectorSelectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+        periodSelectorSelectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        timeSelectorSelectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+        timeSelectorSelectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    )
+    TimePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) }, colors = inkButton) {
+                Text(stringResource(android.R.string.ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, colors = inkButton) { Text(ChecklistItemCopy.cancelButton) }
+        },
+        title = { TimePickerDialogDefaults.Title(displayMode = displayMode) },
+        modeToggleButton = {
+            TimePickerDialogDefaults.DisplayModeToggle(
+                onDisplayModeChange = {
+                    displayMode = if (displayMode == TimePickerDisplayMode.Picker) {
+                        TimePickerDisplayMode.Input
+                    } else {
+                        TimePickerDisplayMode.Picker
+                    }
+                },
+                displayMode = displayMode,
+            )
+        },
+    ) {
+        if (displayMode == TimePickerDisplayMode.Picker) {
+            TimePicker(state = state, colors = colors)
+        } else {
+            TimeInput(state = state, colors = colors)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+private val DisplayModeSaver = Saver<TimePickerDisplayMode, Boolean>(
+    save = { it == TimePickerDisplayMode.Input },
+    restore = { isInput -> if (isInput) TimePickerDisplayMode.Input else TimePickerDisplayMode.Picker },
+)
 
 /** A label and a switch, toggled from anywhere on the row and read by TalkBack as one switch. */
 @Composable
@@ -259,6 +402,17 @@ private fun CreatePreview() {
 @Composable
 private fun TitledPreview() {
     ChecklistItemPreview { setTitle("Read") }
+}
+
+@Preview(name = "Reminder on")
+@Preview(name = "Reminder on", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun ReminderOnPreview() {
+    ChecklistItemPreview {
+        setTitle("Read")
+        setHasCueTime(true)
+        setCueTime(LocalTime.of(7, 30))
+    }
 }
 
 /** Tuesday and Thursday on a Monday: the picker, and the Not scheduled today note. */

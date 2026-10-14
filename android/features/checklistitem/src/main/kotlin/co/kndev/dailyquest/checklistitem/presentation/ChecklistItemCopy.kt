@@ -16,6 +16,10 @@ internal object ChecklistItemCopy {
     const val everyDayToggle = "Every day"
     const val notScheduledToday = "Not scheduled today"
 
+    const val reminderHeader = "Reminder"
+    const val remindMeToggle = "Remind me"
+    const val reminderTimeLabel = "Time"
+
     const val cancelButton = "Cancel"
     const val saveButton = "Save"
 
