@@ -210,7 +210,7 @@ private fun WeekdayPicker(isSelected: (Weekday) -> Boolean, onToggle: (Weekday) 
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DailyQuestTheme.spacing.xs)) {
         Weekday.entries.forEach { weekday ->
             val selected = isSelected(weekday)
-            val name = weekday.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
+            val name = weekday.dayOfWeek.getDisplayName(TextStyle.FULL_STANDALONE, locale)
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -222,7 +222,7 @@ private fun WeekdayPicker(isSelected: (Weekday) -> Boolean, onToggle: (Weekday) 
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    weekday.dayOfWeek.getDisplayName(TextStyle.NARROW, locale),
+                    weekday.dayOfWeek.getDisplayName(TextStyle.NARROW_STANDALONE, locale),
                     modifier = Modifier.clearAndSetSemantics {},
                     style = MaterialTheme.typography.bodySmall,
                     color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
