@@ -153,4 +153,6 @@ private class SpyChecklistItemEditorService : ChecklistItemEditorService {
         createError?.let { throw it }
         return ChecklistItem(id = UUID.randomUUID(), title = draft.title, schedule = draft.schedule, createdAt = Instant.EPOCH)
     }
+
+    override suspend fun update(checklistItem: ChecklistItem) = Unit
 }

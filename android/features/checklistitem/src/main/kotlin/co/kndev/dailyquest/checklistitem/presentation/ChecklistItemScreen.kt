@@ -153,4 +153,6 @@ private fun ChecklistItemPreview(title: String) {
 private class PreviewChecklistItemEditorService : ChecklistItemEditorService {
     override suspend fun create(draft: ChecklistItemDraft): ChecklistItem =
         ChecklistItem(id = UUID.randomUUID(), title = draft.title, schedule = draft.schedule, createdAt = Instant.EPOCH)
+
+    override suspend fun update(checklistItem: ChecklistItem) = Unit
 }

@@ -4,7 +4,9 @@ import co.kndev.dailyquest.checklistitem.day
 import co.kndev.dailyquest.checklistitem.domain.ChecklistItemDraft
 import co.kndev.dailyquest.checklistitem.domain.ChecklistItemValidationError
 import co.kndev.dailyquest.checklistitem.domain.ChecklistItemValidationException
+import co.kndev.dailyquest.core.domain.ChecklistItem
 import co.kndev.dailyquest.core.domain.Schedule
+import co.kndev.dailyquest.core.domain.Weekday
 import co.kndev.dailyquest.core.persistence.RoomChecklistItemStore
 import java.time.Clock
 import java.time.LocalTime
@@ -17,12 +19,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// Ported: the create cases. Fetch, update, archive and delete cases arrive with the slices that build them.
+// Ported: the create cases and the update case that persists a weekday Schedule. Fetch, update-of-a-missing-task,
+// archive and delete cases arrive with the slices that build them.
+//
+// Adapted: every case drops the editor-event assertions. No feature listens for those events yet; they arrive with
+// Reminders.
 class LocalChecklistItemEditorServiceTests {
     // create
-    //
-    // Adapted: both cases drop the editor-event assertions. No feature listens for those events yet; they arrive
-    // with Reminders.
 
     @Test
     fun `create persists the task and returns it with a generated id and createdAt`() = runTest {
@@ -56,6 +59,27 @@ class LocalChecklistItemEditorServiceTests {
 
         assertEquals(ChecklistItemValidationError.EMPTY_TITLE, (error as ChecklistItemValidationException).error)
         assertTrue(store.fetchChecklistItems(activeOn = day(0)).first().isEmpty())
+    }
+
+    // update
+
+    @Test
+    fun `update persists changes and emits an updated event`() = runTest {
+        val store = makeStore()
+        val sut = makeSUT(store = store)
+        val original = sut.create(ChecklistItemDraft(title = "Read", schedule = Schedule.Daily))
+        val edited = ChecklistItem(
+            id = original.id,
+            title = "Read more",
+            schedule = Schedule.Weekdays(setOf(Weekday.MONDAY, Weekday.WEDNESDAY)),
+            createdAt = original.createdAt,
+        )
+
+        sut.update(edited)
+
+        val stored = store.fetchChecklistItems(activeOn = day(0)).first().first()
+        assertEquals("Read more", stored.title)
+        assertEquals(Schedule.Weekdays(setOf(Weekday.MONDAY, Weekday.WEDNESDAY)), stored.schedule)
     }
 
     // Helpers

@@ -82,5 +82,7 @@ class ChecklistItemScreenTests {
             created += draft
             return ChecklistItem(id = UUID.randomUUID(), title = draft.title, schedule = draft.schedule, createdAt = Instant.EPOCH)
         }
+
+        override suspend fun update(checklistItem: ChecklistItem) = Unit
     }
 }
