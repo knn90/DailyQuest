@@ -42,15 +42,9 @@ class ChecklistItemViewModel @Inject constructor(
     }
 
     fun setDaily(isDaily: Boolean) {
-        _uiState.update { state ->
-            val schedule = if (isDaily) {
-                rememberedWeekdays = state.selectedWeekdays
-                Schedule.Daily
-            } else {
-                Schedule.Weekdays(rememberedWeekdays)
-            }
-            state.copy(draft = state.draft.copy(schedule = schedule))
-        }
+        if (isDaily) rememberedWeekdays = _uiState.value.selectedWeekdays
+        val schedule = if (isDaily) Schedule.Daily else Schedule.Weekdays(rememberedWeekdays)
+        _uiState.update { it.copy(draft = it.draft.copy(schedule = schedule)) }
     }
 
     fun toggle(weekday: Weekday) {
