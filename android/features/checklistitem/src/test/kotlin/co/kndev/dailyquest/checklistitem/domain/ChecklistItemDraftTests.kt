@@ -2,11 +2,11 @@ package co.kndev.dailyquest.checklistitem.domain
 
 import co.kndev.dailyquest.core.domain.Schedule
 import co.kndev.dailyquest.core.domain.Weekday
+import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import java.time.LocalTime
 import org.junit.Test
 
 class ChecklistItemDraftTests {
