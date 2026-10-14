@@ -28,7 +28,7 @@ public final class ChecklistItemViewModel {
     private let mode: Mode
     private let detailService: ChecklistItemDetailService
     private let editorService: ChecklistItemEditorService
-    private let calendar: Calendar
+    private let calendar: @Sendable () -> Calendar
     private let now: @Sendable () -> Date
     private let streakCalculator: StreakCalculator
     /// The task loaded in edit mode — preserves id/createdAt/archivedAt across a save.
@@ -41,7 +41,7 @@ public final class ChecklistItemViewModel {
         mode: Mode,
         detailService: ChecklistItemDetailService,
         editorService: ChecklistItemEditorService,
-        calendar: Calendar = .current,
+        calendar: @escaping @Sendable () -> Calendar = { .current },
         now: @escaping @Sendable () -> Date = Date.init,
         streakCalculator: StreakCalculator = StreakCalculator()
     ) {
@@ -93,7 +93,7 @@ public final class ChecklistItemViewModel {
     /// function of the current draft schedule, so it holds in create and edit mode alike and
     /// can't get the toggled-back-and-forth case wrong.
     public var isNotScheduledToday: Bool {
-        !draft.schedule.isScheduled(on: now(), calendar: calendar)
+        !draft.schedule.isScheduled(on: now(), calendar: calendar())
     }
 
     public func isSelected(_ weekday: Weekday) -> Bool {
@@ -130,10 +130,10 @@ public final class ChecklistItemViewModel {
             components.day = 1
             components.hour = cue.hour
             components.minute = cue.minute
-            return calendar.date(from: components) ?? Date(timeIntervalSinceReferenceDate: 0)
+            return calendar().date(from: components) ?? Date(timeIntervalSinceReferenceDate: 0)
         }
         set {
-            let components = calendar.dateComponents([.hour, .minute], from: newValue)
+            let components = calendar().dateComponents([.hour, .minute], from: newValue)
             draft.cueTime = DateComponents(hour: components.hour, minute: components.minute)
         }
     }
@@ -158,9 +158,10 @@ public final class ChecklistItemViewModel {
             cueTime: checklistItem.cueTime
         )
 
+        let calendar = calendar()
         let today = calendar.startOfDay(for: now())
         let createdAtDay = calendar.startOfDay(for: checklistItem.createdAt)
-        let rangeStart = heatmapStart(today: today)
+        let rangeStart = heatmapStart(today: today, calendar: calendar)
         // Fetch the full history so streaks predating the heatmap window are still correct.
         let historyStart = min(rangeStart, createdAtDay)
         let completions = await detailService.completions(
@@ -179,14 +180,16 @@ public final class ChecklistItemViewModel {
             asOf: today, createdAt: checklistItem.createdAt, calendar: calendar
         )
         weeklyCompletionPercent = weeklyPercent(
-            schedule: checklistItem.schedule, completedDays: completedDays, today: today, createdAt: createdAtDay
+            schedule: checklistItem.schedule, completedDays: completedDays, today: today, createdAt: createdAtDay,
+            calendar: calendar
         )
         heatmapPoints = makeHeatmap(
             schedule: checklistItem.schedule,
             completedDays: completedDays,
             from: rangeStart,
             today: today,
-            createdAt: createdAtDay
+            createdAt: createdAtDay,
+            calendar: calendar
         )
     }
 
@@ -250,12 +253,12 @@ public final class ChecklistItemViewModel {
         return []
     }
 
-    private func heatmapStart(today: Date) -> Date {
+    private func heatmapStart(today: Date, calendar: Calendar) -> Date {
         let startOfWeek = calendar.dateInterval(of: .weekOfYear, for: today)?.start ?? today
         return calendar.date(byAdding: .weekOfYear, value: -(Self.weekColumns - 1), to: startOfWeek) ?? startOfWeek
     }
 
-    private func weeklyPercent(schedule: Schedule, completedDays: Set<Date>, today: Date, createdAt: Date) -> Int? {
+    private func weeklyPercent(schedule: Schedule, completedDays: Set<Date>, today: Date, createdAt: Date, calendar: Calendar) -> Int? {
         var scheduled = 0
         var done = 0
         var day = today
@@ -271,7 +274,7 @@ public final class ChecklistItemViewModel {
         return Int((Double(done) / Double(scheduled) * 100).rounded())
     }
 
-    private func makeHeatmap(schedule: Schedule, completedDays: Set<Date>, from: Date, today: Date, createdAt: Date) -> [HeatmapDataPoint] {
+    private func makeHeatmap(schedule: Schedule, completedDays: Set<Date>, from: Date, today: Date, createdAt: Date, calendar: Calendar) -> [HeatmapDataPoint] {
         var points: [HeatmapDataPoint] = []
         var day = from
         while day <= today {

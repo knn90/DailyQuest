@@ -170,6 +170,25 @@ struct ChecklistItemViewModelTests {
         #expect(sut.isNotScheduledToday)
     }
 
+    @Test("not-scheduled-today follows the new time zone's day after the device's time zone changes")
+    func notScheduledTodayFollowsTimeZoneChange() {
+        let deviceCalendar = StubDeviceCalendar(timeZone: hanoi)
+        let sut = makeSUT(
+            mode: .create,
+            now: fridayInHanoiSaturdayInSydney,
+            calendar: { deviceCalendar.current }
+        )
+        sut.isDaily = false
+        sut.toggle(.friday)
+
+        let inHanoi = sut.isNotScheduledToday
+        deviceCalendar.timeZone = sydney
+        let inSydney = sut.isNotScheduledToday
+
+        #expect(!inHanoi)
+        #expect(inSydney)
+    }
+
     // MARK: - cue time
 
     @Test("cue time is off by default and can be set and cleared")
@@ -332,15 +351,18 @@ struct ChecklistItemViewModelTests {
 
     @Test("heatmap starts on the calendar's first weekday (Monday-first locale)")
     func heatmapAlignedToWeekStart() async throws {
-        var mondayFirst = Calendar(identifier: .gregorian)
-        mondayFirst.timeZone = TimeZone(identifier: "UTC")!
-        mondayFirst.firstWeekday = 2 // Monday
+        let mondayFirst: Calendar = {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(identifier: "UTC")!
+            calendar.firstWeekday = 2 // Monday
+            return calendar
+        }()
         let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
         let sut = makeSUT(
             mode: .edit(checklistItem.id),
             detail: makeDetailService(returning: checklistItem),
             today: day(4),
-            calendar: mondayFirst
+            calendar: { mondayFirst }
         )
 
         await sut.load()
@@ -550,14 +572,17 @@ struct ChecklistItemViewModelTests {
         detail: SpyChecklistItemDetailService = SpyChecklistItemDetailService(),
         editor: SpyChecklistItemEditorService = SpyChecklistItemEditorService(),
         today: Date = Date(timeIntervalSince1970: 1_704_067_200),
-        calendar cal: Calendar? = nil
+        now: Date? = nil,
+        calendar cal: (@Sendable () -> Calendar)? = nil
     ) -> ChecklistItemViewModel {
-        ChecklistItemViewModel(
+        let fixedCalendar = calendar
+        let now = now ?? today.addingTimeInterval(43_200) // noon
+        return ChecklistItemViewModel(
             mode: mode,
             detailService: detail,
             editorService: editor,
-            calendar: cal ?? calendar,
-            now: { today.addingTimeInterval(43_200) } // noon
+            calendar: cal ?? { fixedCalendar },
+            now: { now }
         )
     }
 
@@ -593,6 +618,12 @@ struct ChecklistItemViewModelTests {
     private func day(_ offset: Int) -> Date {
         Date(timeIntervalSince1970: 1_704_067_200).addingTimeInterval(Double(offset) * 86_400)
     }
+
+    private var hanoi: TimeZone { TimeZone(identifier: "Asia/Ho_Chi_Minh")! }
+    private var sydney: TimeZone { TimeZone(identifier: "Australia/Sydney")! }
+
+    /// Friday 16:00 UTC: Friday 23:00 in Hanoi, Saturday 03:00 in Sydney.
+    private var fridayInHanoiSaturdayInSydney: Date { day(4).addingTimeInterval(16 * 3_600) }
 }
 
 private enum SampleError: Error { case boom }
@@ -655,5 +686,25 @@ private final class SpyChecklistItemEditorService: ChecklistItemEditorService {
     func delete(id: UUID) async throws {
         deletedIds.append(id)
         if let deleteError { throw deleteError }
+    }
+}
+
+private final class StubDeviceCalendar: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _timeZone: TimeZone
+
+    init(timeZone: TimeZone) {
+        _timeZone = timeZone
+    }
+
+    var timeZone: TimeZone {
+        get { lock.withLock { _timeZone } }
+        set { lock.withLock { _timeZone = newValue } }
+    }
+
+    var current: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar
     }
 }
