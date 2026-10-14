@@ -229,6 +229,25 @@ struct ChecklistItemViewModelTests {
         #expect(sut.draft.cueTime == DateComponents(hour: 21, minute: 5))
     }
 
+    @Test("cue time keeps its hour and minute after the device's time zone changes")
+    func cueTimeFollowsTimeZoneChange() {
+        let deviceCalendar = StubDeviceCalendar(timeZone: hanoi)
+        let sut = makeSUT(mode: .create, calendar: { deviceCalendar.current })
+        sut.hasCueTime = true
+        var inHanoi = Calendar(identifier: .gregorian)
+        inHanoi.timeZone = hanoi
+        var inSydney = Calendar(identifier: .gregorian)
+        inSydney.timeZone = sydney
+
+        sut.cueDate = inHanoi.date(from: DateComponents(year: 2000, month: 1, day: 1, hour: 7, minute: 0))!
+        deviceCalendar.timeZone = sydney
+        let shown = sut.cueDate
+
+        #expect(inSydney.component(.hour, from: shown) == 7)
+        #expect(inSydney.component(.minute, from: shown) == 0)
+        #expect(sut.draft.cueTime == DateComponents(hour: 7, minute: 0))
+    }
+
     // MARK: - save (create)
 
     @Test("save in create mode forwards the draft to the editor service and succeeds")
