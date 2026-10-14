@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -43,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.kndev.dailyquest.checklistitem.R
@@ -202,19 +204,19 @@ private fun SwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean
 
 /**
  * Seven round toggles, single letters, Marker Orange when on. Sunday first whatever the locale, as on iOS; TalkBack
- * reads each by its full day name.
+ * reads each by its full day name. Circles are drawn smaller than 48 dp so that, spread across a 360 dp screen,
+ * Compose's 48 dp touch target around each does not overlap its neighbours.
  */
 @Composable
 private fun WeekdayPicker(isSelected: (Weekday) -> Boolean, onToggle: (Weekday) -> Unit, modifier: Modifier = Modifier) {
     val locale = Locale.current.platformLocale
-    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(DailyQuestTheme.spacing.xs)) {
+    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Weekday.entries.forEach { weekday ->
             val selected = isSelected(weekday)
             val name = weekday.dayOfWeek.getDisplayName(TextStyle.FULL_STANDALONE, locale)
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = LocalMinimumInteractiveComponentSize.current)
+                    .size(WeekdayCircleSize)
                     .clip(CircleShape)
                     .background(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent)
                     .toggleable(value = selected, role = Role.Checkbox) { onToggle(weekday) }
@@ -231,6 +233,8 @@ private fun WeekdayPicker(isSelected: (Weekday) -> Boolean, onToggle: (Weekday) 
         }
     }
 }
+
+private val WeekdayCircleSize = 40.dp
 
 /** A form section's small label, in place of iOS's grouped-list header. */
 @Composable
