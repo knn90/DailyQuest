@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -24,6 +25,9 @@ import org.junit.Test
 //
 // Adapted: every case drops the editor-event assertions. No feature listens for those events yet; they arrive with
 // Reminders.
+//
+// Adapted: the create case also checks the stored Cue time, and the update case starts from a Task with a Cue time and
+// checks that switching it off is stored as none. iOS sets a Cue time in the create case without reading it back.
 class LocalChecklistItemEditorServiceTests {
     // create
 
@@ -48,6 +52,7 @@ class LocalChecklistItemEditorServiceTests {
         val stored = store.fetchChecklistItems(activeOn = day(0)).first().first()
         assertEquals(id, stored.id)
         assertEquals("Read", stored.title)
+        assertEquals(LocalTime.of(8, 30), stored.cueTime)
     }
 
     @Test
@@ -67,7 +72,7 @@ class LocalChecklistItemEditorServiceTests {
     fun `update persists changes and emits an updated event`() = runTest {
         val store = makeStore()
         val sut = makeSUT(store = store)
-        val original = sut.create(ChecklistItemDraft(title = "Read", schedule = Schedule.Daily))
+        val original = sut.create(ChecklistItemDraft(title = "Read", schedule = Schedule.Daily, cueTime = LocalTime.of(7, 0)))
         val edited = ChecklistItem(
             id = original.id,
             title = "Read more",
@@ -80,6 +85,7 @@ class LocalChecklistItemEditorServiceTests {
         val stored = store.fetchChecklistItems(activeOn = day(0)).first().first()
         assertEquals("Read more", stored.title)
         assertEquals(Schedule.Weekdays(setOf(Weekday.MONDAY, Weekday.WEDNESDAY)), stored.schedule)
+        assertNull(stored.cueTime)
     }
 
     // Helpers

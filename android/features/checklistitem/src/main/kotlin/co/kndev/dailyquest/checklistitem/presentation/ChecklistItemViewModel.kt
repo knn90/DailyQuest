@@ -8,6 +8,7 @@ import co.kndev.dailyquest.core.domain.Weekday
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -52,6 +53,14 @@ class ChecklistItemViewModel @Inject constructor(
             val days = state.selectedWeekdays.let { if (weekday in it) it - weekday else it + weekday }
             state.copy(draft = state.draft.copy(schedule = Schedule.Weekdays(days)))
         }
+    }
+
+    fun setHasCueTime(hasCueTime: Boolean) {
+        _uiState.update { it.copy(draft = it.draft.copy(cueTime = if (hasCueTime) it.cueTime else null)) }
+    }
+
+    fun setCueTime(cueTime: LocalTime) {
+        _uiState.update { it.copy(draft = it.draft.copy(cueTime = cueTime.withSecond(0).withNano(0))) }
     }
 
     fun save() {

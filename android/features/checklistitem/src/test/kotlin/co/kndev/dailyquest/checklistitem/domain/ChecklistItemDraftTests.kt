@@ -6,9 +6,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import java.time.LocalTime
 import org.junit.Test
 
-// Ported: every case but the cue-time one, which arrives with Reminders.
 class ChecklistItemDraftTests {
     @Test
     fun `a default draft is daily, has an empty title and is invalid`() {
@@ -73,6 +73,15 @@ class ChecklistItemDraftTests {
         )
     }
 
+    @Test
+    fun `a cue time is optional and does not affect validity`() {
+        val withCue = makeSUT(title = "Read", cueTime = LocalTime.of(7, 0))
+        val withoutCue = makeSUT(title = "Read")
+
+        assertTrue(withCue.isValid)
+        assertTrue(withoutCue.isValid)
+    }
+
     // Adapted: the draft is immutable, so editing is a copy.
     @Test
     fun `editing the draft's title and schedule updates its validity`() {
@@ -89,6 +98,6 @@ class ChecklistItemDraftTests {
 
     private fun makeSUT() = ChecklistItemDraft()
 
-    private fun makeSUT(title: String, schedule: Schedule = Schedule.Daily) =
-        ChecklistItemDraft(title = title, schedule = schedule)
+    private fun makeSUT(title: String, schedule: Schedule = Schedule.Daily, cueTime: LocalTime? = null) =
+        ChecklistItemDraft(title = title, schedule = schedule, cueTime = cueTime)
 }
