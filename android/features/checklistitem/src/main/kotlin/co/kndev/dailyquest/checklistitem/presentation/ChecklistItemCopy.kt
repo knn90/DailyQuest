@@ -12,6 +12,10 @@ internal object ChecklistItemCopy {
     const val titlePlaceholder = "Title"
     const val detailsPlaceholder = "Description"
 
+    const val scheduleHeader = "Schedule"
+    const val everyDayToggle = "Every day"
+    const val notScheduledToday = "Not scheduled today"
+
     const val cancelButton = "Cancel"
     const val saveButton = "Save"
 
@@ -27,4 +31,5 @@ internal val ChecklistItemValidationError.message: String
         ChecklistItemValidationError.EMPTY_TITLE -> ChecklistItemCopy.emptyTitleMessage
         ChecklistItemValidationError.TITLE_TOO_LONG ->
             ChecklistItemCopy.titleTooLongMessage(maxLength = ChecklistItemDraft.TITLE_MAX_LENGTH)
+        ChecklistItemValidationError.NO_WEEKDAY_SELECTED -> ChecklistItemCopy.noWeekdaySelectedMessage
     }

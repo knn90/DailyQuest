@@ -26,4 +26,8 @@ class LocalChecklistItemEditorService(
         store.insert(checklistItem)
         return checklistItem
     }
+
+    override suspend fun update(checklistItem: ChecklistItem) {
+        store.update(checklistItem)
+    }
 }
