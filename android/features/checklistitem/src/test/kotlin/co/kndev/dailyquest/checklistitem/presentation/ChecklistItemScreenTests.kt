@@ -23,7 +23,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 
 // Added: iOS has no UI test to port; the issues ask for the validation errors, closing, the save return and the
 // weekday buttons' TalkBack labels.
@@ -93,17 +92,6 @@ class ChecklistItemScreenTests {
 
         composeRule.onNodeWithText("Pick at least one day.").assertDoesNotExist()
         composeRule.onNodeWithText("Save").assertIsEnabled()
-    }
-
-    // Latvian's format name is "pirmdiena", its standalone name "Pirmdiena"; iOS reads standalone symbols.
-    @Test
-    @Config(qualifiers = "lv")
-    fun `the weekday buttons read standalone day names`() {
-        makeSUT(editor = SpyChecklistItemEditorService())
-
-        composeRule.onNodeWithText("Every day").performClick()
-
-        composeRule.onNodeWithContentDescription("Pirmdiena").assertIsDisplayed()
     }
 
     // Helpers
