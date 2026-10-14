@@ -370,6 +370,67 @@ struct LocalTodayServiceTests {
         #expect(!today.isCompletedToday)
     }
 
+    // MARK: - Time-zone change
+
+    @Test("Today shows the new time zone's day after the device's time zone changes")
+    func snapshotFollowsTimeZoneChange() async throws {
+        let store = try makeStore()
+        let daily = makeChecklistItem(schedule: .daily, createdAt: day(0), title: "Daily")
+        let fridayOnly = makeChecklistItem(schedule: .weekdays([.friday]), createdAt: day(0), title: "Friday only")
+        let saturdayOnly = makeChecklistItem(schedule: .weekdays([.saturday]), createdAt: day(0), title: "Saturday only")
+        for entry in [daily, fridayOnly, saturdayOnly] { try await store.insert(entry) }
+        let deviceCalendar = StubDeviceCalendar(timeZone: hanoi)
+        let sut = makeSUT(store: store, now: fridayInHanoiSaturdayInSydney, calendar: { deviceCalendar.current })
+
+        let inHanoi = await sut.todaysSnapshot()
+        deviceCalendar.timeZone = sydney
+        let inSydney = await sut.todaysSnapshot()
+
+        #expect(inHanoi.dueToday.map(\.title) == ["Daily", "Friday only"])
+        #expect(inSydney.dueToday.map(\.title) == ["Daily", "Saturday only"])
+        #expect(inSydney.notScheduledToday.map(\.title) == ["Friday only"])
+    }
+
+    @Test("Streak and missedYesterday follow the new time zone's day after the device's time zone changes")
+    func streakFollowsTimeZoneChange() async throws {
+        let store = try makeStore()
+        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
+        try await store.insert(checklistItem)
+        try await store.insertCompletion(
+            ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: fridayInHanoi)
+        )
+        let deviceCalendar = StubDeviceCalendar(timeZone: hanoi)
+        let sut = makeSUT(store: store, now: fridayInHanoiSaturdayInSydney, calendar: { deviceCalendar.current })
+
+        let inHanoi = try #require(await sut.todaysSnapshot().dueToday.first)
+        deviceCalendar.timeZone = sydney
+        let inSydney = try #require(await sut.todaysSnapshot().dueToday.first)
+
+        #expect(inHanoi.isCompletedToday)
+        #expect(inHanoi.currentStreak == 1)
+        #expect(inHanoi.missedYesterday) // Thursday skipped
+        #expect(!inSydney.isCompletedToday)
+        #expect(inSydney.currentStreak == 1)
+        #expect(!inSydney.missedYesterday) // Friday completed
+    }
+
+    @Test("toggleCompletion saves on the new time zone's day after the device's time zone changes")
+    func toggleFollowsTimeZoneChange() async throws {
+        let store = try makeStore()
+        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
+        try await store.insert(checklistItem)
+        let deviceCalendar = StubDeviceCalendar(timeZone: hanoi)
+        let sut = makeSUT(store: store, now: fridayInHanoiSaturdayInSydney, calendar: { deviceCalendar.current })
+
+        deviceCalendar.timeZone = sydney
+        await sut.toggleCompletion(checklistItemId: checklistItem.id)
+
+        let completions = try await store.fetchCompletions(checklistItemId: checklistItem.id, from: .distantPast, to: .distantFuture)
+        #expect(completions.map(\.date) == [saturdayInSydney])
+        let today = try #require(await sut.todaysSnapshot().dueToday.first)
+        #expect(today.isCompletedToday)
+    }
+
     // MARK: - Helpers
 
     private func makeStore() throws -> SwiftDataChecklistItemStore {
@@ -405,11 +466,13 @@ struct LocalTodayServiceTests {
     private func makeSUT(
         store: SwiftDataChecklistItemStore,
         now: Date,
+        calendar: (@Sendable () -> Calendar)? = nil,
         onCompletionChanged: (@Sendable () -> Void)? = nil
     ) -> LocalTodayService {
-        LocalTodayService(
+        let fixedCalendar = self.calendar
+        return LocalTodayService(
             store: store,
-            calendar: calendar,
+            calendar: calendar ?? { fixedCalendar },
             now: { now },
             onCompletionChanged: onCompletionChanged
         )
@@ -424,5 +487,33 @@ struct LocalTodayServiceTests {
     /// 2024-01-01 00:00 UTC was a Monday; `day(4)` is the following Friday.
     private func day(_ offset: Int) -> Date {
         Date(timeIntervalSince1970: 1_704_067_200).addingTimeInterval(Double(offset) * 86_400)
+    }
+
+    private var hanoi: TimeZone { TimeZone(identifier: "Asia/Ho_Chi_Minh")! }
+    private var sydney: TimeZone { TimeZone(identifier: "Australia/Sydney")! }
+
+    /// Friday 16:00 UTC: Friday 23:00 in Hanoi, Saturday 03:00 in Sydney.
+    private var fridayInHanoiSaturdayInSydney: Date { day(4).addingTimeInterval(16 * 3_600) }
+    private var fridayInHanoi: Date { day(4).addingTimeInterval(-7 * 3_600) }
+    private var saturdayInSydney: Date { day(5).addingTimeInterval(-11 * 3_600) }
+}
+
+private final class StubDeviceCalendar: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _timeZone: TimeZone
+
+    init(timeZone: TimeZone) {
+        _timeZone = timeZone
+    }
+
+    var timeZone: TimeZone {
+        get { lock.withLock { _timeZone } }
+        set { lock.withLock { _timeZone = newValue } }
+    }
+
+    var current: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar
     }
 }

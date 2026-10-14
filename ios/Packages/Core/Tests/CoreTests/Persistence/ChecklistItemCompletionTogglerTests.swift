@@ -96,16 +96,37 @@ struct ChecklistItemCompletionTogglerTests {
         #expect(try await completions(in: store, for: checklistItem).isEmpty)
     }
 
+    @Test("toggle saves on the new time zone's day after the device's time zone changes")
+    func followsTimeZoneChange() async throws {
+        // Friday 16:00 UTC: Friday 23:00 in Hanoi, Saturday 03:00 in Sydney.
+        let deviceCalendar = StubDeviceCalendar(timeZone: TimeZone(identifier: "Asia/Ho_Chi_Minh")!)
+        let (sut, store) = try makeSUT(now: day(4).addingTimeInterval(57_600), calendar: { deviceCalendar.current })
+        let checklistItem = makeChecklistItem(createdAt: day(0))
+        try await store.insert(checklistItem)
+
+        await sut.toggle(checklistItemId: checklistItem.id)
+        deviceCalendar.timeZone = TimeZone(identifier: "Australia/Sydney")!
+        await sut.toggle(checklistItemId: checklistItem.id)
+
+        let fridayInHanoi = day(4).addingTimeInterval(-7 * 3_600)
+        let saturdayInSydney = day(5).addingTimeInterval(-11 * 3_600)
+        #expect(try await completions(in: store, for: checklistItem).map(\.date) == [fridayInHanoi, saturdayInSydney])
+    }
+
     // MARK: - Helpers
 
     private func makeSUT(today: Date) throws -> (sut: ChecklistItemCompletionToggler, store: SwiftDataChecklistItemStore) {
         try makeSUT(now: today.addingTimeInterval(43_200)) // noon
     }
 
-    private func makeSUT(now: Date) throws -> (sut: ChecklistItemCompletionToggler, store: SwiftDataChecklistItemStore) {
+    private func makeSUT(
+        now: Date,
+        calendar: (@Sendable () -> Calendar)? = nil
+    ) throws -> (sut: ChecklistItemCompletionToggler, store: SwiftDataChecklistItemStore) {
         let container = try ModelContainerFactory.make(inMemory: true)
         let store = SwiftDataChecklistItemStore(modelContainer: container)
-        return (ChecklistItemCompletionToggler(store: store, calendar: calendar, now: { now }), store)
+        let fixedCalendar = self.calendar
+        return (ChecklistItemCompletionToggler(store: store, calendar: calendar ?? { fixedCalendar }, now: { now }), store)
     }
 
     private func makeChecklistItem(createdAt: Date, title: String = "Read") -> ChecklistItem {
@@ -127,5 +148,25 @@ struct ChecklistItemCompletionTogglerTests {
     /// 2024-01-01 00:00 UTC was a Monday; `day(4)` is the following Friday.
     private func day(_ offset: Int) -> Date {
         Date(timeIntervalSince1970: 1_704_067_200).addingTimeInterval(Double(offset) * 86_400)
+    }
+}
+
+private final class StubDeviceCalendar: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _timeZone: TimeZone
+
+    init(timeZone: TimeZone) {
+        _timeZone = timeZone
+    }
+
+    var timeZone: TimeZone {
+        get { lock.withLock { _timeZone } }
+        set { lock.withLock { _timeZone = newValue } }
+    }
+
+    var current: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar
     }
 }

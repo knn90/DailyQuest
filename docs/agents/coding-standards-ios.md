@@ -21,6 +21,7 @@ The rules iOS code in this repo follows. Reviewers check changes against this do
 - Service protocols are `Sendable` with `async` / `async throws` methods; implementations are structs.
 - Unstructured concurrency lives at the edges: `Task {}` in view actions and callbacks, `.task {}` for view-lifetime work, structured `async` everywhere else.
 - Services and domain logic take time as input: `now: @escaping @Sendable () -> Date = Date.init` and `calendar: Calendar = .current`.
+  - A long-lived type that works out "today" (`LocalTodayService`, `ChecklistItemCompletionToggler`) takes `calendar: @escaping @Sendable () -> Calendar = { .current }` instead, read once at the start of each operation, so it follows a change to the device's time zone.
 
 ## MVVM-C and dependency injection
 
@@ -64,6 +65,7 @@ New and changed tests follow these rules; older suites converge as they're touch
 - Test doubles are `private final class`es in the test file that uses them, named by role: `Stub…`, `Spy…`, `Fake…`.
 - Test behaviour through each type's API, via `@testable import`: view models against stubbed services, `Local…Service` against a real in-memory store (`ModelContainerFactory.make(inMemory: true)`).
 - Deterministic time: a fixed Gregorian calendar in UTC, fixed `Date(timeIntervalSince1970:)` values passed through `now:`.
+  - A test of a time-zone change swaps fixed, named time zones through a `Stub…` the `calendar:` closure reads.
 
 ## Verifying a change
 
