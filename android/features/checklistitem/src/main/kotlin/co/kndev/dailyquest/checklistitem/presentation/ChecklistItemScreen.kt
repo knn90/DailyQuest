@@ -40,6 +40,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +63,7 @@ import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.kndev.dailyquest.checklistitem.R
 import co.kndev.dailyquest.checklistitem.domain.ChecklistItemDraft
@@ -210,7 +212,10 @@ private fun CueSection(
     modifier: Modifier = Modifier,
 ) {
     var isPicking by rememberSaveable { mutableStateOf(false) }
-    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    // The 12/24 hour setting is not a configuration change: read it again each time the screen resumes.
+    val context = LocalContext.current
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val is24Hour = remember(context, lifecycleState) { DateFormat.is24HourFormat(context) }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(DailyQuestTheme.spacing.sm)) {
         SectionLabel(ChecklistItemCopy.reminderHeader)
         SwitchRow(label = ChecklistItemCopy.remindMeToggle, checked = uiState.hasCueTime, onCheckedChange = onHasCueTimeChange)
