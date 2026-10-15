@@ -153,5 +153,9 @@ class ChecklistItemScreenTests {
         }
 
         override suspend fun update(checklistItem: ChecklistItem) = Unit
+
+        override suspend fun archive(id: UUID) = Unit
+
+        override suspend fun delete(id: UUID) = Unit
     }
 }

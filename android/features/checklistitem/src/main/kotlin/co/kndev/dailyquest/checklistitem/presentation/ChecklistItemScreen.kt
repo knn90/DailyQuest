@@ -455,4 +455,8 @@ private class PreviewChecklistItemEditorService : ChecklistItemEditorService {
         ChecklistItem(id = UUID.randomUUID(), title = draft.title, schedule = draft.schedule, createdAt = Instant.EPOCH)
 
     override suspend fun update(checklistItem: ChecklistItem) = Unit
+
+    override suspend fun archive(id: UUID) = Unit
+
+    override suspend fun delete(id: UUID) = Unit
 }
