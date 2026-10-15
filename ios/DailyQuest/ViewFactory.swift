@@ -43,10 +43,15 @@ struct ViewFactory {
         onClose: @escaping () -> Void
     ) -> some View {
         let store = SwiftDataChecklistItemStore(modelContainer: modelContainer)
-        let detailService = LocalChecklistItemDetailService(store: store)
+        let detailService = LocalChecklistItemDetailService(store: store, calendar: .autoupdatingCurrent)
         let editorService = LocalChecklistItemEditorService(store: store, onEvent: makeChecklistItemEditorOnEvent())
         return ChecklistItemView(
-            viewModel: ChecklistItemViewModel(mode: mode, detailService: detailService, editorService: editorService),
+            viewModel: ChecklistItemViewModel(
+                mode: mode,
+                detailService: detailService,
+                editorService: editorService,
+                calendar: .autoupdatingCurrent
+            ),
             onClose: onClose
         )
     }
