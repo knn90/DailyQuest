@@ -119,24 +119,20 @@ class ChecklistItemViewModel @AssistedInject constructor(
     }
 
     fun save() {
-        val shown = _uiState.value
-        if (shown.isSaving || shown.isFinished || !shown.isValid) return
-        val write: suspend () -> Unit = when (mode) {
-            Mode.Create -> {
-                { editorService.create(shown.draft) }
-            }
+        val draft = _uiState.value.draft
+        if (!draft.isValid) return
+        when (mode) {
+            Mode.Create -> perform({ editorService.create(draft) }) { copy(isSaved = true) }
             is Mode.Edit -> {
-                val base = loadedChecklistItem ?: return
-                val edited = base.copy(
-                    title = shown.draft.title.trim(),
-                    details = shown.draft.details,
-                    schedule = shown.draft.schedule,
-                    cueTime = shown.draft.cueTime,
-                )
-                ({ editorService.update(edited) })
+                val edited = loadedChecklistItem?.copy(
+                    title = draft.title.trim(),
+                    details = draft.details,
+                    schedule = draft.schedule,
+                    cueTime = draft.cueTime,
+                ) ?: return
+                perform({ editorService.update(edited) }) { copy(isSaved = true) }
             }
         }
-        perform(write) { copy(isSaved = true) }
     }
 
     /** Takes the Task off Today, silently, keeping its history. Edit mode only. */
