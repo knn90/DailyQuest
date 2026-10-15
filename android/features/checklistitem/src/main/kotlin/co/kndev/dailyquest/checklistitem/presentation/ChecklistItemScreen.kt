@@ -275,6 +275,7 @@ private fun CueTimePickerDialog(
     onDismiss: () -> Unit,
 ) {
     val state = rememberTimePickerState(initialHour = initialTime.hour, initialMinute = initialTime.minute, is24Hour = is24Hour)
+    LaunchedEffect(is24Hour) { state.is24hour = is24Hour }
     var displayMode by rememberSaveable(stateSaver = DisplayModeSaver) { mutableStateOf(TimePickerDisplayMode.Picker) }
     val inkButton = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary)
     val colors = TimePickerDefaults.colors(
