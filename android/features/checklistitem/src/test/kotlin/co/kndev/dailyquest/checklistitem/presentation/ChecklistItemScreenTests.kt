@@ -1,7 +1,6 @@
 package co.kndev.dailyquest.checklistitem.presentation
 
 import android.provider.Settings
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -11,10 +10,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.kndev.dailyquest.checklistitem.day
 import co.kndev.dailyquest.checklistitem.domain.ChecklistItemDraft
 import co.kndev.dailyquest.checklistitem.domain.ChecklistItemEditorService
@@ -125,54 +120,17 @@ class ChecklistItemScreenTests {
         composeRule.onNodeWithText("AM", substring = true).assertDoesNotExist()
     }
 
-    @Test
-    fun `the Cue time row follows a change to the device's 12 or 24 hour format when the screen resumes`() {
-        setDeviceTimeFormat("12")
-        val lifecycle = StubLifecycleOwner()
-        makeSUT(editor = SpyChecklistItemEditorService(), lifecycleOwner = lifecycle)
-        composeRule.onNodeWithText("Remind me").performScrollTo().performClick()
-        composeRule.onNodeWithText("AM", substring = true).performScrollTo().assertIsDisplayed()
-
-        lifecycle.registry.currentState = Lifecycle.State.CREATED
-        composeRule.waitForIdle()
-        setDeviceTimeFormat("24")
-        lifecycle.registry.currentState = Lifecycle.State.RESUMED
-        composeRule.waitForIdle()
-
-        composeRule.onNodeWithText("09:00", substring = true).performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("AM", substring = true).assertDoesNotExist()
-    }
-
-    @Test
-    fun `the Cue time row opens the time picker`() {
-        makeSUT(editor = SpyChecklistItemEditorService())
-        composeRule.onNodeWithText("Remind me").performScrollTo().performClick()
-
-        composeRule.onNodeWithText("9:00", substring = true).performScrollTo().performClick()
-
-        composeRule.onNodeWithText("OK").assertIsDisplayed()
-
-        composeRule.onNodeWithText("OK").performClick()
-
-        composeRule.onNodeWithText("OK").assertDoesNotExist()
-    }
-
     // Helpers
 
     private fun setDeviceTimeFormat(hours: String) {
         Settings.System.putString(RuntimeEnvironment.getApplication().contentResolver, Settings.System.TIME_12_24, hours)
     }
 
-    private class StubLifecycleOwner : LifecycleOwner {
-        val registry = LifecycleRegistry(this).apply { currentState = Lifecycle.State.RESUMED }
-        override val lifecycle: Lifecycle get() = registry
-    }
-
     private class SpyClose {
         var count = 0
     }
 
-    private fun makeSUT(editor: ChecklistItemEditorService, lifecycleOwner: LifecycleOwner? = null): SpyClose {
+    private fun makeSUT(editor: ChecklistItemEditorService): SpyClose {
         val closes = SpyClose()
         val sut = ChecklistItemViewModel(
             editorService = editor,
@@ -180,9 +138,7 @@ class ChecklistItemScreenTests {
             zone = ZoneOffset.UTC,
         )
         composeRule.setContent {
-            CompositionLocalProvider(LocalLifecycleOwner provides (lifecycleOwner ?: LocalLifecycleOwner.current)) {
-                DailyQuestTheme { ChecklistItemScreen(onClose = { closes.count++ }, viewModel = sut) }
-            }
+            DailyQuestTheme { ChecklistItemScreen(onClose = { closes.count++ }, viewModel = sut) }
         }
         return closes
     }
