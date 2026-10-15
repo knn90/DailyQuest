@@ -22,7 +22,12 @@ internal fun DailyQuestNavDisplay() {
         entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
         entryProvider = entryProvider {
             entry<Today> {
-                TodayScreen(onAddChecklistItem = { if (backStack.lastOrNull() is Today) backStack.add(ChecklistItem()) })
+                TodayScreen(
+                    onAddChecklistItem = { if (backStack.lastOrNull() is Today) backStack.add(ChecklistItem()) },
+                    onSelectChecklistItem = { id ->
+                        if (backStack.lastOrNull() is Today) backStack.add(ChecklistItem(id.toString()))
+                    },
+                )
             }
             entry<ChecklistItem> { key ->
                 ChecklistItemScreen(

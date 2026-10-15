@@ -9,7 +9,10 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import co.kndev.dailyquest.core.domain.Schedule
+import co.kndev.dailyquest.core.domain.Weekday
 import co.kndev.dailyquest.core.ui.designsystem.DailyQuestTheme
+import co.kndev.dailyquest.today.domain.OffScheduleChecklistItem
 import co.kndev.dailyquest.today.domain.TodayChecklistItem
 import co.kndev.dailyquest.today.domain.TodayService
 import co.kndev.dailyquest.today.domain.TodaySnapshot
@@ -65,20 +68,63 @@ class TodayScreenTests {
         assertEquals(1, adds)
     }
 
+    // Added: iOS has no UI test to port; the issue asks that the right of a row, and an off-schedule row, open the Task.
+    @Test
+    fun `tapping the right of a row asks to open its Task, leaving its Completion alone`() {
+        val id = UUID.randomUUID()
+        val selected = mutableListOf<UUID>()
+        makeSUT(
+            service = FakeTodayService(TodayChecklistItem(id = id, title = "Meditate", currentStreak = 3)),
+            onSelectChecklistItem = { selected += it },
+        )
+
+        composeRule.onNodeWithContentDescription("Edit Meditate").performClick()
+
+        assertEquals(listOf(id), selected)
+        composeRule.onNodeWithText("Meditate").assertIsOff()
+    }
+
+    @Test
+    fun `tapping a Not scheduled today row asks to open its Task`() {
+        val id = UUID.randomUUID()
+        val selected = mutableListOf<UUID>()
+        val gym = OffScheduleChecklistItem(id = id, title = "Gym", schedule = Schedule.Weekdays(setOf(Weekday.TUESDAY)))
+        makeSUT(service = FakeTodayService(offSchedule = listOf(gym)), onSelectChecklistItem = { selected += it })
+
+        composeRule.onNodeWithContentDescription("Edit Gym").performClick()
+
+        assertEquals(listOf(id), selected)
+    }
+
     // Helpers
 
-    private fun makeSUT(service: TodayService, onAddChecklistItem: () -> Unit = {}) {
+    private fun makeSUT(
+        service: TodayService,
+        onAddChecklistItem: () -> Unit = {},
+        onSelectChecklistItem: (UUID) -> Unit = {},
+    ) {
         val sut = TodayViewModel(service = service)
-        composeRule.setContent { DailyQuestTheme { TodayScreen(onAddChecklistItem = onAddChecklistItem, viewModel = sut) } }
+        composeRule.setContent {
+            DailyQuestTheme {
+                TodayScreen(
+                    onAddChecklistItem = onAddChecklistItem,
+                    onSelectChecklistItem = onSelectChecklistItem,
+                    viewModel = sut,
+                )
+            }
+        }
     }
 
     private fun hasStateDescription(state: String) = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, state)
 }
 
 /** Stands in for the database: a toggle flips the stored Task and pushes it back. */
-private class FakeTodayService(checklistItem: TodayChecklistItem) : TodayService {
+private class FakeTodayService(
+    vararg dueToday: TodayChecklistItem,
+    offSchedule: List<OffScheduleChecklistItem> = emptyList(),
+) : TodayService {
     private val snapshots = MutableStateFlow(
-        TodaySnapshot(day = LocalDate.of(2024, 1, 1), dueToday = listOf(checklistItem), notScheduledToday = emptyList()),
+        TodaySnapshot(day = LocalDate.of(2024, 1, 1), dueToday = dueToday.toList(), notScheduledToday = offSchedule),
     )
 
     override fun todaysSnapshot() = snapshots
