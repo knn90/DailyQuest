@@ -2,6 +2,7 @@ package co.kndev.dailyquest.checklistitem.presentation
 
 import co.kndev.dailyquest.checklistitem.domain.ChecklistItemDraft
 import co.kndev.dailyquest.checklistitem.domain.ChecklistItemValidationError
+import co.kndev.dailyquest.core.ui.DeleteChecklistItemConfirmation
 
 /** Every user-facing string on the Task screen, so the wording lives in one place. */
 internal object ChecklistItemCopy {
@@ -20,6 +21,9 @@ internal object ChecklistItemCopy {
     const val remindMeToggle = "Remind me"
     const val reminderTimeLabel = "Time"
 
+    const val archiveButton = "Archive task"
+    const val deleteButton = "Delete task"
+    const val confirmDeleteButton = DeleteChecklistItemConfirmation.deleteButton
     const val cancelButton = "Cancel"
     const val saveButton = "Save"
 

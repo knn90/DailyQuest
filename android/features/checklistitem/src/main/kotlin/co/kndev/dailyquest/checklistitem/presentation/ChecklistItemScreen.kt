@@ -70,7 +70,9 @@ import co.kndev.dailyquest.checklistitem.domain.ChecklistItemDetailService
 import co.kndev.dailyquest.checklistitem.domain.ChecklistItemDraft
 import co.kndev.dailyquest.checklistitem.domain.ChecklistItemEditorService
 import co.kndev.dailyquest.core.domain.ChecklistItem
+import co.kndev.dailyquest.core.domain.Schedule
 import co.kndev.dailyquest.core.domain.Weekday
+import co.kndev.dailyquest.core.ui.DeleteChecklistItemConfirmationDialog
 import co.kndev.dailyquest.core.ui.designsystem.DailyQuestTheme
 import java.time.Clock
 import java.time.Instant
@@ -106,6 +108,8 @@ fun ChecklistItemScreen(
         onHasCueTimeChange = viewModel::setHasCueTime,
         onCueTimeChange = viewModel::setCueTime,
         onSave = viewModel::save,
+        onArchive = viewModel::archive,
+        onDelete = viewModel::delete,
         onClose = onClose,
         modifier = modifier,
     )
@@ -122,16 +126,19 @@ internal fun ChecklistItemContent(
     onHasCueTimeChange: (Boolean) -> Unit,
     onCueTimeChange: (LocalTime) -> Unit,
     onSave: () -> Unit,
+    onArchive: () -> Unit,
+    onDelete: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val paper = MaterialTheme.colorScheme.background
+    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         modifier = modifier,
         containerColor = paper,
         topBar = {
             TopAppBar(
-                title = { Text(ChecklistItemCopy.newTitle) },
+                title = { Text(if (uiState.isEditing) ChecklistItemCopy.editTitle else ChecklistItemCopy.newTitle) },
                 navigationIcon = {
                     IconButton(onClick = onClose) {
                         Icon(painterResource(R.drawable.ic_close), contentDescription = ChecklistItemCopy.cancelButton)
@@ -181,6 +188,44 @@ internal fun ChecklistItemContent(
                 onCueTimeChange = onCueTimeChange,
                 modifier = Modifier.padding(top = DailyQuestTheme.spacing.md),
             )
+            if (uiState.isEditing) {
+                RetireButtons(
+                    enabled = !uiState.isSaving,
+                    onArchive = onArchive,
+                    onDelete = { confirmingDelete = true },
+                    modifier = Modifier.padding(top = DailyQuestTheme.spacing.md),
+                )
+            }
+        }
+    }
+    if (confirmingDelete) {
+        DeleteChecklistItemConfirmationDialog(
+            onDelete = {
+                confirmingDelete = false
+                onDelete()
+            },
+            onDismiss = { confirmingDelete = false },
+        )
+    }
+}
+
+/** Archive in Ink Slate, Delete in the error colour; Delete asks first, Archive does not. Edit mode only. */
+@Composable
+private fun RetireButtons(enabled: Boolean, onArchive: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier) {
+        TextButton(
+            onClick = onArchive,
+            enabled = enabled,
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.secondary),
+        ) {
+            Text(ChecklistItemCopy.archiveButton)
+        }
+        TextButton(
+            onClick = onDelete,
+            enabled = enabled,
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        ) {
+            Text(ChecklistItemCopy.deleteButton)
         }
     }
 }
@@ -441,16 +486,33 @@ private fun WeekdaysPreview() {
     }
 }
 
+/** A stored Task: "Edit Task", its fields filled in, and Archive and Delete at the bottom. */
+@Preview(name = "Edit")
+@Preview(name = "Edit", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun ChecklistItemPreview(edit: ChecklistItemViewModel.() -> Unit = {}) {
+private fun EditPreview() {
+    ChecklistItemPreview(
+        editing = ChecklistItem(
+            id = UUID.randomUUID(),
+            title = "Morning run",
+            details = "runs every morning",
+            schedule = Schedule.Weekdays(setOf(Weekday.MONDAY, Weekday.WEDNESDAY, Weekday.FRIDAY)),
+            cueTime = LocalTime.of(6, 30),
+            createdAt = Instant.EPOCH,
+        ),
+    )
+}
+
+@Composable
+private fun ChecklistItemPreview(editing: ChecklistItem? = null, edit: ChecklistItemViewModel.() -> Unit = {}) {
     DailyQuestTheme {
         ChecklistItemScreen(
-            checklistItemId = null,
+            checklistItemId = editing?.id,
             onClose = {},
             viewModel = remember {
                 ChecklistItemViewModel(
-                    mode = ChecklistItemViewModel.Mode.Create,
-                    detailService = PreviewChecklistItemDetailService(),
+                    mode = editing?.let { ChecklistItemViewModel.Mode.Edit(it.id) } ?: ChecklistItemViewModel.Mode.Create,
+                    detailService = PreviewChecklistItemDetailService(editing),
                     editorService = PreviewChecklistItemEditorService(),
                     clock = previewClock,
                     zone = ZoneOffset.UTC,
@@ -464,8 +526,8 @@ private fun ChecklistItemPreview(edit: ChecklistItemViewModel.() -> Unit = {}) {
 /** A fixed Monday, so previews look the same on any day. */
 private val previewClock: Clock = Clock.fixed(Instant.parse("2024-01-01T12:00:00Z"), ZoneOffset.UTC)
 
-private class PreviewChecklistItemDetailService : ChecklistItemDetailService {
-    override suspend fun checklistItem(id: UUID): ChecklistItem? = null
+private class PreviewChecklistItemDetailService(private val checklistItem: ChecklistItem?) : ChecklistItemDetailService {
+    override suspend fun checklistItem(id: UUID): ChecklistItem? = checklistItem
 }
 
 private class PreviewChecklistItemEditorService : ChecklistItemEditorService {
