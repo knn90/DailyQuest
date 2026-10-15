@@ -10,11 +10,23 @@ import java.time.LocalTime
 data class ChecklistItemUiState(
     /** The day the screen opened on, against which the draft's Schedule is Due or Not scheduled today. */
     val today: LocalDate,
+    /** Editing a stored Task rather than creating one: "Edit Task", and the Archive and Delete buttons. */
+    val isEditing: Boolean = false,
     val draft: ChecklistItemDraft = ChecklistItemDraft(),
+    /** Edit mode's Task is still being read; the form shows its draft once it arrives. */
+    val isLoading: Boolean = false,
+    /** A save, archive or delete is under way. */
     val isSaving: Boolean = false,
     /** The Task is stored; the screen closes. */
     val isSaved: Boolean = false,
+    /** The Task is archived; the screen closes. */
+    val isArchived: Boolean = false,
+    /** The Task and its Completions are deleted; the screen closes. */
+    val isDeleted: Boolean = false,
 ) {
+    /** The screen's work is done: it closes. */
+    val isFinished: Boolean get() = isSaved || isArchived || isDeleted
+
     val isValid: Boolean get() = draft.isValid
 
     val validationErrors: List<ChecklistItemValidationError> get() = draft.validationErrors

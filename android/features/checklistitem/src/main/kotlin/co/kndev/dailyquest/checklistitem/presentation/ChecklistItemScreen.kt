@@ -66,6 +66,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.kndev.dailyquest.checklistitem.R
+import co.kndev.dailyquest.checklistitem.domain.ChecklistItemDetailService
 import co.kndev.dailyquest.checklistitem.domain.ChecklistItemDraft
 import co.kndev.dailyquest.checklistitem.domain.ChecklistItemEditorService
 import co.kndev.dailyquest.core.domain.ChecklistItem
@@ -79,16 +80,22 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.UUID
 
-/** The Task screen, a full page over Today. Close, system back and a finished save all leave through [onClose]. */
+/**
+ * The Task screen, a full page over Today: editing the Task with [checklistItemId], or creating one when it is null.
+ * Close, system back and a finished save, archive or delete all leave through [onClose].
+ */
 @Composable
 fun ChecklistItemScreen(
+    checklistItemId: UUID?,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: ChecklistItemViewModel = hiltViewModel(),
+    viewModel: ChecklistItemViewModel = hiltViewModel<ChecklistItemViewModel, ChecklistItemViewModel.Factory> { factory ->
+        factory.create(checklistItemId?.let { ChecklistItemViewModel.Mode.Edit(it) } ?: ChecklistItemViewModel.Mode.Create)
+    },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(uiState.isSaved) {
-        if (uiState.isSaved) onClose()
+    LaunchedEffect(uiState.isFinished) {
+        if (uiState.isFinished) onClose()
     }
     ChecklistItemContent(
         uiState = uiState,
@@ -438,9 +445,16 @@ private fun WeekdaysPreview() {
 private fun ChecklistItemPreview(edit: ChecklistItemViewModel.() -> Unit = {}) {
     DailyQuestTheme {
         ChecklistItemScreen(
+            checklistItemId = null,
             onClose = {},
             viewModel = remember {
-                ChecklistItemViewModel(PreviewChecklistItemEditorService(), clock = previewClock, zone = ZoneOffset.UTC)
+                ChecklistItemViewModel(
+                    mode = ChecklistItemViewModel.Mode.Create,
+                    detailService = PreviewChecklistItemDetailService(),
+                    editorService = PreviewChecklistItemEditorService(),
+                    clock = previewClock,
+                    zone = ZoneOffset.UTC,
+                )
                     .apply(edit)
             },
         )
@@ -449,6 +463,10 @@ private fun ChecklistItemPreview(edit: ChecklistItemViewModel.() -> Unit = {}) {
 
 /** A fixed Monday, so previews look the same on any day. */
 private val previewClock: Clock = Clock.fixed(Instant.parse("2024-01-01T12:00:00Z"), ZoneOffset.UTC)
+
+private class PreviewChecklistItemDetailService : ChecklistItemDetailService {
+    override suspend fun checklistItem(id: UUID): ChecklistItem? = null
+}
 
 private class PreviewChecklistItemEditorService : ChecklistItemEditorService {
     override suspend fun create(draft: ChecklistItemDraft): ChecklistItem =
