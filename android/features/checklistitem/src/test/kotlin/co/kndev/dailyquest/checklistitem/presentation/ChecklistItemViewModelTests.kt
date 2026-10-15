@@ -9,6 +9,7 @@ import co.kndev.dailyquest.core.domain.Schedule
 import co.kndev.dailyquest.core.domain.Weekday
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneOffset
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -19,14 +20,19 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-// Ported: the create, validation, schedule, Not scheduled today and save cases. The edit-mode Not scheduled today case,
-// cue time, load, progress, archive and delete cases arrive with the slices that build them; create mode has no load,
+// Ported: the create, validation, schedule, Not scheduled today, cue time and save cases. The edit-mode Not scheduled
+// today case, load, progress, archive and delete cases arrive with the slices that build them; create mode has no load,
 // archive or delete yet.
+//
+// Dropped: `cueDate bridges draft cue components to and from a Date for the picker`. SwiftUI's DatePicker works in
+// Date; Material's time picker reads and writes hour and minute, which a LocalTime holds directly, so there is no
+// bridge to test.
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChecklistItemViewModelTests {
     @Before
@@ -193,6 +199,28 @@ class ChecklistItemViewModelTests {
         sut.setDaily(false)
 
         assertTrue(sut.uiState.value.isNotScheduledToday)
+    }
+
+    // cue time
+
+    @Test
+    fun `cue time is off by default and can be set and cleared`() {
+        val sut = makeSUT()
+
+        assertFalse(sut.uiState.value.hasCueTime)
+        assertNull(sut.uiState.value.draft.cueTime)
+
+        sut.setHasCueTime(true)
+
+        assertNotNull(sut.uiState.value.draft.cueTime)
+
+        sut.setCueTime(LocalTime.of(7, 15))
+
+        assertEquals(LocalTime.of(7, 15), sut.uiState.value.draft.cueTime)
+
+        sut.setHasCueTime(false)
+
+        assertNull(sut.uiState.value.draft.cueTime)
     }
 
     // save (create)

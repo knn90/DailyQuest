@@ -25,7 +25,7 @@ The brand carries over unchanged; structure and controls are Material 3. Each pl
 
 - Light and dark pairs as in the root `DESIGN.md`; both first-class.
 - No role carries Ledger Green at full strength, so no stock component can show it. The app applies it by hand: at 40% as a container, at 50% behind the nudge banner, and in the check control and day progress marks.
-- Orange means *do*. Stock controls that would take `primary` without being the next action are set to Ink Slate in the theme's component defaults: text buttons, switches, text-field focus and cursor, time picker selection.
+- Orange means *do*. Stock controls that would take `primary` without being the next action are set to Ink Slate where each is used, through the component's `…Defaults` colours: text buttons, switches, text-field focus and cursor, time picker selection.
 - Delete is never red: Correction Red keeps its one job. Destructive buttons take Ink Slate like any other text button, and the confirmation dialog carries the warning. **Deviation** from Material convention.
 
 ## Type

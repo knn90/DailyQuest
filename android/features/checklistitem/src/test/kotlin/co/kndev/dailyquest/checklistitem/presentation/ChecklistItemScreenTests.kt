@@ -1,5 +1,6 @@
 package co.kndev.dailyquest.checklistitem.presentation
 
+import android.provider.Settings
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -7,6 +8,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import co.kndev.dailyquest.checklistitem.day
 import co.kndev.dailyquest.checklistitem.domain.ChecklistItemDraft
@@ -23,9 +25,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
-// Added: iOS has no UI test to port; the issues ask for the validation errors, closing, the save return and the
-// weekday buttons' TalkBack labels.
+// Added: iOS has no UI test to port; the issues ask for the validation errors, closing, the save return, the
+// weekday buttons' TalkBack labels, and the Cue time row in the device's 12 or 24 hour format.
 @RunWith(RobolectricTestRunner::class)
 class ChecklistItemScreenTests {
     @get:Rule
@@ -94,7 +97,34 @@ class ChecklistItemScreenTests {
         composeRule.onNodeWithText("Save").assertIsEnabled()
     }
 
+    @Test
+    fun `switching the Reminder on shows the Cue time in the device's 12-hour format`() {
+        setDeviceTimeFormat("12")
+        makeSUT(editor = SpyChecklistItemEditorService())
+
+        composeRule.onNodeWithText("Remind me").performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Time", substring = true).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("9:00", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("AM", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `switching the Reminder on shows the Cue time in the device's 24-hour format`() {
+        setDeviceTimeFormat("24")
+        makeSUT(editor = SpyChecklistItemEditorService())
+
+        composeRule.onNodeWithText("Remind me").performScrollTo().performClick()
+
+        composeRule.onNodeWithText("09:00", substring = true).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("AM", substring = true).assertDoesNotExist()
+    }
+
     // Helpers
+
+    private fun setDeviceTimeFormat(hours: String) {
+        Settings.System.putString(RuntimeEnvironment.getApplication().contentResolver, Settings.System.TIME_12_24, hours)
+    }
 
     private class SpyClose {
         var count = 0
