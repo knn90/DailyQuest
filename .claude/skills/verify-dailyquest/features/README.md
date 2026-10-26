@@ -5,7 +5,7 @@ The maintained source for verifying DailyQuest's user-facing iOS behavior. Read 
 ## Baseline preconditions
 
 - `scripts/dq launch` succeeded and `scripts/dq doctor` exits 0.
-- A fresh simulator: the demo task `Meditate` (daily, untimed) is completed today, streak 18, so `Today's progress = All 1 marked`.
+- A fresh simulator: `DebugSeed`'s demo task `Meditate` (daily, untimed) is completed today, streak 18, so `Today's progress = All 1 marked`.
 
 ## Driving conventions
 
@@ -15,7 +15,7 @@ The maintained source for verifying DailyQuest's user-facing iOS behavior. Read 
 
 ## Proof and skip reporting
 
-- Proof = `scripts/dq value` output before and after, plus a screenshot of each, plus `run.mp4`.
+- Proof = `scripts/dq value` output before and after the action, plus a screenshot of each, plus `run.mp4`. A row changing on screen only proves that it rendered.
 - A mutation also needs proof after `scripts/dq relaunch`.
 - Record the feature ID and entry point with every artifact.
 - Report an unreachable entry point with the command you tried and the unmet precondition. Never report it as verified through another path.
