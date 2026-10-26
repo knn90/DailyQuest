@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		1C95AD6F21C708B7EA066005 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 41E9FB8EFDE1D551680EE225 /* PrivacyInfo.xcprivacy */; };
 		4AB1D331353649C3A0088C3A /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 396F344D5C359C523ADF9958 /* PrivacyInfo.xcprivacy */; };
+		5F45DD460DDB01B4B6D599F2 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 61744797E343775387098BA5 /* Foundation.framework */; };
+		6A6E140C14E42523D03E1D20 /* Driver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CB459F154FB5F12560C7DD6 /* Driver.swift */; };
 		A1000000000000000000A001 /* DailyQuestApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B001 /* DailyQuestApp.swift */; };
 		A1000000000000000000A002 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000B002 /* Assets.xcassets */; };
 		A1000000000000000000A003 /* Core in Frameworks */ = {isa = PBXBuildFile; productRef = A100000000000000000030001 /* Core */; };
@@ -52,6 +54,9 @@
 /* Begin PBXFileReference section */
 		396F344D5C359C523ADF9958 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		41E9FB8EFDE1D551680EE225 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		61744797E343775387098BA5 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		7DECEB0354DCEB5C84DADDEC /* DailyQuestUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DailyQuestUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8CB459F154FB5F12560C7DD6 /* Driver.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Driver.swift; sourceTree = "<group>"; };
 		A1000000000000000000B001 /* DailyQuestApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyQuestApp.swift; sourceTree = "<group>"; };
 		A1000000000000000000B002 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A1000000000000000000B004 /* RootCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootCoordinator.swift; sourceTree = "<group>"; };
@@ -67,6 +72,14 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		98C2513F386E28098189E2BC /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5F45DD460DDB01B4B6D599F2 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		A1000000000000000000D001 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -90,12 +103,31 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		53C4C66CB1B910E451A9FAAB /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				61744797E343775387098BA5 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		8175A5D5D1FE728521A3709B /* DailyQuestUITests */ = {
+			isa = PBXGroup;
+			children = (
+				8CB459F154FB5F12560C7DD6 /* Driver.swift */,
+			);
+			name = DailyQuestUITests;
+			path = DailyQuestUITests;
+			sourceTree = "<group>";
+		};
 		A1000000000000000000E001 = {
 			isa = PBXGroup;
 			children = (
 				A1000000000000000000E002 /* DailyQuest */,
 				A1000000000000000000E004 /* DailyQuestWidget */,
 				A1000000000000000000E003 /* Products */,
+				F8819C26FDCD44F1535225E2 /* Frameworks */,
+				8175A5D5D1FE728521A3709B /* DailyQuestUITests */,
 			);
 			sourceTree = "<group>";
 		};
@@ -119,6 +151,7 @@
 			children = (
 				A1000000000000000000C001 /* DailyQuest.app */,
 				A1000000000000000000C002 /* DailyQuestWidgetExtension.appex */,
+				7DECEB0354DCEB5C84DADDEC /* DailyQuestUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -134,9 +167,34 @@
 			path = DailyQuestWidget;
 			sourceTree = "<group>";
 		};
+		F8819C26FDCD44F1535225E2 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				53C4C66CB1B910E451A9FAAB /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		0FF2912ED5C2EDAB9C9CE5E1 /* DailyQuestUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2447CF02BF9EC99ABEA67F78 /* Build configuration list for PBXNativeTarget "DailyQuestUITests" */;
+			buildPhases = (
+				A23D25D4CE39D7BD20C8F078 /* Sources */,
+				98C2513F386E28098189E2BC /* Frameworks */,
+				803C6BD7809B1E4CC0BDDB17 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DailyQuestUITests;
+			productName = DailyQuestUITests;
+			productReference = 7DECEB0354DCEB5C84DADDEC /* DailyQuestUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		A1000000000000000000F001 /* DailyQuest */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = A100000000000000000010002 /* Build configuration list for PBXNativeTarget "DailyQuest" */;
@@ -212,11 +270,11 @@
 			mainGroup = A1000000000000000000E001;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				A100000000000000000040001 /* XCLocalSwiftPackageReference "Packages/Core" */,
-				A100000000000000000040002 /* XCLocalSwiftPackageReference "Features/Today" */,
-				A100000000000000000040003 /* XCLocalSwiftPackageReference "Features/ChecklistItem" */,
-				A100000000000000000040005 /* XCLocalSwiftPackageReference "Features/Reminders" */,
-				A100000000000000000040006 /* XCLocalSwiftPackageReference "Features/Onboarding" */,
+				A100000000000000000040001 /* XCLocalSwiftPackageReference "Core" */,
+				A100000000000000000040002 /* XCLocalSwiftPackageReference "Today" */,
+				A100000000000000000040003 /* XCLocalSwiftPackageReference "ChecklistItem" */,
+				A100000000000000000040005 /* XCLocalSwiftPackageReference "Reminders" */,
+				A100000000000000000040006 /* XCLocalSwiftPackageReference "Onboarding" */,
 			);
 			productRefGroup = A1000000000000000000E003 /* Products */;
 			projectDirPath = "";
@@ -224,11 +282,19 @@
 			targets = (
 				A1000000000000000000F001 /* DailyQuest */,
 				A1000000000000000000F002 /* DailyQuestWidgetExtension */,
+				0FF2912ED5C2EDAB9C9CE5E1 /* DailyQuestUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		803C6BD7809B1E4CC0BDDB17 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		A1000000000000000000D003 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -269,6 +335,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A23D25D4CE39D7BD20C8F078 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6A6E140C14E42523D03E1D20 /* Driver.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -280,6 +354,39 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		254357EE8F492F6B607F1371 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = RR9SG6C2AJ;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				PRODUCT_BUNDLE_IDENTIFIER = co.kndev.DailyQuestUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		32EDFC887E041C3E65F43234 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = RR9SG6C2AJ;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				PRODUCT_BUNDLE_IDENTIFIER = co.kndev.DailyQuestUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 		A100000000000000000020001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -526,6 +633,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		2447CF02BF9EC99ABEA67F78 /* Build configuration list for PBXNativeTarget "DailyQuestUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				32EDFC887E041C3E65F43234 /* Release */,
+				254357EE8F492F6B607F1371 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		A100000000000000000010002 /* Build configuration list for PBXNativeTarget "DailyQuest" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -556,23 +672,23 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		A100000000000000000040001 /* XCLocalSwiftPackageReference "Packages/Core" */ = {
+		A100000000000000000040001 /* XCLocalSwiftPackageReference "Core" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/Core;
 		};
-		A100000000000000000040002 /* XCLocalSwiftPackageReference "Features/Today" */ = {
+		A100000000000000000040002 /* XCLocalSwiftPackageReference "Today" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Features/Today;
 		};
-		A100000000000000000040003 /* XCLocalSwiftPackageReference "Features/ChecklistItem" */ = {
+		A100000000000000000040003 /* XCLocalSwiftPackageReference "ChecklistItem" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Features/ChecklistItem;
 		};
-		A100000000000000000040005 /* XCLocalSwiftPackageReference "Features/Reminders" */ = {
+		A100000000000000000040005 /* XCLocalSwiftPackageReference "Reminders" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Features/Reminders;
 		};
-		A100000000000000000040006 /* XCLocalSwiftPackageReference "Features/Onboarding" */ = {
+		A100000000000000000040006 /* XCLocalSwiftPackageReference "Onboarding" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Features/Onboarding;
 		};
