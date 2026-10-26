@@ -1,0 +1,228 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+BUNDLE=co.kndev.DailyQuest
+DEVICE_TYPE="iPhone 17"
+DQ_HOME=${DQ_HOME:-$HOME/verify-dailyquest}
+
+usage() {
+  cat <<'USAGE'
+dq — drive DailyQuest on a throwaway iOS simulator and capture proof.
+
+  dq launch [--no-build] [--onboarding]
+                           build, create+boot a fresh sim, install, open Today
+                           (--onboarding: open Onboarding instead of skipping it)
+  dq doctor                read-only: is the current run worth driving? (JSON)
+  dq tree                  accessibility tree, one line per element: type | label | value
+  dq value <label-prefix>  label and value of the first element whose label starts with it
+  dq tap <label> [type]    tap element by exact accessibility label (default type Button)
+  dq type <field> <text>   type into the text field whose label or placeholder is <field>
+  dq alert                 the system alert over the app and its buttons, or "alert: none"
+  dq alert-tap <button>    tap a button on the system alert
+  dq shot <name>           screenshot to <artifacts>/<name>.png
+  dq record start|stop     video to <artifacts>/run.mp4
+  dq relaunch              terminate and relaunch the app (proves persistence)
+  dq cleanup               delete only this run's sim; artifacts stay
+
+Runs live in $DQ_HOME/runs/<run-id>/ (default ~/verify-dailyquest). Artifacts survive cleanup.
+USAGE
+}
+
+die() { echo "error: $1" >&2; echo "fix: $2" >&2; exit 1; }
+
+run_dir() { readlink "$DQ_HOME/current" 2>/dev/null || die "no current run" "run: dq launch"; }
+
+load() {
+  local dir; dir=$(run_dir)
+  [[ -f "$dir/state.env" ]] || die "run $dir has no state (already cleaned up?)" "run: dq launch"
+  source "$dir/state.env"
+  ARTIFACTS="$dir/artifacts"
+}
+
+repo_root() {
+  local root=${DQ_REPO:-$(git rev-parse --show-toplevel 2>/dev/null || true)}
+  [[ -f "$root/ios/DailyQuest.xcworkspace/contents.xcworkspacedata" ]] || die "not inside the DailyQuest repo" "cd into DailyQuest or set DQ_REPO"
+  echo "$root"
+}
+
+driver() {
+  local dir; dir=$(run_dir); local inbox="$dir/inbox"
+  kill -0 "$DRIVER_PID" 2>/dev/null || die "Driver is not running" "run: dq launch"
+  rm -f "$inbox/out"
+  printf '%s' "$1" >"$inbox/cmd.tmp" && mv "$inbox/cmd.tmp" "$inbox/cmd"
+  for _ in $(seq 1 600); do
+    [[ -f "$inbox/out" ]] && { cat "$inbox/out"; rm "$inbox/out"; return 0; }
+    sleep 0.05
+  done
+  die "Driver did not answer \"$1\"" "read $dir/driver.log"
+}
+
+start_driver() {
+  local dir; dir=$(run_dir); mkdir -p "$dir/inbox"
+  local xctestrun; xctestrun=$(ls "$DQ_HOME"/derived-data/Build/Products/*.xctestrun | head -1)
+  TEST_RUNNER_DQ_INBOX="$dir/inbox" xcodebuild test-without-building -xctestrun "$xctestrun" \
+    -destination "id=$UDID" -only-testing:DailyQuestUITests/Driver >"$dir/driver.log" 2>&1 &
+  sed -i '' "s/^DRIVER_PID=.*/DRIVER_PID=$!/" "$dir/state.env"
+  DRIVER_PID=$!
+}
+
+elements() {
+  local out; out=$(driver tree)
+  [[ "$out" == error:* ]] && { echo "$out" >&2; return 1; }
+  echo "$out"
+}
+
+ready() {
+  local tree; tree=$(elements 2>/dev/null) || return 1
+  if [[ -n "$LAUNCH_ARGS" ]]; then grep -q "^StaticText | Today |" <<<"$tree"; else [[ -n "$tree" ]]; fi
+}
+
+dismiss_alerts() {
+  local alert
+  for _ in 1 2 3; do
+    alert=$(driver alert)
+    [[ "$alert" == "alert: none" ]] && return 0
+    [[ "$alert" == *Allow* ]] || die "unexpected system alert: $alert" "run: dq alert, then dq alert-tap <button>"
+    driver "alert-tap	Allow" >/dev/null
+    sleep 1
+  done
+  die "system alert keeps coming back: $alert" "run: dq alert"
+}
+
+launch_app() {
+  xcrun simctl launch "$UDID" "$BUNDLE" $LAUNCH_ARGS >/dev/null
+  for _ in $(seq 1 30); do
+    dismiss_alerts
+    if ready; then sleep 2; dismiss_alerts; return 0; fi
+    sleep 1
+  done
+  die "the app never became readable" "run: dq alert and dq tree"
+}
+
+cmd_launch() {
+  local build=1 args="-hasOnboarded YES"
+  for flag in "$@"; do
+    case "$flag" in
+      --no-build) build=0 ;;
+      --onboarding) args="" ;;
+      *) die "unknown flag $flag" "run: dq --help" ;;
+    esac
+  done
+  local root; root=$(repo_root)
+  local id; id=$(date +%Y%m%d-%H%M%S)
+  local dir="$DQ_HOME/runs/$id"; mkdir -p "$dir/artifacts"
+  local dd="$DQ_HOME/derived-data"
+  if (( build )); then
+    xcodebuild build -workspace "$root/ios/DailyQuest.xcworkspace" -scheme DailyQuest \
+      -destination "platform=iOS Simulator,name=$DEVICE_TYPE" -derivedDataPath "$dd" -quiet >"$dir/build.log" 2>&1 \
+      || die "build failed" "read $dir/build.log"
+    xcodebuild build-for-testing -workspace "$root/ios/DailyQuest.xcworkspace" -scheme DailyQuestUITests \
+      -destination "platform=iOS Simulator,name=$DEVICE_TYPE" -derivedDataPath "$dd" -quiet >>"$dir/build.log" 2>&1 \
+      || die "Driver build failed" "read $dir/build.log"
+  fi
+  APP="$dd/Build/Products/Debug-iphonesimulator/DailyQuest.app"
+  [[ -d "$APP" ]] || die "no built app at $APP" "run: dq launch (without --no-build)"
+  UDID=$(xcrun simctl create "dq-verify-$id" "$DEVICE_TYPE")
+  printf 'UDID=%s\nAPP=%s\nLAUNCH_ARGS="%s"\nREC_PID=\nDRIVER_PID=\n' "$UDID" "$APP" "$args" >"$dir/state.env"
+  LAUNCH_ARGS=$args
+  ln -sfn "$dir" "$DQ_HOME/current"
+  xcrun simctl boot "$UDID"
+  xcrun simctl bootstatus "$UDID" -b >/dev/null
+  xcrun simctl install "$UDID" "$APP"
+  start_driver
+  launch_app
+  printf '{"run":"%s","udid":"%s","artifacts":"%s/artifacts","commit":"%s"}\n' "$id" "$UDID" "$dir" "$(git -C "$root" rev-parse --short HEAD)"
+}
+
+cmd_doctor() {
+  load
+  local booted=false installed_matches=false running=false readable=false no_alert=false today=false
+  grep -q "$UDID) (Booted)" <<<"$(xcrun simctl list devices)" && booted=true
+  if $booted; then
+    local container; container=$(xcrun simctl get_app_container "$UDID" "$BUNDLE" 2>/dev/null || true)
+    [[ -n "$container" ]] && cmp -s "$container/DailyQuest" "$APP/DailyQuest" && installed_matches=true
+    grep -q "UIKitApplication:$BUNDLE" <<<"$(xcrun simctl spawn "$UDID" launchctl list 2>/dev/null)" && running=true
+    local tree; tree=$(elements 2>/dev/null) && readable=true
+    [[ "$(driver alert 2>/dev/null)" == "alert: none" ]] && no_alert=true
+    $readable && grep -q "^StaticText | Today |" <<<"$tree" && today=true
+  fi
+  printf '{"booted":%s,"installed_matches_build":%s,"app_running":%s,"tree_readable":%s,"no_alert":%s,"on_today":%s}\n' \
+    "$booted" "$installed_matches" "$running" "$readable" "$no_alert" "$today"
+  $booted && $installed_matches && $running && $readable && $no_alert
+}
+
+cmd_value() {
+  load
+  local out; out=$(driver "value	${1:?usage: dq value <label-prefix>}")
+  [[ "$out" == error:* ]] && die "${out#error: }" "run: dq tree"
+  echo "$out"
+}
+
+cmd_tap() {
+  load
+  local out; out=$(driver "tap	${1:?usage: dq tap <label> [type]}	${2:-Button}")
+  [[ "$out" == error:* ]] && die "${out#error: }" "run: dq tree and copy the exact label"
+  echo "$out"
+}
+
+cmd_type() {
+  load
+  local out; out=$(driver "type	${1:?usage: dq type <field> <text>}	${2:?usage: dq type <field> <text>}")
+  [[ "$out" == error:* ]] && die "${out#error: }" "run: dq tree and copy the field's exact label"
+  echo "$out"
+}
+
+cmd_alert() { load; driver alert; echo; }
+
+cmd_alert-tap() {
+  load
+  local out; out=$(driver "alert-tap	${1:?usage: dq alert-tap <button>}")
+  [[ "$out" == error:* ]] && die "${out#error: }" "run: dq alert"
+  echo "$out"
+}
+
+cmd_shot() {
+  load
+  xcrun simctl io "$UDID" screenshot "$ARTIFACTS/${1:?usage: dq shot <name>}.png" >/dev/null 2>&1
+  echo "$ARTIFACTS/$1.png"
+}
+
+cmd_record() {
+  load
+  local dir; dir=$(run_dir)
+  case "${1:-}" in
+    start)
+      xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$ARTIFACTS/run.mp4" >/dev/null 2>&1 &
+      sed -i '' "s/^REC_PID=.*/REC_PID=$!/" "$dir/state.env"; sleep 2; echo "recording: $ARTIFACTS/run.mp4" ;;
+    stop)
+      [[ -n "$REC_PID" ]] && kill -INT "$REC_PID" 2>/dev/null && while kill -0 "$REC_PID" 2>/dev/null; do sleep 0.2; done
+      sed -i '' "s/^REC_PID=.*/REC_PID=/" "$dir/state.env"; echo "$ARTIFACTS/run.mp4" ;;
+    *) die "usage: dq record start|stop" "pick start or stop" ;;
+  esac
+}
+
+cmd_relaunch() {
+  load
+  xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
+  launch_app
+  echo "relaunched"
+}
+
+cmd_cleanup() {
+  load
+  local dir; dir=$(run_dir)
+  [[ -n "$REC_PID" ]] && cmd_record stop >/dev/null
+  printf quit >"$dir/inbox/cmd"; kill "$DRIVER_PID" 2>/dev/null || true
+  xcrun simctl shutdown "$UDID" 2>/dev/null || true
+  xcrun simctl delete "$UDID"
+  rm "$dir/state.env"
+  echo "deleted sim $UDID; artifacts kept: $ARTIFACTS"
+  ls "$ARTIFACTS"
+}
+
+case "${1:-}" in
+  launch|doctor|value|tap|type|alert|alert-tap|shot|record|relaunch|cleanup) cmd=$1; shift; "cmd_$cmd" "$@" ;;
+  tree) shift; load; elements ;;
+  ""|-h|--help|help) usage ;;
+  *) die "unknown command: $1" "run: dq --help" ;;
+esac
