@@ -2,7 +2,7 @@
 
 DailyQuest's setup for the AFK loop (#169). The loop itself is the [`afk-loop`](https://github.com/knn90/afk-loop) package, with its glossary, ADRs and tests; this folder holds only DailyQuest's details.
 
-- [`loop.config.ts`](loop.config.ts): the name `dailyquest`, the repo, the base image (Cirrus Labs macOS + Xcode, a 68 GB pull the first time, 86 GB on disk), the Smoke issue, and the iOS and Android platforms with their Test run steps. Android is present once `android/gradlew` is on the branch.
+- [`loop.config.ts`](loop.config.ts): the name `dailyquest`, the repo, the base image (Cirrus Labs macOS + Xcode, a 68 GB pull the first time, 86 GB on disk), the Smoke issue, and the iOS and Android platforms with their Test run steps. iOS names the Verify skill [`verify-dailyquest`](../.claude/skills/verify-dailyquest/SKILL.md), so a branch changing `ios/` gets a Behavior check. Android is present once `android/gradlew` is on the branch.
 - `package.json` and its lockfile, which pins the `afk-loop` commit. `npm --prefix .sandcastle install afk-loop@github:knn90/afk-loop` moves it to the latest `main`.
 - `.env` and `host.env`, from their `.example` files.
 

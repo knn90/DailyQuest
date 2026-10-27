@@ -14,6 +14,7 @@ export const ios: Platform = {
   standards: "docs/agents/coding-standards-ios.md",
   agentBuildHint: `run \`xcodebuild\` on the ${simulator} simulator`,
   verified: `every iOS package's tests and the app build on the ${simulator} simulator`,
+  verifySkill: "verify-dailyquest",
   async steps(sandbox) {
     const found = await sandbox(`find ${packageParents.join(" ")} -mindepth 2 -maxdepth 2 -name Package.swift`);
     check(found.exitCode === 0, `listing packages in the Sandbox failed: ${found.output}`);
