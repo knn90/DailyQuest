@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import loop, { android, ios } from "./loop.config.js";
 import {
@@ -78,6 +78,13 @@ describe("DailyQuest's Test run", () => {
     await sut.run([android]);
 
     assert.equal(commands.length, 1);
+  });
+});
+
+describe("DailyQuest's Behavior check", () => {
+  test("iOS names the verify-dailyquest Verify skill, which is in the repo", () => {
+    assert.equal(ios.verifySkill, "verify-dailyquest");
+    assert.ok(existsSync(new URL("../.claude/skills/verify-dailyquest/SKILL.md", import.meta.url)));
   });
 });
 
