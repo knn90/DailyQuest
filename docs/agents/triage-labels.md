@@ -2,7 +2,7 @@
 
 The five canonical triage roles are used verbatim as label strings: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. The `/triage` categories are `bug` and `enhancement`.
 
-`ready-for-agent` needs a `## Acceptance criteria` section with at least one item: the AFK loop hands an issue without one back as `ready-for-human`.
+`ready-for-agent` needs a `## Acceptance criteria` section with at least one list item: the AFK loop hands an issue without one back as `ready-for-human`.
 
 The rest of the taxonomy lives in `docs/agents/issue-tracker.md`.
 
