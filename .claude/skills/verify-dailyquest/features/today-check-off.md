@@ -27,6 +27,6 @@ Preconditions: baseline.
 ## Gotchas
 
 - The row also has a separate `Edit Meditate, streak 18` button. Tapping that opens the editor instead of toggling.
-- A timed task's label includes `at <time>` in 24-hour form, e.g. `Read, at 21:00, not completed`. Copy it from `dq tree`.
+- A timed task's label includes `at <time>` as the `en_US` region shows it, e.g. `Read, at 9:00 PM, not completed`. Copy it from `dq tree`.
 - Toggling changes the edit button's label: `Edit Meditate, streak 18` → `streak 17` after un-marking, back to 18 after re-marking (verified 2026-10-26). Re-read labels after each tap.
 - "Today" is the simulator's date. Runs near midnight can roll over between the tap and the relaunch.
