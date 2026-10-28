@@ -110,10 +110,28 @@ answer_notification_alert() {
   sleep 1
 }
 
+crash_report_since() {
+  local marker=$1 report
+  for _ in $(seq 1 20); do
+    report=$(find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 1 -name 'DailyQuest-*.ips' -newer "$marker" 2>/dev/null | sort | tail -1)
+    [[ -n "$report" ]] && { echo "$report"; return 0; }
+    sleep 0.5
+  done
+  echo "none found in ~/Library/Logs/DiagnosticReports"
+}
+
+die_if_crashed() {
+  kill -0 "$1" 2>/dev/null && return 0
+  die "app not running: it exited after launch (crash report: $(crash_report_since "$2"))" "read the crash report, fix the crash, then dq cleanup and dq launch"
+}
+
 launch_app() {
-  local expect_alert=$1 answered=0
-  xcrun simctl launch "$UDID" "$BUNDLE" $LAUNCH_ARGS >/dev/null || die "simctl could not launch $BUNDLE" "run: dq doctor"
+  local expect_alert=$1 answered=0 marker pid
+  marker="$(run_dir)/launched-at"; touch "$marker"
+  pid=$(xcrun simctl launch "$UDID" "$BUNDLE" $LAUNCH_ARGS) || die "simctl could not launch $BUNDLE" "run: dq doctor"
+  pid=${pid##* }
   for _ in $(seq 1 60); do
+    die_if_crashed "$pid" "$marker"
     answer_notification_alert && answered=1
     if ready && (( answered || !expect_alert )); then
       answer_notification_alert || true
@@ -121,6 +139,7 @@ launch_app() {
     fi
     sleep 1
   done
+  die_if_crashed "$pid" "$marker"
   (( answered || !expect_alert )) || die "the notification alert never came up" "run: dq alert and dq tree"
   die "the app never became readable" "run: dq alert and dq tree"
 }
