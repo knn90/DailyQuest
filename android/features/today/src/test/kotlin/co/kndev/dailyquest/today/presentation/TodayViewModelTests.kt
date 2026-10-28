@@ -13,6 +13,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -294,6 +295,74 @@ class TodayViewModelTests {
         assertEquals(listOf(id), spy.toggledIds)
     }
 
+    // archive and delete
+    //
+    // Added: iOS has no archive or delete cases in this suite; its Today hands both to the app. Here the ViewModel
+    // forwards them to its service, Due tasks only, as only Due rows have the menu.
+
+    @Test
+    fun `archive() archives the task through the service`() {
+        val checklistItem = makeChecklistItem()
+        val spy = SpyTodayService()
+        spy.nextChecklistItems = listOf(checklistItem)
+        val sut = makeSUT(service = spy)
+
+        sut.archive(checklistItemId = checklistItem.id)
+
+        assertEquals(listOf(checklistItem.id), spy.archivedIds)
+    }
+
+    @Test
+    fun `archive() of an off-schedule id persists nothing`() {
+        val off = makeOffScheduleChecklistItem()
+        val spy = SpyTodayService()
+        spy.nextOffSchedule = listOf(off)
+        val sut = makeSUT(service = spy)
+
+        sut.archive(checklistItemId = off.id)
+
+        assertTrue(spy.archivedIds.isEmpty())
+    }
+
+    @Test
+    fun `delete() deletes the task through the service`() {
+        val checklistItem = makeChecklistItem()
+        val spy = SpyTodayService()
+        spy.nextChecklistItems = listOf(checklistItem)
+        val sut = makeSUT(service = spy)
+
+        sut.delete(checklistItemId = checklistItem.id)
+
+        assertEquals(listOf(checklistItem.id), spy.deletedIds)
+    }
+
+    @Test
+    fun `delete() of an off-schedule id persists nothing`() {
+        val off = makeOffScheduleChecklistItem()
+        val spy = SpyTodayService()
+        spy.nextOffSchedule = listOf(off)
+        val sut = makeSUT(service = spy)
+
+        sut.delete(checklistItemId = off.id)
+
+        assertTrue(spy.deletedIds.isEmpty())
+    }
+
+    // As iOS's app ignores a failed archive or delete: Today keeps showing what is stored.
+    @Test
+    fun `a failed archive or delete leaves Today as it was`() = runTest {
+        val checklistItem = makeChecklistItem()
+        val spy = SpyTodayService()
+        spy.nextChecklistItems = listOf(checklistItem)
+        spy.writeError = IllegalStateException("not found")
+        val sut = makeSUT(service = spy)
+
+        sut.archive(checklistItemId = checklistItem.id)
+        sut.delete(checklistItemId = checklistItem.id)
+
+        assertEquals(listOf(checklistItem), sut.uiState.value.dueToday)
+    }
+
     // Helpers
 
     private fun makeSUT(service: TodayService) = TodayViewModel(service = service)
@@ -323,7 +392,7 @@ class TodayViewModelTests {
         OffScheduleChecklistItem(id = id, title = title, schedule = Schedule.Weekdays(setOf(Weekday.MONDAY)))
 }
 
-/** Stands in for the database: setting a list pushes a new snapshot to whoever observes. Records each toggle. */
+/** Stands in for the database: setting a list pushes a new snapshot to whoever observes. Records each write. */
 private class SpyTodayService : TodayService {
     private val snapshots = MutableStateFlow(
         TodaySnapshot(day = LocalDate.of(2024, 1, 1), dueToday = emptyList(), notScheduledToday = emptyList()),
@@ -359,5 +428,19 @@ private class SpyTodayService : TodayService {
         toggledIds += checklistItemId
         toggledDays += day
         toggleHook?.invoke()
+    }
+
+    var writeError: Exception? = null
+    val archivedIds = mutableListOf<UUID>()
+    val deletedIds = mutableListOf<UUID>()
+
+    override suspend fun archive(checklistItemId: UUID) {
+        writeError?.let { throw it }
+        archivedIds += checklistItemId
+    }
+
+    override suspend fun delete(checklistItemId: UUID) {
+        writeError?.let { throw it }
+        deletedIds += checklistItemId
     }
 }

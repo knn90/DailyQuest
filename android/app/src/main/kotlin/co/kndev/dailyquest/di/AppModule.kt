@@ -48,8 +48,10 @@ internal object AppModule {
         store: RoomChecklistItemStore,
         dayChanges: DayChanges,
         toggler: ChecklistItemCompletionToggler,
+        clock: Clock,
         locale: Locale,
-    ): TodayService = LocalTodayService(store = store, dayChanges = dayChanges, toggler = toggler, locale = locale)
+    ): TodayService =
+        LocalTodayService(store = store, dayChanges = dayChanges, toggler = toggler, clock = clock, locale = locale)
 
     @Provides
     fun checklistItemEditorService(store: RoomChecklistItemStore, clock: Clock): ChecklistItemEditorService =

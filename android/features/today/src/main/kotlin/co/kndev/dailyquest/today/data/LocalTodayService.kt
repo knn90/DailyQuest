@@ -12,6 +12,7 @@ import co.kndev.dailyquest.today.domain.TodayChecklistItem
 import co.kndev.dailyquest.today.domain.TodayService
 import co.kndev.dailyquest.today.domain.TodaySnapshot
 import java.text.Collator
+import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.Locale
@@ -25,6 +26,7 @@ class LocalTodayService(
     private val store: RoomChecklistItemStore,
     private val dayChanges: DayChanges,
     private val toggler: ChecklistItemCompletionToggler,
+    private val clock: Clock,
     locale: Locale,
 ) : TodayService {
     private val streakCalculator = StreakCalculator()
@@ -44,6 +46,14 @@ class LocalTodayService(
 
     override suspend fun toggleCompletion(checklistItemId: UUID, day: LocalDate) {
         toggler.toggle(checklistItemId = checklistItemId, day = day)
+    }
+
+    override suspend fun archive(checklistItemId: UUID) {
+        store.archive(checklistItemId, at = clock.instant())
+    }
+
+    override suspend fun delete(checklistItemId: UUID) {
+        store.delete(checklistItemId)
     }
 
     private fun snapshot(entries: List<ChecklistItemWithCompletedDays>, today: CurrentDay): TodaySnapshot {
