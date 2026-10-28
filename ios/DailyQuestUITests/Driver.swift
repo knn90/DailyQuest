@@ -115,8 +115,10 @@ final class Driver: XCTestCase {
     }
 
     private func alertTap(_ button: String) -> String {
-        let target = springboard.alerts.firstMatch.buttons[button]
-        guard target.waitForExistence(timeout: 5) else { return "error: no system alert with button \"\(button)\"" }
+        let alert = springboard.alerts.firstMatch
+        guard alert.exists else { return "error: no system alert is up" }
+        let target = alert.buttons[button]
+        guard target.exists else { return "error: the system alert has no button \"\(button)\"" }
         target.tap()
         return "tapped alert: \(button)"
     }

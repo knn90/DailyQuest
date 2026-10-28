@@ -209,7 +209,7 @@ cmd_type() { load; ask "run: dq tree and copy the field's exact label" type "${1
 
 cmd_alert() { load; ask "run: dq doctor" alert; }
 
-cmd_alert-tap() { load; ask "run: dq alert" alert-tap "${1:?usage: dq alert-tap <button>}"; }
+cmd_alert-tap() { load; ask "run: dq alert, then dq tree" alert-tap "${1:?usage: dq alert-tap <button>}"; }
 
 cmd_shot() {
   load
