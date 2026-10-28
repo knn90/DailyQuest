@@ -19,10 +19,10 @@ Today lists the tasks due today. Tapping a task's row toggles it done or not don
 
 Preconditions: baseline.
 
-- **Undo.** Run `scripts/dq tap "Meditate, completed"`. `scripts/dq value "Today's progress"` → `Today's progress = 0 of 1 marked`.
-- **Persist.** Run `scripts/dq relaunch`. `scripts/dq value "Meditate"` → `Meditate, not completed`, and progress is still `0 of 1 marked`.
-- **Done.** Run `scripts/dq tap "Meditate, not completed"`. Progress → `All 1 marked`, and `Edit Meditate, streak 18` is back.
-- **Proof.** `scripts/dq record start` before the first tap. `scripts/dq shot before|after-tap|after-relaunch`. `scripts/dq record stop`.
+- **Undo** (check-undo, check-progress). Run `scripts/dq tap "Meditate, completed"`. `scripts/dq value "Today's progress"` → `Today's progress = 0 of 1 marked`.
+- **Persist** (check-persist). Run `scripts/dq relaunch`. `scripts/dq value "Meditate"` → `Meditate, not completed`, and progress is still `0 of 1 marked`.
+- **Done** (check-done, check-progress). Run `scripts/dq tap "Meditate, not completed"`. Progress → `All 1 marked`, and `Edit Meditate, streak 18` is back.
+- **Proof** (all). `scripts/dq record start` before the first tap. `scripts/dq shot before|after-tap|after-relaunch`. `scripts/dq record stop`.
 
 ## Gotchas
 

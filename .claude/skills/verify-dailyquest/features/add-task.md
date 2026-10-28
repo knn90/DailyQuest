@@ -18,12 +18,12 @@ From Today, the `Add task` button opens the `New Task` sheet. A task needs a tit
 
 Preconditions: baseline.
 
-- **Open.** Run `scripts/dq tap "Add task"`. The tree shows `StaticText | New Task`, `TextField |  |  | placeholder: Title` and `placeholder: Description`.
-- **Validate.** Run `scripts/dq tap Save` with the title empty. The sheet stays: `New Task` and `Give the task a title.` are still in the tree.
-- **Save.** Run `scripts/dq type Title "Drink water"`, then `scripts/dq tap Save`. Today shows `Drink water, not completed`; `scripts/dq value "Today's progress"` → `Today's progress = 1 of 2 marked`.
-- **Persist.** Run `scripts/dq relaunch`. `scripts/dq value "Drink water"` → `Drink water, not completed`.
-- **Cancel.** Open the sheet again, `scripts/dq type Title "Discard me"`, `scripts/dq tap Cancel`. Today has no `Discard me` row and progress is unchanged.
-- **Proof.** `scripts/dq record start` before opening the sheet. `scripts/dq shot sheet-empty|after-save|after-relaunch`. `scripts/dq record stop`.
+- **Open** (add-save, add-validate, add-cancel). Run `scripts/dq tap "Add task"`. The tree shows `StaticText | New Task`, `TextField |  |  | placeholder: Title` and `placeholder: Description`.
+- **Validate** (add-validate). Run `scripts/dq tap Save` with the title empty. The sheet stays: `New Task` and `Give the task a title.` are still in the tree.
+- **Save** (add-save). Run `scripts/dq type Title "Drink water"`, then `scripts/dq tap Save`. Today shows `Drink water, not completed`; `scripts/dq value "Today's progress"` → `Today's progress = 1 of 2 marked`.
+- **Persist** (add-persist). Run `scripts/dq relaunch`. `scripts/dq value "Drink water"` → `Drink water, not completed`.
+- **Cancel** (add-cancel). Open the sheet again, `scripts/dq type Title "Discard me"`, `scripts/dq tap Cancel`. Today has no `Discard me` row and progress is unchanged.
+- **Proof** (all). `scripts/dq record start` before opening the sheet. `scripts/dq shot sheet-empty|after-save|after-relaunch`. `scripts/dq record stop`.
 
 ## Gotchas
 
