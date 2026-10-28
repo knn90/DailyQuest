@@ -22,6 +22,7 @@ The rules iOS code in this repo follows. Reviewers check changes against this do
 - Unstructured concurrency lives at the edges: `Task {}` in view actions and callbacks, `.task {}` for view-lifetime work, structured `async` everywhere else.
 - Services and domain logic take time as input: `now: @escaping @Sendable () -> Date = Date.init` and `calendar: Calendar = .current`.
   - A long-lived type that works out "today" (`LocalTodayService`, `ChecklistItemCompletionToggler`) takes `calendar: @escaping @Sendable () -> Calendar = { .current }` instead, read once at the start of each operation, so it follows a change to the device's time zone.
+  - The Task screen (`LocalChecklistItemDetailService`, `ChecklistItemViewModel`) keeps `calendar: Calendar`: `ViewFactory` passes `Calendar.autoupdatingCurrent`; `.current` snapshots the time zone.
 
 ## MVVM-C and dependency injection
 
