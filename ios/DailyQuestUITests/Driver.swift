@@ -95,7 +95,7 @@ final class Driver: XCTestCase {
         }
         let element = app.descendants(matching: elementType).matching(NSPredicate(format: "label == %@", label)).firstMatch
         guard element.waitForExistence(timeout: 5) else { return "error: could not find \(type) \"\(label)\"" }
-        guard Self.waitUntilHittable(element, timeout: 5) else { return "error: \(type) \"\(label)\" is on screen but cannot be tapped" }
+        guard Self.waitUntilHittable(element, timeout: 5) else { return "error: \(type) \"\(label)\" exists but is not hittable" }
         element.tap()
         return "tapped: \(label)"
     }
