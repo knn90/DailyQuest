@@ -20,7 +20,7 @@ Every check goes through `scripts/dq` (`scripts/dq --help` lists every command a
 
 ## Launch
 
-`scripts/dq launch` creates a **new** simulator `dq-verify-<run-id>`, builds the `DailyQuest` and `DailyQuestUITests` schemes for it, installs, starts the Driver, launches with `-hasOnboarded YES` (skips Onboarding) and taps `Allow` on the notification alert. Ready means the `Today` StaticText is in the tree and the notification alert was answered. A cold build takes about 2 minutes on the Host and 3 in a Tart VM. With `--onboarding` ready means the tree is readable; the notification alert comes later, after Onboarding.
+`scripts/dq launch` creates a **new** simulator `dq-verify-<run-id>`, builds the `DailyQuest` and `DailyQuestUITests` schemes for it, sets its region to `en_US` (12-hour times such as `6:00 PM`; the language is left alone), installs, starts the Driver, launches with `-hasOnboarded YES` (skips Onboarding) and taps `Allow` on the notification alert. Ready means the `Today` StaticText is in the tree and the notification alert was answered. A cold build takes about 2 minutes on the Host and 3 in a Tart VM. With `--onboarding` ready means the tree is readable; the notification alert comes later, after Onboarding. If the app exits while `launch` or `relaunch` waits, they fail with `app not running` and the crash report's path.
 
 The fresh simulator matters: `DebugSeed` inserts the demo task `Meditate` once, with completions relative to that day, so a reused simulator shows stale state (baseline in [`features/README.md`](features/README.md)).
 
@@ -36,9 +36,9 @@ Target elements by accessibility label, copied exactly from `scripts/dq tree`.
 
 - `scripts/dq tree`: one line per element, `type | label | value`, plus `| placeholder: <text>` for an empty text field. Keyboard keys are left out. Types are XCUITest's: the `Today` title is a `StaticText`.
 - `scripts/dq value <label-prefix>`: read one element, e.g. `scripts/dq value "Today's progress"` → `Today's progress = All 1 marked`.
-- `scripts/dq tap "<exact label>" [type]`: tap (default type `Button`, any type `tree` prints). It waits up to 5s for the element.
+- `scripts/dq tap "<exact label>" [type]`: tap (default type `Button`, any type `tree` prints). It waits up to 5s for the element to exist, then up to 5s for it to be tappable.
 - `scripts/dq type <field> "<text>"`: tap the text field whose label or placeholder is `<field>` and type, e.g. `scripts/dq type Title "Drink water"`.
-- `scripts/dq alert` / `scripts/dq alert-tap <button>`: read or answer a system alert. `tree` reads the app underneath an alert, so check `alert` when a tap does nothing.
+- `scripts/dq alert` / `scripts/dq alert-tap <button>`: read or answer a system alert. `alert-tap` answers only an alert that is up now; with none up it fails. `tree` reads the app underneath an alert, so check `alert` when a tap does nothing.
 - `scripts/dq relaunch`: terminate and relaunch with the run's launch arguments, to prove persistence.
 
 For a screen with no feature file, drive it with these commands alone, taking every label from `scripts/dq tree`.

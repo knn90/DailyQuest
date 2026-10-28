@@ -19,14 +19,14 @@ Today lists the tasks due today. Tapping a task's row toggles it done or not don
 
 Preconditions: baseline.
 
-- **Undo.** Run `scripts/dq tap "Meditate, completed"`. `scripts/dq value "Today's progress"` → `Today's progress = 0 of 1 marked`.
-- **Persist.** Run `scripts/dq relaunch`. `scripts/dq value "Meditate"` → `Meditate, not completed`, and progress is still `0 of 1 marked`.
-- **Done.** Run `scripts/dq tap "Meditate, not completed"`. Progress → `All 1 marked`, and `Edit Meditate, streak 18` is back.
-- **Proof.** `scripts/dq record start` before the first tap. `scripts/dq shot before|after-tap|after-relaunch`. `scripts/dq record stop`.
+- **Undo** (check-undo, check-progress). Run `scripts/dq tap "Meditate, completed"`. `scripts/dq value "Today's progress"` → `Today's progress = 0 of 1 marked`.
+- **Persist** (check-persist). Run `scripts/dq relaunch`. `scripts/dq value "Meditate"` → `Meditate, not completed`, and progress is still `0 of 1 marked`.
+- **Done** (check-done, check-progress). Run `scripts/dq tap "Meditate, not completed"`. Progress → `All 1 marked`, and `Edit Meditate, streak 18` is back.
+- **Proof** (all). `scripts/dq record start` before the first tap. `scripts/dq shot before|after-tap|after-relaunch`. `scripts/dq record stop`.
 
 ## Gotchas
 
 - The row also has a separate `Edit Meditate, streak 18` button. Tapping that opens the editor instead of toggling.
-- A timed task's label includes `at <time>` in 24-hour form, e.g. `Read, at 21:00, not completed`. Copy it from `dq tree`.
-- Toggling changes the edit button's label: `Edit Meditate, streak 18` → `streak 17` after un-marking, back to 18 after re-marking (verified 2026-10-26). Re-read labels after each tap.
+- A timed task's label includes `at <time>` as the `en_US` region shows it, e.g. `Read, at 9:00 PM, not completed`. Copy it from `dq tree`.
+- Toggling changes the edit button's label: `Edit Meditate, streak 18` → `streak 17` after un-marking, back to 18 after re-marking (verified 2026-10-28). Re-read labels after each tap.
 - "Today" is the simulator's date. Runs near midnight can roll over between the tap and the relaunch.

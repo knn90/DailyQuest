@@ -3,6 +3,7 @@ set -euo pipefail
 
 BUNDLE=co.kndev.DailyQuest
 DEVICE_TYPE="iPhone 17"
+REGION=en_US
 NOTIFICATION_ALERT="Would Like to Send You Notifications"
 DQ_HOME=${DQ_HOME:-$HOME/verify-dailyquest}
 
@@ -110,10 +111,29 @@ answer_notification_alert() {
   sleep 1
 }
 
+crash_report_since() {
+  local marker=$1 report
+  for _ in $(seq 1 20); do
+    report=$(find "$HOME/Library/Logs/DiagnosticReports" -maxdepth 1 -name 'DailyQuest-*.ips' -newer "$marker" 2>/dev/null | sort | tail -1)
+    [[ -n "$report" ]] && { echo "$report"; return 0; }
+    sleep 0.5
+  done
+  echo "none found in ~/Library/Logs/DiagnosticReports"
+}
+
+die_if_app_exited() {
+  kill -0 "$1" 2>/dev/null && return 0
+  die "app not running: it exited after launch (crash report: $(crash_report_since "$2"))" "read the crash report, fix the crash, then dq cleanup and dq launch"
+}
+
 launch_app() {
-  local expect_alert=$1 answered=0
-  xcrun simctl launch "$UDID" "$BUNDLE" $LAUNCH_ARGS >/dev/null || die "simctl could not launch $BUNDLE" "run: dq doctor"
+  local expect_alert=$1 answered=0 marker pid
+  marker="$(run_dir)/launched-at"; touch "$marker"
+  pid=$(xcrun simctl launch "$UDID" "$BUNDLE" $LAUNCH_ARGS) || die "simctl could not launch $BUNDLE" "run: dq doctor"
+  pid=${pid##* }
+  [[ "$pid" =~ ^[0-9]+$ ]] || die "simctl launch printed no pid for $BUNDLE" "run: dq doctor"
   for _ in $(seq 1 60); do
+    die_if_app_exited "$pid" "$marker"
     answer_notification_alert && answered=1
     if ready && (( answered || !expect_alert )); then
       answer_notification_alert || true
@@ -121,6 +141,7 @@ launch_app() {
     fi
     sleep 1
   done
+  die_if_app_exited "$pid" "$marker"
   (( answered || !expect_alert )) || die "the notification alert never came up" "run: dq alert and dq tree"
   die "the app never became readable" "run: dq alert and dq tree"
 }
@@ -157,6 +178,7 @@ cmd_launch() {
   [[ -d "$APP" ]] || die "no built app at $APP" "dq cleanup, then dq launch (without --no-build)"
   xcrun simctl boot "$UDID" || die "could not boot $UDID" "dq cleanup, then dq launch"
   xcrun simctl bootstatus "$UDID" -b >/dev/null || die "$UDID did not finish booting" "dq cleanup, then dq launch"
+  xcrun simctl spawn "$UDID" defaults write -g AppleLocale -string "$REGION" || die "could not set the region to $REGION" "dq cleanup, then dq launch"
   xcrun simctl install "$UDID" "$APP" || die "could not install $APP" "dq cleanup, then dq launch"
   start_driver
   launch_app "$([[ -n "$args" ]] && echo 1 || echo 0)"
@@ -190,7 +212,7 @@ cmd_type() { load; ask "run: dq tree and copy the field's exact label" type "${1
 
 cmd_alert() { load; ask "run: dq doctor" alert; }
 
-cmd_alert-tap() { load; ask "run: dq alert" alert-tap "${1:?usage: dq alert-tap <button>}"; }
+cmd_alert-tap() { load; ask "run: dq alert, then dq tree" alert-tap "${1:?usage: dq alert-tap <button>}"; }
 
 cmd_shot() {
   load

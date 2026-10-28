@@ -95,6 +95,7 @@ final class Driver: XCTestCase {
         }
         let element = app.descendants(matching: elementType).matching(NSPredicate(format: "label == %@", label)).firstMatch
         guard element.waitForExistence(timeout: 5) else { return "error: could not find \(type) \"\(label)\"" }
+        guard Self.waitUntilHittable(element, timeout: 5) else { return "error: \(type) \"\(label)\" exists but is not hittable" }
         element.tap()
         return "tapped: \(label)"
     }
@@ -115,10 +116,17 @@ final class Driver: XCTestCase {
     }
 
     private func alertTap(_ button: String) -> String {
-        let target = springboard.alerts.firstMatch.buttons[button]
-        guard target.waitForExistence(timeout: 5) else { return "error: no system alert with button \"\(button)\"" }
+        let alert = springboard.alerts.firstMatch
+        guard alert.exists else { return "error: no system alert is up" }
+        let target = alert.buttons[button]
+        guard target.exists else { return "error: the system alert has no button \"\(button)\"" }
         target.tap()
         return "tapped alert: \(button)"
+    }
+
+    private static func waitUntilHittable(_ element: XCUIElement, timeout: TimeInterval) -> Bool {
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: element)
+        return XCTWaiter().wait(for: [hittable], timeout: timeout) == .completed
     }
 
     private static func textInput(labelOrPlaceholder label: String) -> NSPredicate {
