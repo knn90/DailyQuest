@@ -8,6 +8,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import co.kndev.dailyquest.checklistitem.presentation.ChecklistItemScreen
 import co.kndev.dailyquest.today.presentation.TodayScreen
+import java.util.UUID
 
 /** The one back stack. Only `app` touches it; screens navigate through callbacks. */
 @Composable
@@ -21,10 +22,18 @@ internal fun DailyQuestNavDisplay() {
         entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator(), rememberViewModelStoreNavEntryDecorator()),
         entryProvider = entryProvider {
             entry<Today> {
-                TodayScreen(onAddChecklistItem = { if (backStack.lastOrNull() is Today) backStack.add(ChecklistItem()) })
+                TodayScreen(
+                    onAddChecklistItem = { if (backStack.lastOrNull() is Today) backStack.add(ChecklistItem()) },
+                    onSelectChecklistItem = { id ->
+                        if (backStack.lastOrNull() is Today) backStack.add(ChecklistItem(id.toString()))
+                    },
+                )
             }
-            entry<ChecklistItem> {
-                ChecklistItemScreen(onClose = { if (backStack.lastOrNull() is ChecklistItem) backStack.removeLastOrNull() })
+            entry<ChecklistItem> { key ->
+                ChecklistItemScreen(
+                    checklistItemId = key.id?.let(UUID::fromString),
+                    onClose = { if (backStack.lastOrNull() == key) backStack.removeLastOrNull() },
+                )
             }
         },
     )
