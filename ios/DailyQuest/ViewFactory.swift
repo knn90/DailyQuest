@@ -50,6 +50,7 @@ struct ViewFactory {
                 mode: mode,
                 detailService: detailService,
                 editorService: editorService,
+                notificationPermission: ChecklistItemReminders(scheduler: reminderScheduler, modelContainer: modelContainer),
                 calendar: .autoupdatingCurrent
             ),
             onClose: onClose
@@ -118,6 +119,27 @@ private struct OnboardingReminders: OnboardingReminderScheduling {
 
     func schedule(for checklistItems: [ChecklistItem]) async {
         await scheduler.rescheduleAll(for: checklistItems)
+    }
+}
+
+/// Adapts the app's `ReminderScheduler` to the notification permission the task editor depends on,
+/// keeping the ChecklistItem module free of any Reminders import.
+private struct ChecklistItemReminders: ChecklistItemNotificationPermission {
+    let scheduler: ReminderScheduler
+    let modelContainer: ModelContainer
+
+    func notificationPermission() async -> NotificationPermission {
+        await scheduler.notificationPermission()
+    }
+
+    /// Once granted, reschedules every active task so Cue times kept while permission was missing
+    /// (e.g. Starter tasks after `Maybe later`) fire without waiting for the next launch.
+    func requestAuthorization() async -> Bool {
+        guard await scheduler.requestAuthorization() else { return false }
+        let store = SwiftDataChecklistItemStore(modelContainer: modelContainer)
+        let checklistItems = (try? await store.fetchActiveChecklistItems()) ?? []
+        await scheduler.rescheduleAll(for: checklistItems)
+        return true
     }
 }
 

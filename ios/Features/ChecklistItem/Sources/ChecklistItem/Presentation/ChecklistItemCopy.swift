@@ -27,6 +27,11 @@ enum ChecklistItemCopy {
     static let remindMeToggle = "Remind me"
     static let reminderTimeLabel = "Time"
 
+    static let notificationsOffTitle = "Notifications are off"
+    static let notificationsOffMessage = "Turn on notifications in Settings to get Reminders."
+    static let openSettingsButton = "Open Settings"
+    static let notNowButton = "Not Now"
+
     static let emptyTitleMessage = "Give the task a title."
     static let noWeekdaySelectedMessage = "Pick at least one day."
 
