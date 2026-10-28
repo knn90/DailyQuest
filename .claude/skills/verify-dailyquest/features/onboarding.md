@@ -29,7 +29,7 @@ Preconditions: `scripts/dq launch --onboarding` (or `--no-build --onboarding`), 
 ## Gotchas
 
 - `DebugSeed` still inserts the baseline `Meditate` in Debug builds, so Today after Onboarding has the picked tasks plus `Meditate`, and progress counts it.
-- The reminder times (`Stretch` 6:00 PM, `Read` 9:00 PM) are the starters' defaults (verified 2026-10-26).
-- The alert comes up even after `Maybe later`: `MainTabView` runs `syncRemindersOnLaunch`, which requests authorization on every launch (verified 2026-10-26).
+- The reminder times (`Stretch` 6:00 PM, `Read` 9:00 PM) are the starters' defaults (verified 2026-10-28).
+- The alert comes up even after `Maybe later`: `MainTabView` runs `syncRemindersOnLaunch`, which requests authorization on every launch (verified 2026-10-28).
 - `tree` reads Today underneath the notification alert, so a tree check alone passes with the alert up. Check `scripts/dq alert`.
 - `Allow reminders` was not driven; it may raise the same system alert.

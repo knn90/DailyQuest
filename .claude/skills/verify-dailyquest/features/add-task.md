@@ -27,7 +27,7 @@ Preconditions: baseline.
 
 ## Gotchas
 
-- A new task is listed **above** the seeded `Meditate` (verified 2026-10-26), not below it.
+- A new task is listed **above** the seeded `Meditate` (verified 2026-10-28), not below it.
 - `Give the task a title.` shows as soon as the sheet opens, not only after Save. Prove validation by the sheet staying open.
 - A SwiftUI switch shows twice in the tree, `Switch | Every day | 1` and an unlabeled `Switch |  | 1`. `dq tap "Every day" Switch` taps the label and leaves the value at 1. Mapping these needs a Driver command that taps the switch itself.
 - The keyboard stays up after typing; Save and Cancel are still tappable.
