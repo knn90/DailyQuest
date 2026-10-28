@@ -73,10 +73,10 @@ struct ViewFactory {
         try? await service.delete(id: id)
     }
 
-    /// Requests notification authorization and reschedules reminders for every active task.
-    /// Runs once when the main flow appears (the OS can drop pending notifications).
+    /// Reschedules reminders for every active task. Runs once when the main flow appears (the OS can
+    /// drop pending notifications). Never asks for notification permission: that waits until the user
+    /// switches `Remind me` on.
     func syncRemindersOnLaunch() async {
-        _ = await reminderScheduler.requestAuthorization()
         let store = SwiftDataChecklistItemStore(modelContainer: modelContainer)
         let checklistItems = (try? await store.fetchActiveChecklistItems()) ?? []
         await reminderScheduler.rescheduleAll(for: checklistItems)
