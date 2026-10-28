@@ -352,26 +352,39 @@ struct ChecklistItemViewModelTests {
         #expect(sut.cueTime == DateComponents(hour: 7, minute: 30))
     }
 
-    @Test("with notifications allowed a task with a Cue time shows Remind me on, and switching it off clears the Cue time")
+    @Test("with notifications allowed a task with a Cue time shows Remind me on without asking")
     func allowedPresentsCueTime() async {
         let checklistItem = makeChecklistItem(schedule: .daily, cueTime: DateComponents(hour: 7, minute: 30))
-        let editor = SpyChecklistItemEditorService()
         let permission = FakeNotificationPermission(.allowed)
         let sut = makeSUT(
             mode: .edit(checklistItem.id),
             detail: makeDetailService(returning: checklistItem),
-            editor: editor,
             permission: permission
         )
+
         await sut.load()
+
         #expect(sut.isRemindMeOn)
+        #expect(permission.requestCount == 0)
+    }
+
+    @Test("with notifications allowed switching Remind me off and saving clears the Cue time")
+    func allowedSwitchOffClearsCueTime() async {
+        let checklistItem = makeChecklistItem(schedule: .daily, cueTime: DateComponents(hour: 7, minute: 30))
+        let editor = SpyChecklistItemEditorService()
+        let sut = makeSUT(
+            mode: .edit(checklistItem.id),
+            detail: makeDetailService(returning: checklistItem),
+            editor: editor,
+            permission: FakeNotificationPermission(.allowed)
+        )
+        await sut.load()
 
         await sut.setRemindMe(false)
         await sut.save()
 
         #expect(!sut.isRemindMeOn)
         #expect(editor.updated.first?.cueTime == nil)
-        #expect(permission.requestCount == 0)
     }
 
     // MARK: - save (create)
