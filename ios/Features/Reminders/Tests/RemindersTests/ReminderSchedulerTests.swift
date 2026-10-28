@@ -68,12 +68,23 @@ struct ReminderSchedulerTests {
         #expect(granted == false)
     }
 
+    @Test("notificationPermission returns the service's permission without requesting it")
+    func notificationPermissionReturnsServicePermission() async {
+        let (sut, spy) = makeSUT(permission: .denied)
+
+        let permission = await sut.notificationPermission()
+
+        #expect(permission == .denied)
+        #expect(spy.authorizationCallCount == 0)
+    }
+
     // MARK: - Helpers
 
     private func makeSUT(
-        authResult: Result<Bool, Error> = .success(true)
+        authResult: Result<Bool, Error> = .success(true),
+        permission: NotificationPermission = .allowed
     ) -> (sut: ReminderScheduler, spy: SpyReminderService) {
-        let spy = SpyReminderService(authResult: authResult)
+        let spy = SpyReminderService(authResult: authResult, permission: permission)
         return (ReminderScheduler(service: spy), spy)
     }
 
@@ -90,9 +101,11 @@ private final class SpyReminderService: ReminderService, @unchecked Sendable {
     private var cancelled: [UUID] = []
     private var authCalls = 0
     private let authResult: Result<Bool, Error>
+    private let permission: NotificationPermission
 
-    init(authResult: Result<Bool, Error> = .success(true)) {
+    init(authResult: Result<Bool, Error> = .success(true), permission: NotificationPermission = .allowed) {
         self.authResult = authResult
+        self.permission = permission
     }
 
     var scheduledRequests: [ReminderRequest] { lock.withLock { scheduled } }
@@ -102,6 +115,10 @@ private final class SpyReminderService: ReminderService, @unchecked Sendable {
     func requestAuthorization() async throws -> Bool {
         lock.withLock { authCalls += 1 }
         return try authResult.get()
+    }
+
+    func notificationPermission() async -> NotificationPermission {
+        permission
     }
 
     func schedule(_ request: ReminderRequest) async throws {

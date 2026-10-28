@@ -5,6 +5,7 @@ import UserNotifications
 /// it can be mocked in tests without scheduling real notifications.
 public protocol NotificationScheduling: Sendable {
     func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool
+    func authorizationStatus() async -> UNAuthorizationStatus
     func add(_ request: UNNotificationRequest) async throws
     func pendingRequestIdentifiers() async -> [String]
     func removePendingRequests(withIdentifiers identifiers: [String])
@@ -17,6 +18,10 @@ public struct SystemNotificationScheduler: NotificationScheduling {
 
     public func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool {
         try await UNUserNotificationCenter.current().requestAuthorization(options: options)
+    }
+
+    public func authorizationStatus() async -> UNAuthorizationStatus {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
 
     public func add(_ request: UNNotificationRequest) async throws {
