@@ -36,7 +36,7 @@ Target elements by accessibility label, copied exactly from `scripts/dq tree`.
 
 - `scripts/dq tree`: one line per element, `type | label | value`, plus `| placeholder: <text>` for an empty text field. Keyboard keys are left out. Types are XCUITest's: the `Today` title is a `StaticText`.
 - `scripts/dq value <label-prefix>`: read one element, e.g. `scripts/dq value "Today's progress"` → `Today's progress = All 1 marked`.
-- `scripts/dq tap "<exact label>" [type]`: tap (default type `Button`, any type `tree` prints). It waits up to 5s for the element to exist, then up to 5s for it to be tappable.
+- `scripts/dq tap "<exact label>" [type]`: tap (default type `Button`, any type `tree` prints). It waits up to 5s for the element to exist, then up to 5s for it to be tappable. With type `Switch` it taps the switch control inside the labelled row, so `scripts/dq tap "Remind me" Switch` flips it.
 - `scripts/dq type <field> "<text>"`: tap the text field whose label or placeholder is `<field>` and type, e.g. `scripts/dq type Title "Drink water"`.
 - `scripts/dq alert` / `scripts/dq alert-tap <button>`: read or answer a system alert. `alert-tap` answers only an alert that is up now; with none up it fails. `tree` reads the app underneath an alert, so check `alert` when a tap does nothing.
 - `scripts/dq relaunch`: terminate and relaunch with the run's launch arguments, to prove persistence.
