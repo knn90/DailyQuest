@@ -3,8 +3,8 @@ package co.kndev.dailyquest.checklistitem.presentation
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-// Ported: the title, field, schedule and reminder cases. Archive, delete, stats and heatmap copy arrive with the slices
-// that show them.
+// Ported: the title, field, archive and delete, schedule and reminder cases. Stats and heatmap copy arrive with the
+// slice that shows them.
 class ChecklistItemCopyTests {
     @Test
     fun `navigation titles say task`() {
@@ -17,6 +17,13 @@ class ChecklistItemCopyTests {
         assertEquals("Task", ChecklistItemCopy.taskSectionHeader)
         assertEquals("Title", ChecklistItemCopy.titlePlaceholder)
         assertEquals("Description", ChecklistItemCopy.detailsPlaceholder)
+    }
+
+    @Test
+    fun `archive and delete buttons say task`() {
+        assertEquals("Archive task", ChecklistItemCopy.archiveButton)
+        assertEquals("Delete task", ChecklistItemCopy.deleteButton)
+        assertEquals("Delete", ChecklistItemCopy.confirmDeleteButton)
     }
 
     @Test

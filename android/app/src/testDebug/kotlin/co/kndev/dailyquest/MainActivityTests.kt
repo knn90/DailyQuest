@@ -2,12 +2,15 @@ package co.kndev.dailyquest
 
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -86,7 +89,73 @@ class MainActivityTests {
         composeRule.onNodeWithText("Read").assertIsDisplayed()
     }
 
+    // Editing a Task
+    //
+    // Added: iOS has no UI test to port; the issue asks that the right of a row opens the Task, an edit shows on Today,
+    // and Archive and Delete take the Task off Today. Each case adds its own Task: the debug seed may still be writing
+    // Meditate's Completions in the background.
+
+    @Test
+    fun `tapping the right of a row opens Edit Task with the Task filled in`() {
+        addTask("Read")
+
+        openTask("Read")
+
+        composeRule.onNodeWithText("Edit Task").assertIsDisplayed()
+        composeRule.onNodeWithText("Read").assertIsDisplayed()
+    }
+
+    @Test
+    fun `saving an edit returns to Today, where it shows`() {
+        addTask("Read")
+        openTask("Read")
+
+        composeRule.onNodeWithText("Read").performTextReplacement("Read more")
+        composeRule.onNodeWithText("Save").performClick()
+
+        composeRule.waitUntilExactlyOneExists(hasText("Read more"), timeoutMillis = 5_000)
+        composeRule.onNodeWithText("Edit Task").assertDoesNotExist()
+    }
+
+    @Test
+    fun `archiving returns to Today, without the Task`() {
+        addTask("Read")
+        openTask("Read")
+
+        composeRule.onNodeWithText("Archive task").performScrollTo().performClick()
+
+        composeRule.waitUntilDoesNotExist(hasText("Edit Task"), timeoutMillis = 5_000)
+        composeRule.waitUntilDoesNotExist(hasText("Read"), timeoutMillis = 5_000)
+        composeRule.onNodeWithText("Today").assertIsDisplayed()
+    }
+
+    @Test
+    fun `deleting, once confirmed, returns to Today, without the Task`() {
+        addTask("Read")
+        openTask("Read")
+
+        composeRule.onNodeWithText("Delete task").performScrollTo().performClick()
+        composeRule.onNodeWithText("Delete").performClick()
+
+        composeRule.waitUntilDoesNotExist(hasText("Edit Task"), timeoutMillis = 5_000)
+        composeRule.waitUntilDoesNotExist(hasText("Read"), timeoutMillis = 5_000)
+        composeRule.onNodeWithText("Today").assertIsDisplayed()
+    }
+
     // Helpers
+
+    private fun addTask(title: String) {
+        openTaskScreen()
+        composeRule.onNodeWithText("Title").performTextInput(title)
+        composeRule.onNodeWithText("Save").performClick()
+        composeRule.waitUntilExactlyOneExists(hasContentDescription("Edit $title"), timeoutMillis = 5_000)
+    }
+
+    private fun openTask(title: String) {
+        composeRule.onNodeWithContentDescription("Edit $title").performClick()
+        composeRule.waitUntilExactlyOneExists(hasText("Edit Task"), timeoutMillis = 5_000)
+        composeRule.waitUntilExactlyOneExists(hasText(title), timeoutMillis = 5_000)
+    }
 
     private fun openTaskScreen() {
         composeRule.waitUntilExactlyOneExists(hasText("Add task"), timeoutMillis = 5_000)

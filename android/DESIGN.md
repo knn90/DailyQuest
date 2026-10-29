@@ -21,12 +21,12 @@ The brand carries over unchanged; structure and controls are Material 3. Each pl
 | `onSurfaceVariant`, `outline` | Graphite |
 | `outlineVariant` | Graphite at 20% over paper |
 | `surfaceContainerLow` … `Highest` | Graphite at 5 / 8 / 11 / 14% over paper (system surfaces only: sheets, menus, dialogs) |
-| `error` | Correction Red (validation errors only) |
+| `error` | Correction Red (validation errors, and Delete) |
 
 - Light and dark pairs as in the root `DESIGN.md`; both first-class.
 - No role carries Ledger Green at full strength, so no stock component can show it. The app applies it by hand: at 40% as a container, at 50% behind the nudge banner, and in the check control and day progress marks.
 - Orange means *do*. Stock controls that would take `primary` without being the next action are set to Ink Slate where each is used, through the component's `…Defaults` colours: text buttons, switches, text-field focus and cursor, time picker selection.
-- Delete is never red: Correction Red keeps its one job. Destructive buttons take Ink Slate like any other text button, and the confirmation dialog carries the warning. **Deviation** from Material convention.
+- Delete takes the error colour, as Material marks a destructive action: the Task screen's "Delete task" button and the confirmation dialog's "Delete". Every other text button beside them, Archive and Cancel, takes Ink Slate.
 
 ## Type
 
@@ -72,8 +72,9 @@ The brand carries over unchanged; structure and controls are Material 3. Each pl
 ## Today row actions
 
 - Long-press on a Due row opens a menu anchored to the row with Archive and Delete. Off-schedule rows have no menu. No swipe actions.
+- Off-schedule rows have no check control: a tap anywhere on one opens the Task.
 - Archive is silent: no snackbar, no undo.
-- Delete asks in a Material alert dialog, with the iOS title and message word for word: "Delete this task?" / "This permanently removes the task and its history. This can't be undone." Buttons "Cancel" / "Delete". The same dialog serves the row and the Task screen.
+- Delete asks in a Material alert dialog, with the iOS title and message word for word: "Delete this task?" / "This permanently removes the task and its history. This can't be undone." Buttons "Cancel" / "Delete", Delete in the error colour. The same dialog, in `core`, serves the row and the Task screen.
 
 ## Task screen
 
@@ -83,7 +84,7 @@ The brand carries over unchanged; structure and controls are Material 3. Each pl
 - Validation errors are the field's supporting text, in the iOS wording. Save is disabled while the draft is invalid, as on iOS.
 - Weekday picker: seven round toggle buttons, single letters, 48 dp targets, Marker Orange fill when on. Sunday first, always, as on iOS.
 - Cue time: a row showing the time; a tap opens the Material time picker dialog (dial plus keyboard entry). 12 or 24 hour follows the device.
-- Archive and Delete are two buttons at the bottom of the form. No overflow menu.
+- Archive and Delete are two buttons at the bottom of the form, Delete in the error colour. No overflow menu. Archive closes the page silently; Delete asks first.
 
 ## Onboarding
 

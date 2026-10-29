@@ -21,6 +21,9 @@ internal object TodayCopy {
 
     fun streakAccessibilityLabel(streak: Int): String = "streak $streak"
 
+    /** What TalkBack reads for the part of a row that opens the Task, as iOS's edit label. */
+    fun editAccessibilityLabel(title: String): String = "Edit $title"
+
     fun notScheduledAccessibilityLabel(count: Int): String =
         "$notScheduledTitle, $count ${if (count == 1) "task" else "tasks"}"
 }

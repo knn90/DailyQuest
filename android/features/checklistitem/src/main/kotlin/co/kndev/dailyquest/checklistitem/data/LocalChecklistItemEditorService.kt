@@ -30,4 +30,12 @@ class LocalChecklistItemEditorService(
     override suspend fun update(checklistItem: ChecklistItem) {
         store.update(checklistItem)
     }
+
+    override suspend fun archive(id: UUID) {
+        store.archive(id, at = clock.instant())
+    }
+
+    override suspend fun delete(id: UUID) {
+        store.delete(id)
+    }
 }

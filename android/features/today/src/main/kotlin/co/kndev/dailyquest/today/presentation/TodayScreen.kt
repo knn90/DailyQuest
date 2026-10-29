@@ -8,12 +8,15 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -84,6 +87,7 @@ import kotlinx.coroutines.flow.update
 @Composable
 fun TodayScreen(
     onAddChecklistItem: () -> Unit,
+    onSelectChecklistItem: (UUID) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
@@ -92,6 +96,7 @@ fun TodayScreen(
         uiState = uiState,
         onToggle = viewModel::toggle,
         onAddChecklistItem = onAddChecklistItem,
+        onSelectChecklistItem = onSelectChecklistItem,
         modifier = modifier,
     )
 }
@@ -102,6 +107,7 @@ internal fun TodayContent(
     uiState: TodayUiState,
     onToggle: (UUID) -> Unit,
     onAddChecklistItem: () -> Unit,
+    onSelectChecklistItem: (UUID) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -155,7 +161,11 @@ internal fun TodayContent(
                         DayProgressBar(marked = uiState.markedCount, total = uiState.dueCount)
                     }
                     items(uiState.dueToday, key = { it.id }) { checklistItem ->
-                        TodayChecklistItemRow(checklistItem, onToggle = { onToggle(checklistItem.id) })
+                        TodayChecklistItemRow(
+                            checklistItem,
+                            onToggle = { onToggle(checklistItem.id) },
+                            onSelect = { onSelectChecklistItem(checklistItem.id) },
+                        )
                     }
                 }
             }
@@ -171,7 +181,7 @@ internal fun TodayContent(
                 }
                 if (offScheduleExpanded) {
                     items(uiState.notScheduledToday, key = { it.id }) { checklistItem ->
-                        OffScheduleChecklistItemRow(checklistItem)
+                        OffScheduleChecklistItemRow(checklistItem, onSelect = { onSelectChecklistItem(checklistItem.id) })
                     }
                 }
             }
@@ -180,16 +190,24 @@ internal fun TodayContent(
 }
 
 /**
- * A Due task. Its left region, check control and text, toggles today's Completion; the right region shows the Streak
- * badge, and opens the Task once the Task screen arrives.
+ * A Due task. Its left region, check control and text, toggles today's Completion; the right region, Streak badge and
+ * chevron, opens the Task.
  */
 @Composable
-private fun TodayChecklistItemRow(checklistItem: TodayChecklistItem, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+private fun TodayChecklistItemRow(
+    checklistItem: TodayChecklistItem,
+    onToggle: () -> Unit,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val haptics = LocalHapticFeedback.current
     val state = if (checklistItem.isCompletedToday) TodayCopy.completedState else TodayCopy.notCompletedState
+    val editLabel = TodayCopy.editAccessibilityLabel(checklistItem.title)
     Row(
         modifier = modifier
             .fillMaxWidth()
+            // Lets the right region fill the row's height, so all of it is a target.
+            .height(IntrinsicSize.Min)
             .clip(MaterialTheme.shapes.medium)
             .border(CardDefaults.outlinedCardBorder(), MaterialTheme.shapes.medium),
     ) {
@@ -223,15 +241,34 @@ private fun TodayChecklistItemRow(checklistItem: TodayChecklistItem, onToggle: (
                 }
             }
         }
-        StreakBadge(
-            streak = checklistItem.currentStreak,
-            // Muted at zero: the badge stays on every Due row, but nothing is running yet.
-            muted = checklistItem.currentStreak == 0,
+        Row(
             modifier = Modifier
-                .align(Alignment.CenterVertically)
-                .padding(end = DailyQuestTheme.spacing.md),
-        )
+                .fillMaxHeight()
+                .clickable(role = Role.Button, onClick = onSelect)
+                .semantics(mergeDescendants = true) { contentDescription = editLabel }
+                .padding(start = DailyQuestTheme.spacing.xs, end = DailyQuestTheme.spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(DailyQuestTheme.spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            StreakBadge(
+                streak = checklistItem.currentStreak,
+                // Muted at zero: the badge stays on every Due row, but nothing is running yet.
+                muted = checklistItem.currentStreak == 0,
+            )
+            Chevron()
+        }
     }
+}
+
+/** The trailing chevron of a row that opens its Task. */
+@Composable
+private fun Chevron(modifier: Modifier = Modifier) {
+    Icon(
+        painterResource(R.drawable.ic_chevron_right),
+        contentDescription = null,
+        modifier = modifier,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** The round check control: an Ink Slate outlined circle, a Ledger Green filled check circle when done. */
@@ -319,10 +356,15 @@ private fun OffScheduleHeader(count: Int, isExpanded: Boolean, onToggle: () -> U
 
 /**
  * A Task Not scheduled today: dashed outline, muted text, its weekdays, a muted Streak badge while one runs, and no
- * check control.
+ * check control. With nothing to mark, a tap anywhere on it opens the Task.
  */
 @Composable
-private fun OffScheduleChecklistItemRow(checklistItem: OffScheduleChecklistItem, modifier: Modifier = Modifier) {
+private fun OffScheduleChecklistItemRow(
+    checklistItem: OffScheduleChecklistItem,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val editLabel = TodayCopy.editAccessibilityLabel(checklistItem.title)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -331,8 +373,10 @@ private fun OffScheduleChecklistItemRow(checklistItem: OffScheduleChecklistItem,
                 color = MaterialTheme.colorScheme.outline.copy(alpha = DailyQuestTheme.opacities.hairlineDashed),
                 width = CardDefaults.outlinedCardBorder().width,
             )
-            .padding(vertical = DailyQuestTheme.spacing.sm, horizontal = DailyQuestTheme.spacing.md)
-            .semantics(mergeDescendants = true) {},
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(role = Role.Button, onClick = onSelect)
+            .semantics(mergeDescendants = true) { contentDescription = editLabel }
+            .padding(vertical = DailyQuestTheme.spacing.sm, horizontal = DailyQuestTheme.spacing.md),
         horizontalArrangement = Arrangement.spacedBy(DailyQuestTheme.spacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -351,6 +395,7 @@ private fun OffScheduleChecklistItemRow(checklistItem: OffScheduleChecklistItem,
         if (checklistItem.currentStreak > 0) {
             StreakBadge(streak = checklistItem.currentStreak, muted = true)
         }
+        Chevron()
     }
 }
 
@@ -514,7 +559,7 @@ private fun EmptyTodayPreview() {
 @Composable
 private fun TodayPreview(service: TodayService) {
     DailyQuestTheme {
-        TodayScreen(onAddChecklistItem = {}, viewModel = remember { TodayViewModel(service) })
+        TodayScreen(onAddChecklistItem = {}, onSelectChecklistItem = {}, viewModel = remember { TodayViewModel(service) })
     }
 }
 
