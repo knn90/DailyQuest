@@ -22,14 +22,14 @@ Preconditions: `scripts/dq launch --onboarding` (or `--no-build --onboarding`), 
 - **Welcome** (onb-welcome). The tree shows `StaticText | Small tasks, done daily`. Run `scripts/dq tap Continue`.
 - **Pick** (onb-pick). The tree shows `StaticText | Pick your first tasks`. Run `scripts/dq tap Read` and `scripts/dq tap Stretch`. Each picked starter gains an `Image | Selected` after its `StaticText`. Run `scripts/dq tap Continue`.
 - **Reminders** (onb-reminders). The tree shows `StaticText | A gentle nudge?`. Run `scripts/dq tap "Maybe later"`.
-- **Finish** (onb-finish). The system notification alert comes up over Today: `scripts/dq alert` → `alert: “DailyQuest” Would Like to Send You Notifications | Don’t Allow, Allow`. Run `scripts/dq alert-tap Allow`. Today lists `Stretch, at 6:00 PM, not completed` and `Read, at 9:00 PM, not completed`; `scripts/dq value "Today's progress"` → `Today's progress = 1 of 3 marked`.
-- **Persist** (onb-persist). Run `scripts/dq relaunch`. The app opens on Today, not Onboarding, with the same progress.
+- **Finish** (onb-finish). No notification alert: `scripts/dq alert` → `alert: none`. Today lists `Stretch, at 6:00 PM, not completed` and `Read, at 9:00 PM, not completed`; `scripts/dq value "Today's progress"` → `Today's progress = 1 of 3 marked`.
+- **Persist** (onb-persist). Run `scripts/dq relaunch`. The app opens on Today, not Onboarding, with the same progress, and `scripts/dq alert` → `alert: none`.
 - **Proof** (all). `scripts/dq record start` before the first tap. `scripts/dq shot welcome|picked|reminders|today`. `scripts/dq record stop`.
 
 ## Gotchas
 
 - `DebugSeed` still inserts the baseline `Meditate` in Debug builds, so Today after Onboarding has the picked tasks plus `Meditate`, and progress counts it.
 - The reminder times (`Stretch` 6:00 PM, `Read` 9:00 PM) are the starters' defaults (verified 2026-10-28).
-- The alert comes up even after `Maybe later`: `MainTabView` runs `syncRemindersOnLaunch`, which requests authorization on every launch (verified 2026-10-28).
+- After `Maybe later` DailyQuest never asks at launch; it asks only when `Remind me` is switched on (see [add-task.md](add-task.md)). Permission stays not determined (verified 2026-10-29).
 - `tree` reads Today underneath the notification alert, so a tree check alone passes with the alert up. Check `scripts/dq alert`.
 - `Allow reminders` was not driven; it may raise the same system alert.
