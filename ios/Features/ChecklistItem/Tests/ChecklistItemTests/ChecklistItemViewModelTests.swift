@@ -173,13 +173,13 @@ struct ChecklistItemViewModelTests {
     // MARK: - cue time
 
     @Test("cue time is off by default and can be set and cleared")
-    func cueTimeSetAndClear() {
+    func cueTimeSetAndClear() async {
         let sut = makeSUT(mode: .create)
 
-        #expect(!sut.hasCueTime)
+        #expect(!sut.isRemindMeOn)
         #expect(sut.draft.cueTime == nil)
 
-        sut.hasCueTime = true
+        await sut.setRemindMe(true)
 
         #expect(sut.draft.cueTime != nil)
 
@@ -187,15 +187,15 @@ struct ChecklistItemViewModelTests {
 
         #expect(sut.draft.cueTime == DateComponents(hour: 7, minute: 15))
 
-        sut.hasCueTime = false
+        await sut.setRemindMe(false)
 
         #expect(sut.draft.cueTime == nil)
     }
 
     @Test("cueDate bridges draft cue components to and from a Date for the picker")
-    func cueDateBridgesComponents() {
+    func cueDateBridgesComponents() async {
         let sut = makeSUT(mode: .create)
-        sut.hasCueTime = true
+        await sut.setRemindMe(true)
         sut.cueTime = DateComponents(hour: 6, minute: 45)
 
         #expect(calendar.component(.hour, from: sut.cueDate) == 6)
@@ -208,6 +208,183 @@ struct ChecklistItemViewModelTests {
         sut.cueDate = calendar.date(from: components)!
 
         #expect(sut.draft.cueTime == DateComponents(hour: 21, minute: 5))
+    }
+
+    // MARK: - Remind me: notification permission
+
+    @Test("switching Remind me on while permission is not determined asks once and stays on when granted")
+    func remindMeNotDeterminedGranted() async {
+        let permission = FakeNotificationPermission(.notDetermined, grants: true)
+        let sut = makeSUT(mode: .create, permission: permission)
+        await sut.load()
+
+        await sut.setRemindMe(true)
+
+        #expect(permission.requestCount == 1)
+        #expect(sut.isRemindMeOn)
+        #expect(sut.draft.cueTime == DateComponents(hour: 9, minute: 0))
+        #expect(!sut.isNotificationsOffAlertPresented)
+    }
+
+    @Test("refusing the system prompt flips Remind me off with no alert")
+    func remindMeNotDeterminedRefused() async {
+        let permission = FakeNotificationPermission(.notDetermined, grants: false)
+        let sut = makeSUT(mode: .create, permission: permission)
+        await sut.load()
+
+        await sut.setRemindMe(true)
+
+        #expect(permission.requestCount == 1)
+        #expect(!sut.isRemindMeOn)
+        #expect(sut.draft.cueTime == nil)
+        #expect(!sut.isNotificationsOffAlertPresented)
+    }
+
+    @Test("switching Remind me on while permission is denied shows the alert without asking")
+    func remindMeDeniedShowsAlert() async {
+        let permission = FakeNotificationPermission(.denied)
+        let sut = makeSUT(mode: .create, permission: permission)
+        await sut.load()
+
+        await sut.setRemindMe(true)
+
+        #expect(permission.requestCount == 0)
+        #expect(sut.isNotificationsOffAlertPresented)
+        #expect(!sut.isRemindMeOn)
+    }
+
+    @Test("Not Now closes the alert, leaves Remind me off and the task still saves")
+    func notNowLeavesRemindMeOff() async {
+        let editor = SpyChecklistItemEditorService()
+        let sut = makeSUT(mode: .create, editor: editor, permission: FakeNotificationPermission(.denied))
+        await sut.load()
+        sut.title = "Read"
+        await sut.setRemindMe(true)
+
+        sut.dismissNotificationsOffAlert()
+        let ok = await sut.save()
+
+        #expect(!sut.isNotificationsOffAlertPresented)
+        #expect(!sut.isRemindMeOn)
+        #expect(ok)
+        #expect(editor.created.first?.cueTime == nil)
+    }
+
+    @Test("coming back from Open Settings with notifications allowed turns Remind me on")
+    func backFromSettingsAllowedTurnsOn() async {
+        let permission = FakeNotificationPermission(.denied)
+        let sut = makeSUT(mode: .create, permission: permission)
+        await sut.load()
+        await sut.setRemindMe(true)
+        sut.openNotificationSettings()
+
+        permission.change(to: .allowed)
+        await sut.appDidBecomeActive()
+
+        #expect(!sut.isNotificationsOffAlertPresented)
+        #expect(sut.isRemindMeOn)
+        #expect(sut.draft.cueTime == DateComponents(hour: 9, minute: 0))
+    }
+
+    @Test("coming back from Open Settings with notifications still off leaves Remind me off")
+    func backFromSettingsDeniedStaysOff() async {
+        let sut = makeSUT(mode: .create, permission: FakeNotificationPermission(.denied))
+        await sut.load()
+        await sut.setRemindMe(true)
+        sut.openNotificationSettings()
+
+        await sut.appDidBecomeActive()
+
+        #expect(!sut.isRemindMeOn)
+        #expect(sut.draft.cueTime == nil)
+    }
+
+    @Test("becoming active without a visit to Settings doesn't switch Remind me on")
+    func becomingActiveWithoutSettingsLeavesRemindMeOff() async {
+        let permission = FakeNotificationPermission(.denied)
+        let sut = makeSUT(mode: .create, permission: permission)
+        await sut.load()
+        await sut.setRemindMe(true)
+        sut.dismissNotificationsOffAlert()
+
+        permission.change(to: .allowed)
+        await sut.appDidBecomeActive()
+
+        #expect(!sut.isRemindMeOn)
+        #expect(sut.draft.cueTime == nil)
+    }
+
+    @Test(
+        "without notification permission a task with a Cue time shows Remind me off and saves its Cue time",
+        arguments: [NotificationPermission.notDetermined, .denied]
+    )
+    func permissionMissingPresentsOffKeepsCueTime(permission: NotificationPermission) async {
+        let checklistItem = makeChecklistItem(schedule: .daily, cueTime: DateComponents(hour: 7, minute: 30))
+        let editor = SpyChecklistItemEditorService()
+        let sut = makeSUT(
+            mode: .edit(checklistItem.id),
+            detail: makeDetailService(returning: checklistItem),
+            editor: editor,
+            permission: FakeNotificationPermission(permission)
+        )
+
+        await sut.load()
+        let ok = await sut.save()
+
+        #expect(!sut.isRemindMeOn)
+        #expect(ok)
+        #expect(editor.updated.first?.cueTime == DateComponents(hour: 7, minute: 30))
+    }
+
+    @Test("switching Remind me on once granted brings back the stored Cue time")
+    func grantingRestoresStoredCueTime() async {
+        let checklistItem = makeChecklistItem(schedule: .daily, cueTime: DateComponents(hour: 7, minute: 30))
+        let sut = makeSUT(
+            mode: .edit(checklistItem.id),
+            detail: makeDetailService(returning: checklistItem),
+            permission: FakeNotificationPermission(.notDetermined, grants: true)
+        )
+        await sut.load()
+
+        await sut.setRemindMe(true)
+
+        #expect(sut.isRemindMeOn)
+        #expect(sut.cueTime == DateComponents(hour: 7, minute: 30))
+    }
+
+    @Test("with notifications allowed a task with a Cue time shows Remind me on without asking")
+    func allowedPresentsCueTime() async {
+        let checklistItem = makeChecklistItem(schedule: .daily, cueTime: DateComponents(hour: 7, minute: 30))
+        let permission = FakeNotificationPermission(.allowed)
+        let sut = makeSUT(
+            mode: .edit(checklistItem.id),
+            detail: makeDetailService(returning: checklistItem),
+            permission: permission
+        )
+
+        await sut.load()
+
+        #expect(sut.isRemindMeOn)
+        #expect(permission.requestCount == 0)
+    }
+
+    @Test("with notifications allowed switching Remind me off and saving clears the Cue time")
+    func allowedSwitchOffClearsCueTime() async {
+        let checklistItem = makeChecklistItem(schedule: .daily, cueTime: DateComponents(hour: 7, minute: 30))
+        let editor = SpyChecklistItemEditorService()
+        let sut = makeSUT(
+            mode: .edit(checklistItem.id),
+            detail: makeDetailService(returning: checklistItem),
+            editor: editor,
+            permission: FakeNotificationPermission(.allowed)
+        )
+        await sut.load()
+
+        await sut.setRemindMe(false)
+        await sut.save()
+
+        #expect(!sut.isRemindMeOn)
+        #expect(editor.updated.first?.cueTime == nil)
     }
 
     // MARK: - save (create)
@@ -549,6 +726,7 @@ struct ChecklistItemViewModelTests {
         mode: ChecklistItemViewModel.Mode,
         detail: SpyChecklistItemDetailService = SpyChecklistItemDetailService(),
         editor: SpyChecklistItemEditorService = SpyChecklistItemEditorService(),
+        permission: FakeNotificationPermission = FakeNotificationPermission(.allowed),
         today: Date = Date(timeIntervalSince1970: 1_704_067_200),
         calendar cal: Calendar? = nil
     ) -> ChecklistItemViewModel {
@@ -556,6 +734,7 @@ struct ChecklistItemViewModelTests {
             mode: mode,
             detailService: detail,
             editorService: editor,
+            notificationPermission: permission,
             calendar: cal ?? calendar,
             now: { today.addingTimeInterval(43_200) } // noon
         )
@@ -575,9 +754,10 @@ struct ChecklistItemViewModelTests {
         title: String = "Read",
         details: String? = nil,
         schedule: Schedule,
+        cueTime: DateComponents? = nil,
         createdAt: Date = Date(timeIntervalSince1970: 0)
     ) -> ChecklistItem {
-        ChecklistItem(id: UUID(), title: title, details: details, schedule: schedule, createdAt: createdAt)
+        ChecklistItem(id: UUID(), title: title, details: details, schedule: schedule, cueTime: cueTime, createdAt: createdAt)
     }
 
     private func completion(_ checklistItem: ChecklistItem, _ date: Date) -> ChecklistItemCompletion {
@@ -655,5 +835,38 @@ private final class SpyChecklistItemEditorService: ChecklistItemEditorService {
     func delete(id: UUID) async throws {
         deletedIds.append(id)
         if let deleteError { throw deleteError }
+    }
+}
+
+/// Answers the permission read with `permission`; a request moves it to allowed or denied per `grants`,
+/// as the system prompt would.
+private final class FakeNotificationPermission: ChecklistItemNotificationPermission, @unchecked Sendable {
+    private let lock = NSLock()
+    private var permission: NotificationPermission
+    private let grants: Bool
+    private var requests = 0
+
+    init(_ permission: NotificationPermission, grants: Bool = false) {
+        self.permission = permission
+        self.grants = grants
+    }
+
+    var requestCount: Int { lock.withLock { requests } }
+
+    /// Stands in for the user changing notifications in the Settings app.
+    func change(to permission: NotificationPermission) {
+        lock.withLock { self.permission = permission }
+    }
+
+    func notificationPermission() async -> NotificationPermission {
+        lock.withLock { permission }
+    }
+
+    func requestAuthorization() async -> Bool {
+        lock.withLock {
+            requests += 1
+            permission = grants ? .allowed : .denied
+            return grants
+        }
     }
 }

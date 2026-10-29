@@ -33,4 +33,8 @@ public struct ReminderScheduler: Sendable {
     public func requestAuthorization() async -> Bool {
         (try? await service.requestAuthorization()) ?? false
     }
+
+    public func notificationPermission() async -> NotificationPermission {
+        await service.notificationPermission()
+    }
 }

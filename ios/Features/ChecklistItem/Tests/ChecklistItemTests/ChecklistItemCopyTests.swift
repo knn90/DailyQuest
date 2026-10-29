@@ -52,6 +52,14 @@ struct ChecklistItemCopyTests {
         #expect(ChecklistItemCopy.reminderTimeLabel == "Time")
     }
 
+    @Test("notifications off alert")
+    func notificationsOffAlert() {
+        #expect(ChecklistItemCopy.notificationsOffTitle == "Notifications are off")
+        #expect(ChecklistItemCopy.notificationsOffMessage == "Turn on notifications in Settings to get Reminders.")
+        #expect(ChecklistItemCopy.openSettingsButton == "Open Settings")
+        #expect(ChecklistItemCopy.notNowButton == "Not Now")
+    }
+
     @Test("validation messages")
     func validationMessages() {
         #expect(ChecklistItemCopy.emptyTitleMessage == "Give the task a title.")

@@ -17,6 +17,7 @@ public final class ChecklistItemViewModel {
     public private(set) var draft: ChecklistItemDraft
     public private(set) var isLoading = false
     public private(set) var isSaving = false
+    public private(set) var isNotificationsOffAlertPresented = false
 
     // Progress — populated in edit mode only; left at defaults in create mode.
     public private(set) var currentStreak = 0
@@ -28,6 +29,7 @@ public final class ChecklistItemViewModel {
     private let mode: Mode
     private let detailService: ChecklistItemDetailService
     private let editorService: ChecklistItemEditorService
+    private let permission: ChecklistItemNotificationPermission
     private let calendar: Calendar
     private let now: @Sendable () -> Date
     private let streakCalculator: StreakCalculator
@@ -36,11 +38,17 @@ public final class ChecklistItemViewModel {
     /// The weekday selection stashed when `Every day` is switched on, so switching it back off
     /// restores it instead of starting from nothing. Session-only — never persisted.
     private var rememberedWeekdays: Set<Weekday> = []
+    private var currentPermission: NotificationPermission = .notDetermined
+    /// Set while the system prompt is up, so `Remind me` shows on as it asks.
+    private var isRequestingPermission = false
+    /// Set when the alert sent the user to Settings, so coming back allowed finishes switching `Remind me` on.
+    private var isAwaitingSettings = false
 
     public init(
         mode: Mode,
         detailService: ChecklistItemDetailService,
         editorService: ChecklistItemEditorService,
+        notificationPermission: ChecklistItemNotificationPermission,
         calendar: Calendar = .current,
         now: @escaping @Sendable () -> Date = Date.init,
         streakCalculator: StreakCalculator = StreakCalculator()
@@ -48,6 +56,7 @@ public final class ChecklistItemViewModel {
         self.mode = mode
         self.detailService = detailService
         self.editorService = editorService
+        self.permission = notificationPermission
         self.calendar = calendar
         self.now = now
         self.streakCalculator = streakCalculator
@@ -110,9 +119,34 @@ public final class ChecklistItemViewModel {
         draft.schedule = .weekdays(days)
     }
 
-    public var hasCueTime: Bool {
-        get { draft.cueTime != nil }
-        set { draft.cueTime = newValue ? (draft.cueTime ?? Self.defaultCueTime) : nil }
+    /// Whether `Remind me` shows on. Without notification permission it shows off while the draft
+    /// keeps its stored Cue time, so switching it on once allowed brings that time back.
+    public var isRemindMeOn: Bool {
+        isRequestingPermission || (draft.cueTime != nil && currentPermission == .allowed)
+    }
+
+    /// Switching `Remind me` on asks for notification permission only when it is missing: the system
+    /// prompt when not determined, the "Notifications are off" alert when denied.
+    public func setRemindMe(_ isOn: Bool) async {
+        guard isOn else {
+            draft.cueTime = nil
+            return
+        }
+        currentPermission = await permission.notificationPermission()
+        switch currentPermission {
+        case .allowed:
+            break
+        case .notDetermined:
+            isRequestingPermission = true
+            let granted = await permission.requestAuthorization()
+            isRequestingPermission = false
+            currentPermission = granted ? .allowed : .denied
+            guard granted else { return }
+        case .denied:
+            isNotificationsOffAlertPresented = true
+            return
+        }
+        switchCueTimeOn()
     }
 
     public var cueTime: DateComponents {
@@ -138,12 +172,34 @@ public final class ChecklistItemViewModel {
         }
     }
 
+    public func dismissNotificationsOffAlert() {
+        isNotificationsOffAlertPresented = false
+    }
+
+    /// The user left for DailyQuest's notification settings from the alert; see `appDidBecomeActive`.
+    public func openNotificationSettings() {
+        isNotificationsOffAlertPresented = false
+        isAwaitingSettings = true
+    }
+
+    /// Re-reads the permission when the app comes back to the foreground, so `Remind me` follows a
+    /// change made in the Settings app.
+    public func appDidBecomeActive() async {
+        currentPermission = await permission.notificationPermission()
+        guard isAwaitingSettings else { return }
+        isAwaitingSettings = false
+        if currentPermission == .allowed {
+            switchCueTimeOn()
+        }
+    }
+
     // MARK: - Load
 
     /// One load for both the edit draft and the progress state. Reads are non-throwing via the
     /// detail service; writes (save/archive/delete) go through the editor service. Create mode has
     /// nothing to load.
     public func load() async {
+        currentPermission = await permission.notificationPermission()
         guard case .edit(let id) = mode else { return }
         guard !isLoading else { return }
         isLoading = true
@@ -248,6 +304,11 @@ public final class ChecklistItemViewModel {
     private var selectedWeekdays: Set<Weekday> {
         if case .weekdays(let days) = draft.schedule { return days }
         return []
+    }
+
+    /// Turns `Remind me` on, bringing back the stored Cue time or the default one.
+    private func switchCueTimeOn() {
+        draft.cueTime = draft.cueTime ?? Self.defaultCueTime
     }
 
     private func heatmapStart(today: Date) -> Date {

@@ -25,7 +25,7 @@ Preconditions: baseline.
 - **Persist** (add-persist). Run `scripts/dq relaunch`. `scripts/dq value "Drink water"` → `Drink water, not completed`.
 - **Cancel** (add-cancel). Open the sheet again, `scripts/dq type Title "Discard me"`, `scripts/dq tap Cancel`. Today has no `Discard me` row and progress is unchanged.
 - **Schedule** (add-schedule). In the sheet, `scripts/dq tap "Every day" Switch`. `scripts/dq value "Every day"` → `Every day = 0`.
-- **Reminder** (add-reminder). In the sheet, `scripts/dq tap "Remind me" Switch`. `scripts/dq value "Remind me"` → `Remind me = 1` and the tree shows `Button | Time Picker | 9:00 AM`.
+- **Reminder** (add-reminder). In the sheet, `scripts/dq tap "Remind me" Switch`. Permission is not determined after `dq launch`, so `scripts/dq alert` → `alert: “DailyQuest” Would Like to Send You Notifications | Don’t Allow, Allow`; run `scripts/dq alert-tap Allow`. `scripts/dq value "Remind me"` → `Remind me = 1` and the tree shows `Button | Time Picker | 9:00 AM`.
 - **Proof** (all). `scripts/dq record start` before opening the sheet. `scripts/dq shot sheet-empty|after-save|after-relaunch`. `scripts/dq record stop`.
 
 ## Gotchas

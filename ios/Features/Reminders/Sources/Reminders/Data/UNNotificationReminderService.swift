@@ -16,6 +16,20 @@ public struct UNNotificationReminderService: ReminderService {
         try await scheduler.requestAuthorization(options: [.alert, .sound, .badge])
     }
 
+    public func notificationPermission() async -> NotificationPermission {
+        switch await scheduler.authorizationStatus() {
+        case .notDetermined:
+            .notDetermined
+        // Provisional and ephemeral authorization still deliver Reminders.
+        case .authorized, .provisional, .ephemeral:
+            .allowed
+        case .denied:
+            .denied
+        @unknown default:
+            .denied
+        }
+    }
+
     public func schedule(_ request: ReminderRequest) async throws {
         // Idempotent: drop this task's existing reminders before re-adding so repeated
         // create/update calls never leave duplicates.

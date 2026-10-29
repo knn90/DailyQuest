@@ -201,6 +201,27 @@ struct UNNotificationReminderServiceTests {
         #expect(spy.requestedOptions == [.alert, .sound, .badge])
     }
 
+    // MARK: - notificationPermission
+
+    @Test(
+        "notificationPermission maps the system authorization status",
+        arguments: [
+            (UNAuthorizationStatus.notDetermined, NotificationPermission.notDetermined),
+            (.authorized, .allowed),
+            (.provisional, .allowed),
+            (.ephemeral, .allowed),
+            (.denied, .denied),
+        ]
+    )
+    func notificationPermissionMapsStatus(status: UNAuthorizationStatus, expected: NotificationPermission) async {
+        let spy = SpyNotificationScheduler(authorizationStatus: status)
+        let sut = makeSUT(scheduler: spy)
+
+        let permission = await sut.notificationPermission()
+
+        #expect(permission == expected)
+    }
+
     // MARK: - Helpers
 
     private func makeSUT(scheduler: SpyNotificationScheduler) -> UNNotificationReminderService {
@@ -217,10 +238,12 @@ private final class SpyNotificationScheduler: NotificationScheduling, @unchecked
     private var removedIdentifiers: [String] = []
     private var options: UNAuthorizationOptions?
     private let authorizationGranted: Bool
+    private let status: UNAuthorizationStatus
 
-    init(pending: [String] = [], authorizationGranted: Bool = true) {
+    init(pending: [String] = [], authorizationGranted: Bool = true, authorizationStatus: UNAuthorizationStatus = .authorized) {
         self.pending = pending
         self.authorizationGranted = authorizationGranted
+        self.status = authorizationStatus
     }
 
     var added: [UNNotificationRequest] { lock.withLock { addedRequests } }
@@ -232,6 +255,10 @@ private final class SpyNotificationScheduler: NotificationScheduling, @unchecked
             self.options = options
             return authorizationGranted
         }
+    }
+
+    func authorizationStatus() async -> UNAuthorizationStatus {
+        status
     }
 
     func add(_ request: UNNotificationRequest) async throws {

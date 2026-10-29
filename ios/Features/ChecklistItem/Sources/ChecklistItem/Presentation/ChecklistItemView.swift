@@ -1,9 +1,12 @@
 import Core
 import SwiftUI
+import UIKit
 
 @MainActor
 public struct ChecklistItemView: View {
     @Environment(\.theme) private var theme
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
     // Owned here: the sheet's content closure re-creates the VM on every presenter re-render,
     // so `@State` (not `@Bindable`) keeps the first instance and its in-progress edits.
     @State private var viewModel: ChecklistItemViewModel
@@ -51,6 +54,18 @@ public struct ChecklistItemView: View {
             } message: {
                 Text(DeleteChecklistItemConfirmation.message)
             }
+            .alert(
+                ChecklistItemCopy.notificationsOffTitle,
+                isPresented: Binding(
+                    get: { viewModel.isNotificationsOffAlertPresented },
+                    set: { if !$0 { viewModel.dismissNotificationsOffAlert() } }
+                )
+            ) {
+                Button(ChecklistItemCopy.openSettingsButton, action: openNotificationSettings)
+                Button(ChecklistItemCopy.notNowButton, role: .cancel) { viewModel.dismissNotificationsOffAlert() }
+            } message: {
+                Text(ChecklistItemCopy.notificationsOffMessage)
+            }
             .navigationTitle(viewModel.isEditing ? ChecklistItemCopy.editTitle : ChecklistItemCopy.newTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -63,6 +78,17 @@ public struct ChecklistItemView: View {
                 }
             }
             .task { await viewModel.load() }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                Task { await viewModel.appDidBecomeActive() }
+            }
+        }
+    }
+
+    private func openNotificationSettings() {
+        viewModel.openNotificationSettings()
+        if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+            openURL(url)
         }
     }
 
@@ -161,8 +187,14 @@ private struct CueSection: View {
 
     var body: some View {
         Section(ChecklistItemCopy.reminderHeader) {
-            Toggle(ChecklistItemCopy.remindMeToggle, isOn: $viewModel.hasCueTime)
-            if viewModel.hasCueTime {
+            Toggle(
+                ChecklistItemCopy.remindMeToggle,
+                isOn: Binding(
+                    get: { viewModel.isRemindMeOn },
+                    set: { isOn in Task { await viewModel.setRemindMe(isOn) } }
+                )
+            )
+            if viewModel.isRemindMeOn {
                 DatePicker(
                     ChecklistItemCopy.reminderTimeLabel,
                     selection: $viewModel.cueDate,
@@ -260,7 +292,8 @@ import Foundation
         viewModel: ChecklistItemViewModel(
             mode: .create,
             detailService: PreviewChecklistItemDetailService(),
-            editorService: PreviewChecklistItemEditorService()
+            editorService: PreviewChecklistItemEditorService(),
+            notificationPermission: PreviewNotificationPermission(permission: .allowed)
         ),
         onClose: {}
     )
@@ -271,10 +304,30 @@ import Foundation
         viewModel: ChecklistItemViewModel(
             mode: .edit(PreviewChecklistItemDetailService.checklistItemId),
             detailService: PreviewChecklistItemDetailService(),
-            editorService: PreviewChecklistItemEditorService()
+            editorService: PreviewChecklistItemEditorService(),
+            notificationPermission: PreviewNotificationPermission(permission: .allowed)
         ),
         onClose: {}
     )
+}
+
+#Preview("Notifications off") {
+    let viewModel = ChecklistItemViewModel(
+        mode: .edit(PreviewChecklistItemDetailService.checklistItemId),
+        detailService: PreviewChecklistItemDetailService(),
+        editorService: PreviewChecklistItemEditorService(),
+        notificationPermission: PreviewNotificationPermission(permission: .denied)
+    )
+    ChecklistItemView(viewModel: viewModel, onClose: {})
+        // Switches `Remind me` on as the user would, which brings up the alert.
+        .task { await viewModel.setRemindMe(true) }
+}
+
+private struct PreviewNotificationPermission: ChecklistItemNotificationPermission {
+    let permission: NotificationPermission
+
+    func notificationPermission() async -> NotificationPermission { permission }
+    func requestAuthorization() async -> Bool { false }
 }
 
 private struct PreviewChecklistItemDetailService: ChecklistItemDetailService {
