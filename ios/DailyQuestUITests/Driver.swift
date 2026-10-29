@@ -96,8 +96,15 @@ final class Driver: XCTestCase {
         let element = app.descendants(matching: elementType).matching(NSPredicate(format: "label == %@", label)).firstMatch
         guard element.waitForExistence(timeout: 5) else { return "error: could not find \(type) \"\(label)\"" }
         guard Self.waitUntilHittable(element, timeout: 5) else { return "error: \(type) \"\(label)\" exists but is not hittable" }
-        element.tap()
+        try target(of: element, type: elementType).tap()
         return "tapped: \(label)"
+    }
+
+    private func target(of element: XCUIElement, type: XCUIElement.ElementType) throws -> XCUIElement {
+        guard type == .switch else { return element }
+        let control = element.switches.firstMatch
+        guard control.exists else { throw DriverError(message: "Switch \"\(element.label)\" has no switch control inside it") }
+        return control
     }
 
     private func type(_ text: String, into label: String) -> String {
