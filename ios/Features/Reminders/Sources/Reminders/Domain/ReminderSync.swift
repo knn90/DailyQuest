@@ -4,7 +4,8 @@ import Foundation
 /// Reschedules Reminders for every Active task: at launch, and whenever notification permission
 /// turns allowed (system prompt, back from `Open Settings`, or the Settings app directly), so
 /// Cue times kept while permission was missing fire without waiting for the next launch.
-/// Only reads permission; asking is left to the user's own action.
+/// Never asks on its own: `syncOnLaunch()` and `syncOnBecomingActive()` only read permission, and
+/// `requestAuthorization()` is only for a user action that needs notifications.
 public actor ReminderSync {
     private let scheduler: ReminderScheduler
     private let activeChecklistItems: @Sendable () async -> [ChecklistItem]
@@ -31,7 +32,9 @@ public actor ReminderSync {
     }
 
     /// Shows the system prompt. Returns whether permission was granted. Call only from a user
-    /// action that needs notifications, e.g. switching `Remind me` on.
+    /// action that needs notifications, e.g. switching `Remind me` on. Once permission turns
+    /// allowed, reschedules Reminders for every Active task; becoming active as the prompt closes
+    /// doesn't cause a second reschedule.
     public func requestAuthorization() async -> Bool {
         let granted = await scheduler.requestAuthorization()
         await rescheduleAllIfPermissionTurnedAllowed()
