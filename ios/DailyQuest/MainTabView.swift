@@ -4,12 +4,17 @@ import Today
 
 struct MainTabView: View {
     let viewFactory: ViewFactory
+    @Environment(\.scenePhase) private var scenePhase
 
     // Single screen for now — rendered directly so no tab bar shows.
     // Re-wrap in a TabView (with tabItem labels) once a second tab exists.
     var body: some View {
         TodayTab(viewFactory: viewFactory)
             .task { await viewFactory.syncRemindersOnLaunch() }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active else { return }
+                Task { await viewFactory.syncRemindersOnBecomingActive() }
+            }
     }
 }
 
