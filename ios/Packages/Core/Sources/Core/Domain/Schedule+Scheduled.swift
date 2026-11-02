@@ -10,6 +10,8 @@ public extension Schedule {
         case .weekdays(let days):
             let weekday = calendar.component(.weekday, from: day)
             return days.contains { $0.rawValue == weekday }
+        case .interval(let interval):
+            return interval.occurs(on: day, calendar: calendar)
         }
     }
 }

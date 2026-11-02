@@ -16,14 +16,7 @@ public actor SwiftDataChecklistItemStore {
         let local = try requireLocalChecklistItem(id: checklistItem.id)
         local.title = checklistItem.title
         local.details = checklistItem.details
-        switch checklistItem.schedule {
-        case .daily:
-            local.scheduleKindRaw = "daily"
-            local.scheduleWeekdays = []
-        case .weekdays(let days):
-            local.scheduleKindRaw = "weekdays"
-            local.scheduleWeekdays = days.map(\.rawValue).sorted()
-        }
+        local.apply(checklistItem.schedule)
         local.cueHour = checklistItem.cueTime?.hour
         local.cueMinute = checklistItem.cueTime?.minute
         local.createdAt = checklistItem.createdAt
@@ -102,17 +95,10 @@ public actor SwiftDataChecklistItemStore {
     }
 
     private func localChecklistItems(activeOn date: Date, calendar: Calendar) throws -> [LocalChecklistItem] {
-        let weekday = calendar.component(.weekday, from: date)
         // SwiftData predicates over `[Int].contains` on stored arrays are flaky,
         // so we fetch unarchived tasks and apply the schedule filter in Swift.
-        return try activeLocalChecklistItems()
-            .filter { local in
-                switch local.scheduleKindRaw {
-                case "daily": return true
-                case "weekdays": return local.scheduleWeekdays.contains(weekday)
-                default: return false
-                }
-            }
+        try activeLocalChecklistItems()
+            .filter { $0.toDomain().schedule.isScheduled(on: date, calendar: calendar) }
     }
 
     public func insertCompletion(_ completion: ChecklistItemCompletion) throws {

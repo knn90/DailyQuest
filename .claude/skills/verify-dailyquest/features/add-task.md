@@ -9,6 +9,7 @@ From Today, the `Add task` button opens the `New Task` sheet. A task needs a tit
 - `add-cancel` Cancel closes the sheet and adds nothing
 - `add-persist` the new task survives relaunch
 - `add-schedule` the `Every day` switch, on by default
+- `add-repeat` with `Every day` off, Week/Month/Year and a stepper set the repeat; every 1 week shows weekday circles, anything longer shows `Starts`
 - `add-reminder` the `Remind me` switch, off by default; on shows `Time` at `9:00 AM`
 
 ## How to get to it (user POV)
@@ -25,6 +26,7 @@ Preconditions: baseline.
 - **Persist** (add-persist). Run `scripts/dq relaunch`. `scripts/dq value "Drink water"` → `Drink water, not completed`.
 - **Cancel** (add-cancel). Open the sheet again, `scripts/dq type Title "Discard me"`, `scripts/dq tap Cancel`. Today has no `Discard me` row and progress is unchanged.
 - **Schedule** (add-schedule). In the sheet, `scripts/dq tap "Every day" Switch`. `scripts/dq value "Every day"` → `Every day = 0`.
+- **Repeat** (add-repeat). With `Every day` off, `scripts/dq tap "Every week, Increment"` twice → the tree shows `Stepper | Every 3 weeks | 3` and `Button | Date Picker | <today>`. `scripts/dq tap Month` keeps the count. To move the start day: `scripts/dq tap "Date Picker"`, tap a day by its full label (`Monday, November 9`), then `scripts/dq tap "dismiss popup"`. A future start puts the task under `Not scheduled today, 1 task`, whose row reads `Edit <title>, Every 6 months`.
 - **Reminder** (add-reminder). In the sheet, `scripts/dq tap "Remind me" Switch`. Permission is not determined after `dq launch`, so `scripts/dq alert` → `alert: “DailyQuest” Would Like to Send You Notifications | Don’t Allow, Allow`; run `scripts/dq alert-tap Allow`. `scripts/dq value "Remind me"` → `Remind me = 1` and the tree shows `Button | Time Picker | 9:00 AM`.
 - **Proof** (all). `scripts/dq record start` before opening the sheet. `scripts/dq shot sheet-empty|after-save|after-relaunch`. `scripts/dq record stop`.
 

@@ -26,6 +26,90 @@ struct ChecklistItemViewModelTests {
         #expect(error?.message == "Give the task a title.")
     }
 
+    // MARK: - repeat
+
+    @Test("every 1 week picks weekdays")
+    func everyWeekPicksWeekdays() {
+        let sut = makeSUT(mode: .create)
+
+        sut.isDaily = false
+
+        #expect(sut.isPickingWeekdays)
+        #expect(sut.repeatSummary == "Every week")
+    }
+
+    @Test("every 3 weeks becomes an interval starting today")
+    func everyThreeWeeksStartsToday() {
+        let sut = makeSUT(mode: .create)
+        sut.isDaily = false
+
+        sut.repeatCount = 3
+
+        let expected = ScheduleInterval(count: 3, unit: .week, startDay: DateComponents(year: 2024, month: 1, day: 1))
+        #expect(sut.draft.schedule == .interval(expected))
+        #expect(!sut.isPickingWeekdays)
+        #expect(sut.repeatSummary == "Every 3 weeks")
+    }
+
+    @Test("every 1 month is an interval, not weekdays")
+    func everyMonthIsInterval() {
+        let sut = makeSUT(mode: .create)
+        sut.isDaily = false
+
+        sut.repeatUnit = .month
+
+        #expect(!sut.isPickingWeekdays)
+        #expect(sut.repeatSummary == "Every month")
+    }
+
+    @Test("picking a start day moves the interval")
+    func startDateMovesInterval() {
+        let sut = makeSUT(mode: .create)
+        sut.isDaily = false
+        sut.repeatUnit = .year
+
+        sut.startDate = Date(timeIntervalSince1970: 1_704_067_200 + 86_400 * 14)
+
+        let expected = ScheduleInterval(count: 1, unit: .year, startDay: DateComponents(year: 2024, month: 1, day: 15))
+        #expect(sut.draft.schedule == .interval(expected))
+    }
+
+    @Test("going back to every week restores the picked weekdays")
+    func backToEveryWeekRestoresWeekdays() {
+        let sut = makeSUT(mode: .create)
+        sut.isDaily = false
+        sut.toggle(.monday)
+
+        sut.repeatCount = 2
+        sut.repeatCount = 1
+
+        #expect(sut.draft.schedule == .weekdays([.monday]))
+    }
+
+    @Test("Every day off restores an interval")
+    func everyDayOffRestoresInterval() {
+        let sut = makeSUT(mode: .create)
+        sut.isDaily = false
+        sut.repeatUnit = .month
+        let interval = sut.draft.schedule
+
+        sut.isDaily = true
+        sut.isDaily = false
+
+        #expect(sut.draft.schedule == interval)
+    }
+
+    @Test("a future start day reads as not scheduled today")
+    func futureStartNotScheduledToday() {
+        let sut = makeSUT(mode: .create)
+        sut.isDaily = false
+        sut.repeatUnit = .month
+
+        sut.startDate = Date(timeIntervalSince1970: 1_704_067_200 + 86_400 * 3)
+
+        #expect(sut.isNotScheduledToday)
+    }
+
     @Test("a non-empty title makes the draft valid")
     func titleMakesValid() {
         let sut = makeSUT(mode: .create)

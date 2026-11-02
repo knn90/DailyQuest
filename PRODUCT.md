@@ -34,7 +34,7 @@ The wording and concepts stay general on purpose, so the same packages can be em
 - **Local notifications** fire at each task's cue time and are often the entry point into the app.
 - Onboarding is a three-step first run: a framing screen → pick 1–3 starter tasks from a fixed catalog → notification permission (skippable; no such step on Android 12 and earlier, where none is needed).
 - Notification permission is asked for only when the user does something that needs it (switching a task's reminder on), never at launch and never unprompted. Without it, the editor shows the reminder off but keeps the task's cue time.
-- Tasks have a schedule (daily, or specific weekdays), so on any given day some tasks are due and others are deliberately not. Both states are visible on Today.
+- Tasks have a schedule (daily, specific weekdays, or every N weeks, months or years from a start day), so on any given day some tasks are due and others are deliberately not. Both states are visible on Today.
 
 ## Capabilities and Constraints
 

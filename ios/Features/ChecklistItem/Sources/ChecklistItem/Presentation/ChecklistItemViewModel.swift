@@ -35,9 +35,11 @@ public final class ChecklistItemViewModel {
     private let streakCalculator: StreakCalculator
     /// The task loaded in edit mode — preserves id/createdAt/archivedAt across a save.
     private var loadedChecklistItem: ChecklistItem?
-    /// The weekday selection stashed when `Every day` is switched on, so switching it back off
-    /// restores it instead of starting from nothing. Session-only — never persisted.
+    /// The selections stashed when `Every day` or the repeat is changed, so changing it back
+    /// restores them instead of starting from nothing. Session-only — never persisted.
     private var rememberedWeekdays: Set<Weekday> = []
+    private var rememberedRepeat: Schedule?
+    private var startDay: DateComponents
     private var currentPermission: NotificationPermission = .notDetermined
     /// Set while the system prompt is up, so `Remind me` shows on as it asks.
     private var isRequestingPermission = false
@@ -61,6 +63,7 @@ public final class ChecklistItemViewModel {
         self.now = now
         self.streakCalculator = streakCalculator
         self.draft = ChecklistItemDraft()
+        self.startDay = calendar.dateComponents([.year, .month, .day], from: now())
     }
 
     // MARK: - Derived state
@@ -90,11 +93,37 @@ public final class ChecklistItemViewModel {
         get { draft.schedule == .daily }
         set {
             if newValue {
-                rememberedWeekdays = selectedWeekdays
+                rememberedRepeat = draft.schedule
                 draft.schedule = .daily
             } else {
-                draft.schedule = .weekdays(rememberedWeekdays)
+                draft.schedule = rememberedRepeat ?? .weekdays(rememberedWeekdays)
             }
+        }
+    }
+
+    public var repeatCount: Int {
+        get { selectedInterval?.count ?? 1 }
+        set { setRepeat(count: newValue, unit: repeatUnit) }
+    }
+
+    public var repeatUnit: ScheduleInterval.Unit {
+        get { selectedInterval?.unit ?? .week }
+        set { setRepeat(count: repeatCount, unit: newValue) }
+    }
+
+    public var repeatSummary: String {
+        ScheduleInterval.summary(count: repeatCount, unit: repeatUnit)
+    }
+
+    /// Every 1 week picks weekdays; every longer repeat counts from a start day.
+    public var isPickingWeekdays: Bool { selectedInterval == nil }
+
+    /// `DatePicker` works in `Date`; the Schedule stores a calendar day. This bridges the two.
+    public var startDate: Date {
+        get { calendar.date(from: startDay) ?? now() }
+        set {
+            startDay = calendar.dateComponents([.year, .month, .day], from: newValue)
+            setRepeat(count: repeatCount, unit: repeatUnit)
         }
     }
 
@@ -207,6 +236,9 @@ public final class ChecklistItemViewModel {
 
         guard let checklistItem = await detailService.checklistItem(id: id) else { return }
         loadedChecklistItem = checklistItem
+        if case .interval(let interval) = checklistItem.schedule {
+            startDay = interval.startDay
+        }
         draft = ChecklistItemDraft(
             title: checklistItem.title,
             details: checklistItem.details,
@@ -304,6 +336,22 @@ public final class ChecklistItemViewModel {
     private var selectedWeekdays: Set<Weekday> {
         if case .weekdays(let days) = draft.schedule { return days }
         return []
+    }
+
+    private var selectedInterval: ScheduleInterval? {
+        if case .interval(let interval) = draft.schedule { return interval }
+        return nil
+    }
+
+    private func setRepeat(count: Int, unit: ScheduleInterval.Unit) {
+        if case .weekdays(let days) = draft.schedule {
+            rememberedWeekdays = days
+        }
+        if count == 1 && unit == .week {
+            draft.schedule = .weekdays(rememberedWeekdays)
+        } else {
+            draft.schedule = .interval(ScheduleInterval(count: count, unit: unit, startDay: startDay))
+        }
     }
 
     /// Turns `Remind me` on, bringing back the stored Cue time or the default one.

@@ -299,7 +299,7 @@ private struct OffScheduleChecklistItemRow: View {
     }
 
     private var subtitle: String {
-        let summary = WeekdaySummaryFormatter.string(for: checklistItem.schedule)
+        let summary = ScheduleSummaryFormatter.string(for: checklistItem.schedule)
         guard let cue = formattedCueTime(checklistItem.cueTime) else { return summary }
         return "\(summary) · \(cue)"
     }

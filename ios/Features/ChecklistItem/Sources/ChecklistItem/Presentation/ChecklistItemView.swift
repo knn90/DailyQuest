@@ -167,11 +167,30 @@ private struct ScheduleSection: View {
         Section(ChecklistItemCopy.scheduleHeader) {
             Toggle(ChecklistItemCopy.everyDayToggle, isOn: $viewModel.isDaily)
             if !viewModel.isDaily {
-                WeekdayPicker(
-                    isSelected: viewModel.isSelected,
-                    onToggle: viewModel.toggle
+                Picker(ChecklistItemCopy.repeatUnitLabel, selection: $viewModel.repeatUnit) {
+                    ForEach(ScheduleInterval.Unit.allCases, id: \.self) { unit in
+                        Text(ChecklistItemCopy.repeatUnitOption(unit)).tag(unit)
+                    }
+                }
+                .pickerStyle(.segmented)
+                Stepper(
+                    viewModel.repeatSummary,
+                    value: $viewModel.repeatCount,
+                    in: ScheduleInterval.countRange
                 )
-                ValidationLabel(errors: viewModel.validationErrors, candidates: [.noWeekdaySelected])
+                if viewModel.isPickingWeekdays {
+                    WeekdayPicker(
+                        isSelected: viewModel.isSelected,
+                        onToggle: viewModel.toggle
+                    )
+                    ValidationLabel(errors: viewModel.validationErrors, candidates: [.noWeekdaySelected])
+                } else {
+                    DatePicker(
+                        ChecklistItemCopy.startDayLabel,
+                        selection: $viewModel.startDate,
+                        displayedComponents: .date
+                    )
+                }
             }
             if viewModel.isNotScheduledToday {
                 Text(ChecklistItemCopy.notScheduledToday)

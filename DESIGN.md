@@ -252,6 +252,8 @@ A GitHub-style contribution grid: seven fixed rows (one per weekday), weeks flow
 ### Inputs / Fields
 System `Form` rows: `TextField`, `Toggle`, `DatePicker`, all unstyled. The system's own field appearance is the appearance. Validation errors appear as Caption text in Correction Red directly beneath the field that caused them — never as an alert, never as a red border.
 
+The Schedule section keeps the `Every day` `Toggle`. Switched off, it adds a segmented `Picker` (Week, Month, Year) and a `Stepper` reading `Every 3 weeks`, then either the Weekday Picker (every 1 week) or a `Starts` `DatePicker`.
+
 ### Weekday Picker
 Seven equal-width circular chips carrying `veryShortStandaloneWeekdaySymbols`. Selected: Marker Orange fill with Warm Paper text. Unselected: clear fill with Ink Slate text. Each carries the full weekday name as its accessibility label and `.isSelected` when active.
 

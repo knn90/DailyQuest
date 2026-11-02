@@ -1,10 +1,10 @@
 import Core
 import Foundation
 
-/// Formats a task's raw `Schedule` into a short weekday summary for the off-schedule row
-/// (e.g. `Mon, Thu`). View-side, matching how the cue time is formatted at the point of display —
-/// there is no shared weekday-summary formatter elsewhere.
-enum WeekdaySummaryFormatter {
+/// Formats a task's raw `Schedule` into a short summary for the off-schedule row
+/// (e.g. `Mon, Thu` or `Every 3 weeks`). View-side, matching how the cue time is formatted at the
+/// point of display.
+enum ScheduleSummaryFormatter {
     static func string(for schedule: Schedule, calendar: Calendar = .current) -> String {
         switch schedule {
         case .daily:
@@ -16,6 +16,8 @@ enum WeekdaySummaryFormatter {
                 .sorted { $0.rawValue < $1.rawValue }
                 .map { symbols[$0.rawValue - 1] }
                 .joined(separator: ", ")
+        case .interval(let interval):
+            return interval.summary
         }
     }
 }

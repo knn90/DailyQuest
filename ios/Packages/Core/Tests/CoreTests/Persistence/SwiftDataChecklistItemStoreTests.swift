@@ -18,6 +18,38 @@ struct SwiftDataChecklistItemStoreTests {
         #expect(active == [checklistItem])
     }
 
+    @Test("an interval schedule round-trips and is due only on its occurrences")
+    func intervalScheduleRoundTrips() async throws {
+        let sut = try makeSUT()
+        let schedule = Schedule.interval(
+            ScheduleInterval(count: 3, unit: .week, startDay: DateComponents(year: 2024, month: 1, day: 1))
+        )
+        let checklistItem = makeChecklistItem(title: "Water plants", schedule: schedule)
+
+        try await sut.insert(checklistItem)
+
+        let dueOnStart = try await sut.fetchChecklistItems(activeOn: monday, calendar: gregorian)
+        let dueOnOffDay = try await sut.fetchChecklistItems(activeOn: friday, calendar: gregorian)
+        #expect(dueOnStart == [checklistItem])
+        #expect(dueOnOffDay.isEmpty)
+    }
+
+    @Test("updating away from an interval clears it")
+    func updateFromIntervalToDaily() async throws {
+        let sut = try makeSUT()
+        let schedule = Schedule.interval(
+            ScheduleInterval(count: 2, unit: .year, startDay: DateComponents(year: 2024, month: 1, day: 1))
+        )
+        let original = makeChecklistItem(title: "Passport", schedule: schedule)
+        try await sut.insert(original)
+        let updated = ChecklistItem(id: original.id, title: "Passport", schedule: .daily, createdAt: original.createdAt)
+
+        try await sut.update(updated)
+
+        let fetched = try await sut.fetchChecklistItem(id: original.id)
+        #expect(fetched?.schedule == .daily)
+    }
+
     @Test("update mutates persisted task fields")
     func updateChecklistItem() async throws {
         let sut = try makeSUT()

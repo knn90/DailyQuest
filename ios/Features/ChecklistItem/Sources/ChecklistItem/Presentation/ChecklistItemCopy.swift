@@ -1,3 +1,5 @@
+import Core
+
 /// Every user-facing string in the task editor and detail, so the wording lives in one place.
 enum ChecklistItemCopy {
     static let newTitle = "New Task"
@@ -21,6 +23,8 @@ enum ChecklistItemCopy {
 
     static let scheduleHeader = "Schedule"
     static let everyDayToggle = "Every day"
+    static let repeatUnitLabel = "Repeat every"
+    static let startDayLabel = "Starts"
     static let notScheduledToday = "Not scheduled today"
 
     static let reminderHeader = "Reminder"
@@ -34,6 +38,14 @@ enum ChecklistItemCopy {
 
     static let emptyTitleMessage = "Give the task a title."
     static let noWeekdaySelectedMessage = "Pick at least one day."
+
+    static func repeatUnitOption(_ unit: ScheduleInterval.Unit) -> String {
+        switch unit {
+        case .week: "Week"
+        case .month: "Month"
+        case .year: "Year"
+        }
+    }
 
     static func titleTooLongMessage(maxLength: Int) -> String {
         "Keep the title to \(maxLength) characters or fewer."

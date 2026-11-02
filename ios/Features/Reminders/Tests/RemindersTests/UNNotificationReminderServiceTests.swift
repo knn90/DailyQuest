@@ -222,10 +222,64 @@ struct UNNotificationReminderServiceTests {
         #expect(permission == expected)
     }
 
+    // MARK: - schedule: interval
+
+    @Test("an interval schedules one-shot triggers for its next four occurrences")
+    func intervalSchedulesNextOccurrences() async throws {
+        let spy = SpyNotificationScheduler()
+        let sut = makeSUT(scheduler: spy, now: fixedDate(2024, 1, 1, hour: 7))
+        let id = UUID()
+
+        try await sut.schedule(intervalRequest(id: id, cueTime: DateComponents(hour: 8, minute: 30)))
+
+        let triggers = try spy.added.map { try #require($0.trigger as? UNCalendarNotificationTrigger) }
+        #expect(triggers.allSatisfy { !$0.repeats })
+        #expect(triggers.map(\.dateComponents.month) == [1, 4, 7, 10])
+        #expect(triggers.allSatisfy { $0.dateComponents.day == 1 && $0.dateComponents.hour == 8 && $0.dateComponents.minute == 30 })
+        #expect(spy.added.first?.identifier == "reminder.\(id.uuidString).on2024-1-1")
+    }
+
+    @Test("an occurrence past today's Cue time is skipped and the set stays full")
+    func intervalSkipsPassedCue() async throws {
+        let spy = SpyNotificationScheduler()
+        let sut = makeSUT(scheduler: spy, now: fixedDate(2024, 1, 1, hour: 9))
+
+        try await sut.schedule(intervalRequest(id: UUID(), cueTime: DateComponents(hour: 8, minute: 30)))
+
+        let triggers = try spy.added.map { try #require($0.trigger as? UNCalendarNotificationTrigger) }
+        #expect(triggers.map(\.dateComponents.month) == [4, 7, 10, 1])
+    }
+
     // MARK: - Helpers
 
-    private func makeSUT(scheduler: SpyNotificationScheduler) -> UNNotificationReminderService {
-        UNNotificationReminderService(scheduler: scheduler)
+    private func makeSUT(
+        scheduler: SpyNotificationScheduler,
+        now: Date = Date(timeIntervalSince1970: 0)
+    ) -> UNNotificationReminderService {
+        let calendar = utcCalendar
+        return UNNotificationReminderService(scheduler: scheduler, now: { now }, calendar: { calendar })
+    }
+
+    private func intervalRequest(id: UUID, cueTime: DateComponents) -> ReminderRequest {
+        ReminderRequest(
+            checklistItemId: id,
+            title: "Dentist",
+            body: nil,
+            schedule: .interval(
+                ScheduleInterval(count: 3, unit: .month, startDay: DateComponents(year: 2024, month: 1, day: 1))
+            ),
+            cueTime: cueTime
+        )
+    }
+
+    private func fixedDate(_ year: Int, _ month: Int, _ day: Int, hour: Int) -> Date {
+        utcCalendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
+    }
+
+    private var utcCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
     }
 }
 
