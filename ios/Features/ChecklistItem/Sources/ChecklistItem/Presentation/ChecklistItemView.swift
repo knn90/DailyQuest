@@ -12,6 +12,10 @@ public struct ChecklistItemView: View {
     @State private var viewModel: ChecklistItemViewModel
     private let onClose: () -> Void
     @State private var confirmingDelete = false
+    #if DEBUG
+    @AppStorage("prototypeVariant") private var protoVariant = ProtoVariant.a
+    @State private var protoDraft = ProtoDraft()
+    #endif
 
     public init(viewModel: ChecklistItemViewModel, onClose: @escaping () -> Void) {
         _viewModel = State(initialValue: viewModel)
@@ -31,7 +35,11 @@ public struct ChecklistItemView: View {
                     HeatmapSection(points: viewModel.heatmapPoints)
                 }
                 DetailsSection(viewModel: viewModel)
+                #if DEBUG
+                ScheduleSectionPrototype(draft: $protoDraft, variant: protoVariant)
+                #else
                 ScheduleSection(viewModel: viewModel)
+                #endif
                 CueSection(viewModel: viewModel)
                 if viewModel.isEditing {
                     Section {
@@ -44,6 +52,11 @@ public struct ChecklistItemView: View {
             }
             .listSectionSpacing(.compact)
             .contentMargins(.top, theme.spacing.sm, for: .scrollContent)
+            #if DEBUG
+            .safeAreaInset(edge: .bottom) {
+                ProtoVariantBar(variant: $protoVariant, state: protoDraft.debugState)
+            }
+            #endif
             .confirmationDialog(
                 DeleteChecklistItemConfirmation.title,
                 isPresented: $confirmingDelete,
@@ -244,7 +257,7 @@ private struct StatTile: View {
     }
 }
 
-private struct WeekdayPicker: View {
+struct WeekdayPicker: View {
     @Environment(\.theme) private var theme
     let isSelected: (Weekday) -> Bool
     let onToggle: (Weekday) -> Void
