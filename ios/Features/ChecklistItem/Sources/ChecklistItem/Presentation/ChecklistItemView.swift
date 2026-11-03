@@ -13,7 +13,7 @@ public struct ChecklistItemView: View {
     private let onClose: () -> Void
     @State private var confirmingDelete = false
     #if DEBUG
-    @AppStorage("prototypeVariant") private var protoVariant = ProtoVariant.d
+    @AppStorage("prototypeVariant") private var protoVariant = ProtoVariant.one
     @State private var protoDraft = ProtoDraft()
     @State private var protoEditingRepeat = false
     #endif

@@ -4,15 +4,13 @@ import Core
 import SwiftUI
 
 enum ProtoVariant: String, CaseIterable {
-    case d = "D"
-    case e = "E"
-    case f = "F"
+    case one = "D1"
+    case several = "D2"
 
     var name: String {
         switch self {
-        case .d: "Unit chips"
-        case .e: "Calendar"
-        case .f: "Sheet + upcoming"
+        case .one: "One weekday"
+        case .several: "Several weekdays"
         }
     }
 }
@@ -44,10 +42,16 @@ struct ProtoDraft: Equatable {
     var unit = ProtoUnit.day
     var weekdays: Set<Weekday> = []
     var startDay = Calendar.current.startOfDay(for: Date())
+    var severalWeekdays = false
 
     var isEveryDay: Bool { count == 1 && unit == .day }
     var picksWeekdays: Bool { count == 1 && unit == .week }
+    var picksSeveralEveryNWeeks: Bool { severalWeekdays && count > 1 && unit == .week }
     var showsStartDay: Bool { !isEveryDay && !picksWeekdays }
+
+    private var weekdayList: String {
+        Weekday.allCases.filter(weekdays.contains).map { Calendar.current.shortStandaloneWeekdaySymbols[$0.rawValue - 1] }.joined(separator: ", ")
+    }
 
     var repeatsLabel: String {
         if isEveryDay { return "Every day" }
@@ -59,6 +63,9 @@ struct ProtoDraft: Equatable {
         if picksWeekdays {
             let days = Weekday.allCases.filter(weekdays.contains).map { Calendar.current.shortStandaloneWeekdaySymbols[$0.rawValue - 1] }
             return days.isEmpty ? "Pick at least one day." : "Every \(days.joined(separator: ", "))"
+        }
+        if picksSeveralEveryNWeeks {
+            return weekdays.isEmpty ? "Pick at least one day." : "\(repeatsLabel) on \(weekdayList), from \(startDay.formatted(.dateTime.weekday().month().day()))"
         }
         switch unit {
         case .day: return "\(repeatsLabel), from \(startDay.formatted(.dateTime.month().day()))"
@@ -75,6 +82,11 @@ struct ProtoDraft: Equatable {
         if picksWeekdays { return weekdays.contains { $0.rawValue == calendar.component(.weekday, from: day) } }
         let start = calendar.startOfDay(for: startDay)
         guard day >= start else { return false }
+        if picksSeveralEveryNWeeks {
+            let days = calendar.dateComponents([.day], from: start, to: day).day ?? 0
+            let weekday = calendar.component(.weekday, from: day)
+            return (days / 7) % count == 0 && weekdays.contains { $0.rawValue == weekday }
+        }
         switch unit {
         case .day, .week:
             let days = calendar.dateComponents([.day], from: start, to: day).day ?? 0
@@ -108,7 +120,7 @@ struct ProtoDraft: Equatable {
     }
 
     mutating func seedWeekdayIfNeeded() {
-        guard picksWeekdays, weekdays.isEmpty else { return }
+        guard picksWeekdays || picksSeveralEveryNWeeks, weekdays.isEmpty else { return }
         weekdays = [Self.weekday(of: Date())]
     }
 
@@ -127,11 +139,12 @@ struct ScheduleSectionPrototype: View {
     let variant: ProtoVariant
 
     var body: some View {
-        switch variant {
-        case .d: VariantD(draft: $draft)
-        case .e: VariantE(draft: $draft)
-        case .f: VariantF(draft: $draft, isEditing: $isEditingRepeat)
-        }
+        VariantD(draft: $draft)
+            .onAppear { draft.severalWeekdays = variant == .several }
+            .onChange(of: variant) { _, new in
+                draft.severalWeekdays = new == .several
+                draft.seedWeekdayIfNeeded()
+            }
     }
 }
 
@@ -165,6 +178,9 @@ private struct VariantD: View {
             case .week:
                 if draft.picksWeekdays {
                     WeekdayPicker(isSelected: { draft.weekdays.contains($0) }, onToggle: { draft.toggle($0) })
+                } else if draft.picksSeveralEveryNWeeks {
+                    WeekdayPicker(isSelected: { draft.weekdays.contains($0) }, onToggle: { draft.toggle($0) })
+                    DatePicker("Starts", selection: $draft.startDay, displayedComponents: .date)
                 } else {
                     WeekdayPicker(
                         isSelected: { ProtoDraft.weekday(of: draft.startDay) == $0 },
@@ -491,7 +507,7 @@ private struct ProtoFootnote: View {
             if let hint { Text(hint) }
             if !draft.isEveryDay {
                 Text(draft.summary)
-                Text("Next: " + draft.upcoming(3).map { $0.formatted(.dateTime.month().day().year()) }.joined(separator: " · "))
+                Text("Next: " + draft.upcoming(4).map { $0.formatted(.dateTime.weekday().month().day()) }.joined(separator: " · "))
                 if draft.isNotScheduledToday { Text("Not scheduled today") }
             }
         }
