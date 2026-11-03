@@ -13,8 +13,9 @@ public struct ChecklistItemView: View {
     private let onClose: () -> Void
     @State private var confirmingDelete = false
     #if DEBUG
-    @AppStorage("prototypeVariant") private var protoVariant = ProtoVariant.a
+    @AppStorage("prototypeVariant") private var protoVariant = ProtoVariant.d
     @State private var protoDraft = ProtoDraft()
+    @State private var protoEditingRepeat = false
     #endif
 
     public init(viewModel: ChecklistItemViewModel, onClose: @escaping () -> Void) {
@@ -36,7 +37,7 @@ public struct ChecklistItemView: View {
                 }
                 DetailsSection(viewModel: viewModel)
                 #if DEBUG
-                ScheduleSectionPrototype(draft: $protoDraft, variant: protoVariant)
+                ScheduleSectionPrototype(draft: $protoDraft, isEditingRepeat: $protoEditingRepeat, variant: protoVariant)
                 #else
                 ScheduleSection(viewModel: viewModel)
                 #endif
@@ -55,6 +56,10 @@ public struct ChecklistItemView: View {
             #if DEBUG
             .safeAreaInset(edge: .bottom) {
                 ProtoVariantBar(variant: $protoVariant, state: protoDraft.debugState)
+            }
+            .sheet(isPresented: $protoEditingRepeat) {
+                RepeatSheet(draft: $protoDraft)
+                    .presentationDetents([.medium, .large])
             }
             #endif
             .confirmationDialog(
