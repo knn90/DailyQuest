@@ -127,22 +127,21 @@ die_if_app_exited() {
 }
 
 launch_app() {
-  local expect_alert=$1 answered=0 marker pid
+  local marker pid
   marker="$(run_dir)/launched-at"; touch "$marker"
   pid=$(xcrun simctl launch "$UDID" "$BUNDLE" $LAUNCH_ARGS) || die "simctl could not launch $BUNDLE" "run: dq doctor"
   pid=${pid##* }
   [[ "$pid" =~ ^[0-9]+$ ]] || die "simctl launch printed no pid for $BUNDLE" "run: dq doctor"
   for _ in $(seq 1 60); do
     die_if_app_exited "$pid" "$marker"
-    answer_notification_alert && answered=1
-    if ready && (( answered || !expect_alert )); then
-      answer_notification_alert || true
+    answer_notification_alert || true
+    if ready; then
+      for _ in 1 2 3; do answer_notification_alert && break; sleep 1; done
       return 0
     fi
     sleep 1
   done
   die_if_app_exited "$pid" "$marker"
-  (( answered || !expect_alert )) || die "the notification alert never came up" "run: dq alert and dq tree"
   die "the app never became readable" "run: dq alert and dq tree"
 }
 
@@ -181,7 +180,7 @@ cmd_launch() {
   xcrun simctl spawn "$UDID" defaults write -g AppleLocale -string "$REGION" || die "could not set the region to $REGION" "dq cleanup, then dq launch"
   xcrun simctl install "$UDID" "$APP" || die "could not install $APP" "dq cleanup, then dq launch"
   start_driver
-  launch_app "$([[ -n "$args" ]] && echo 1 || echo 0)"
+  launch_app
   printf '{"run":"%s","udid":"%s","artifacts":"%s/artifacts","commit":"%s"}\n' "$id" "$UDID" "$dir" "$(git -C "$root" rev-parse --short HEAD)"
 }
 
@@ -243,7 +242,7 @@ cmd_record() {
 cmd_relaunch() {
   load
   xcrun simctl terminate "$UDID" "$BUNDLE" 2>/dev/null || true
-  launch_app 0
+  launch_app
   echo "relaunched"
 }
 

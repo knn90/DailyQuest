@@ -8,7 +8,8 @@ From Today, the `Add task` button opens the `New Task` sheet. A task needs a tit
 - `add-validate` with an empty title, Save keeps the sheet open and shows `Give the task a title.`
 - `add-cancel` Cancel closes the sheet and adds nothing
 - `add-persist` the new task survives relaunch
-- `add-schedule` / `add-reminder` the `Every day` and `Remind me` switches. *Not mapped yet: tapping the switch's label does not toggle it (see Gotchas).*
+- `add-schedule` the `Every day` switch, on by default
+- `add-reminder` the `Remind me` switch, off by default; on shows `Time` at `9:00 AM`
 
 ## How to get to it (user POV)
 
@@ -23,11 +24,13 @@ Preconditions: baseline.
 - **Save** (add-save). Run `scripts/dq type Title "Drink water"`, then `scripts/dq tap Save`. Today shows `Drink water, not completed`; `scripts/dq value "Today's progress"` → `Today's progress = 1 of 2 marked`.
 - **Persist** (add-persist). Run `scripts/dq relaunch`. `scripts/dq value "Drink water"` → `Drink water, not completed`.
 - **Cancel** (add-cancel). Open the sheet again, `scripts/dq type Title "Discard me"`, `scripts/dq tap Cancel`. Today has no `Discard me` row and progress is unchanged.
+- **Schedule** (add-schedule). In the sheet, `scripts/dq tap "Every day" Switch`. `scripts/dq value "Every day"` → `Every day = 0`.
+- **Reminder** (add-reminder). In the sheet, `scripts/dq tap "Remind me" Switch`. Permission is not determined after `dq launch`, so `scripts/dq alert` → `alert: “DailyQuest” Would Like to Send You Notifications | Don’t Allow, Allow`; run `scripts/dq alert-tap Allow`. `scripts/dq value "Remind me"` → `Remind me = 1` and the tree shows `Button | Time Picker | 9:00 AM`.
 - **Proof** (all). `scripts/dq record start` before opening the sheet. `scripts/dq shot sheet-empty|after-save|after-relaunch`. `scripts/dq record stop`.
 
 ## Gotchas
 
 - A new task is listed **above** the seeded `Meditate` (verified 2026-10-28), not below it.
 - `Give the task a title.` shows as soon as the sheet opens, not only after Save. Prove validation by the sheet staying open.
-- A SwiftUI switch shows twice in the tree, `Switch | Every day | 1` and an unlabeled `Switch |  | 1`. `dq tap "Every day" Switch` taps the label and leaves the value at 1. Mapping these needs a Driver command that taps the switch itself.
+- A SwiftUI switch shows twice in the tree, `Switch | Every day | 1` and an unlabeled `Switch |  | 1` inside it. `dq tap` with type `Switch` taps the inner one; tapping the row's label does not toggle it.
 - The keyboard stays up after typing; Save and Cancel are still tappable.

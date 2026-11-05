@@ -11,9 +11,14 @@ import WidgetKit
 struct ViewFactory {
     private let modelContainer: ModelContainer
     private let reminderScheduler = ReminderScheduler(service: UNNotificationReminderService())
+    private let reminderSync: ReminderSync
 
     init(modelContainer: ModelContainer) {
         self.modelContainer = modelContainer
+        reminderSync = ReminderSync(scheduler: reminderScheduler) {
+            let store = SwiftDataChecklistItemStore(modelContainer: modelContainer)
+            return (try? await store.fetchActiveChecklistItems()) ?? []
+        }
     }
 
     func makeTodayViewModel() -> TodayViewModel {
@@ -50,6 +55,7 @@ struct ViewFactory {
                 mode: mode,
                 detailService: detailService,
                 editorService: editorService,
+                notificationPermission: ChecklistItemReminders(scheduler: reminderScheduler, sync: reminderSync),
                 calendar: .autoupdatingCurrent
             ),
             onClose: onClose
@@ -72,13 +78,16 @@ struct ViewFactory {
         try? await service.delete(id: id)
     }
 
-    /// Requests notification authorization and reschedules reminders for every active task.
-    /// Runs once when the main flow appears (the OS can drop pending notifications).
+    /// Runs once when the main flow appears. Never asks for notification permission: that waits
+    /// until the user switches `Remind me` on.
     func syncRemindersOnLaunch() async {
-        _ = await reminderScheduler.requestAuthorization()
-        let store = SwiftDataChecklistItemStore(modelContainer: modelContainer)
-        let checklistItems = (try? await store.fetchActiveChecklistItems()) ?? []
-        await reminderScheduler.rescheduleAll(for: checklistItems)
+        await reminderSync.syncOnLaunch()
+    }
+
+    /// Catches permission turned allowed outside the app (back from `Open Settings`, or in the
+    /// Settings app directly). Only reads permission.
+    func syncRemindersOnBecomingActive() async {
+        await reminderSync.syncOnBecomingActive()
     }
 
     /// Routes task-editor events to the reminder scheduler and refreshes the widget. Captures only
@@ -118,6 +127,21 @@ private struct OnboardingReminders: OnboardingReminderScheduling {
 
     func schedule(for checklistItems: [ChecklistItem]) async {
         await scheduler.rescheduleAll(for: checklistItems)
+    }
+}
+
+/// Adapts the app's `ReminderScheduler` to the notification permission the task editor depends on,
+/// keeping the ChecklistItem module free of any Reminders import.
+private struct ChecklistItemReminders: ChecklistItemNotificationPermission {
+    let scheduler: ReminderScheduler
+    let sync: ReminderSync
+
+    func notificationPermission() async -> NotificationPermission {
+        await scheduler.notificationPermission()
+    }
+
+    func requestAuthorization() async -> Bool {
+        await sync.requestAuthorization()
     }
 }
 
