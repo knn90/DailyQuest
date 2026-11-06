@@ -13,9 +13,7 @@ struct DailyQuestApp: App {
             let modelContainer = try ModelContainerFactory.make()
             #if DEBUG
             DebugSeed.seedIfNeeded(modelContainer)
-            if PendingReminderReportWriter.isEnabled() {
-                PendingReminderReportWriter().start()
-            }
+            PendingReminderReportWriter().startIfEnabled()
             #endif
             viewFactory = ViewFactory(modelContainer: modelContainer)
         } catch {

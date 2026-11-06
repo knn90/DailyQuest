@@ -9,10 +9,10 @@ import UserNotifications
 ///
 /// Off unless the app is launched with `-dqPendingReminders YES`; release builds never start it.
 public struct PendingReminderReportWriter: Sendable {
-    public static let launchArgument = "-dqPendingReminders"
-    public static let requestNotification = "co.kndev.DailyQuest.dq.pending"
-    /// Relative to the app's data container.
-    public static let reportPath = "Library/Caches/dq-pending.txt"
+    static let launchArgument = "-dqPendingReminders"
+    static let requestNotification = "co.kndev.DailyQuest.dq.pending"
+    /// Relative to the app's data container. `@usableFromInline` so the public `init` can default to it.
+    @usableFromInline static let reportPath = "Library/Caches/dq-pending.txt"
 
     private let file: URL
     private let report: PendingReminderReport
@@ -30,7 +30,7 @@ public struct PendingReminderReportWriter: Sendable {
         self.pendingRequests = pendingRequests
     }
 
-    public static func isEnabled(arguments: [String] = ProcessInfo.processInfo.arguments) -> Bool {
+    static func isEnabled(arguments: [String] = ProcessInfo.processInfo.arguments) -> Bool {
         guard let index = arguments.firstIndex(of: launchArgument), arguments.indices.contains(index + 1) else { return false }
         return arguments[index + 1] == "YES"
     }
@@ -41,8 +41,10 @@ public struct PendingReminderReportWriter: Sendable {
         try text.write(to: file, atomically: true, encoding: .utf8)
     }
 
-    /// Writes a report each time `requestNotification` is posted, for the life of the process.
-    public func start() {
+    /// When the app was launched with `launchArgument`, writes a report each time
+    /// `requestNotification` is posted, for the life of the process.
+    public func startIfEnabled(arguments: [String] = ProcessInfo.processInfo.arguments) {
+        guard Self.isEnabled(arguments: arguments) else { return }
         var token: Int32 = 0
         notify_register_dispatch(Self.requestNotification, &token, .main) { _ in
             Task { try? await write() }
