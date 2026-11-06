@@ -35,8 +35,12 @@ _Avoid_: deleted, hidden, paused
 ### Scheduling
 
 **Schedule**:
-Which days a Task is expected: daily, or a set of weekdays.
+Which days a Task is expected: every N days, every N weeks on a set of weekdays, every N months on a day of the month, or every N years on a month and day, counted from its Start day. N is 1–99. Every day is every 1 day; a set of weekdays is every 1 week. A month without that day uses its last day.
 _Avoid_: frequency, recurrence
+
+**Start day**:
+The calendar day a Task's Schedule counts from. The Task isn't Due before it, though it's still completable; Streak, Best streak and Heatmap read the Schedule's pattern back past it to the day the Task was created.
+_Avoid_: start date, anchor, begin date
 
 **Due**:
 An Active task whose Schedule includes the given day.
