@@ -20,17 +20,20 @@ struct LocalChecklistItemTests {
 
     @Test("a daily Task stored before Start day existed reads as every 1 day from its created day")
     func migratesDaily() {
-        let sut = LocalChecklistItem(id: UUID(), title: "Drink water", scheduleKindRaw: "daily", createdAt: createdAt)
+        let sut = makeLegacySUT(kind: "daily")
 
-        #expect(sut.toDomain(calendar: calendar).schedule == .everyDay(from: CalendarDay(year: 2024, month: 1, day: 5)))
+        let checklistItem = sut.toDomain(calendar: calendar)
+
+        #expect(checklistItem.schedule == .everyDay(from: CalendarDay(year: 2024, month: 1, day: 5)))
     }
 
     @Test("a weekday Task stored before Start day existed reads as every 1 week from its created day")
     func migratesWeekdays() {
-        let sut = LocalChecklistItem(id: UUID(), title: "Gym", scheduleKindRaw: "weekdays", scheduleWeekdays: [2, 5], createdAt: createdAt)
+        let sut = makeLegacySUT(kind: "weekdays", weekdays: [2, 5])
 
-        #expect(sut.toDomain(calendar: calendar).schedule
-            == .weekdays([.monday, .thursday], from: CalendarDay(year: 2024, month: 1, day: 5)))
+        let checklistItem = sut.toDomain(calendar: calendar)
+
+        #expect(checklistItem.schedule == .weekdays([.monday, .thursday], from: CalendarDay(year: 2024, month: 1, day: 5)))
     }
 
     // MARK: - Helpers
@@ -49,6 +52,11 @@ struct LocalChecklistItemTests {
     private func makeSUT(from checklistItem: ChecklistItem) throws -> (sut: LocalChecklistItem, container: ModelContainer) {
         let container = try ModelContainerFactory.make(inMemory: true)
         return (LocalChecklistItem(from: checklistItem), container)
+    }
+
+    /// A Task as stored before Schedules repeated every N units: no interval or Start day.
+    private func makeLegacySUT(kind: String, weekdays: [Int] = []) -> LocalChecklistItem {
+        LocalChecklistItem(id: UUID(), title: "Gym", scheduleKindRaw: kind, scheduleWeekdays: weekdays, createdAt: createdAt)
     }
 
     nonisolated(unsafe) static let cases: [ChecklistItem] = [
