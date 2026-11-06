@@ -119,13 +119,3 @@ public extension LocalChecklistItem {
         return Schedule(every: scheduleInterval ?? 1, unit, from: startDay)
     }
 }
-
-/// The stored `scheduleKindRaw` values. `daily` and `weekdays` are what Tasks stored before
-/// Schedules repeated every N units still hold.
-private enum ScheduleKind {
-    static let day = "day"
-    static let week = "week"
-    static let month = "month"
-    static let year = "year"
-    static let legacyWeekdays = "weekdays"
-}
