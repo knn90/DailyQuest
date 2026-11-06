@@ -15,4 +15,4 @@
 ## Writing style
 
 - Text a person reads (PR body, PR/issue comment, review finding, report): extremely concise, sacrifice grammar for concision.
-- Code: no explanatory comments; code should explain itself.
+- Code: no comments; code explains itself.

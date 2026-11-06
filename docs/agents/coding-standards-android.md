@@ -103,7 +103,7 @@ What it looks like is `android/DESIGN.md`. In code:
 
 - Code names match Swift: `ChecklistItem` for Task, `details` for Description, `StreakCalculator`, `TodayService`, `LocalTodayService`, and so on.
 - An interface in `domain` and its implementation in `data` keep the Swift names (`…Service`, `Local…Service`), not `…Repository`.
-- Code explains itself; a KDoc comment on public API says *why* when the code can't.
+- Code explains itself; no comments, including KDoc.
 
 ## Tests
 
