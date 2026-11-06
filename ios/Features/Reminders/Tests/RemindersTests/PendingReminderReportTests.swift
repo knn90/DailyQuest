@@ -84,14 +84,28 @@ struct PendingReminderReportTests {
         #expect(report.hasSuffix("now | Now | repeats: false | next: none"))
     }
 
+    @Test("a change to the device's time zone moves the next fire date to the new zone")
+    func timeZoneChangeMovesNextFireDate() {
+        let deviceCalendar = StubDeviceCalendar(timeZone: TimeZone(identifier: "UTC")!)
+        let sut = makeSUT(calendar: { deviceCalendar.current })
+        let request = makeRequest(identifier: "reminder.A.daily", title: "Read", hour: 18, minute: 0, weekday: nil)
+        _ = sut.text(for: [request])
+
+        deviceCalendar.timeZone = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
+        let report = sut.text(for: [request])
+
+        // 18:00 in Hanoi (UTC+7) is 11:00 UTC; at 12:00 UTC (19:00 in Hanoi) it fires next tomorrow.
+        #expect(report.hasSuffix("next: 2023-11-15T11:00:00Z"))
+    }
+
     // MARK: - Helpers
 
-    private func makeSUT() -> PendingReminderReport {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
+    private func makeSUT(calendar: (@Sendable () -> Calendar)? = nil) -> PendingReminderReport {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
         // Tuesday 2023-11-14, 12:00 UTC.
         let now = Date(timeIntervalSince1970: 1_699_963_200)
-        return PendingReminderReport(now: { now }, calendar: calendar)
+        return PendingReminderReport(now: { now }, calendar: calendar ?? { [utc] in utc })
     }
 
     private func makeRequest(identifier: String, title: String, hour: Int, minute: Int, weekday: Int?) -> UNNotificationRequest {
@@ -102,5 +116,25 @@ struct PendingReminderReportTests {
             repeats: true
         )
         return UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+    }
+}
+
+private final class StubDeviceCalendar: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _timeZone: TimeZone
+
+    init(timeZone: TimeZone) {
+        _timeZone = timeZone
+    }
+
+    var timeZone: TimeZone {
+        get { lock.withLock { _timeZone } }
+        set { lock.withLock { _timeZone = newValue } }
+    }
+
+    var current: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar
     }
 }

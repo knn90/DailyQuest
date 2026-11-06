@@ -9,20 +9,21 @@ import UserNotifications
 /// `<identifier> | <title> | repeats: <bool> | next: <ISO 8601 UTC date or none>`.
 public struct PendingReminderReport: Sendable {
     private let now: @Sendable () -> Date
-    private let calendar: Calendar
+    private let calendar: @Sendable () -> Calendar
 
-    public init(now: @escaping @Sendable () -> Date = Date.init, calendar: Calendar = .current) {
+    public init(now: @escaping @Sendable () -> Date = Date.init, calendar: @escaping @Sendable () -> Calendar = { .current }) {
         self.now = now
         self.calendar = calendar
     }
 
     public func text(for requests: [UNNotificationRequest]) -> String {
         let date = now()
+        let calendar = calendar()
         let lines = requests
             .sorted { $0.identifier < $1.identifier }
             .map { request in
                 let repeats = request.trigger?.repeats ?? false
-                let next = nextFireDate(of: request.trigger, after: date).map { $0.formatted(.iso8601) } ?? "none"
+                let next = nextFireDate(of: request.trigger, after: date, in: calendar).map { $0.formatted(.iso8601) } ?? "none"
                 return "\(request.identifier) | \(request.content.title) | repeats: \(repeats) | next: \(next)"
             }
         return (["pending: \(requests.count)"] + lines).joined(separator: "\n")
@@ -30,7 +31,7 @@ public struct PendingReminderReport: Sendable {
 
     /// Calendar triggers are resolved against the injected clock and calendar, matching how the
     /// system fires them; other trigger kinds fall back to the system's own answer.
-    private func nextFireDate(of trigger: UNNotificationTrigger?, after date: Date) -> Date? {
+    private func nextFireDate(of trigger: UNNotificationTrigger?, after date: Date, in calendar: Calendar) -> Date? {
         switch trigger {
         case let calendarTrigger as UNCalendarNotificationTrigger:
             calendar.nextDate(after: date, matching: calendarTrigger.dateComponents, matchingPolicy: .nextTime)

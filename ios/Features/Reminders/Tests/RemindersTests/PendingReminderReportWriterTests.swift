@@ -48,7 +48,7 @@ struct PendingReminderReportWriterTests {
         let requests = UncheckedRequests(value: pending)
         return PendingReminderReportWriter(
             file: file,
-            report: PendingReminderReport(now: { now }, calendar: calendar),
+            report: PendingReminderReport(now: { now }, calendar: { [calendar] in calendar }),
             pendingRequests: { requests.value }
         )
     }
