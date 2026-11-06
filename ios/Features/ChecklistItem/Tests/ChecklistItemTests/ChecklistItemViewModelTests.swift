@@ -121,8 +121,8 @@ struct ChecklistItemViewModelTests {
         #expect(sut.isSelected(.friday))
     }
 
-    @Test("switching between every day and weekdays keeps the Task's Start day")
-    func switchingScheduleKeepsStartDay() async {
+    @Test("turning every day off keeps the Task's Start day on the weekdays Schedule")
+    func turningDailyOffKeepsStartDay() async {
         let startDay = CalendarDay(year: 2024, month: 3, day: 4)
         let checklistItem = makeChecklistItem(schedule: .everyDay(from: startDay))
         let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem))
@@ -132,6 +132,14 @@ struct ChecklistItemViewModelTests {
         sut.toggle(.monday)
 
         #expect(sut.draft.schedule == .weekdays([.monday], from: startDay))
+    }
+
+    @Test("turning every day back on keeps the Task's Start day")
+    func turningDailyBackOnKeepsStartDay() async {
+        let startDay = CalendarDay(year: 2024, month: 3, day: 4)
+        let checklistItem = makeChecklistItem(schedule: .weekdays([.monday], from: startDay))
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem))
+        await sut.load()
 
         sut.isDaily = true
 
