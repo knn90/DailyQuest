@@ -1,4 +1,7 @@
 import Core
+#if DEBUG
+import Reminders
+#endif
 import SwiftUI
 
 @main
@@ -10,6 +13,9 @@ struct DailyQuestApp: App {
             let modelContainer = try ModelContainerFactory.make()
             #if DEBUG
             DebugSeed.seedIfNeeded(modelContainer)
+            if PendingReminderReportWriter.isEnabled() {
+                PendingReminderReportWriter().start()
+            }
             #endif
             viewFactory = ViewFactory(modelContainer: modelContainer)
         } catch {
