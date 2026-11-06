@@ -123,6 +123,46 @@ struct StreakCalculatorTests {
         #expect(current == 4)
     }
 
+    @Test("every 2 days: days between repeats neither extend nor break the Streak")
+    func everyNDaysSkipsDaysBetweenRepeats() {
+        let sut = makeSUT()
+        let done: Set<Date> = [day(0), day(2), day(4)]
+        let schedule = Schedule(every: 2, .day, from: calendarDay(0))
+
+        let current = sut.currentStreak(completedDays: done, schedule: schedule, asOf: day(5), createdAt: day(0), calendar: calendar)
+        let best = sut.bestStreak(completedDays: done, schedule: schedule, asOf: day(5), createdAt: day(0), calendar: calendar)
+
+        #expect(current == 3)
+        #expect(best == 3)
+    }
+
+    @Test("moving Start day ahead keeps the current Streak: the pattern extends back past Start day")
+    func startDayAheadKeepsStreak() {
+        let sut = makeSUT()
+        let done: Set<Date> = [day(1), day(2), day(3)]
+        let schedule = Schedule.everyDay(from: calendarDay(10))
+
+        let current = sut.currentStreak(completedDays: done, schedule: schedule, asOf: day(4), createdAt: day(0), calendar: calendar)
+        let best = sut.bestStreak(completedDays: done, schedule: schedule, asOf: day(4), createdAt: day(0), calendar: calendar)
+
+        #expect(current == 3)
+        #expect(best == 3)
+    }
+
+    @Test("the pattern never extends before the Task was created")
+    func historyStopsAtCreatedDay() {
+        let sut = makeSUT()
+        // Every 2 days from day 10 repeats on 8, 6, 4, 2, …; created day 3, so day 2 doesn't count.
+        let done: Set<Date> = [day(2), day(4), day(6), day(8)]
+        let schedule = Schedule(every: 2, .day, from: calendarDay(10))
+
+        let current = sut.currentStreak(completedDays: done, schedule: schedule, asOf: day(9), createdAt: day(3), calendar: calendar)
+        let best = sut.bestStreak(completedDays: done, schedule: schedule, asOf: day(9), createdAt: day(3), calendar: calendar)
+
+        #expect(current == 3)
+        #expect(best == 3)
+    }
+
     // MARK: - Helpers
 
     private func makeSUT() -> StreakCalculator {
@@ -133,6 +173,10 @@ struct StreakCalculatorTests {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         return calendar
+    }
+
+    private func calendarDay(_ offset: Int) -> CalendarDay {
+        CalendarDay(day(offset), calendar: calendar)
     }
 
     /// 2024-01-01 00:00 UTC was a Monday; `day(4)` is the following Friday, `day(7)` the next Monday.

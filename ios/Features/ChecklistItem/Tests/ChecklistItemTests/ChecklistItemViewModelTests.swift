@@ -87,12 +87,12 @@ struct ChecklistItemViewModelTests {
 
         #expect(sut.isSelected(.monday))
         #expect(sut.isSelected(.friday))
-        #expect(sut.draft.schedule == .weekdays([.monday, .friday]))
+        #expect(sut.draft.schedule == .weekdays([.monday, .friday], from: startOfToday))
 
         sut.toggle(.monday)
 
         #expect(!sut.isSelected(.monday))
-        #expect(sut.draft.schedule == .weekdays([.friday]))
+        #expect(sut.draft.schedule == .weekdays([.friday], from: startOfToday))
     }
 
     @Test("switching back to daily clears the weekday selection")
@@ -103,7 +103,7 @@ struct ChecklistItemViewModelTests {
 
         sut.isDaily = true
 
-        #expect(sut.draft.schedule == .daily)
+        #expect(sut.draft.schedule == .everyDay(from: startOfToday))
     }
 
     @Test("switching daily on then off again restores the previous weekday selection")
@@ -116,9 +116,26 @@ struct ChecklistItemViewModelTests {
         sut.isDaily = true
         sut.isDaily = false
 
-        #expect(sut.draft.schedule == .weekdays([.monday, .friday]))
+        #expect(sut.draft.schedule == .weekdays([.monday, .friday], from: startOfToday))
         #expect(sut.isSelected(.monday))
         #expect(sut.isSelected(.friday))
+    }
+
+    @Test("switching between every day and weekdays keeps the Task's Start day")
+    func switchingScheduleKeepsStartDay() async {
+        let startDay = CalendarDay(year: 2024, month: 3, day: 4)
+        let checklistItem = makeChecklistItem(schedule: .everyDay(from: startDay))
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem))
+        await sut.load()
+
+        sut.isDaily = false
+        sut.toggle(.monday)
+
+        #expect(sut.draft.schedule == .weekdays([.monday], from: startDay))
+
+        sut.isDaily = true
+
+        #expect(sut.draft.schedule == .everyDay(from: startDay))
     }
 
     // MARK: - not scheduled today
@@ -488,7 +505,7 @@ struct ChecklistItemViewModelTests {
         #expect(sut.heatmapPoints.isEmpty)
         #expect(sut.weeklyCompletionPercent == nil)
         #expect(sut.currentStreak == 0)
-        #expect(sut.draft == ChecklistItemDraft())
+        #expect(sut.draft == ChecklistItemDraft(schedule: .everyDay(from: startOfToday)))
     }
 
     // MARK: - heatmap range (≥17 weeks)
@@ -553,6 +570,31 @@ struct ChecklistItemViewModelTests {
         #expect(wed.isScheduled)
         #expect(thu.intensity == 0)
         #expect(!thu.isScheduled)
+    }
+
+    @Test("heatmap extends the pattern back past a later Start day, never before the task was created")
+    func heatmapExtendsPatternPastStartDay() async throws {
+        // Every 2 days from day 10 repeats on 8, 6, 4, 2, 0, …; created day 1, today day 4.
+        let checklistItem = makeChecklistItem(schedule: Schedule(every: 2, .day, from: CalendarDay(day(10), calendar: calendar)), createdAt: day(1))
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem), today: day(4))
+
+        await sut.load()
+
+        let scheduled = sut.heatmapPoints.filter(\.isScheduled).map(\.date)
+        #expect(scheduled == [day(2)])
+    }
+
+    @Test("moving Start day ahead keeps the current and best Streak")
+    func startDayAheadKeepsStreaks() async {
+        let checklistItem = makeChecklistItem(schedule: .everyDay(from: CalendarDay(day(10), calendar: calendar)), createdAt: day(0))
+        let done = [day(1), day(2), day(3)].map { completion(checklistItem, $0) }
+        let detail = makeDetailService(returning: checklistItem, completions: done)
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, today: day(4))
+
+        await sut.load()
+
+        #expect(sut.currentStreak == 3)
+        #expect(sut.bestStreak == 3)
     }
 
     // MARK: - streaks
@@ -769,6 +811,9 @@ struct ChecklistItemViewModelTests {
         calendar.timeZone = TimeZone(identifier: "UTC")!
         return calendar
     }
+
+    /// The Start day of a Task created on `makeSUT`'s default today.
+    private let startOfToday = CalendarDay(year: 2024, month: 1, day: 1)
 
     private func day(_ offset: Int) -> Date {
         Date(timeIntervalSince1970: 1_704_067_200).addingTimeInterval(Double(offset) * 86_400)

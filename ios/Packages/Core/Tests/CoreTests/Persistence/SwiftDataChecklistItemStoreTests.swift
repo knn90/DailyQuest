@@ -41,6 +41,21 @@ struct SwiftDataChecklistItemStoreTests {
         #expect(active == [edited])
     }
 
+    @Test("insert then update round-trips every Schedule kind", arguments: everyScheduleKind)
+    func roundTripsEverySchedule(_ schedule: Schedule) async throws {
+        let sut = try makeSUT()
+        let original = makeChecklistItem(title: "Water plants", schedule: .daily)
+        let edited = ChecklistItem(id: original.id, title: original.title, schedule: schedule, createdAt: original.createdAt)
+        try await sut.insert(makeChecklistItem(title: "Inserted", schedule: schedule))
+        try await sut.insert(original)
+
+        try await sut.update(edited)
+
+        let all = try await sut.fetchActiveChecklistItems()
+        #expect(all.map(\.schedule) == [schedule, schedule])
+        #expect(try await sut.fetchChecklistItem(id: original.id) == edited)
+    }
+
     @Test("update throws when the task does not exist")
     func updateMissingChecklistItem() async throws {
         let sut = try makeSUT()
@@ -152,6 +167,21 @@ struct SwiftDataChecklistItemStoreTests {
         let onFriday = try await sut.fetchChecklistItems(activeOn: friday, calendar: gregorian)
 
         #expect(onFriday.map(\.id).sorted() == [friOnly.id, everyDay.id].sorted())
+    }
+
+    @Test("fetchChecklistItems returns every Schedule kind that is due on the requested day")
+    func fetchChecklistItemsReturnsEveryScheduleKind() async throws {
+        let sut = try makeSUT()
+        let due = Self.everyScheduleKind.map { makeChecklistItem(title: "Due", schedule: $0) }
+        let notYet = makeChecklistItem(title: "Not yet", schedule: Schedule(every: 2, .day, from: CalendarDay(year: 2024, month: 1, day: 2)))
+        let offWeek = makeChecklistItem(title: "Off week", schedule: Schedule(every: 2, .week([.monday]), from: CalendarDay(year: 2023, month: 12, day: 25)))
+        for checklistItem in due + [notYet, offWeek] {
+            try await sut.insert(checklistItem)
+        }
+
+        let onMonday = try await sut.fetchChecklistItems(activeOn: monday, calendar: gregorian)
+
+        #expect(Set(onMonday.map(\.id)) == Set(due.map(\.id)))
     }
 
     // MARK: - fetchActiveChecklistItems()
@@ -379,6 +409,14 @@ struct SwiftDataChecklistItemStoreTests {
     }
 
     // MARK: - Helpers
+
+    /// One Schedule of each kind, each due on Monday 2024-01-01.
+    static let everyScheduleKind: [Schedule] = [
+        Schedule(every: 3, .day, from: CalendarDay(year: 2023, month: 12, day: 26)),
+        Schedule(every: 2, .week([.monday, .thursday]), from: CalendarDay(year: 2023, month: 12, day: 27)),
+        Schedule(every: 1, .month, from: CalendarDay(year: 2023, month: 12, day: 1)),
+        Schedule(every: 99, .year, from: CalendarDay(year: 2024, month: 1, day: 1)),
+    ]
 
     /// Pass `container` when the test needs to read the store's rows back through a fresh context.
     private func makeSUT(container: ModelContainer? = nil) throws -> SwiftDataChecklistItemStore {

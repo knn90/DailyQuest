@@ -6,11 +6,12 @@ import Foundation
 /// there is no shared weekday-summary formatter elsewhere.
 enum WeekdaySummaryFormatter {
     static func string(for schedule: Schedule, calendar: Calendar = .current) -> String {
-        switch schedule {
-        case .daily:
-            // Unreachable for an off-schedule task (a daily task is due every day); handled defensively.
+        switch schedule.unit {
+        case .day, .month, .year:
+            // Only every day and weekdays are offered so far, and an every-day task is due every day;
+            // handled defensively.
             return "Every day"
-        case .weekdays(let days):
+        case .week(let days):
             let symbols = calendar.shortWeekdaySymbols // index 0 = Sunday, matching Weekday.rawValue - 1
             return days
                 .sorted { $0.rawValue < $1.rawValue }

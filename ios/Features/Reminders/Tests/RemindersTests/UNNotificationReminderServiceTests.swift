@@ -71,6 +71,25 @@ struct UNNotificationReminderServiceTests {
         #expect(spy.removed == ["reminder.\(id.uuidString).daily"])
     }
 
+    @Test("every N > 1 units, months and years get no Reminder yet (but still clear existing ones)", arguments: [
+        Schedule(every: 2, .day, from: CalendarDay(year: 2024, month: 1, day: 1)),
+        Schedule(every: 2, .week([.monday]), from: CalendarDay(year: 2024, month: 1, day: 1)),
+        Schedule(every: 1, .month, from: CalendarDay(year: 2024, month: 1, day: 1)),
+        Schedule(every: 1, .year, from: CalendarDay(year: 2024, month: 1, day: 1)),
+    ])
+    func otherSchedulesScheduleNothing(_ schedule: Schedule) async throws {
+        let id = UUID()
+        let spy = SpyNotificationScheduler(pending: ["reminder.\(id.uuidString).daily"])
+        let sut = makeSUT(scheduler: spy)
+
+        try await sut.schedule(
+            ReminderRequest(checklistItemId: id, title: "Read", body: nil, schedule: schedule, cueTime: DateComponents(hour: 8, minute: 0))
+        )
+
+        #expect(spy.added.isEmpty)
+        #expect(spy.removed == ["reminder.\(id.uuidString).daily"])
+    }
+
     // MARK: - schedule: weekdays
 
     @Test("weekdays schedules one repeating trigger per selected day")

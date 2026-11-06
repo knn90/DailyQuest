@@ -35,7 +35,7 @@ struct LocalChecklistItemEditorServiceTests {
         let (sut, store, recorder) = try makeSUT(now: day(0))
 
         await #expect(throws: ChecklistItemValidationError.emptyTitle) {
-            try await sut.create(ChecklistItemDraft(title: "   "))
+            try await sut.create(ChecklistItemDraft(title: "   ", schedule: .daily))
         }
 
         #expect(try await store.fetchChecklistItems(activeOn: day(0), calendar: calendar).isEmpty)

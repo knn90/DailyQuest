@@ -18,7 +18,31 @@ struct LocalChecklistItemTests {
         #expect(stored.toDomain() == checklistItem)
     }
 
+    @Test("a daily Task stored before Start day existed reads as every 1 day from its created day")
+    func migratesDaily() {
+        let sut = LocalChecklistItem(id: UUID(), title: "Drink water", scheduleKindRaw: "daily", createdAt: createdAt)
+
+        #expect(sut.toDomain(calendar: calendar).schedule == .everyDay(from: CalendarDay(year: 2024, month: 1, day: 5)))
+    }
+
+    @Test("a weekday Task stored before Start day existed reads as every 1 week from its created day")
+    func migratesWeekdays() {
+        let sut = LocalChecklistItem(id: UUID(), title: "Gym", scheduleKindRaw: "weekdays", scheduleWeekdays: [2, 5], createdAt: createdAt)
+
+        #expect(sut.toDomain(calendar: calendar).schedule
+            == .weekdays([.monday, .thursday], from: CalendarDay(year: 2024, month: 1, day: 5)))
+    }
+
     // MARK: - Helpers
+
+    /// 2024-01-05 20:00 UTC.
+    private let createdAt = Date(timeIntervalSince1970: 1_704_484_800)
+
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
 
     /// Returns the container alongside the model so the test can keep it alive: a `mainContext`
     /// whose container has been released can't be used.
@@ -51,6 +75,31 @@ struct LocalChecklistItemTests {
             schedule: .daily,
             createdAt: Date(timeIntervalSince1970: 0),
             archivedAt: Date(timeIntervalSince1970: 1000)
+        ),
+        // every N months and years from a Start day other than the created day
+        ChecklistItem(
+            id: UUID(),
+            title: "Pay rent",
+            schedule: Schedule(every: 2, .month, from: CalendarDay(year: 2024, month: 1, day: 31)),
+            createdAt: Date(timeIntervalSince1970: 0)
+        ),
+        ChecklistItem(
+            id: UUID(),
+            title: "Renew passport",
+            schedule: Schedule(every: 10, .year, from: CalendarDay(year: 2024, month: 2, day: 29)),
+            createdAt: Date(timeIntervalSince1970: 0)
+        ),
+        ChecklistItem(
+            id: UUID(),
+            title: "Water plants",
+            schedule: Schedule(every: 3, .day, from: CalendarDay(year: 2030, month: 6, day: 1)),
+            createdAt: Date(timeIntervalSince1970: 0)
+        ),
+        ChecklistItem(
+            id: UUID(),
+            title: "Clean gutters",
+            schedule: Schedule(every: 4, .week([.saturday, .sunday]), from: CalendarDay(year: 2024, month: 1, day: 3)),
+            createdAt: Date(timeIntervalSince1970: 0)
         ),
         // cue with only hour (minute nil)
         ChecklistItem(

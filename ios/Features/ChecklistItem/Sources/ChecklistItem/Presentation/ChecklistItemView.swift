@@ -334,7 +334,7 @@ private struct PreviewChecklistItemDetailService: ChecklistItemDetailService {
     static let checklistItemId = UUID()
 
     func checklistItem(id: UUID) async -> ChecklistItem? {
-        ChecklistItem(id: Self.checklistItemId, title: "Morning run", details: "runs every morning", schedule: .daily, createdAt: Date(timeIntervalSinceNow: -120 * 86_400))
+        ChecklistItem(id: Self.checklistItemId, title: "Morning run", details: "runs every morning", schedule: .everyDay(from: CalendarDay(Date(timeIntervalSinceNow: -120 * 86_400))), createdAt: Date(timeIntervalSinceNow: -120 * 86_400))
     }
 
     func completions(forChecklistItemId id: UUID, from: Date, to: Date) async -> [ChecklistItemCompletion] {

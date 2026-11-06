@@ -93,7 +93,7 @@ public struct LocalTodayService: TodayService {
     ) -> Bool {
         let yesterday = today.addingDays(-1, in: calendar)
         guard yesterday >= calendar.startOfDay(for: checklistItem.createdAt) else { return false }
-        return checklistItem.schedule.isScheduled(on: yesterday, calendar: calendar) && !completedDays.contains(yesterday)
+        return checklistItem.schedule.isScheduled(on: yesterday, asOf: today, calendar: calendar) && !completedDays.contains(yesterday)
     }
 }
 

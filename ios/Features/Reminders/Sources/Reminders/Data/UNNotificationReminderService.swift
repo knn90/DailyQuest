@@ -3,8 +3,9 @@ import Foundation
 import UserNotifications
 
 /// `ReminderService` backed by the system notification center. Translates a `ReminderRequest`'s
-/// schedule into repeating `UNCalendarNotificationTrigger`s — one for `.daily`, one per selected
-/// weekday otherwise — keyed by a stable, task-scoped identifier so they can be cancelled later.
+/// schedule into repeating `UNCalendarNotificationTrigger`s — one for every day, one per selected
+/// weekday for every 1 week — keyed by a stable, task-scoped identifier so they can be cancelled
+/// later. Other Schedules get no Reminder yet.
 public struct UNNotificationReminderService: ReminderService {
     private let scheduler: NotificationScheduling
 
@@ -72,17 +73,19 @@ extension UNNotificationReminderService {
 
         let prefix = identifierPrefix(for: request.checklistItemId)
 
-        switch request.schedule {
-        case .daily:
+        switch (request.schedule.interval, request.schedule.unit) {
+        case (1, .day):
             let trigger = makeTrigger(weekday: nil, cueTime: request.cueTime)
             return [UNNotificationRequest(identifier: "\(prefix)daily", content: content, trigger: trigger)]
-        case .weekdays(let days):
+        case (1, .week(let days)):
             return days
                 .sorted { $0.rawValue < $1.rawValue }
                 .map { day in
                     let trigger = makeTrigger(weekday: day.rawValue, cueTime: request.cueTime)
                     return UNNotificationRequest(identifier: "\(prefix)wd\(day.rawValue)", content: content, trigger: trigger)
                 }
+        default:
+            return []
         }
     }
 

@@ -27,7 +27,7 @@ enum DebugSeed {
             id: demoChecklistItemId,
             title: "Meditate",
             details: "Ten quiet minutes before the day starts",
-            schedule: .daily,
+            schedule: .everyDay(from: CalendarDay(createdAt, calendar: calendar)),
             createdAt: createdAt
         )
         let local = LocalChecklistItem(from: checklistItem)

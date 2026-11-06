@@ -404,8 +404,8 @@ private struct NothingDueTodayLine: View {
             TodayChecklistItem(id: UUID(), title: "Read", cueTime: DateComponents(hour: 21, minute: 30), isCompletedToday: false, currentStreak: 2, missedYesterday: true),
             TodayChecklistItem(id: UUID(), title: "Stretch", cueTime: nil, isCompletedToday: false, currentStreak: 0, missedYesterday: false)
         ], offSchedule: [
-            OffScheduleChecklistItem(id: UUID(), title: "Gym", schedule: .weekdays([.monday, .thursday]), cueTime: DateComponents(hour: 6, minute: 30), currentStreak: 3),
-            OffScheduleChecklistItem(id: UUID(), title: "Meal prep", schedule: .weekdays([.saturday]), cueTime: nil, currentStreak: 0)
+            OffScheduleChecklistItem(id: UUID(), title: "Gym", schedule: .weekdays([.monday, .thursday], from: CalendarDay(Date())), cueTime: DateComponents(hour: 6, minute: 30), currentStreak: 3),
+            OffScheduleChecklistItem(id: UUID(), title: "Meal prep", schedule: .weekdays([.saturday], from: CalendarDay(Date())), cueTime: nil, currentStreak: 0)
         ])))
     }
 }
@@ -413,8 +413,8 @@ private struct NothingDueTodayLine: View {
 #Preview("Nothing due, off-schedule exist") {
     NavigationStack {
         TodayView(viewModel: previewViewModel(PreviewTodayService(checklistItems: [], offSchedule: [
-            OffScheduleChecklistItem(id: UUID(), title: "Gym", schedule: .weekdays([.monday, .thursday]), cueTime: DateComponents(hour: 6, minute: 30), currentStreak: 3),
-            OffScheduleChecklistItem(id: UUID(), title: "Meal prep", schedule: .weekdays([.saturday]), cueTime: nil, currentStreak: 0)
+            OffScheduleChecklistItem(id: UUID(), title: "Gym", schedule: .weekdays([.monday, .thursday], from: CalendarDay(Date())), cueTime: DateComponents(hour: 6, minute: 30), currentStreak: 3),
+            OffScheduleChecklistItem(id: UUID(), title: "Meal prep", schedule: .weekdays([.saturday], from: CalendarDay(Date())), cueTime: nil, currentStreak: 0)
         ])))
     }
 }

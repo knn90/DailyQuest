@@ -5,6 +5,7 @@ public struct LocalOnboardingService: OnboardingService {
     private let store: SwiftDataChecklistItemStore
     private let preferences: PreferencesStore
     private let now: @Sendable () -> Date
+    private let calendar: Calendar
     private let makeID: @Sendable () -> UUID
     private let onChecklistItemsSeeded: (@Sendable () -> Void)?
 
@@ -12,12 +13,14 @@ public struct LocalOnboardingService: OnboardingService {
         store: SwiftDataChecklistItemStore,
         preferences: PreferencesStore,
         now: @escaping @Sendable () -> Date = Date.init,
+        calendar: Calendar = .current,
         makeID: @escaping @Sendable () -> UUID = UUID.init,
         onChecklistItemsSeeded: (@Sendable () -> Void)? = nil
     ) {
         self.store = store
         self.preferences = preferences
         self.now = now
+        self.calendar = calendar
         self.makeID = makeID
         self.onChecklistItemsSeeded = onChecklistItemsSeeded
     }
@@ -26,12 +29,13 @@ public struct LocalOnboardingService: OnboardingService {
     public func completeOnboarding(with selection: [StarterChecklistItem]) async throws -> [ChecklistItem] {
         var seeded: [ChecklistItem] = []
         for starter in selection {
+            let createdAt = now()
             let checklistItem = ChecklistItem(
                 id: makeID(),
                 title: starter.title,
-                schedule: .daily,
+                schedule: .everyDay(from: CalendarDay(createdAt, calendar: calendar)),
                 cueTime: starter.cueTime,
-                createdAt: now()
+                createdAt: createdAt
             )
             try await store.insert(checklistItem)
             seeded.append(checklistItem)

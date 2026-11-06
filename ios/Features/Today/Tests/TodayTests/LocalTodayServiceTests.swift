@@ -30,6 +30,37 @@ struct LocalTodayServiceTests {
         #expect(snapshot.notScheduledToday.map(\.id) == [mondayOnly.id])
     }
 
+    @Test("every 2 days: a task is due on its repeats and Not scheduled today between them")
+    func everyNDaysPartitionsByRepeat() async throws {
+        let store = try makeStore()
+        let checklistItem = makeChecklistItem(schedule: Schedule(every: 2, .day, from: calendarDay(0)), createdAt: day(0))
+        try await store.insert(checklistItem)
+
+        let onRepeat = await makeSUT(store: store, today: day(4)).todaysSnapshot()
+        let betweenRepeats = await makeSUT(store: store, today: day(3)).todaysSnapshot()
+
+        #expect(onRepeat.dueToday.map(\.id) == [checklistItem.id])
+        #expect(betweenRepeats.notScheduledToday.map(\.id) == [checklistItem.id])
+    }
+
+    @Test("before Start day a task is Not scheduled today, keeps its Streak and is still completable")
+    func beforeStartDayNotScheduledButCompletable() async throws {
+        let store = try makeStore()
+        let checklistItem = makeChecklistItem(schedule: .everyDay(from: calendarDay(6)), createdAt: day(0))
+        try await store.insert(checklistItem)
+        for offset in 1...3 {
+            try await store.insertCompletion(ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(offset)))
+        }
+        let sut = makeSUT(store: store, today: day(4))
+
+        await sut.toggleCompletion(checklistItemId: checklistItem.id)
+
+        let snapshot = await sut.todaysSnapshot()
+        #expect(snapshot.dueToday.isEmpty)
+        #expect(snapshot.notScheduledToday.map(\.currentStreak) == [3])
+        #expect(try await store.completedDays(for: checklistItem, upTo: day(4), calendar: calendar).contains(day(4)))
+    }
+
     @Test("a single read partitions tasks into due and off-schedule")
     func partitionsDueAndOffSchedule() async throws {
         let store = try makeStore()
@@ -482,6 +513,10 @@ struct LocalTodayServiceTests {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         return calendar
+    }
+
+    private func calendarDay(_ offset: Int) -> CalendarDay {
+        CalendarDay(day(offset), calendar: calendar)
     }
 
     /// 2024-01-01 00:00 UTC was a Monday; `day(4)` is the following Friday.
