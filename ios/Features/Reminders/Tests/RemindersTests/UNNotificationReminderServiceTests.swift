@@ -272,6 +272,10 @@ private final class SpyNotificationScheduler: NotificationScheduling, @unchecked
         lock.withLock { pending }
     }
 
+    func pendingRequests() async -> [UNNotificationRequest] {
+        lock.withLock { addedRequests.filter { pending.contains($0.identifier) } }
+    }
+
     func removePendingRequests(withIdentifiers identifiers: [String]) {
         lock.withLock {
             removedIdentifiers.append(contentsOf: identifiers)
