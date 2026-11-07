@@ -15,7 +15,7 @@ The rules iOS code in this repo follows. Reviewers check changes against this do
 
 ## Swift 6 concurrency
 
-- Strict concurrency, zero warnings. Production types are checked `Sendable`. The exception is a non-Sendable framework type or callback wrapped in `@unchecked Sendable` / `nonisolated(unsafe)`, with a comment saying why it's safe. Test doubles may use `@unchecked Sendable` guarded by a lock.
+- Strict concurrency, zero warnings. Production types are checked `Sendable`. The exception is a non-Sendable framework type or callback wrapped in `@unchecked Sendable` / `nonisolated(unsafe)`. Test doubles may use `@unchecked Sendable` guarded by a lock.
 - SwiftData stays inside `SwiftDataChecklistItemStore`, a `@ModelActor` actor. `@Model` types (`LocalChecklistItem`, `LocalChecklistItemCompletion`) stay inside it; the store returns `Sendable` domain structs.
 - Domain models are `Equatable, Sendable` structs or enums.
 - Service protocols are `Sendable` with `async` / `async throws` methods; implementations are structs.
@@ -52,8 +52,7 @@ Follow `DESIGN.md`. In short:
 ## Naming and style
 
 - One file per type, named after the type; a protocol and its sole implementation may share a file. Extensions go in `Type+Topic.swift`. View files may also hold their private subviews and previews.
-- Code explains itself; a `///` doc comment on public API says *why* when the code can't.
-- `// MARK: -` sparingly in source.
+- Code explains itself; no comments, including `///` doc comments and `// MARK:`.
 
 ## Tests
 
