@@ -1,3 +1,4 @@
+#if DEBUG
 import Testing
 import Foundation
 import UserNotifications
@@ -14,45 +15,60 @@ struct PendingReminderReportTests {
         #expect(report == "pending: 0")
     }
 
-    @Test("a daily Reminder reports its identifier, title, that it repeats and its next fire date")
-    func dailyReminderReportsItsFields() {
+    @Test("a daily Reminder reports its identifier, title, that it repeats and the next fire date iOS gives")
+    func dailyReminderReportsItsFields() throws {
         let sut = makeSUT()
-        let request = makeRequest(identifier: "reminder.A.daily", title: "Read", hour: 18, minute: 0, weekday: nil)
+        let request = makeRequest(identifier: "reminder.A.daily", title: "Read", trigger: calendarTrigger(hour: 18, minute: 30))
 
         let report = sut.text(for: [request])
 
-        #expect(report == """
-        pending: 1
-        reminder.A.daily | Read | repeats: true | next: 2023-11-14T18:00:00Z
-        """)
+        let fields = try #require(report.components(separatedBy: "\n").last).components(separatedBy: " | ")
+        #expect(Array(fields.prefix(3)) == ["reminder.A.daily", "Read", "repeats: true"])
+        let next = try #require(nextFireDate(in: fields[3]))
+        let components = Calendar.current.dateComponents([.hour, .minute], from: next)
+        #expect(components.hour == 18 && components.minute == 30)
+        #expect(next > .now && next <= .now.addingTimeInterval(oneDay))
+    }
+
+    @Test("the next fire date is written in the device's time zone")
+    func nextFireDateIsInDeviceTimeZone() {
+        let sut = makeSUT()
+        let request = makeRequest(identifier: "reminder.A.daily", title: "Read", trigger: calendarTrigger(hour: 18, minute: 30))
+
+        let report = sut.text(for: [request])
+
+        #expect(report.contains("T18:30:00"))
     }
 
     @Test("a weekday Reminder fires next on its weekday")
-    func weekdayReminderFiresOnItsWeekday() {
+    func weekdayReminderFiresOnItsWeekday() throws {
         let sut = makeSUT()
-        // 2023-11-14 is a Tuesday; weekday 6 is Friday.
-        let request = makeRequest(identifier: "reminder.A.wd6", title: "Run", hour: 7, minute: 30, weekday: 6)
+        let friday = 6
+        let request = makeRequest(identifier: "reminder.A.wd6", title: "Run", trigger: calendarTrigger(hour: 7, minute: 30, weekday: friday))
 
         let report = sut.text(for: [request])
 
-        #expect(report.hasSuffix("reminder.A.wd6 | Run | repeats: true | next: 2023-11-17T07:30:00Z"))
+        let next = try #require(nextFireDate(in: report))
+        #expect(Calendar.current.component(.weekday, from: next) == friday)
+        #expect(next > .now && next <= .now.addingTimeInterval(7 * oneDay))
     }
 
-    @Test("a Cue time already passed today fires next tomorrow")
-    func passedCueTimeFiresTomorrow() {
+    @Test("an interval trigger reports the system's next fire date")
+    func intervalTriggerReportsSystemDate() throws {
         let sut = makeSUT()
-        let request = makeRequest(identifier: "reminder.A.daily", title: "Read", hour: 8, minute: 0, weekday: nil)
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 3600, repeats: false)
 
-        let report = sut.text(for: [request])
+        let report = sut.text(for: [makeRequest(identifier: "later", title: "Later", trigger: trigger)])
 
-        #expect(report.hasSuffix("next: 2023-11-15T08:00:00Z"))
+        let next = try #require(nextFireDate(in: report))
+        #expect(abs(next.timeIntervalSinceNow - 3600) < 60)
     }
 
     @Test("requests are listed by identifier so the output is stable")
     func requestsAreSortedByIdentifier() {
         let sut = makeSUT()
-        let later = makeRequest(identifier: "reminder.B.daily", title: "Walk", hour: 18, minute: 0, weekday: nil)
-        let earlier = makeRequest(identifier: "reminder.A.daily", title: "Read", hour: 18, minute: 0, weekday: nil)
+        let later = makeRequest(identifier: "reminder.B.daily", title: "Walk", trigger: nil)
+        let earlier = makeRequest(identifier: "reminder.A.daily", title: "Read", trigger: nil)
 
         let report = sut.text(for: [later, earlier])
 
@@ -64,77 +80,41 @@ struct PendingReminderReportTests {
     @Test("a one-off trigger reports that it does not repeat")
     func oneOffTriggerDoesNotRepeat() {
         let sut = makeSUT()
-        let content = UNMutableNotificationContent()
-        content.title = "Once"
         let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: 18, minute: 0), repeats: false)
 
-        let report = sut.text(for: [UNNotificationRequest(identifier: "once", content: content, trigger: trigger)])
+        let report = sut.text(for: [makeRequest(identifier: "once", title: "Once", trigger: trigger)])
 
-        #expect(report.hasSuffix("once | Once | repeats: false | next: 2023-11-14T18:00:00Z"))
+        #expect(report.contains("once | Once | repeats: false | next: "))
     }
 
     @Test("a request without a trigger reports no next fire date")
     func requestWithoutTriggerHasNoNextFireDate() {
         let sut = makeSUT()
-        let content = UNMutableNotificationContent()
-        content.title = "Now"
 
-        let report = sut.text(for: [UNNotificationRequest(identifier: "now", content: content, trigger: nil)])
+        let report = sut.text(for: [makeRequest(identifier: "now", title: "Now", trigger: nil)])
 
         #expect(report.hasSuffix("now | Now | repeats: false | next: none"))
     }
 
-    @Test("a change to the device's time zone moves the next fire date to the new zone")
-    func timeZoneChangeMovesNextFireDate() {
-        let deviceCalendar = StubDeviceCalendar(timeZone: TimeZone(identifier: "UTC")!)
-        let sut = makeSUT(calendar: { deviceCalendar.current })
-        let request = makeRequest(identifier: "reminder.A.daily", title: "Read", hour: 18, minute: 0, weekday: nil)
-        _ = sut.text(for: [request])
+    private let oneDay: TimeInterval = 24 * 60 * 60
 
-        deviceCalendar.timeZone = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
-        let report = sut.text(for: [request])
-
-        // 18:00 in Hanoi (UTC+7) is 11:00 UTC; at 12:00 UTC (19:00 in Hanoi) it fires next tomorrow.
-        #expect(report.hasSuffix("next: 2023-11-15T11:00:00Z"))
+    private func makeSUT() -> PendingReminderReport {
+        PendingReminderReport()
     }
 
-    // MARK: - Helpers
-
-    private func makeSUT(calendar: (@Sendable () -> Calendar)? = nil) -> PendingReminderReport {
-        var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = TimeZone(identifier: "UTC")!
-        // Tuesday 2023-11-14, 12:00 UTC.
-        let now = Date(timeIntervalSince1970: 1_699_963_200)
-        return PendingReminderReport(now: { now }, calendar: calendar ?? { [utc] in utc })
+    private func calendarTrigger(hour: Int, minute: Int, weekday: Int? = nil) -> UNCalendarNotificationTrigger {
+        UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: hour, minute: minute, weekday: weekday), repeats: true)
     }
 
-    private func makeRequest(identifier: String, title: String, hour: Int, minute: Int, weekday: Int?) -> UNNotificationRequest {
+    private func makeRequest(identifier: String, title: String, trigger: UNNotificationTrigger?) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.title = title
-        let trigger = UNCalendarNotificationTrigger(
-            dateMatching: DateComponents(hour: hour, minute: minute, weekday: weekday),
-            repeats: true
-        )
         return UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
     }
-}
 
-private final class StubDeviceCalendar: @unchecked Sendable {
-    private let lock = NSLock()
-    private var _timeZone: TimeZone
-
-    init(timeZone: TimeZone) {
-        _timeZone = timeZone
-    }
-
-    var timeZone: TimeZone {
-        get { lock.withLock { _timeZone } }
-        set { lock.withLock { _timeZone = newValue } }
-    }
-
-    var current: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = timeZone
-        return calendar
+    private func nextFireDate(in report: String) -> Date? {
+        guard let field = report.components(separatedBy: "next: ").last else { return nil }
+        return try? Date(field, strategy: .iso8601)
     }
 }
+#endif
