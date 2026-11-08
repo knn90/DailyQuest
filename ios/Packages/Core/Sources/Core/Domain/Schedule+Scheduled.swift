@@ -19,10 +19,8 @@ public extension Schedule {
             next = from.adding(days: Self.distanceToNextMultiple(startDay.days(to: from), of: interval))
         case .week:
             next = (0..<(7 * interval)).lazy.map { from.adding(days: $0) }.first(where: repeats(on:))
-        case .month:
-            next = nextRepeat(onOrAfter: from, everyMonths: interval)
-        case .year:
-            next = nextRepeat(onOrAfter: from, everyMonths: 12 * interval)
+        case .month, .year:
+            next = nextRepeat(onOrAfter: from, everyMonths: monthsBetweenRepeats)
         }
         return next?.date(in: calendar)
     }
@@ -34,11 +32,13 @@ public extension Schedule {
         case .week(let weekdays):
             let week = Int((Double(startDay.days(to: day)) / 7).rounded(.down))
             return week.isMultiple(of: interval) && weekdays.contains(day.weekday)
-        case .month:
-            return repeats(on: day, everyMonths: interval)
-        case .year:
-            return repeats(on: day, everyMonths: 12 * interval)
+        case .month, .year:
+            return repeats(on: day, everyMonths: monthsBetweenRepeats)
         }
+    }
+
+    private var monthsBetweenRepeats: Int {
+        unit == .year ? 12 * interval : interval
     }
 
     private func repeats(on day: CalendarDay, everyMonths step: Int) -> Bool {

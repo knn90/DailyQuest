@@ -53,20 +53,8 @@ public extension LocalChecklistItem {
         title = checklistItem.title
         details = checklistItem.details
         let schedule = checklistItem.schedule
-        switch schedule.unit {
-        case .day:
-            scheduleKindRaw = ScheduleKind.day
-            scheduleWeekdays = []
-        case .week(let days):
-            scheduleKindRaw = ScheduleKind.week
-            scheduleWeekdays = days.map(\.rawValue).sorted()
-        case .month:
-            scheduleKindRaw = ScheduleKind.month
-            scheduleWeekdays = []
-        case .year:
-            scheduleKindRaw = ScheduleKind.year
-            scheduleWeekdays = []
-        }
+        scheduleKindRaw = ScheduleKind(schedule.unit).rawValue
+        scheduleWeekdays = schedule.weekdays.map(\.rawValue).sorted()
         scheduleInterval = schedule.interval
         scheduleStartYear = schedule.startDay.year
         scheduleStartMonth = schedule.startDay.month
@@ -94,14 +82,14 @@ public extension LocalChecklistItem {
 
     private func schedule(calendar: Calendar) -> Schedule {
         let unit: Schedule.Unit
-        switch scheduleKindRaw {
-        case ScheduleKind.week, ScheduleKind.legacyWeekdays:
+        switch ScheduleKind(rawValue: scheduleKindRaw) {
+        case .week, .legacyWeekdays:
             unit = .week(Set(scheduleWeekdays.compactMap(Weekday.init(rawValue:))))
-        case ScheduleKind.month:
+        case .month:
             unit = .month
-        case ScheduleKind.year:
+        case .year:
             unit = .year
-        default:
+        case .day, nil:
             unit = .day
         }
         let startDay: CalendarDay
