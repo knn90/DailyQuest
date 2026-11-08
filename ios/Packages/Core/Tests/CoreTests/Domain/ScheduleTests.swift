@@ -4,8 +4,6 @@ import Foundation
 
 @Suite("Schedule")
 struct ScheduleTests {
-    // MARK: - Every N days
-
     @Test("every 3 days is scheduled on Start day and every third day after it")
     func everyNDaysAfterStartDay() {
         let sut = makeSUT(every: 3, .day, from: CalendarDay(year: 2024, month: 1, day: 10))
@@ -36,11 +34,8 @@ struct ScheduleTests {
         #expect(sut.nextOccurrence(onOrAfter: date(2024, 2, 1).addingTimeInterval(3600), calendar: calendar) == date(2024, 2, 3))
     }
 
-    // MARK: - Every N weeks
-
     @Test("every 2 weeks on Tue and Thu from a Wednesday: the on-week is the 7 days from Start day")
     func everyNWeeksOnWeekIsSevenDaysFromStartDay() {
-        // 2024-01-03 is a Wednesday: Thu 4, Tue 9, skip, Thu 18, Tue 23.
         let sut = makeSUT(every: 2, .week([.tuesday, .thursday]), from: CalendarDay(year: 2024, month: 1, day: 3))
 
         #expect(scheduledDays(sut, from: date(2024, 1, 1), through: date(2024, 1, 31)) == [4, 9, 18, 23])
@@ -77,8 +72,6 @@ struct ScheduleTests {
         #expect(sut.nextOccurrence(onOrAfter: date(2024, 1, 1), calendar: calendar) == nil)
     }
 
-    // MARK: - Every N months
-
     @Test("every month from Jan 31 clamps to each month's last day, computed from Start day each time")
     func everyNMonthsClampsFromStartDay() {
         let sut = makeSUT(every: 1, .month, from: CalendarDay(year: 2023, month: 1, day: 31))
@@ -113,8 +106,6 @@ struct ScheduleTests {
         #expect(everyOther.nextOccurrence(onOrAfter: date(2024, 3, 31), calendar: calendar) == date(2024, 3, 31))
     }
 
-    // MARK: - Every N years
-
     @Test("every year from Feb 29 falls on Feb 28 in non-leap years")
     func everyNYearsFromLeapDay() {
         let sut = makeSUT(every: 1, .year, from: CalendarDay(year: 2024, month: 2, day: 29))
@@ -147,8 +138,6 @@ struct ScheduleTests {
         #expect(everyOther.nextOccurrence(onOrAfter: date(2026, 1, 1), calendar: calendar) == date(2026, 3, 15))
         #expect(leapDay.nextOccurrence(onOrAfter: date(2025, 3, 1), calendar: calendar) == date(2026, 2, 28))
     }
-
-    // MARK: - Start day
 
     @Test("Start day is a calendar day, so it follows the device's time zone")
     func startDayFollowsTimeZone() {
@@ -190,7 +179,6 @@ struct ScheduleTests {
         calendar.date(from: DateComponents(year: year, month: month, day: day))!
     }
 
-    /// Each day in `[from, through]` the Schedule is scheduled on.
     private func scheduledDates(_ sut: Schedule, from: Date, through: Date) -> [Date] {
         var dates: [Date] = []
         var day = from
@@ -203,7 +191,6 @@ struct ScheduleTests {
         return dates
     }
 
-    /// The day-of-month of each day in `[from, through]` the Schedule is scheduled on.
     private func scheduledDays(_ sut: Schedule, from: Date, through: Date, calendar: Calendar? = nil) -> [Int] {
         let calendar = calendar ?? self.calendar
         var days: [Int] = []

@@ -410,7 +410,6 @@ struct SwiftDataChecklistItemStoreTests {
 
     // MARK: - Helpers
 
-    /// One Schedule of each kind, each due on Monday 2024-01-01.
     static let everyScheduleKind: [Schedule] = [
         Schedule(every: 3, .day, from: CalendarDay(year: 2023, month: 12, day: 26)),
         Schedule(every: 2, .week([.monday, .thursday]), from: CalendarDay(year: 2023, month: 12, day: 27)),

@@ -582,7 +582,6 @@ struct ChecklistItemViewModelTests {
 
     @Test("heatmap extends the pattern back past a later Start day, never before the task was created")
     func heatmapExtendsPatternPastStartDay() async throws {
-        // Every 2 days from day 10 repeats on 8, 6, 4, 2, 0, …; created day 1, today day 4.
         let checklistItem = makeChecklistItem(schedule: Schedule(every: 2, .day, from: CalendarDay(day(10), calendar: calendar)), createdAt: day(1))
         let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem), today: day(4))
 
@@ -820,7 +819,6 @@ struct ChecklistItemViewModelTests {
         return calendar
     }
 
-    /// The Start day of a Task created on `makeSUT`'s default today.
     private let startOfToday = CalendarDay(year: 2024, month: 1, day: 1)
 
     private func day(_ offset: Int) -> Date {

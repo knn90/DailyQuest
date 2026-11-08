@@ -8,9 +8,7 @@ public final class LocalChecklistItem {
     public var details: String?
     public var scheduleKindRaw: String
     public var scheduleWeekdays: [Int]
-    /// N in every N units; `nil` on a Task stored before it existed.
     public var scheduleInterval: Int?
-    /// Start day as a calendar day; `nil` on a Task stored before it existed.
     public var scheduleStartYear: Int?
     public var scheduleStartMonth: Int?
     public var scheduleStartDay: Int?
@@ -51,8 +49,6 @@ public extension LocalChecklistItem {
         apply(checklistItem)
     }
 
-    /// Writes every field of `checklistItem` but its id: the one Schedule-to-fields mapping, shared by
-    /// insert and update.
     func apply(_ checklistItem: ChecklistItem) {
         title = checklistItem.title
         details = checklistItem.details
@@ -81,8 +77,6 @@ public extension LocalChecklistItem {
         archivedAt = checklistItem.archivedAt
     }
 
-    /// A Task stored before Schedules repeated every N units has no interval or Start day: it reads
-    /// as every 1 day or every 1 week from the day it was created in `calendar`.
     func toDomain(calendar: Calendar = .current) -> ChecklistItem {
         let cue: DateComponents? = (cueHour != nil || cueMinute != nil)
             ? DateComponents(hour: cueHour, minute: cueMinute)

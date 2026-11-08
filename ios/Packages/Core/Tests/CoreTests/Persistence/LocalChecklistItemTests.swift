@@ -38,7 +38,6 @@ struct LocalChecklistItemTests {
 
     // MARK: - Helpers
 
-    /// 2024-01-05 20:00 UTC.
     private let createdAt = Date(timeIntervalSince1970: 1_704_484_800)
 
     private var calendar: Calendar {
@@ -54,7 +53,6 @@ struct LocalChecklistItemTests {
         return (LocalChecklistItem(from: checklistItem), container)
     }
 
-    /// A Task as stored before Schedules repeated every N units: no interval or Start day.
     private func makeLegacySUT(kind: String, weekdays: [Int] = []) -> LocalChecklistItem {
         LocalChecklistItem(id: UUID(), title: "Gym", scheduleKindRaw: kind, scheduleWeekdays: weekdays, createdAt: createdAt)
     }
@@ -84,7 +82,6 @@ struct LocalChecklistItemTests {
             createdAt: Date(timeIntervalSince1970: 0),
             archivedAt: Date(timeIntervalSince1970: 1000)
         ),
-        // every N months and years from a Start day other than the created day
         ChecklistItem(
             id: UUID(),
             title: "Pay rent",

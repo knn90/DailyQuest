@@ -1,8 +1,5 @@
 import Foundation
 
-/// Pure streak math over a set of completed days, under the current Schedule across the whole
-/// history from the created day. Unscheduled days are transparent (they neither
-/// count nor break a run), so weekday-only tasks streak naturally across weekends.
 public struct StreakCalculator: Sendable {
     public init() {}
 

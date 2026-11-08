@@ -2,10 +2,6 @@ import Core
 import Foundation
 import UserNotifications
 
-/// `ReminderService` backed by the system notification center. Translates a `ReminderRequest`'s
-/// schedule into repeating `UNCalendarNotificationTrigger`s — one for every day, one per selected
-/// weekday for every 1 week — keyed by a stable, task-scoped identifier so they can be cancelled
-/// later. Other Schedules get no Reminder yet.
 public struct UNNotificationReminderService: ReminderService {
     private let scheduler: NotificationScheduling
 

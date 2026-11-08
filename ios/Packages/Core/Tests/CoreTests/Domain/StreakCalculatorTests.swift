@@ -152,7 +152,6 @@ struct StreakCalculatorTests {
     @Test("the pattern never extends before the Task was created")
     func historyStopsAtCreatedDay() {
         let sut = makeSUT()
-        // Every 2 days from day 10 repeats on 8, 6, 4, 2, …; created day 3, so day 2 doesn't count.
         let done: Set<Date> = [day(2), day(4), day(6), day(8)]
         let schedule = Schedule(every: 2, .day, from: calendarDay(10))
 
