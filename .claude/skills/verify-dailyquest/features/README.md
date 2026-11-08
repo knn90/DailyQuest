@@ -25,3 +25,4 @@ The maintained source for verifying DailyQuest's user-facing iOS behavior. Read 
 - [Check off a task](today-check-off.md): mark and unmark a due task on Today, and persistence across relaunch.
 - [Add a task](add-task.md): create a task from Today's `Add task` button, title validation, cancel.
 - [Onboarding](onboarding.md): first launch, pick starter tasks, the reminder step, landing on Today.
+- [Reminders](reminders.md): a task's pending Reminders, daily and weekday, read with `dq pending`, across relaunch and background.
