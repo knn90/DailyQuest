@@ -60,7 +60,7 @@ New and changed tests follow these rules; older suites converge as they're touch
 
 - Swift Testing (`import Testing`, `#expect`, `#require`), with `@Suite("<TypeName>")` on a `struct <TypeName>Tests` (`@MainActor` when testing view models).
 - `@Test("sentence describing the behaviour") func camelCaseName()`.
-- The subject is `sut`, built by a `makeSUT(...)` helper under `// MARK: - Helpers`.
+- The subject is `sut`, built by a `makeSUT(...)` helper.
 - Arrange / act / assert, separated by blank lines.
 - Test doubles are `private final class`es in the test file that uses them, named by role: `Stub…`, `Spy…`, `Fake…`.
 - Test behaviour through each type's API, via `@testable import`: view models against stubbed services, `Local…Service` against a real in-memory store (`ModelContainerFactory.make(inMemory: true)`).
