@@ -8,6 +8,7 @@ public protocol NotificationScheduling: Sendable {
     func authorizationStatus() async -> UNAuthorizationStatus
     func add(_ request: UNNotificationRequest) async throws
     func pendingRequestIdentifiers() async -> [String]
+    func pendingRequests() async -> [UNNotificationRequest]
     func removePendingRequests(withIdentifiers identifiers: [String])
 }
 
@@ -30,6 +31,10 @@ public struct SystemNotificationScheduler: NotificationScheduling {
 
     public func pendingRequestIdentifiers() async -> [String] {
         await UNUserNotificationCenter.current().pendingNotificationRequests().map(\.identifier)
+    }
+
+    public func pendingRequests() async -> [UNNotificationRequest] {
+        await UNUserNotificationCenter.current().pendingNotificationRequests()
     }
 
     public func removePendingRequests(withIdentifiers identifiers: [String]) {

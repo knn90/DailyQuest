@@ -20,7 +20,7 @@ Every check goes through `scripts/dq` (`scripts/dq --help` lists every command a
 
 ## Launch
 
-`scripts/dq launch` creates a **new** simulator `dq-verify-<run-id>`, builds the `DailyQuest` and `DailyQuestUITests` schemes for it, sets its region to `en_US` (12-hour times such as `6:00 PM`; the language is left alone), installs, starts the Driver, launches with `-hasOnboarded YES` (skips Onboarding) and taps `Allow` on the notification alert if it comes up within 3s. Ready means the `Today` StaticText is in the tree. Builds that no longer ask at launch leave notification permission not determined. A cold build takes about 2 minutes on the Host and 3 in a Tart VM. With `--onboarding` ready means the tree is readable; the notification alert comes later, after Onboarding. If the app exits while `launch` or `relaunch` waits, they fail with `app not running` and the crash report's path.
+`scripts/dq launch` creates a **new** simulator `dq-verify-<run-id>`, builds the `DailyQuest` and `DailyQuestUITests` schemes for it, sets its region to `en_US` (12-hour times such as `6:00 PM`; the language is left alone), installs, starts the Driver, launches with `-hasOnboarded YES` (skips Onboarding) and `-dqPendingReminders YES` (lets `pending` read Reminders; debug builds only), and taps `Allow` on the notification alert if it comes up within 3s. Ready means the `Today` StaticText is in the tree. Builds that no longer ask at launch leave notification permission not determined. A cold build takes about 2 minutes on the Host and 3 in a Tart VM. With `--onboarding` ready means the tree is readable; the notification alert comes later, after Onboarding. If the app exits while `launch` or `relaunch` waits, they fail with `app not running` and the crash report's path.
 
 The fresh simulator matters: `DebugSeed` inserts the demo task `Meditate` once, with completions relative to that day, so a reused simulator shows stale state (baseline in [`features/README.md`](features/README.md)).
 
@@ -40,6 +40,8 @@ Target elements by accessibility label, copied exactly from `scripts/dq tree`.
 - `scripts/dq type <field> "<text>"`: tap the text field whose label or placeholder is `<field>` and type, e.g. `scripts/dq type Title "Drink water"`.
 - `scripts/dq alert` / `scripts/dq alert-tap <button>`: read or answer a system alert. `alert-tap` answers only an alert that is up now; with none up it fails. `tree` reads the app underneath an alert, so check `alert` when a tap does nothing.
 - `scripts/dq relaunch`: terminate and relaunch with the run's launch arguments, to prove persistence.
+- `scripts/dq background [seconds]`: open Settings over the app for `<seconds>` (default 3), then bring the same process back, e.g. to prove re-planning on return. Fails if the app comes back as a new process.
+- `scripts/dq pending`: the app's pending notification requests, read from the notification center, e.g. `pending: 1` then `reminder.<id>.daily | Drink water | repeats: true | next: 2026-11-08T09:00:00+0700`. `next` is iOS's own next fire date in the simulator's time zone. It posts the Darwin notification `co.kndev.DailyQuest.dq.pending`; the app, launched with `-dqPendingReminders YES`, writes `Library/Caches/dq-pending.txt` in its data container and `dq` prints it. Needs the app in the foreground.
 
 For a screen with no feature file, drive it with these commands alone, taking every label from `scripts/dq tree`.
 
