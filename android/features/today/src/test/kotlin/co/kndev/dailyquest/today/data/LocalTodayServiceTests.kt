@@ -10,7 +10,6 @@ import co.kndev.dailyquest.today.day
 import co.kndev.dailyquest.today.domain.CurrentDay
 import co.kndev.dailyquest.today.domain.DayChanges
 import co.kndev.dailyquest.today.domain.TodaySnapshot
-import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
@@ -25,7 +24,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -426,41 +424,6 @@ class LocalTodayServiceTests {
         assertFalse(sut.todaysSnapshot().first().dueToday.first().isCompletedToday)
     }
 
-    // archive and delete
-    //
-    // Added: iOS has no archive or delete cases in this suite; its Today hands both to the app, which calls the Task
-    // screen's editor service. Here Today's service does it, with the same store calls, so these cases pin that.
-
-    @Test
-    fun `archive takes the task off Today and keeps its completions`() = runTest {
-        val store = makeStore()
-        val checklistItem = makeChecklistItem(schedule = Schedule.Daily)
-        store.insert(checklistItem)
-        store.insertCompletion(ChecklistItemCompletion(checklistItemId = checklistItem.id, day = day(3)))
-        val sut = makeSUT(store = store, today = day(4))
-
-        sut.archive(checklistItemId = checklistItem.id)
-
-        assertTrue(sut.todaysSnapshot().first().dueToday.isEmpty())
-        assertEquals(day(4).atTime(12, 0).toInstant(ZoneOffset.UTC), store.fetchChecklistItem(checklistItem.id).first()?.archivedAt)
-        assertEquals(listOf(day(3)), store.fetchCompletions(checklistItem.id, from = day(0), to = day(4)).first().map { it.day })
-    }
-
-    @Test
-    fun `delete removes the task and its completions`() = runTest {
-        val store = makeStore()
-        val checklistItem = makeChecklistItem(schedule = Schedule.Daily)
-        store.insert(checklistItem)
-        store.insertCompletion(ChecklistItemCompletion(checklistItemId = checklistItem.id, day = day(3)))
-        val sut = makeSUT(store = store, today = day(4))
-
-        sut.delete(checklistItemId = checklistItem.id)
-
-        assertTrue(sut.todaysSnapshot().first().dueToday.isEmpty())
-        assertNull(store.fetchChecklistItem(checklistItem.id).first())
-        assertTrue(store.fetchCompletions(checklistItem.id, from = day(0), to = day(4)).first().isEmpty())
-    }
-
     // Helpers
 
     private fun makeStore() = RoomChecklistItemStore.inMemory(queryContext = Dispatchers.IO)
@@ -490,7 +453,6 @@ class LocalTodayServiceTests {
         store = store,
         dayChanges = dayChanges,
         toggler = ChecklistItemCompletionToggler(store = store),
-        clock = Clock.fixed(today.atTime(12, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC),
         locale = Locale.ROOT,
     )
 }

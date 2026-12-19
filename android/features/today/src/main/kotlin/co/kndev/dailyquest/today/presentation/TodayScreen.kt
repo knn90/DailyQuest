@@ -83,6 +83,7 @@ import co.kndev.dailyquest.core.ui.DeleteChecklistItemConfirmationDialog
 import co.kndev.dailyquest.core.ui.designsystem.DailyQuestTheme
 import co.kndev.dailyquest.today.R
 import co.kndev.dailyquest.today.domain.OffScheduleChecklistItem
+import co.kndev.dailyquest.today.domain.TodayChecklistItemActions
 import co.kndev.dailyquest.today.domain.TodayChecklistItem
 import co.kndev.dailyquest.today.domain.TodayService
 import co.kndev.dailyquest.today.domain.TodaySnapshot
@@ -206,8 +207,7 @@ internal fun TodayContent(
 
 /**
  * A Due task. Its left region, check control and text, toggles today's Completion; the right region, Streak badge and
- * chevron, opens the Task. A long-press anywhere on it opens the Archive and Delete menu, which TalkBack also lists as
- * the row's actions. Delete asks first; Archive does not.
+ * chevron, opens the Task.
  */
 @Composable
 private fun TodayChecklistItemRow(
@@ -227,7 +227,6 @@ private fun TodayChecklistItemRow(
         CustomAccessibilityAction(TodayCopy.archiveAction) { onArchive(); true },
         CustomAccessibilityAction(TodayCopy.deleteAction) { confirmingDelete = true; true },
     )
-    // The menu anchors to this box, so it opens over the row that was pressed.
     Box(modifier) {
         DueRowRegions(
             checklistItem = checklistItem,
@@ -276,7 +275,6 @@ private fun TodayChecklistItemRow(
     }
 }
 
-/** The Due row's outline and its two regions; both open the row's menu on a long-press. */
 @Composable
 private fun DueRowRegions(
     checklistItem: TodayChecklistItem,
@@ -300,7 +298,6 @@ private fun DueRowRegions(
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = LocalMinimumInteractiveComponentSize.current)
-                // Clickable rather than toggleable, which has no long-press; the semantics keep it a checkbox.
                 .combinedClickable(
                     role = Role.Checkbox,
                     onLongClick = onLongPress,
@@ -650,17 +647,21 @@ private fun EmptyTodayPreview() {
 }
 
 @Composable
-private fun TodayPreview(service: TodayService) {
+private fun TodayPreview(service: PreviewTodayService) {
     DailyQuestTheme {
-        TodayScreen(onAddChecklistItem = {}, onSelectChecklistItem = {}, viewModel = remember { TodayViewModel(service) })
+        TodayScreen(
+            onAddChecklistItem = {},
+            onSelectChecklistItem = {},
+            viewModel = remember { TodayViewModel(service = service, actions = service) },
+        )
     }
 }
 
-/** Flips a toggled Task and drops an archived or deleted one, as the database would, so interactive previews work. */
+/** Flips a toggled Task and pushes it back, as the database would, so interactive previews can mark rows. */
 private class PreviewTodayService(
     checklistItems: List<TodayChecklistItem>,
     offSchedule: List<OffScheduleChecklistItem> = emptyList(),
-) : TodayService {
+) : TodayService, TodayChecklistItemActions {
     private val snapshots = MutableStateFlow(
         TodaySnapshot(day = LocalDate.of(2024, 1, 1), dueToday = checklistItems, notScheduledToday = offSchedule),
     )
@@ -676,6 +677,7 @@ private class PreviewTodayService(
             )
         }
     }
+
     override suspend fun archive(checklistItemId: UUID) = remove(checklistItemId)
 
     override suspend fun delete(checklistItemId: UUID) = remove(checklistItemId)

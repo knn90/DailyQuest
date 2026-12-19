@@ -19,6 +19,7 @@ import co.kndev.dailyquest.core.domain.Weekday
 import co.kndev.dailyquest.core.ui.designsystem.DailyQuestTheme
 import co.kndev.dailyquest.today.domain.OffScheduleChecklistItem
 import co.kndev.dailyquest.today.domain.TodayChecklistItem
+import co.kndev.dailyquest.today.domain.TodayChecklistItemActions
 import co.kndev.dailyquest.today.domain.TodayService
 import co.kndev.dailyquest.today.domain.TodaySnapshot
 import java.time.LocalDate
@@ -102,10 +103,6 @@ class TodayScreenTests {
         assertEquals(listOf(id), selected)
     }
 
-    // Row menu
-    //
-    // Added: iOS has no UI test to port; the issue asks that a long-press on a Due row shows Archive and Delete.
-
     @Test
     fun `long-pressing a Due row shows Archive and Delete`() {
         makeSUT(service = FakeTodayService(TodayChecklistItem(id = UUID.randomUUID(), title = "Meditate")))
@@ -179,7 +176,6 @@ class TodayScreenTests {
         composeRule.onNodeWithText("Archive").assertDoesNotExist()
     }
 
-    // TalkBack lists a row's custom actions, so Archive and Delete need no long-press gesture.
     @OptIn(ExperimentalTestApi::class)
     @Test
     fun `a Due row offers Archive and Delete to TalkBack`() {
@@ -199,11 +195,11 @@ class TodayScreenTests {
     // Helpers
 
     private fun makeSUT(
-        service: TodayService,
+        service: FakeTodayService,
         onAddChecklistItem: () -> Unit = {},
         onSelectChecklistItem: (UUID) -> Unit = {},
     ) {
-        val sut = TodayViewModel(service = service)
+        val sut = TodayViewModel(service = service, actions = service)
         composeRule.setContent {
             DailyQuestTheme {
                 TodayScreen(
@@ -218,11 +214,11 @@ class TodayScreenTests {
     private fun hasStateDescription(state: String) = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, state)
 }
 
-/** Stands in for the database: a toggle flips the stored Task and pushes it back. Records each archive and delete. */
+/** Stands in for the database: a toggle flips the stored Task and pushes it back. */
 private class FakeTodayService(
     vararg dueToday: TodayChecklistItem,
     offSchedule: List<OffScheduleChecklistItem> = emptyList(),
-) : TodayService {
+) : TodayService, TodayChecklistItemActions {
     private val snapshots = MutableStateFlow(
         TodaySnapshot(day = LocalDate.of(2024, 1, 1), dueToday = dueToday.toList(), notScheduledToday = offSchedule),
     )
@@ -236,6 +232,7 @@ private class FakeTodayService(
             },
         )
     }
+
     val archivedIds = mutableListOf<UUID>()
     val deletedIds = mutableListOf<UUID>()
 
