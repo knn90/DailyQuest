@@ -4,6 +4,7 @@ import co.kndev.dailyquest.core.domain.Schedule
 import co.kndev.dailyquest.core.domain.Weekday
 import co.kndev.dailyquest.today.domain.OffScheduleChecklistItem
 import co.kndev.dailyquest.today.domain.TodayChecklistItem
+import co.kndev.dailyquest.today.domain.TodayChecklistItemActions
 import co.kndev.dailyquest.today.domain.TodayService
 import co.kndev.dailyquest.today.domain.TodaySnapshot
 import java.time.LocalDate
@@ -294,9 +295,64 @@ class TodayViewModelTests {
         assertEquals(listOf(id), spy.toggledIds)
     }
 
+    @Test
+    fun `archive() archives the task through the service`() {
+        val checklistItem = makeChecklistItem()
+        val spy = SpyTodayService()
+        spy.nextChecklistItems = listOf(checklistItem)
+        val actions = SpyTodayChecklistItemActions()
+        val sut = makeSUT(service = spy, actions = actions)
+
+        sut.archive(checklistItemId = checklistItem.id)
+
+        assertEquals(listOf(checklistItem.id), actions.archivedIds)
+    }
+
+    @Test
+    fun `archive() of an off-schedule id persists nothing`() {
+        val off = makeOffScheduleChecklistItem()
+        val spy = SpyTodayService()
+        spy.nextOffSchedule = listOf(off)
+        val actions = SpyTodayChecklistItemActions()
+        val sut = makeSUT(service = spy, actions = actions)
+
+        sut.archive(checklistItemId = off.id)
+
+        assertTrue(actions.archivedIds.isEmpty())
+    }
+
+    @Test
+    fun `delete() deletes the task through the service`() {
+        val checklistItem = makeChecklistItem()
+        val spy = SpyTodayService()
+        spy.nextChecklistItems = listOf(checklistItem)
+        val actions = SpyTodayChecklistItemActions()
+        val sut = makeSUT(service = spy, actions = actions)
+
+        sut.delete(checklistItemId = checklistItem.id)
+
+        assertEquals(listOf(checklistItem.id), actions.deletedIds)
+    }
+
+    @Test
+    fun `delete() of an off-schedule id persists nothing`() {
+        val off = makeOffScheduleChecklistItem()
+        val spy = SpyTodayService()
+        spy.nextOffSchedule = listOf(off)
+        val actions = SpyTodayChecklistItemActions()
+        val sut = makeSUT(service = spy, actions = actions)
+
+        sut.delete(checklistItemId = off.id)
+
+        assertTrue(actions.deletedIds.isEmpty())
+    }
+
     // Helpers
 
-    private fun makeSUT(service: TodayService) = TodayViewModel(service = service)
+    private fun makeSUT(
+        service: TodayService,
+        actions: TodayChecklistItemActions = SpyTodayChecklistItemActions(),
+    ) = TodayViewModel(service = service, actions = actions)
 
     private fun loaded(due: List<TodayChecklistItem>, off: List<OffScheduleChecklistItem>): TodayViewModel {
         val spy = SpyTodayService()
@@ -359,5 +415,18 @@ private class SpyTodayService : TodayService {
         toggledIds += checklistItemId
         toggledDays += day
         toggleHook?.invoke()
+    }
+}
+
+private class SpyTodayChecklistItemActions : TodayChecklistItemActions {
+    val archivedIds = mutableListOf<UUID>()
+    val deletedIds = mutableListOf<UUID>()
+
+    override suspend fun archive(checklistItemId: UUID) {
+        archivedIds += checklistItemId
+    }
+
+    override suspend fun delete(checklistItemId: UUID) {
+        deletedIds += checklistItemId
     }
 }

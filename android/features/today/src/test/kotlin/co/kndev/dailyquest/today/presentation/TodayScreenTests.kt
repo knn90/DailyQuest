@@ -1,25 +1,32 @@
 package co.kndev.dailyquest.today.presentation
 
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
+import androidx.compose.ui.test.performTouchInput
 import co.kndev.dailyquest.core.domain.Schedule
 import co.kndev.dailyquest.core.domain.Weekday
 import co.kndev.dailyquest.core.ui.designsystem.DailyQuestTheme
 import co.kndev.dailyquest.today.domain.OffScheduleChecklistItem
 import co.kndev.dailyquest.today.domain.TodayChecklistItem
+import co.kndev.dailyquest.today.domain.TodayChecklistItemActions
 import co.kndev.dailyquest.today.domain.TodayService
 import co.kndev.dailyquest.today.domain.TodaySnapshot
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -96,14 +103,103 @@ class TodayScreenTests {
         assertEquals(listOf(id), selected)
     }
 
+    @Test
+    fun `long-pressing a Due row shows Archive and Delete`() {
+        makeSUT(service = FakeTodayService(TodayChecklistItem(id = UUID.randomUUID(), title = "Meditate")))
+
+        composeRule.onNodeWithText("Meditate").performTouchInput { longClick() }
+
+        composeRule.onNodeWithText("Archive").assertIsDisplayed()
+        composeRule.onNodeWithText("Delete").assertIsDisplayed()
+    }
+
+    @Test
+    fun `long-pressing a Due row leaves its Completion alone`() {
+        makeSUT(service = FakeTodayService(TodayChecklistItem(id = UUID.randomUUID(), title = "Meditate")))
+
+        composeRule.onNodeWithText("Meditate").performTouchInput { longClick() }
+
+        composeRule.onNodeWithText("Meditate").assertIsOff()
+    }
+
+    @Test
+    fun `Archive in the row menu archives the Task without asking`() {
+        val id = UUID.randomUUID()
+        val service = FakeTodayService(TodayChecklistItem(id = id, title = "Meditate"))
+        makeSUT(service = service)
+
+        composeRule.onNodeWithText("Meditate").performTouchInput { longClick() }
+        composeRule.onNodeWithText("Archive").performClick()
+
+        assertEquals(listOf(id), service.archivedIds)
+        composeRule.onNodeWithText("Delete this task?").assertDoesNotExist()
+    }
+
+    @Test
+    fun `Delete in the row menu asks first, then deletes the Task`() {
+        val id = UUID.randomUUID()
+        val service = FakeTodayService(TodayChecklistItem(id = id, title = "Meditate"))
+        makeSUT(service = service)
+
+        composeRule.onNodeWithText("Meditate").performTouchInput { longClick() }
+        composeRule.onNodeWithText("Delete").performClick()
+
+        composeRule.onNodeWithText("Delete this task?").assertIsDisplayed()
+        composeRule.onNodeWithText("This permanently removes the task and its history. This can't be undone.").assertIsDisplayed()
+        assertTrue(service.deletedIds.isEmpty())
+
+        composeRule.onNodeWithText("Delete").performClick()
+
+        assertEquals(listOf(id), service.deletedIds)
+    }
+
+    @Test
+    fun `cancelling the delete dialog keeps the Task`() {
+        val service = FakeTodayService(TodayChecklistItem(id = UUID.randomUUID(), title = "Meditate"))
+        makeSUT(service = service)
+
+        composeRule.onNodeWithText("Meditate").performTouchInput { longClick() }
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithText("Cancel").performClick()
+
+        composeRule.onNodeWithText("Delete this task?").assertDoesNotExist()
+        assertTrue(service.deletedIds.isEmpty())
+    }
+
+    @Test
+    fun `a Not scheduled today row has no menu`() {
+        val gym = OffScheduleChecklistItem(id = UUID.randomUUID(), title = "Gym", schedule = Schedule.Weekdays(setOf(Weekday.TUESDAY)))
+        makeSUT(service = FakeTodayService(offSchedule = listOf(gym)))
+
+        composeRule.onNodeWithContentDescription("Edit Gym").performTouchInput { longClick() }
+
+        composeRule.onNodeWithText("Archive").assertDoesNotExist()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `a Due row offers Archive and Delete to TalkBack`() {
+        val id = UUID.randomUUID()
+        val service = FakeTodayService(TodayChecklistItem(id = id, title = "Meditate"))
+        makeSUT(service = service)
+
+        composeRule.onNodeWithText("Meditate").performCustomAccessibilityActionWithLabel("Archive")
+
+        assertEquals(listOf(id), service.archivedIds)
+
+        composeRule.onNodeWithContentDescription("Edit Meditate").performCustomAccessibilityActionWithLabel("Delete")
+
+        composeRule.onNodeWithText("Delete this task?").assertIsDisplayed()
+    }
+
     // Helpers
 
     private fun makeSUT(
-        service: TodayService,
+        service: FakeTodayService,
         onAddChecklistItem: () -> Unit = {},
         onSelectChecklistItem: (UUID) -> Unit = {},
     ) {
-        val sut = TodayViewModel(service = service)
+        val sut = TodayViewModel(service = service, actions = service)
         composeRule.setContent {
             DailyQuestTheme {
                 TodayScreen(
@@ -122,7 +218,7 @@ class TodayScreenTests {
 private class FakeTodayService(
     vararg dueToday: TodayChecklistItem,
     offSchedule: List<OffScheduleChecklistItem> = emptyList(),
-) : TodayService {
+) : TodayService, TodayChecklistItemActions {
     private val snapshots = MutableStateFlow(
         TodaySnapshot(day = LocalDate.of(2024, 1, 1), dueToday = dueToday.toList(), notScheduledToday = offSchedule),
     )
@@ -135,5 +231,16 @@ private class FakeTodayService(
                 if (it.id == checklistItemId) it.copy(isCompletedToday = !it.isCompletedToday) else it
             },
         )
+    }
+
+    val archivedIds = mutableListOf<UUID>()
+    val deletedIds = mutableListOf<UUID>()
+
+    override suspend fun archive(checklistItemId: UUID) {
+        archivedIds += checklistItemId
+    }
+
+    override suspend fun delete(checklistItemId: UUID) {
+        deletedIds += checklistItemId
     }
 }

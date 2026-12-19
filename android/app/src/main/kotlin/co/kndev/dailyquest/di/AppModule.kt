@@ -12,6 +12,7 @@ import co.kndev.dailyquest.core.persistence.RoomChecklistItemStore
 import co.kndev.dailyquest.today.data.LocalTodayService
 import co.kndev.dailyquest.today.data.SystemDayChanges
 import co.kndev.dailyquest.today.domain.DayChanges
+import co.kndev.dailyquest.today.domain.TodayChecklistItemActions
 import co.kndev.dailyquest.today.domain.TodayService
 import dagger.Module
 import dagger.Provides
@@ -22,6 +23,7 @@ import dagger.multibindings.Multibinds
 import java.time.Clock
 import java.time.ZoneId
 import java.util.Locale
+import java.util.UUID
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 
@@ -54,6 +56,14 @@ internal object AppModule {
     @Provides
     fun checklistItemEditorService(store: RoomChecklistItemStore, clock: Clock): ChecklistItemEditorService =
         LocalChecklistItemEditorService(store = store, clock = clock)
+
+    @Provides
+    fun todayChecklistItemActions(editor: ChecklistItemEditorService): TodayChecklistItemActions =
+        object : TodayChecklistItemActions {
+            override suspend fun archive(checklistItemId: UUID) = editor.archive(id = checklistItemId)
+
+            override suspend fun delete(checklistItemId: UUID) = editor.delete(id = checklistItemId)
+        }
 
     @Provides
     fun checklistItemDetailService(store: RoomChecklistItemStore): ChecklistItemDetailService =

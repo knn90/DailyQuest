@@ -2,10 +2,12 @@ package co.kndev.dailyquest.today.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import co.kndev.dailyquest.today.domain.TodayChecklistItemActions
 import co.kndev.dailyquest.today.domain.TodayService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -17,7 +19,10 @@ import kotlinx.coroutines.launch
  * toggle shows only once it is stored, with no optimistic update.
  */
 @HiltViewModel
-class TodayViewModel @Inject constructor(private val service: TodayService) : ViewModel() {
+class TodayViewModel @Inject constructor(
+    private val service: TodayService,
+    private val actions: TodayChecklistItemActions,
+) : ViewModel() {
     val uiState: StateFlow<TodayUiState> = service.todaysSnapshot()
         .map { TodayUiState(day = it.day, dueToday = it.dueToday, notScheduledToday = it.notScheduledToday) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, TodayUiState())
@@ -28,5 +33,21 @@ class TodayViewModel @Inject constructor(private val service: TodayService) : Vi
         if (shown.dueToday.none { it.id == checklistItemId }) return
         val day = shown.day ?: return
         viewModelScope.launch { service.toggleCompletion(checklistItemId = checklistItemId, day = day) }
+    }
+
+    fun archive(checklistItemId: UUID) = retire(checklistItemId) { actions.archive(checklistItemId = it) }
+
+    fun delete(checklistItemId: UUID) = retire(checklistItemId) { actions.delete(checklistItemId = it) }
+
+    private fun retire(checklistItemId: UUID, write: suspend (UUID) -> Unit) {
+        if (uiState.value.dueToday.none { it.id == checklistItemId }) return
+        viewModelScope.launch {
+            try {
+                write(checklistItemId)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+            }
+        }
     }
 }

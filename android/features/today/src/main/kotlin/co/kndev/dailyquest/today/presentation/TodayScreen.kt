@@ -6,7 +6,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,14 +26,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -58,11 +62,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -71,9 +79,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.kndev.dailyquest.core.domain.Schedule
 import co.kndev.dailyquest.core.domain.Weekday
+import co.kndev.dailyquest.core.ui.DeleteChecklistItemConfirmationDialog
 import co.kndev.dailyquest.core.ui.designsystem.DailyQuestTheme
 import co.kndev.dailyquest.today.R
 import co.kndev.dailyquest.today.domain.OffScheduleChecklistItem
+import co.kndev.dailyquest.today.domain.TodayChecklistItemActions
 import co.kndev.dailyquest.today.domain.TodayChecklistItem
 import co.kndev.dailyquest.today.domain.TodayService
 import co.kndev.dailyquest.today.domain.TodaySnapshot
@@ -95,6 +105,8 @@ fun TodayScreen(
     TodayContent(
         uiState = uiState,
         onToggle = viewModel::toggle,
+        onArchive = viewModel::archive,
+        onDelete = viewModel::delete,
         onAddChecklistItem = onAddChecklistItem,
         onSelectChecklistItem = onSelectChecklistItem,
         modifier = modifier,
@@ -106,6 +118,8 @@ fun TodayScreen(
 internal fun TodayContent(
     uiState: TodayUiState,
     onToggle: (UUID) -> Unit,
+    onArchive: (UUID) -> Unit,
+    onDelete: (UUID) -> Unit,
     onAddChecklistItem: () -> Unit,
     onSelectChecklistItem: (UUID) -> Unit,
     modifier: Modifier = Modifier,
@@ -164,6 +178,8 @@ internal fun TodayContent(
                         TodayChecklistItemRow(
                             checklistItem,
                             onToggle = { onToggle(checklistItem.id) },
+                            onArchive = { onArchive(checklistItem.id) },
+                            onDelete = { onDelete(checklistItem.id) },
                             onSelect = { onSelectChecklistItem(checklistItem.id) },
                         )
                     }
@@ -197,12 +213,79 @@ internal fun TodayContent(
 private fun TodayChecklistItemRow(
     checklistItem: TodayChecklistItem,
     onToggle: () -> Unit,
+    onArchive: () -> Unit,
+    onDelete: () -> Unit,
     onSelect: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
     val state = if (checklistItem.isCompletedToday) TodayCopy.completedState else TodayCopy.notCompletedState
     val editLabel = TodayCopy.editAccessibilityLabel(checklistItem.title)
+    var showsMenu by remember { mutableStateOf(false) }
+    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    val rowActions = listOf(
+        CustomAccessibilityAction(TodayCopy.archiveAction) { onArchive(); true },
+        CustomAccessibilityAction(TodayCopy.deleteAction) { confirmingDelete = true; true },
+    )
+    Box(modifier) {
+        DueRowRegions(
+            checklistItem = checklistItem,
+            state = state,
+            editLabel = editLabel,
+            rowActions = rowActions,
+            onToggle = { marking ->
+                // Felt on marking only: undoing is a correction, not an achievement.
+                if (marking) haptics.performHapticFeedback(HapticFeedbackType.ToggleOn)
+                onToggle()
+            },
+            onSelect = onSelect,
+            onLongPress = { showsMenu = true },
+        )
+        DropdownMenu(expanded = showsMenu, onDismissRequest = { showsMenu = false }) {
+            DropdownMenuItem(
+                text = { Text(TodayCopy.archiveAction) },
+                onClick = {
+                    showsMenu = false
+                    onArchive()
+                },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_archive), contentDescription = null) },
+            )
+            DropdownMenuItem(
+                text = { Text(TodayCopy.deleteAction) },
+                onClick = {
+                    showsMenu = false
+                    confirmingDelete = true
+                },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
+                colors = MenuDefaults.itemColors(
+                    textColor = MaterialTheme.colorScheme.error,
+                    leadingIconColor = MaterialTheme.colorScheme.error,
+                ),
+            )
+        }
+    }
+    if (confirmingDelete) {
+        DeleteChecklistItemConfirmationDialog(
+            onDelete = {
+                confirmingDelete = false
+                onDelete()
+            },
+            onDismiss = { confirmingDelete = false },
+        )
+    }
+}
+
+@Composable
+private fun DueRowRegions(
+    checklistItem: TodayChecklistItem,
+    state: String,
+    editLabel: String,
+    rowActions: List<CustomAccessibilityAction>,
+    onToggle: (marking: Boolean) -> Unit,
+    onSelect: () -> Unit,
+    onLongPress: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -215,12 +298,16 @@ private fun TodayChecklistItemRow(
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = LocalMinimumInteractiveComponentSize.current)
-                .toggleable(value = checklistItem.isCompletedToday, role = Role.Checkbox) { marking ->
-                    // Felt on marking only: undoing is a correction, not an achievement.
-                    if (marking) haptics.performHapticFeedback(HapticFeedbackType.ToggleOn)
-                    onToggle()
+                .combinedClickable(
+                    role = Role.Checkbox,
+                    onLongClick = onLongPress,
+                    onClick = { onToggle(!checklistItem.isCompletedToday) },
+                )
+                .semantics {
+                    toggleableState = ToggleableState(checklistItem.isCompletedToday)
+                    stateDescription = state
+                    customActions = rowActions
                 }
-                .semantics { stateDescription = state }
                 .padding(vertical = DailyQuestTheme.spacing.sm, horizontal = DailyQuestTheme.spacing.md),
             horizontalArrangement = Arrangement.spacedBy(DailyQuestTheme.spacing.md),
             verticalAlignment = Alignment.CenterVertically,
@@ -244,8 +331,11 @@ private fun TodayChecklistItemRow(
         Row(
             modifier = Modifier
                 .fillMaxHeight()
-                .clickable(role = Role.Button, onClick = onSelect)
-                .semantics(mergeDescendants = true) { contentDescription = editLabel }
+                .combinedClickable(role = Role.Button, onLongClick = onLongPress, onClick = onSelect)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = editLabel
+                    customActions = rowActions
+                }
                 .padding(start = DailyQuestTheme.spacing.xs, end = DailyQuestTheme.spacing.sm),
             horizontalArrangement = Arrangement.spacedBy(DailyQuestTheme.spacing.xs),
             verticalAlignment = Alignment.CenterVertically,
@@ -557,9 +647,13 @@ private fun EmptyTodayPreview() {
 }
 
 @Composable
-private fun TodayPreview(service: TodayService) {
+private fun TodayPreview(service: PreviewTodayService) {
     DailyQuestTheme {
-        TodayScreen(onAddChecklistItem = {}, onSelectChecklistItem = {}, viewModel = remember { TodayViewModel(service) })
+        TodayScreen(
+            onAddChecklistItem = {},
+            onSelectChecklistItem = {},
+            viewModel = remember { TodayViewModel(service = service, actions = service) },
+        )
     }
 }
 
@@ -567,7 +661,7 @@ private fun TodayPreview(service: TodayService) {
 private class PreviewTodayService(
     checklistItems: List<TodayChecklistItem>,
     offSchedule: List<OffScheduleChecklistItem> = emptyList(),
-) : TodayService {
+) : TodayService, TodayChecklistItemActions {
     private val snapshots = MutableStateFlow(
         TodaySnapshot(day = LocalDate.of(2024, 1, 1), dueToday = checklistItems, notScheduledToday = offSchedule),
     )
@@ -582,5 +676,13 @@ private class PreviewTodayService(
                 },
             )
         }
+    }
+
+    override suspend fun archive(checklistItemId: UUID) = remove(checklistItemId)
+
+    override suspend fun delete(checklistItemId: UUID) = remove(checklistItemId)
+
+    private fun remove(checklistItemId: UUID) {
+        snapshots.update { snapshot -> snapshot.copy(dueToday = snapshot.dueToday.filterNot { it.id == checklistItemId }) }
     }
 }

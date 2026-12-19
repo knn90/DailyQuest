@@ -1,5 +1,7 @@
 package co.kndev.dailyquest.today.presentation
 
+import co.kndev.dailyquest.core.ui.DeleteChecklistItemConfirmation
+
 /** Today's wording, and its preview names, kept in one place so the composables read it rather than inline it. */
 internal object TodayCopy {
     const val addTaskAccessibilityLabel = "Add task"
@@ -11,6 +13,8 @@ internal object TodayCopy {
     const val dayProgressAccessibilityLabel = "Today's progress"
     const val completedState = "completed"
     const val notCompletedState = "not completed"
+    const val archiveAction = "Archive"
+    const val deleteAction = DeleteChecklistItemConfirmation.deleteButton
     const val previewDayProgressCounts = "Counts"
     const val previewWithTasks = "With tasks"
     const val previewNothingDue = "Nothing due, off-schedule exist"
