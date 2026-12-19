@@ -204,7 +204,7 @@ struct OnboardingViewModelTests {
     }
 
     private static func checklistItem(_ title: String) -> ChecklistItem {
-        ChecklistItem(id: UUID(), title: title, schedule: .daily, createdAt: Date(timeIntervalSince1970: 0))
+        ChecklistItem(id: UUID(), title: title, schedule: .everyDay(from: CalendarDay(year: 1970, month: 1, day: 1)), createdAt: Date(timeIntervalSince1970: 0))
     }
 }
 

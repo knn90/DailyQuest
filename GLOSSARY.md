@@ -31,8 +31,12 @@ _Avoid_: deleted, hidden, paused
 ### Scheduling
 
 **Schedule**:
-Which days a Task is expected: daily, or a set of weekdays.
+Which days a Task is expected: every N days, weeks (on chosen weekdays), months or years, counted from its Start day.
 _Avoid_: frequency, recurrence
+
+**Start day**:
+The day a Task's Schedule counts from; the Task isn't Due before it.
+_Avoid_: start date, anchor, begin date
 
 **Due**:
 An Active task whose Schedule includes the given day.

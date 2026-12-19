@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import Core
 @testable import Today
+import CoreTestSupport
 
 @Suite("TodayViewModel")
 @MainActor

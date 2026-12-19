@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import Core
+import CoreTestSupport
 
 @Suite("StreakCalculator")
 struct StreakCalculatorTests {
@@ -8,8 +9,8 @@ struct StreakCalculatorTests {
     func emptyHistory() {
         let sut = makeSUT()
 
-        let current = sut.currentStreak(completedDays: [], schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar)
-        let best = sut.bestStreak(completedDays: [], schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar)
+        let current = sut.currentStreak(completedDays: [], schedule: .everyDay, asOf: day(4), createdAt: day(0), calendar: calendar)
+        let best = sut.bestStreak(completedDays: [], schedule: .everyDay, asOf: day(4), createdAt: day(0), calendar: calendar)
 
         #expect(current == 0)
         #expect(best == 0)
@@ -20,7 +21,7 @@ struct StreakCalculatorTests {
         let sut = makeSUT()
         let done: Set<Date> = [day(2), day(3), day(4)]
 
-        let current = sut.currentStreak(completedDays: done, schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar)
+        let current = sut.currentStreak(completedDays: done, schedule: .everyDay, asOf: day(4), createdAt: day(0), calendar: calendar)
 
         #expect(current == 3)
     }
@@ -30,7 +31,7 @@ struct StreakCalculatorTests {
         let sut = makeSUT()
         let done: Set<Date> = [day(2), day(3)]
 
-        let current = sut.currentStreak(completedDays: done, schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar)
+        let current = sut.currentStreak(completedDays: done, schedule: .everyDay, asOf: day(4), createdAt: day(0), calendar: calendar)
 
         #expect(current == 2)
     }
@@ -41,7 +42,7 @@ struct StreakCalculatorTests {
         // day 4 done, day 3 missed → only today counts
         let done: Set<Date> = [day(2), day(4)]
 
-        let current = sut.currentStreak(completedDays: done, schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar)
+        let current = sut.currentStreak(completedDays: done, schedule: .everyDay, asOf: day(4), createdAt: day(0), calendar: calendar)
 
         #expect(current == 1)
     }
@@ -88,8 +89,8 @@ struct StreakCalculatorTests {
         // daily, created day(0), asOf day(7). Runs: [0,1,2]=3, [4]=1, [6,7]=2.
         let done: Set<Date> = [day(0), day(1), day(2), day(4), day(6), day(7)]
 
-        let best = sut.bestStreak(completedDays: done, schedule: .daily, asOf: day(7), createdAt: day(0), calendar: calendar)
-        let current = sut.currentStreak(completedDays: done, schedule: .daily, asOf: day(7), createdAt: day(0), calendar: calendar)
+        let best = sut.bestStreak(completedDays: done, schedule: .everyDay, asOf: day(7), createdAt: day(0), calendar: calendar)
+        let current = sut.currentStreak(completedDays: done, schedule: .everyDay, asOf: day(7), createdAt: day(0), calendar: calendar)
 
         #expect(best == 3)
         #expect(current == 2)
@@ -116,11 +117,50 @@ struct StreakCalculatorTests {
         // daily, created day(0), asOf day(4). Miss day0; complete day1..4 → trailing run of 4 is best.
         let done: Set<Date> = [day(1), day(2), day(3), day(4)]
 
-        let best = sut.bestStreak(completedDays: done, schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar)
-        let current = sut.currentStreak(completedDays: done, schedule: .daily, asOf: day(4), createdAt: day(0), calendar: calendar)
+        let best = sut.bestStreak(completedDays: done, schedule: .everyDay, asOf: day(4), createdAt: day(0), calendar: calendar)
+        let current = sut.currentStreak(completedDays: done, schedule: .everyDay, asOf: day(4), createdAt: day(0), calendar: calendar)
 
         #expect(best == 4)
         #expect(current == 4)
+    }
+
+    @Test("every 2 days: days between repeats neither extend nor break the Streak")
+    func everyNDaysSkipsDaysBetweenRepeats() {
+        let sut = makeSUT()
+        let done: Set<Date> = [day(0), day(2), day(4)]
+        let schedule = Schedule(every: 2, .day, from: calendarDay(0))
+
+        let current = sut.currentStreak(completedDays: done, schedule: schedule, asOf: day(5), createdAt: day(0), calendar: calendar)
+        let best = sut.bestStreak(completedDays: done, schedule: schedule, asOf: day(5), createdAt: day(0), calendar: calendar)
+
+        #expect(current == 3)
+        #expect(best == 3)
+    }
+
+    @Test("moving Start day ahead keeps the current Streak: the pattern extends back past Start day")
+    func startDayAheadKeepsStreak() {
+        let sut = makeSUT()
+        let done: Set<Date> = [day(1), day(2), day(3)]
+        let schedule = Schedule.everyDay(from: calendarDay(10))
+
+        let current = sut.currentStreak(completedDays: done, schedule: schedule, asOf: day(4), createdAt: day(0), calendar: calendar)
+        let best = sut.bestStreak(completedDays: done, schedule: schedule, asOf: day(4), createdAt: day(0), calendar: calendar)
+
+        #expect(current == 3)
+        #expect(best == 3)
+    }
+
+    @Test("the pattern never extends before the Task was created")
+    func historyStopsAtCreatedDay() {
+        let sut = makeSUT()
+        let done: Set<Date> = [day(2), day(4), day(6), day(8)]
+        let schedule = Schedule(every: 2, .day, from: calendarDay(10))
+
+        let current = sut.currentStreak(completedDays: done, schedule: schedule, asOf: day(9), createdAt: day(3), calendar: calendar)
+        let best = sut.bestStreak(completedDays: done, schedule: schedule, asOf: day(9), createdAt: day(3), calendar: calendar)
+
+        #expect(current == 3)
+        #expect(best == 3)
     }
 
     // MARK: - Helpers
@@ -133,6 +173,10 @@ struct StreakCalculatorTests {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
         return calendar
+    }
+
+    private func calendarDay(_ offset: Int) -> CalendarDay {
+        CalendarDay(day(offset), calendar: calendar)
     }
 
     /// 2024-01-01 00:00 UTC was a Monday; `day(4)` is the following Friday, `day(7)` the next Monday.

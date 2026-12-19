@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import Core
+import CoreTestSupport
 
 @Suite("ChecklistItem")
 struct ChecklistItemTests {

@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import Core
 @testable import ChecklistItem
+import CoreTestSupport
 
 @Suite("ChecklistItemViewModel")
 @MainActor
@@ -87,12 +88,12 @@ struct ChecklistItemViewModelTests {
 
         #expect(sut.isSelected(.monday))
         #expect(sut.isSelected(.friday))
-        #expect(sut.draft.schedule == .weekdays([.monday, .friday]))
+        #expect(sut.draft.schedule == .weekdays([.monday, .friday], from: startOfToday))
 
         sut.toggle(.monday)
 
         #expect(!sut.isSelected(.monday))
-        #expect(sut.draft.schedule == .weekdays([.friday]))
+        #expect(sut.draft.schedule == .weekdays([.friday], from: startOfToday))
     }
 
     @Test("switching back to daily clears the weekday selection")
@@ -103,7 +104,7 @@ struct ChecklistItemViewModelTests {
 
         sut.isDaily = true
 
-        #expect(sut.draft.schedule == .daily)
+        #expect(sut.draft.schedule == .everyDay(from: startOfToday))
     }
 
     @Test("switching daily on then off again restores the previous weekday selection")
@@ -116,9 +117,34 @@ struct ChecklistItemViewModelTests {
         sut.isDaily = true
         sut.isDaily = false
 
-        #expect(sut.draft.schedule == .weekdays([.monday, .friday]))
+        #expect(sut.draft.schedule == .weekdays([.monday, .friday], from: startOfToday))
         #expect(sut.isSelected(.monday))
         #expect(sut.isSelected(.friday))
+    }
+
+    @Test("turning every day off keeps the Task's Start day on the weekdays Schedule")
+    func turningDailyOffKeepsStartDay() async {
+        let startDay = CalendarDay(year: 2024, month: 3, day: 4)
+        let checklistItem = makeChecklistItem(schedule: .everyDay(from: startDay))
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem))
+        await sut.load()
+
+        sut.isDaily = false
+        sut.toggle(.monday)
+
+        #expect(sut.draft.schedule == .weekdays([.monday], from: startDay))
+    }
+
+    @Test("turning every day back on keeps the Task's Start day")
+    func turningDailyBackOnKeepsStartDay() async {
+        let startDay = CalendarDay(year: 2024, month: 3, day: 4)
+        let checklistItem = makeChecklistItem(schedule: .weekdays([.monday], from: startDay))
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem))
+        await sut.load()
+
+        sut.isDaily = true
+
+        #expect(sut.draft.schedule == .everyDay(from: startDay))
     }
 
     // MARK: - not scheduled today
@@ -319,7 +345,7 @@ struct ChecklistItemViewModelTests {
         arguments: [NotificationPermission.notDetermined, .denied]
     )
     func permissionMissingPresentsOffKeepsCueTime(permission: NotificationPermission) async {
-        let checklistItem = makeChecklistItem(schedule: .daily, cueTime: DateComponents(hour: 7, minute: 30))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, cueTime: DateComponents(hour: 7, minute: 30))
         let editor = SpyChecklistItemEditorService()
         let sut = makeSUT(
             mode: .edit(checklistItem.id),
@@ -338,7 +364,7 @@ struct ChecklistItemViewModelTests {
 
     @Test("switching Remind me on once granted brings back the stored Cue time")
     func grantingRestoresStoredCueTime() async {
-        let checklistItem = makeChecklistItem(schedule: .daily, cueTime: DateComponents(hour: 7, minute: 30))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, cueTime: DateComponents(hour: 7, minute: 30))
         let sut = makeSUT(
             mode: .edit(checklistItem.id),
             detail: makeDetailService(returning: checklistItem),
@@ -354,7 +380,7 @@ struct ChecklistItemViewModelTests {
 
     @Test("with notifications allowed a task with a Cue time shows Remind me on without asking")
     func allowedPresentsCueTime() async {
-        let checklistItem = makeChecklistItem(schedule: .daily, cueTime: DateComponents(hour: 7, minute: 30))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, cueTime: DateComponents(hour: 7, minute: 30))
         let permission = FakeNotificationPermission(.allowed)
         let sut = makeSUT(
             mode: .edit(checklistItem.id),
@@ -370,7 +396,7 @@ struct ChecklistItemViewModelTests {
 
     @Test("with notifications allowed switching Remind me off and saving clears the Cue time")
     func allowedSwitchOffClearsCueTime() async {
-        let checklistItem = makeChecklistItem(schedule: .daily, cueTime: DateComponents(hour: 7, minute: 30))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, cueTime: DateComponents(hour: 7, minute: 30))
         let editor = SpyChecklistItemEditorService()
         let sut = makeSUT(
             mode: .edit(checklistItem.id),
@@ -431,7 +457,7 @@ struct ChecklistItemViewModelTests {
 
     @Test("edit-mode load seeds the draft and populates progress in a single pass")
     func editLoadPopulatesDraftAndProgress() async {
-        let checklistItem = makeChecklistItem(details: "Reader", schedule: .daily, createdAt: day(0))
+        let checklistItem = makeChecklistItem(details: "Reader", schedule: .everyDay, createdAt: day(0))
         // Wed+Thu done, Fri (today) incomplete.
         let done = [day(2), day(3)].map { completion(checklistItem, $0) }
         let detail = makeDetailService(returning: checklistItem, completions: done)
@@ -488,14 +514,14 @@ struct ChecklistItemViewModelTests {
         #expect(sut.heatmapPoints.isEmpty)
         #expect(sut.weeklyCompletionPercent == nil)
         #expect(sut.currentStreak == 0)
-        #expect(sut.draft == ChecklistItemDraft())
+        #expect(sut.draft == ChecklistItemDraft(schedule: .everyDay(from: startOfToday)))
     }
 
     // MARK: - heatmap range (≥17 weeks)
 
     @Test("heatmap covers at least 17 weeks of history up to today")
     func heatmapSpansSeventeenWeeks() async throws {
-        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, createdAt: day(0))
         let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem), today: day(4))
 
         await sut.load()
@@ -512,7 +538,7 @@ struct ChecklistItemViewModelTests {
         var mondayFirst = Calendar(identifier: .gregorian)
         mondayFirst.timeZone = TimeZone(identifier: "UTC")!
         mondayFirst.firstWeekday = 2 // Monday
-        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, createdAt: day(0))
         let sut = makeSUT(
             mode: .edit(checklistItem.id),
             detail: makeDetailService(returning: checklistItem),
@@ -528,7 +554,7 @@ struct ChecklistItemViewModelTests {
 
     @Test("days before the task was created are not shown as missed")
     func heatmapIgnoresDaysBeforeCreation() async throws {
-        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, createdAt: day(0))
         let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem), today: day(4))
 
         await sut.load()
@@ -555,11 +581,35 @@ struct ChecklistItemViewModelTests {
         #expect(!thu.isScheduled)
     }
 
+    @Test("heatmap extends the pattern back past a later Start day, never before the task was created")
+    func heatmapExtendsPatternPastStartDay() async throws {
+        let checklistItem = makeChecklistItem(schedule: Schedule(every: 2, .day, from: CalendarDay(day(10), calendar: calendar)), createdAt: day(1))
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem), today: day(4))
+
+        await sut.load()
+
+        let scheduled = sut.heatmapPoints.filter(\.isScheduled).map(\.date)
+        #expect(scheduled == [day(2)])
+    }
+
+    @Test("moving Start day ahead keeps the current and best Streak")
+    func startDayAheadKeepsStreaks() async {
+        let checklistItem = makeChecklistItem(schedule: .everyDay(from: CalendarDay(day(10), calendar: calendar)), createdAt: day(0))
+        let done = [day(1), day(2), day(3)].map { completion(checklistItem, $0) }
+        let detail = makeDetailService(returning: checklistItem, completions: done)
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, today: day(4))
+
+        await sut.load()
+
+        #expect(sut.currentStreak == 3)
+        #expect(sut.bestStreak == 3)
+    }
+
     // MARK: - streaks
 
     @Test("current streak ignores an incomplete today; best streak is historical")
     func streaks() async {
-        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, createdAt: day(0))
         let done = [day(0), day(1), day(2)].map { completion(checklistItem, $0) }
         let detail = makeDetailService(returning: checklistItem, completions: done)
         let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, today: day(4))
@@ -572,7 +622,7 @@ struct ChecklistItemViewModelTests {
 
     @Test("current streak counts back through an incomplete today")
     func currentStreakWithIncompleteToday() async {
-        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, createdAt: day(0))
         let done = [day(2), day(3)].map { completion(checklistItem, $0) }
         let detail = makeDetailService(returning: checklistItem, completions: done)
         let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, today: day(4))
@@ -608,7 +658,7 @@ struct ChecklistItemViewModelTests {
 
     @Test("weekly % denominator excludes days before the task was created")
     func weeklyPercentExcludesPreCreationDays() async {
-        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(2))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, createdAt: day(2))
         let done = [day(2), day(3)].map { completion(checklistItem, $0) }
         let detail = makeDetailService(returning: checklistItem, completions: done)
         let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, today: day(4))
@@ -623,7 +673,7 @@ struct ChecklistItemViewModelTests {
     @Test("load fetches the full history when the task predates the heatmap window")
     func fetchesFullHistoryForOldChecklistItem() async {
         let createdAt = day(-200)
-        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: createdAt)
+        let checklistItem = makeChecklistItem(schedule: .everyDay, createdAt: createdAt)
         let detail = makeDetailService(returning: checklistItem)
         let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, today: day(4))
 
@@ -638,7 +688,7 @@ struct ChecklistItemViewModelTests {
     @Test("save in edit mode updates the task preserving id and createdAt")
     func saveEditPreservesIdentity() async {
         let createdAt = Date(timeIntervalSince1970: 1000)
-        let checklistItem = makeChecklistItem(title: "Meditate", schedule: .daily, createdAt: createdAt)
+        let checklistItem = makeChecklistItem(title: "Meditate", schedule: .everyDay, createdAt: createdAt)
         let editor = SpyChecklistItemEditorService()
         let detail = makeDetailService(returning: checklistItem)
         let sut = makeSUT(mode: .edit(checklistItem.id), detail: detail, editor: editor)
@@ -769,6 +819,8 @@ struct ChecklistItemViewModelTests {
         calendar.timeZone = TimeZone(identifier: "UTC")!
         return calendar
     }
+
+    private let startOfToday = CalendarDay(year: 2024, month: 1, day: 1)
 
     private func day(_ offset: Int) -> Date {
         Date(timeIntervalSince1970: 1_704_067_200).addingTimeInterval(Double(offset) * 86_400)

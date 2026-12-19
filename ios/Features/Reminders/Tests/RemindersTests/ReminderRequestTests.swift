@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import Core
 @testable import Reminders
+import CoreTestSupport
 
 @Suite("ReminderRequest")
 struct ReminderRequestTests {
@@ -27,9 +28,9 @@ struct ReminderRequestTests {
     @Test("is equatable by value")
     func equatableByValue() {
         let id = UUID()
-        let sut = makeSUT(checklistItemId: id, title: "Read", body: "One page", schedule: .daily, cueTime: DateComponents(hour: 9, minute: 0))
-        let same = makeSUT(checklistItemId: id, title: "Read", body: "One page", schedule: .daily, cueTime: DateComponents(hour: 9, minute: 0))
-        let differentTime = makeSUT(checklistItemId: id, title: "Read", body: "One page", schedule: .daily, cueTime: DateComponents(hour: 10, minute: 0))
+        let sut = makeSUT(checklistItemId: id, title: "Read", body: "One page", schedule: .everyDay, cueTime: DateComponents(hour: 9, minute: 0))
+        let same = makeSUT(checklistItemId: id, title: "Read", body: "One page", schedule: .everyDay, cueTime: DateComponents(hour: 9, minute: 0))
+        let differentTime = makeSUT(checklistItemId: id, title: "Read", body: "One page", schedule: .everyDay, cueTime: DateComponents(hour: 10, minute: 0))
 
         #expect(sut == same)
         #expect(sut != differentTime)
@@ -102,7 +103,7 @@ struct ReminderRequestTests {
             id: UUID(),
             title: title,
             details: details,
-            schedule: .daily,
+            schedule: .everyDay,
             cueTime: cueTime,
             createdAt: Date(timeIntervalSince1970: 0)
         )

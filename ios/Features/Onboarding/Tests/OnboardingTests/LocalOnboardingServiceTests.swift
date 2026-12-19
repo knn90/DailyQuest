@@ -5,7 +5,7 @@ import Core
 
 @Suite("LocalOnboardingService")
 struct LocalOnboardingServiceTests {
-    @Test("seeds a task per starter with mapped fields, daily schedule, injected id and createdAt")
+    @Test("seeds a task per starter with mapped fields, every day from the created day, injected id and createdAt")
     func seedsMappedChecklistItem() async throws {
         let id = UUID()
         let createdAt = Date(timeIntervalSince1970: 1000)
@@ -19,7 +19,7 @@ struct LocalOnboardingServiceTests {
         #expect(checklistItem.id == id)
         #expect(checklistItem.title == "Read")
         #expect(checklistItem.details == nil)
-        #expect(checklistItem.schedule == .daily)
+        #expect(checklistItem.schedule == .everyDay(from: CalendarDay(year: 1970, month: 1, day: 1)))
         #expect(checklistItem.cueTime == DateComponents(hour: 21, minute: 0))
         #expect(checklistItem.createdAt == createdAt)
     }
@@ -85,6 +85,12 @@ struct LocalOnboardingServiceTests {
         cueTime: DateComponents(hour: 21, minute: 0)
     )
 
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
     private func makeSUT(
         now: Date = Date(timeIntervalSince1970: 0),
         makeID: @escaping @Sendable () -> UUID = UUID.init
@@ -95,6 +101,7 @@ struct LocalOnboardingServiceTests {
             store: store,
             preferences: preferences,
             now: { now },
+            calendar: calendar,
             makeID: makeID
         )
         return (sut, store, preferences)

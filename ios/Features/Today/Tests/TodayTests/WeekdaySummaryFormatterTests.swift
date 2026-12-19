@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import Core
 @testable import Today
+import CoreTestSupport
 
 @Suite("WeekdaySummaryFormatter")
 struct WeekdaySummaryFormatterTests {
@@ -21,7 +22,7 @@ struct WeekdaySummaryFormatterTests {
 
     @Test("daily falls back to an every-day summary")
     func dailyFallback() {
-        let summary = WeekdaySummaryFormatter.string(for: .daily, calendar: calendar)
+        let summary = WeekdaySummaryFormatter.string(for: .everyDay, calendar: calendar)
 
         #expect(summary == "Every day")
     }

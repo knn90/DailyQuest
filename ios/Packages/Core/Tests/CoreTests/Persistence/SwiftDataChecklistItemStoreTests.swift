@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import SwiftData
 @testable import Core
+import CoreTestSupport
 
 @Suite("SwiftDataChecklistItemStore")
 struct SwiftDataChecklistItemStoreTests {
@@ -10,7 +11,7 @@ struct SwiftDataChecklistItemStoreTests {
     @Test("insert persists a task fetchable by activeOn for a daily schedule")
     func insertDailyChecklistItem() async throws {
         let sut = try makeSUT()
-        let checklistItem = makeChecklistItem(title: "Drink water", schedule: .daily)
+        let checklistItem = makeChecklistItem(title: "Drink water", schedule: .everyDay)
 
         try await sut.insert(checklistItem)
 
@@ -21,7 +22,7 @@ struct SwiftDataChecklistItemStoreTests {
     @Test("update mutates persisted task fields")
     func updateChecklistItem() async throws {
         let sut = try makeSUT()
-        let original = makeChecklistItem(title: "Read", schedule: .daily)
+        let original = makeChecklistItem(title: "Read", schedule: .everyDay)
         try await sut.insert(original)
         let edited = ChecklistItem(
             id: original.id,
@@ -41,19 +42,34 @@ struct SwiftDataChecklistItemStoreTests {
         #expect(active == [edited])
     }
 
+    @Test("insert then update round-trips every Schedule kind", arguments: everyScheduleKind)
+    func roundTripsEverySchedule(_ schedule: Schedule) async throws {
+        let sut = try makeSUT()
+        let original = makeChecklistItem(title: "Water plants", schedule: .everyDay)
+        let edited = ChecklistItem(id: original.id, title: original.title, schedule: schedule, createdAt: original.createdAt)
+        try await sut.insert(makeChecklistItem(title: "Inserted", schedule: schedule))
+        try await sut.insert(original)
+
+        try await sut.update(edited)
+
+        let all = try await sut.fetchActiveChecklistItems()
+        #expect(all.map(\.schedule) == [schedule, schedule])
+        #expect(try await sut.fetchChecklistItem(id: original.id) == edited)
+    }
+
     @Test("update throws when the task does not exist")
     func updateMissingChecklistItem() async throws {
         let sut = try makeSUT()
 
         await #expect(throws: SwiftDataChecklistItemStore.StoreError.checklistItemNotFound) {
-            try await sut.update(makeChecklistItem(title: "Nope", schedule: .daily))
+            try await sut.update(makeChecklistItem(title: "Nope", schedule: .everyDay))
         }
     }
 
     @Test("archive hides the task from fetchChecklistItems(activeOn:)")
     func archiveHidesChecklistItem() async throws {
         let sut = try makeSUT()
-        let checklistItem = makeChecklistItem(title: "Old", schedule: .daily)
+        let checklistItem = makeChecklistItem(title: "Old", schedule: .everyDay)
         try await sut.insert(checklistItem)
 
         try await sut.archive(id: checklistItem.id, at: Date(timeIntervalSince1970: 1000))
@@ -75,7 +91,7 @@ struct SwiftDataChecklistItemStoreTests {
     func deleteCascadesCompletions() async throws {
         let container = try ModelContainerFactory.make(inMemory: true)
         let sut = try makeSUT(container: container)
-        let checklistItem = makeChecklistItem(title: "Junk", schedule: .daily)
+        let checklistItem = makeChecklistItem(title: "Junk", schedule: .everyDay)
         try await sut.insert(checklistItem)
         try await sut.insertCompletion(ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: Date(timeIntervalSince1970: 100)))
         try await sut.insertCompletion(ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: Date(timeIntervalSince1970: 200)))
@@ -114,7 +130,7 @@ struct SwiftDataChecklistItemStoreTests {
     @Test("fetchChecklistItem returns an archived task so the editor can reopen it")
     func fetchChecklistItemReturnsArchived() async throws {
         let sut = try makeSUT()
-        let checklistItem = makeChecklistItem(title: "Archived", schedule: .daily)
+        let checklistItem = makeChecklistItem(title: "Archived", schedule: .everyDay)
         try await sut.insert(checklistItem)
         try await sut.archive(id: checklistItem.id, at: Date(timeIntervalSince1970: 500))
 
@@ -140,7 +156,7 @@ struct SwiftDataChecklistItemStoreTests {
         let sut = try makeSUT()
         let mondayOnly = makeChecklistItem(title: "Mon", schedule: .weekdays([.monday]))
         let friOnly = makeChecklistItem(title: "Fri", schedule: .weekdays([.friday]))
-        let everyDay = makeChecklistItem(title: "Daily", schedule: .daily)
+        let everyDay = makeChecklistItem(title: "Daily", schedule: .everyDay)
         try await sut.insert(mondayOnly)
         try await sut.insert(friOnly)
         try await sut.insert(everyDay)
@@ -154,14 +170,29 @@ struct SwiftDataChecklistItemStoreTests {
         #expect(onFriday.map(\.id).sorted() == [friOnly.id, everyDay.id].sorted())
     }
 
+    @Test("fetchChecklistItems returns every Schedule kind that is due on the requested day")
+    func fetchChecklistItemsReturnsEveryScheduleKind() async throws {
+        let sut = try makeSUT()
+        let due = Self.everyScheduleKind.map { makeChecklistItem(title: "Due", schedule: $0) }
+        let notYet = makeChecklistItem(title: "Not yet", schedule: Schedule(every: 2, .day, from: CalendarDay(year: 2024, month: 1, day: 2)))
+        let offWeek = makeChecklistItem(title: "Off week", schedule: Schedule(every: 2, .week([.monday]), from: CalendarDay(year: 2023, month: 12, day: 25)))
+        for checklistItem in due + [notYet, offWeek] {
+            try await sut.insert(checklistItem)
+        }
+
+        let onMonday = try await sut.fetchChecklistItems(activeOn: monday, calendar: gregorian)
+
+        #expect(Set(onMonday.map(\.id)) == Set(due.map(\.id)))
+    }
+
     // MARK: - fetchActiveChecklistItems()
 
     @Test("fetchActiveChecklistItems returns every non-archived task regardless of weekday, sorted")
     func fetchActiveChecklistItemsReturnsAllActive() async throws {
         let sut = try makeSUT()
-        let daily = makeChecklistItem(title: "Daily", schedule: .daily, createdAt: Date(timeIntervalSince1970: 0))
+        let daily = makeChecklistItem(title: "Daily", schedule: .everyDay, createdAt: Date(timeIntervalSince1970: 0))
         let friOnly = makeChecklistItem(title: "Fri", schedule: .weekdays([.friday]), createdAt: Date(timeIntervalSince1970: 100))
-        let archived = makeChecklistItem(title: "Archived", schedule: .daily, createdAt: Date(timeIntervalSince1970: 200))
+        let archived = makeChecklistItem(title: "Archived", schedule: .everyDay, createdAt: Date(timeIntervalSince1970: 200))
         try await sut.insert(daily)
         try await sut.insert(friOnly)
         try await sut.insert(archived)
@@ -185,7 +216,7 @@ struct SwiftDataChecklistItemStoreTests {
     @Test("insertCompletion attaches to the parent task")
     func insertCompletion() async throws {
         let sut = try makeSUT()
-        let checklistItem = makeChecklistItem(title: "Read", schedule: .daily)
+        let checklistItem = makeChecklistItem(title: "Read", schedule: .everyDay)
         try await sut.insert(checklistItem)
         let completion = ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: Date(timeIntervalSince1970: 100))
 
@@ -212,7 +243,7 @@ struct SwiftDataChecklistItemStoreTests {
     @Test("deleteCompletion removes only the matching date")
     func deleteCompletion() async throws {
         let sut = try makeSUT()
-        let checklistItem = makeChecklistItem(title: "Read", schedule: .daily)
+        let checklistItem = makeChecklistItem(title: "Read", schedule: .everyDay)
         try await sut.insert(checklistItem)
         let keep = ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: Date(timeIntervalSince1970: 100))
         let drop = ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: Date(timeIntervalSince1970: 200))
@@ -232,7 +263,7 @@ struct SwiftDataChecklistItemStoreTests {
     @Test("fetchCompletions returns only entries within [from, to)")
     func fetchCompletionsRange() async throws {
         let sut = try makeSUT()
-        let checklistItem = makeChecklistItem(title: "Read", schedule: .daily)
+        let checklistItem = makeChecklistItem(title: "Read", schedule: .everyDay)
         try await sut.insert(checklistItem)
         let before = ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: Date(timeIntervalSince1970: 50))
         let inRangeA = ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: Date(timeIntervalSince1970: 100))
@@ -256,7 +287,7 @@ struct SwiftDataChecklistItemStoreTests {
     @Test("completedDays normalizes to midnights and spans [createdAt, upTo] inclusive")
     func completedDaysBounds() async throws {
         let sut = try makeSUT()
-        let checklistItem = makeChecklistItem(title: "Read", schedule: .daily, createdAt: monday)
+        let checklistItem = makeChecklistItem(title: "Read", schedule: .everyDay, createdAt: monday)
         try await sut.insert(checklistItem)
         // Before creation (excluded), mid-day on the upTo day (included), and the day after (excluded).
         try await sut.insertCompletion(
@@ -278,7 +309,7 @@ struct SwiftDataChecklistItemStoreTests {
     @Test("completedDays returns an empty set when the task has no completions")
     func completedDaysEmpty() async throws {
         let sut = try makeSUT()
-        let checklistItem = makeChecklistItem(title: "Read", schedule: .daily, createdAt: monday)
+        let checklistItem = makeChecklistItem(title: "Read", schedule: .everyDay, createdAt: monday)
         try await sut.insert(checklistItem)
 
         #expect(try await sut.completedDays(for: checklistItem, upTo: monday, calendar: gregorian).isEmpty)
@@ -292,7 +323,7 @@ struct SwiftDataChecklistItemStoreTests {
     @Test("checklistItemsWithCompletedDays matches fetchChecklistItems + per-task completedDays")
     func batchedReadMatchesPerChecklistItemPath() async throws {
         let sut = try makeSUT()
-        let daily = makeChecklistItem(title: "Daily", schedule: .daily, createdAt: monday)
+        let daily = makeChecklistItem(title: "Daily", schedule: .everyDay, createdAt: monday)
         let mondays = makeChecklistItem(title: "Mondays", schedule: .weekdays([.monday]), createdAt: monday)
         try await sut.insert(daily)
         try await sut.insert(mondays)
@@ -327,7 +358,7 @@ struct SwiftDataChecklistItemStoreTests {
     @Test("checklistItemsWithCompletedDays excludes completions after the requested day")
     func batchedReadClampsToRequestedDay() async throws {
         let sut = try makeSUT()
-        let checklistItem = makeChecklistItem(title: "Daily", schedule: .daily, createdAt: monday)
+        let checklistItem = makeChecklistItem(title: "Daily", schedule: .everyDay, createdAt: monday)
         try await sut.insert(checklistItem)
         let laterInWeek = monday.addingDays(2, in: gregorian)
         try await sut.insertCompletion(ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: monday))
@@ -357,7 +388,7 @@ struct SwiftDataChecklistItemStoreTests {
     @Test("allChecklistItemsWithCompletedDays excludes archived tasks")
     func unfilteredReadExcludesArchived() async throws {
         let sut = try makeSUT()
-        let checklistItem = makeChecklistItem(title: "Read", schedule: .daily, createdAt: monday)
+        let checklistItem = makeChecklistItem(title: "Read", schedule: .everyDay, createdAt: monday)
         try await sut.insert(checklistItem)
         try await sut.archive(id: checklistItem.id, at: monday)
 
@@ -367,7 +398,7 @@ struct SwiftDataChecklistItemStoreTests {
     @Test("allChecklistItemsWithCompletedDays excludes completions after the requested day")
     func unfilteredReadClampsToRequestedDay() async throws {
         let sut = try makeSUT()
-        let checklistItem = makeChecklistItem(title: "Daily", schedule: .daily, createdAt: monday)
+        let checklistItem = makeChecklistItem(title: "Daily", schedule: .everyDay, createdAt: monday)
         try await sut.insert(checklistItem)
         let laterInWeek = monday.addingDays(2, in: gregorian)
         try await sut.insertCompletion(ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: monday))
@@ -379,6 +410,13 @@ struct SwiftDataChecklistItemStoreTests {
     }
 
     // MARK: - Helpers
+
+    static let everyScheduleKind: [Schedule] = [
+        Schedule(every: 3, .day, from: CalendarDay(year: 2023, month: 12, day: 26)),
+        Schedule(every: 2, .week([.monday, .thursday]), from: CalendarDay(year: 2023, month: 12, day: 27)),
+        Schedule(every: 1, .month, from: CalendarDay(year: 2023, month: 12, day: 1)),
+        Schedule(every: 99, .year, from: CalendarDay(year: 2024, month: 1, day: 1)),
+    ]
 
     /// Pass `container` when the test needs to read the store's rows back through a fresh context.
     private func makeSUT(container: ModelContainer? = nil) throws -> SwiftDataChecklistItemStore {

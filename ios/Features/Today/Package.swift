@@ -12,7 +12,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "Today", dependencies: ["Core"]),
-        .testTarget(name: "TodayTests", dependencies: ["Today", "Core"]),
+        .testTarget(name: "TodayTests", dependencies: ["Today", "Core", .product(name: "CoreTestSupport", package: "Core")]),
     ],
     swiftLanguageModes: [.v6]
 )

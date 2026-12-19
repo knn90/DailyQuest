@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import Core
 @testable import Today
+import CoreTestSupport
 
 /// Pins issue #107's core guarantee: the widget must agree with the in-app Today list.
 ///
@@ -14,11 +15,11 @@ struct WidgetSnapshotReaderTests {
     @Test("widget snapshot matches the Today list: membership, order, completion and streak")
     func snapshotMatchesTodayList() async throws {
         let store = try makeStore()
-        let morning = checklistItem(title: "Run", schedule: .daily, cueTime: DateComponents(hour: 7))
-        let evening = checklistItem(title: "Read", schedule: .daily, cueTime: DateComponents(hour: 21))
+        let morning = checklistItem(title: "Run", schedule: .everyDay, cueTime: DateComponents(hour: 7))
+        let evening = checklistItem(title: "Read", schedule: .everyDay, cueTime: DateComponents(hour: 21))
         // Two untimed tasks whose titles differ only by case-ordering, to exercise the tie-break.
         let untimedLower = checklistItem(title: "brush teeth", schedule: .weekdays([.friday]), cueTime: nil)
-        let untimedUpper = checklistItem(title: "Apple", schedule: .daily, cueTime: nil)
+        let untimedUpper = checklistItem(title: "Apple", schedule: .everyDay, cueTime: nil)
         // Not scheduled on the Friday under test — must be absent from both surfaces.
         let mondayOnly = checklistItem(title: "Monday only", schedule: .weekdays([.monday]), cueTime: nil)
         for entry in [evening, untimedLower, morning, untimedUpper, mondayOnly] {
@@ -88,7 +89,7 @@ struct WidgetSnapshotReaderTests {
     @Test("a toggle through the shared Core primitive is seen by both surfaces")
     func toggleThroughSharedPrimitiveIsVisibleToBothSurfaces() async throws {
         let store = try makeStore()
-        let run = checklistItem(title: "Run", schedule: .daily, cueTime: DateComponents(hour: 7))
+        let run = checklistItem(title: "Run", schedule: .everyDay, cueTime: DateComponents(hour: 7))
         try await store.insert(run)
         let noonFriday = day(4).addingTimeInterval(43_200)
         let (sut, todayService) = makeSUT(store: store, now: noonFriday)

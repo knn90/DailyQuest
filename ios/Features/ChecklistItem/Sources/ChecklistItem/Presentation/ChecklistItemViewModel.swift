@@ -60,7 +60,7 @@ public final class ChecklistItemViewModel {
         self.calendar = calendar
         self.now = now
         self.streakCalculator = streakCalculator
-        self.draft = ChecklistItemDraft()
+        self.draft = ChecklistItemDraft(schedule: .everyDay(from: CalendarDay(now(), calendar: calendar)))
     }
 
     // MARK: - Derived state
@@ -87,13 +87,13 @@ public final class ChecklistItemViewModel {
     }
 
     public var isDaily: Bool {
-        get { draft.schedule == .daily }
+        get { draft.schedule.isEveryDay }
         set {
             if newValue {
                 rememberedWeekdays = selectedWeekdays
-                draft.schedule = .daily
+                draft.schedule = .everyDay(from: draft.schedule.startDay)
             } else {
-                draft.schedule = .weekdays(rememberedWeekdays)
+                draft.schedule = .weekdays(rememberedWeekdays, from: draft.schedule.startDay)
             }
         }
     }
@@ -116,7 +116,7 @@ public final class ChecklistItemViewModel {
         } else {
             days.insert(weekday)
         }
-        draft.schedule = .weekdays(days)
+        draft.schedule = .weekdays(days, from: draft.schedule.startDay)
     }
 
     /// Whether `Remind me` shows on. Without notification permission it shows off while the draft
@@ -302,8 +302,7 @@ public final class ChecklistItemViewModel {
     // MARK: - Private
 
     private var selectedWeekdays: Set<Weekday> {
-        if case .weekdays(let days) = draft.schedule { return days }
-        return []
+        draft.schedule.weekdays
     }
 
     /// Turns `Remind me` on, bringing back the stored Cue time or the default one.
@@ -321,8 +320,7 @@ public final class ChecklistItemViewModel {
         var done = 0
         var day = today
         for _ in 0..<7 {
-            // Don't count days before the task existed against its completion rate.
-            if day >= createdAt && schedule.isScheduled(on: day, calendar: calendar) {
+            if schedule.isScheduled(on: day, asOf: today, createdAt: createdAt, calendar: calendar) {
                 scheduled += 1
                 if completedDays.contains(day) { done += 1 }
             }
@@ -336,8 +334,7 @@ public final class ChecklistItemViewModel {
         var points: [HeatmapDataPoint] = []
         var day = from
         while day <= today {
-            // Days before the task existed aren't "due" — render them as empty, not as misses.
-            let scheduled = day >= createdAt && schedule.isScheduled(on: day, calendar: calendar)
+            let scheduled = schedule.isScheduled(on: day, asOf: today, createdAt: createdAt, calendar: calendar)
             points.append(
                 HeatmapDataPoint(
                     date: day,

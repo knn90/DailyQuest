@@ -2,15 +2,15 @@ import Testing
 import Foundation
 import Core
 @testable import ChecklistItem
+import CoreTestSupport
 
 @Suite("ChecklistItemDraft")
 struct ChecklistItemDraftTests {
-    @Test("a default draft is daily, has an empty title and is invalid")
-    func defaultDraftIsDailyWithEmptyTitleAndInvalid() {
+    @Test("a default draft has an empty title and is invalid")
+    func defaultDraftHasEmptyTitleAndIsInvalid() {
         let sut = makeSUT()
 
         #expect(sut.title.isEmpty)
-        #expect(sut.schedule == .daily)
         #expect(sut.cueTime == nil)
         #expect(sut.isValid == false)
         #expect(sut.validationErrors == [.emptyTitle])
@@ -39,7 +39,7 @@ struct ChecklistItemDraftTests {
 
     @Test("a daily schedule with a title is valid")
     func dailyScheduleIsValidWithTitle() {
-        let sut = makeSUT(title: "Read", schedule: .daily)
+        let sut = makeSUT(title: "Read", schedule: .everyDay)
 
         #expect(sut.isValid)
     }
@@ -89,12 +89,12 @@ struct ChecklistItemDraftTests {
     // MARK: - Helpers
 
     private func makeSUT() -> ChecklistItemDraft {
-        ChecklistItemDraft()
+        ChecklistItemDraft(schedule: .everyDay)
     }
 
     private func makeSUT(
         title: String,
-        schedule: Schedule = .daily,
+        schedule: Schedule = .everyDay,
         cueTime: DateComponents? = nil
     ) -> ChecklistItemDraft {
         ChecklistItemDraft(title: title, schedule: schedule, cueTime: cueTime)

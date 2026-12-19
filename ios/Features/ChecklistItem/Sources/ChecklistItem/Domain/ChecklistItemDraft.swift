@@ -12,7 +12,7 @@ public struct ChecklistItemDraft: Equatable, Sendable {
     public init(
         title: String = "",
         details: String? = nil,
-        schedule: Schedule = .daily,
+        schedule: Schedule,
         cueTime: DateComponents? = nil
     ) {
         self.title = title
@@ -29,7 +29,7 @@ public struct ChecklistItemDraft: Equatable, Sendable {
         } else if trimmedTitle.count > Self.titleMaxLength {
             errors.append(.titleTooLong)
         }
-        if case .weekdays(let days) = schedule, days.isEmpty {
+        if case .week(let days) = schedule.unit, days.isEmpty {
             errors.append(.noWeekdaySelected)
         }
         return errors

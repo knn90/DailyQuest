@@ -6,10 +6,12 @@ let package = Package(
     platforms: [.iOS(.v18)],
     products: [
         .library(name: "Core", targets: ["Core"]),
+        .library(name: "CoreTestSupport", targets: ["CoreTestSupport"]),
     ],
     targets: [
         .target(name: "Core"),
-        .testTarget(name: "CoreTests", dependencies: ["Core"]),
+        .target(name: "CoreTestSupport", dependencies: ["Core"], path: "Tests/CoreTestSupport"),
+        .testTarget(name: "CoreTests", dependencies: ["Core", "CoreTestSupport"]),
     ],
     swiftLanguageModes: [.v6]
 )

@@ -3,6 +3,7 @@ import Foundation
 import UserNotifications
 import Core
 @testable import Reminders
+import CoreTestSupport
 
 @Suite("UNNotificationReminderService")
 struct UNNotificationReminderServiceTests {
@@ -17,7 +18,7 @@ struct UNNotificationReminderServiceTests {
             checklistItemId: id,
             title: "Read",
             body: "One page",
-            schedule: .daily,
+            schedule: .everyDay,
             cueTime: DateComponents(hour: 8, minute: 30)
         )
 
@@ -46,7 +47,7 @@ struct UNNotificationReminderServiceTests {
             checklistItemId: UUID(),
             title: "Read",
             body: nil,
-            schedule: .daily,
+            schedule: .everyDay,
             cueTime: DateComponents(hour: 8, minute: 30)
         )
 
@@ -65,6 +66,25 @@ struct UNNotificationReminderServiceTests {
 
         try await sut.schedule(
             ReminderRequest(checklistItemId: id, title: "Read", body: "One page", schedule: .weekdays([]), cueTime: DateComponents(hour: 8, minute: 0))
+        )
+
+        #expect(spy.added.isEmpty)
+        #expect(spy.removed == ["reminder.\(id.uuidString).daily"])
+    }
+
+    @Test("every N > 1 units, months and years get no Reminder yet (but still clear existing ones)", arguments: [
+        Schedule(every: 2, .day, from: CalendarDay(year: 2024, month: 1, day: 1)),
+        Schedule(every: 2, .week([.monday]), from: CalendarDay(year: 2024, month: 1, day: 1)),
+        Schedule(every: 1, .month, from: CalendarDay(year: 2024, month: 1, day: 1)),
+        Schedule(every: 1, .year, from: CalendarDay(year: 2024, month: 1, day: 1)),
+    ])
+    func otherSchedulesScheduleNothing(_ schedule: Schedule) async throws {
+        let id = UUID()
+        let spy = SpyNotificationScheduler(pending: ["reminder.\(id.uuidString).daily"])
+        let sut = makeSUT(scheduler: spy)
+
+        try await sut.schedule(
+            ReminderRequest(checklistItemId: id, title: "Read", body: nil, schedule: schedule, cueTime: DateComponents(hour: 8, minute: 0))
         )
 
         #expect(spy.added.isEmpty)
@@ -117,7 +137,7 @@ struct UNNotificationReminderServiceTests {
         let sut = makeSUT(scheduler: spy)
 
         try await sut.schedule(
-            ReminderRequest(checklistItemId: id, title: "Read", body: "One page", schedule: .daily, cueTime: DateComponents(hour: 9, minute: 0))
+            ReminderRequest(checklistItemId: id, title: "Read", body: "One page", schedule: .everyDay, cueTime: DateComponents(hour: 9, minute: 0))
         )
 
         #expect(Set(spy.removed) == [
@@ -138,7 +158,7 @@ struct UNNotificationReminderServiceTests {
         let sut = makeSUT(scheduler: spy)
 
         try await sut.schedule(
-            ReminderRequest(checklistItemId: id, title: "Read", body: "One page", schedule: .daily, cueTime: DateComponents(hour: 9, minute: 0))
+            ReminderRequest(checklistItemId: id, title: "Read", body: "One page", schedule: .everyDay, cueTime: DateComponents(hour: 9, minute: 0))
         )
 
         #expect(Set(spy.removed) == [

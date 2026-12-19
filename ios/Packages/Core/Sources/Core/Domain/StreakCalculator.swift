@@ -1,7 +1,5 @@
 import Foundation
 
-/// Pure streak math over a set of completed days. Unscheduled days are transparent (they neither
-/// count nor break a run), so weekday-only tasks streak naturally across weekends.
 public struct StreakCalculator: Sendable {
     public init() {}
 
@@ -19,7 +17,7 @@ public struct StreakCalculator: Sendable {
         var day = today
         var streak = 0
         while day >= earliest {
-            if schedule.isScheduled(on: day, calendar: calendar) {
+            if schedule.isScheduled(on: day, asOf: asOf, createdAt: createdAt, calendar: calendar) {
                 if completedDays.contains(day) {
                     streak += 1
                 } else if day != today {
@@ -44,7 +42,7 @@ public struct StreakCalculator: Sendable {
         var best = 0
         var run = 0
         while day <= end {
-            if schedule.isScheduled(on: day, calendar: calendar) {
+            if schedule.isScheduled(on: day, asOf: asOf, createdAt: createdAt, calendar: calendar) {
                 if completedDays.contains(day) {
                     run += 1
                     best = max(best, run)

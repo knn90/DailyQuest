@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import Core
 @testable import ChecklistItem
+import CoreTestSupport
 
 @Suite("LocalChecklistItemDetailService")
 struct LocalChecklistItemDetailServiceTests {
@@ -110,7 +111,7 @@ struct LocalChecklistItemDetailServiceTests {
     }
 
     private func makeChecklistItem(createdAt: Date, title: String = "Read") -> ChecklistItem {
-        ChecklistItem(id: UUID(), title: title, schedule: .daily, createdAt: createdAt)
+        ChecklistItem(id: UUID(), title: title, schedule: .everyDay, createdAt: createdAt)
     }
 
     private var calendar: Calendar {
