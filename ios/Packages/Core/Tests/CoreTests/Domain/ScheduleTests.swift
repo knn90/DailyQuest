@@ -155,12 +155,23 @@ struct ScheduleTests {
     func historyExtendsPastStartDay() {
         let sut = makeSUT(every: 2, .day, from: CalendarDay(year: 2024, month: 1, day: 10))
         let today = date(2024, 1, 6)
+        let createdAt = date(2024, 1, 1)
 
-        #expect(sut.isScheduled(on: date(2024, 1, 4), asOf: today, calendar: calendar))
-        #expect(!sut.isScheduled(on: date(2024, 1, 5), asOf: today, calendar: calendar))
-        #expect(!sut.isScheduled(on: today, asOf: today, calendar: calendar))
-        #expect(!sut.isScheduled(on: date(2024, 1, 8), asOf: today, calendar: calendar))
-        #expect(sut.isScheduled(on: date(2024, 1, 10), asOf: today, calendar: calendar))
+        #expect(sut.isScheduled(on: date(2024, 1, 4), asOf: today, createdAt: createdAt, calendar: calendar))
+        #expect(!sut.isScheduled(on: date(2024, 1, 5), asOf: today, createdAt: createdAt, calendar: calendar))
+        #expect(!sut.isScheduled(on: today, asOf: today, createdAt: createdAt, calendar: calendar))
+        #expect(!sut.isScheduled(on: date(2024, 1, 8), asOf: today, createdAt: createdAt, calendar: calendar))
+        #expect(sut.isScheduled(on: date(2024, 1, 10), asOf: today, createdAt: createdAt, calendar: calendar))
+    }
+
+    @Test("history never reaches before the created day")
+    func historyStopsAtCreatedDay() {
+        let sut = makeSUT(every: 1, .day, from: CalendarDay(year: 2024, month: 1, day: 10))
+        let today = date(2024, 1, 6)
+        let createdAt = date(2024, 1, 3).addingTimeInterval(3600 * 20)
+
+        #expect(!sut.isScheduled(on: date(2024, 1, 2), asOf: today, createdAt: createdAt, calendar: calendar))
+        #expect(sut.isScheduled(on: date(2024, 1, 3), asOf: today, createdAt: createdAt, calendar: calendar))
     }
 
     // MARK: - Helpers

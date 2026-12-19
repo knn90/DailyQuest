@@ -6,8 +6,9 @@ public extension Schedule {
         return day >= startDay && repeats(on: day)
     }
 
-    func isScheduled(on day: Date, asOf today: Date, calendar: Calendar = .current) -> Bool {
+    func isScheduled(on day: Date, asOf today: Date, createdAt: Date, calendar: Calendar = .current) -> Bool {
         let day = CalendarDay(day, calendar: calendar)
+        guard day >= CalendarDay(createdAt, calendar: calendar) else { return false }
         return (day < CalendarDay(today, calendar: calendar) || day >= startDay) && repeats(on: day)
     }
 

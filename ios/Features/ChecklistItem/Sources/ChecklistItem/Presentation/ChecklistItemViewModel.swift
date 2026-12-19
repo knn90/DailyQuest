@@ -320,8 +320,7 @@ public final class ChecklistItemViewModel {
         var done = 0
         var day = today
         for _ in 0..<7 {
-            // Don't count days before the task existed against its completion rate.
-            if day >= createdAt && schedule.isScheduled(on: day, asOf: today, calendar: calendar) {
+            if schedule.isScheduled(on: day, asOf: today, createdAt: createdAt, calendar: calendar) {
                 scheduled += 1
                 if completedDays.contains(day) { done += 1 }
             }
@@ -335,8 +334,7 @@ public final class ChecklistItemViewModel {
         var points: [HeatmapDataPoint] = []
         var day = from
         while day <= today {
-            // Days before the task existed aren't "due" — render them as empty, not as misses.
-            let scheduled = day >= createdAt && schedule.isScheduled(on: day, asOf: today, calendar: calendar)
+            let scheduled = schedule.isScheduled(on: day, asOf: today, createdAt: createdAt, calendar: calendar)
             points.append(
                 HeatmapDataPoint(
                     date: day,
