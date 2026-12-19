@@ -174,8 +174,6 @@ struct ScheduleTests {
         #expect(sut.isScheduled(on: date(2024, 1, 3), asOf: today, createdAt: createdAt, calendar: calendar))
     }
 
-    // MARK: - Helpers
-
     private func makeSUT(every interval: Int, _ unit: Schedule.Unit, from startDay: CalendarDay) -> Schedule {
         Schedule(every: interval, unit, from: startDay)
     }
