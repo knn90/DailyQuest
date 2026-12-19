@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import SwiftData
 @testable import Core
+import CoreTestSupport
 
 @Suite("ChecklistItemCompletionToggler")
 struct ChecklistItemCompletionTogglerTests {
@@ -130,7 +131,7 @@ struct ChecklistItemCompletionTogglerTests {
     }
 
     private func makeChecklistItem(createdAt: Date, title: String = "Read") -> ChecklistItem {
-        ChecklistItem(id: UUID(), title: title, schedule: .daily, createdAt: createdAt)
+        ChecklistItem(id: UUID(), title: title, schedule: .everyDay, createdAt: createdAt)
     }
 
     /// Every completion on record for `checklistItem`, irrespective of day — an unbounded window, so a write

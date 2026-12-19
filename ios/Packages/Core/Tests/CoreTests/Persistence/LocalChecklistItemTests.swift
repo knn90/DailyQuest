@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import SwiftData
 @testable import Core
+import CoreTestSupport
 
 @MainActor
 @Suite("LocalChecklistItem")
@@ -62,7 +63,7 @@ struct LocalChecklistItemTests {
         ChecklistItem(
             id: UUID(),
             title: "Drink water",
-            schedule: .daily,
+            schedule: .everyDay,
             createdAt: Date(timeIntervalSince1970: 0)
         ),
         // weekdays + full cue + details
@@ -78,7 +79,7 @@ struct LocalChecklistItemTests {
         ChecklistItem(
             id: UUID(),
             title: "Old task",
-            schedule: .daily,
+            schedule: .everyDay,
             createdAt: Date(timeIntervalSince1970: 0),
             archivedAt: Date(timeIntervalSince1970: 1000)
         ),

@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import Core
 @testable import ChecklistItem
+import CoreTestSupport
 
 @Suite("ChecklistItemDraft")
 struct ChecklistItemDraftTests {
@@ -38,7 +39,7 @@ struct ChecklistItemDraftTests {
 
     @Test("a daily schedule with a title is valid")
     func dailyScheduleIsValidWithTitle() {
-        let sut = makeSUT(title: "Read", schedule: .daily)
+        let sut = makeSUT(title: "Read", schedule: .everyDay)
 
         #expect(sut.isValid)
     }
@@ -88,12 +89,12 @@ struct ChecklistItemDraftTests {
     // MARK: - Helpers
 
     private func makeSUT() -> ChecklistItemDraft {
-        ChecklistItemDraft(schedule: .daily)
+        ChecklistItemDraft(schedule: .everyDay)
     }
 
     private func makeSUT(
         title: String,
-        schedule: Schedule = .daily,
+        schedule: Schedule = .everyDay,
         cueTime: DateComponents? = nil
     ) -> ChecklistItemDraft {
         ChecklistItemDraft(title: title, schedule: schedule, cueTime: cueTime)

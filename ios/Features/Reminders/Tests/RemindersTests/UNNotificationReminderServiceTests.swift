@@ -3,6 +3,7 @@ import Foundation
 import UserNotifications
 import Core
 @testable import Reminders
+import CoreTestSupport
 
 @Suite("UNNotificationReminderService")
 struct UNNotificationReminderServiceTests {
@@ -17,7 +18,7 @@ struct UNNotificationReminderServiceTests {
             checklistItemId: id,
             title: "Read",
             body: "One page",
-            schedule: .daily,
+            schedule: .everyDay,
             cueTime: DateComponents(hour: 8, minute: 30)
         )
 
@@ -46,7 +47,7 @@ struct UNNotificationReminderServiceTests {
             checklistItemId: UUID(),
             title: "Read",
             body: nil,
-            schedule: .daily,
+            schedule: .everyDay,
             cueTime: DateComponents(hour: 8, minute: 30)
         )
 
@@ -136,7 +137,7 @@ struct UNNotificationReminderServiceTests {
         let sut = makeSUT(scheduler: spy)
 
         try await sut.schedule(
-            ReminderRequest(checklistItemId: id, title: "Read", body: "One page", schedule: .daily, cueTime: DateComponents(hour: 9, minute: 0))
+            ReminderRequest(checklistItemId: id, title: "Read", body: "One page", schedule: .everyDay, cueTime: DateComponents(hour: 9, minute: 0))
         )
 
         #expect(Set(spy.removed) == [
@@ -157,7 +158,7 @@ struct UNNotificationReminderServiceTests {
         let sut = makeSUT(scheduler: spy)
 
         try await sut.schedule(
-            ReminderRequest(checklistItemId: id, title: "Read", body: "One page", schedule: .daily, cueTime: DateComponents(hour: 9, minute: 0))
+            ReminderRequest(checklistItemId: id, title: "Read", body: "One page", schedule: .everyDay, cueTime: DateComponents(hour: 9, minute: 0))
         )
 
         #expect(Set(spy.removed) == [

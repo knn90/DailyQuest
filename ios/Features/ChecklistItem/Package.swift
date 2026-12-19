@@ -12,7 +12,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "ChecklistItem", dependencies: ["Core"]),
-        .testTarget(name: "ChecklistItemTests", dependencies: ["ChecklistItem", "Core"]),
+        .testTarget(name: "ChecklistItemTests", dependencies: ["ChecklistItem", "Core", .product(name: "CoreTestSupport", package: "Core")]),
     ],
     swiftLanguageModes: [.v6]
 )

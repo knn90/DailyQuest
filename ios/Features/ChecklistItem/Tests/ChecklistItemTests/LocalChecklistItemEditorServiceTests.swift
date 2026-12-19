@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import Core
 @testable import ChecklistItem
+import CoreTestSupport
 
 @Suite("LocalChecklistItemEditorService")
 struct LocalChecklistItemEditorServiceTests {
@@ -14,7 +15,7 @@ struct LocalChecklistItemEditorServiceTests {
         let draft = ChecklistItemDraft(
             title: "  Read  ",
             details: "Reader",
-            schedule: .daily,
+            schedule: .everyDay,
             cueTime: DateComponents(hour: 8, minute: 30)
         )
 
@@ -35,7 +36,7 @@ struct LocalChecklistItemEditorServiceTests {
         let (sut, store, recorder) = try makeSUT(now: day(0))
 
         await #expect(throws: ChecklistItemValidationError.emptyTitle) {
-            try await sut.create(ChecklistItemDraft(title: "   ", schedule: .daily))
+            try await sut.create(ChecklistItemDraft(title: "   ", schedule: .everyDay))
         }
 
         #expect(try await store.fetchChecklistItems(activeOn: day(0), calendar: calendar).isEmpty)
@@ -47,7 +48,7 @@ struct LocalChecklistItemEditorServiceTests {
     @Test("fetch returns the previously created task")
     func fetchReturnsCreatedChecklistItem() async throws {
         let (sut, _, _) = try makeSUT(now: day(0))
-        let created = try await sut.create(ChecklistItemDraft(title: "Read", schedule: .daily))
+        let created = try await sut.create(ChecklistItemDraft(title: "Read", schedule: .everyDay))
 
         let fetched = try await sut.fetch(id: created.id)
 
@@ -68,7 +69,7 @@ struct LocalChecklistItemEditorServiceTests {
     @Test("update persists changes and emits an updated event")
     func updatePersistsChanges() async throws {
         let (sut, store, recorder) = try makeSUT(now: day(0))
-        let original = try await sut.create(ChecklistItemDraft(title: "Read", schedule: .daily))
+        let original = try await sut.create(ChecklistItemDraft(title: "Read", schedule: .everyDay))
         let edited = ChecklistItem(
             id: original.id,
             title: "Read more",
@@ -87,7 +88,7 @@ struct LocalChecklistItemEditorServiceTests {
     @Test("update throws when the task does not exist")
     func updateThrowsForMissingChecklistItem() async throws {
         let (sut, _, recorder) = try makeSUT(now: day(0))
-        let ghost = ChecklistItem(id: UUID(), title: "Ghost", schedule: .daily, createdAt: day(0))
+        let ghost = ChecklistItem(id: UUID(), title: "Ghost", schedule: .everyDay, createdAt: day(0))
 
         await #expect(throws: SwiftDataChecklistItemStore.StoreError.checklistItemNotFound) {
             try await sut.update(ghost)
@@ -101,7 +102,7 @@ struct LocalChecklistItemEditorServiceTests {
     @Test("archive removes the task from active results and emits an archived event")
     func archiveHidesChecklistItem() async throws {
         let (sut, store, recorder) = try makeSUT(now: day(0))
-        let checklistItem = try await sut.create(ChecklistItemDraft(title: "Read", schedule: .daily))
+        let checklistItem = try await sut.create(ChecklistItemDraft(title: "Read", schedule: .everyDay))
 
         try await sut.archive(id: checklistItem.id)
 
@@ -125,7 +126,7 @@ struct LocalChecklistItemEditorServiceTests {
     @Test("delete removes the task and emits a deleted event")
     func deleteRemovesChecklistItem() async throws {
         let (sut, store, recorder) = try makeSUT(now: day(0))
-        let checklistItem = try await sut.create(ChecklistItemDraft(title: "Junk", schedule: .daily))
+        let checklistItem = try await sut.create(ChecklistItemDraft(title: "Junk", schedule: .everyDay))
 
         try await sut.delete(id: checklistItem.id)
 

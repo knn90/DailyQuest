@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import Core
 @testable import Today
+import CoreTestSupport
 
 @Suite("LocalTodayService")
 struct LocalTodayServiceTests {
@@ -64,7 +65,7 @@ struct LocalTodayServiceTests {
     @Test("a single read partitions tasks into due and off-schedule")
     func partitionsDueAndOffSchedule() async throws {
         let store = try makeStore()
-        let due = makeChecklistItem(schedule: .daily, createdAt: day(0), title: "Due")
+        let due = makeChecklistItem(schedule: .everyDay, createdAt: day(0), title: "Due")
         let off = makeChecklistItem(schedule: .weekdays([.monday]), createdAt: day(0), title: "Off")
         try await store.insert(due)
         try await store.insert(off)
@@ -131,7 +132,7 @@ struct LocalTodayServiceTests {
     @Test("all complete: a daily task completed every day reports the full streak")
     func allComplete() async throws {
         let store = try makeStore()
-        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, createdAt: day(0))
         try await store.insert(checklistItem)
         for offset in 0...4 {
             try await store.insertCompletion(
@@ -153,8 +154,8 @@ struct LocalTodayServiceTests {
     @Test("partial: completed and incomplete tasks report independently")
     func partialCompletion() async throws {
         let store = try makeStore()
-        let done = makeChecklistItem(schedule: .daily, createdAt: day(4), title: "Done")
-        let pending = makeChecklistItem(schedule: .daily, createdAt: day(4), title: "Pending")
+        let done = makeChecklistItem(schedule: .everyDay, createdAt: day(4), title: "Done")
+        let pending = makeChecklistItem(schedule: .everyDay, createdAt: day(4), title: "Pending")
         try await store.insert(done)
         try await store.insert(pending)
         try await store.insertCompletion(
@@ -175,7 +176,7 @@ struct LocalTodayServiceTests {
     @Test("an incomplete today does not break the running streak")
     func incompleteTodayKeepsStreak() async throws {
         let store = try makeStore()
-        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, createdAt: day(0))
         try await store.insert(checklistItem)
         try await store.insertCompletion(ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(2)))
         try await store.insertCompletion(ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(3)))
@@ -193,7 +194,7 @@ struct LocalTodayServiceTests {
     @Test("missedYesterday is true when a scheduled task was skipped yesterday")
     func missedYesterdayWhenSkipped() async throws {
         let store = try makeStore()
-        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, createdAt: day(0))
         try await store.insert(checklistItem)
         let sut = makeSUT(store: store, today: day(4))
 
@@ -207,7 +208,7 @@ struct LocalTodayServiceTests {
     @Test("missedYesterday is false when yesterday was completed")
     func notMissedWhenCompletedYesterday() async throws {
         let store = try makeStore()
-        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, createdAt: day(0))
         try await store.insert(checklistItem)
         try await store.insertCompletion(ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(3)))
         let sut = makeSUT(store: store, today: day(4))
@@ -221,7 +222,7 @@ struct LocalTodayServiceTests {
     @Test("missedYesterday is false for a task created today")
     func notMissedForNewChecklistItem() async throws {
         let store = try makeStore()
-        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(4))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, createdAt: day(4))
         try await store.insert(checklistItem)
         let sut = makeSUT(store: store, today: day(4))
 
@@ -285,7 +286,7 @@ struct LocalTodayServiceTests {
     @Test("midnight boundary: completions are bucketed by calendar day, not timestamp")
     func midnightBoundary() async throws {
         let store = try makeStore()
-        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, createdAt: day(0))
         try await store.insert(checklistItem)
         // Logged late on Friday (12:30) and late on Thursday (23:30).
         try await store.insertCompletion(
@@ -343,7 +344,7 @@ struct LocalTodayServiceTests {
     @Test("toggleCompletion completes an uncompleted task, then clears it again")
     func toggleCompletionRoundTrip() async throws {
         let store = try makeStore()
-        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(4))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, createdAt: day(4))
         try await store.insert(checklistItem)
         let sut = makeSUT(store: store, today: day(4))
 
@@ -363,7 +364,7 @@ struct LocalTodayServiceTests {
     @Test("toggleCompletion notifies onCompletionChanged on both the complete and clear paths")
     func toggleNotifiesOnCompletionChanged() async throws {
         let store = try makeStore()
-        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(4))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, createdAt: day(4))
         try await store.insert(checklistItem)
 
         await confirmation("onCompletionChanged fires per toggle", expectedCount: 2) { changed in
@@ -388,7 +389,7 @@ struct LocalTodayServiceTests {
     @Test("toggleCompletion clears a completion logged earlier today")
     func toggleClearsExistingCompletion() async throws {
         let store = try makeStore()
-        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(4))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, createdAt: day(4))
         try await store.insert(checklistItem)
         try await store.insertCompletion(
             ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: day(4).addingTimeInterval(45_000))
@@ -406,7 +407,7 @@ struct LocalTodayServiceTests {
     @Test("Today shows the new time zone's day after the device's time zone changes")
     func snapshotFollowsTimeZoneChange() async throws {
         let store = try makeStore()
-        let daily = makeChecklistItem(schedule: .daily, createdAt: day(0), title: "Daily")
+        let daily = makeChecklistItem(schedule: .everyDay, createdAt: day(0), title: "Daily")
         let fridayOnly = makeChecklistItem(schedule: .weekdays([.friday]), createdAt: day(0), title: "Friday only")
         let saturdayOnly = makeChecklistItem(schedule: .weekdays([.saturday]), createdAt: day(0), title: "Saturday only")
         for entry in [daily, fridayOnly, saturdayOnly] { try await store.insert(entry) }
@@ -425,7 +426,7 @@ struct LocalTodayServiceTests {
     @Test("Streak and missedYesterday follow the new time zone's day after the device's time zone changes")
     func streakFollowsTimeZoneChange() async throws {
         let store = try makeStore()
-        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, createdAt: day(0))
         try await store.insert(checklistItem)
         try await store.insertCompletion(
             ChecklistItemCompletion(id: UUID(), checklistItemId: checklistItem.id, date: fridayInHanoi)
@@ -448,7 +449,7 @@ struct LocalTodayServiceTests {
     @Test("toggleCompletion saves on the new time zone's day after the device's time zone changes")
     func toggleFollowsTimeZoneChange() async throws {
         let store = try makeStore()
-        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, createdAt: day(0))
         try await store.insert(checklistItem)
         let deviceCalendar = StubDeviceCalendar(timeZone: hanoi)
         let sut = makeSUT(store: store, now: fridayInHanoiSaturdayInSydney, calendar: { deviceCalendar.current })
@@ -479,7 +480,7 @@ struct LocalTodayServiceTests {
     }
 
     private func checklistItem(title: String, cueTime: DateComponents?) -> ChecklistItem {
-        ChecklistItem(id: UUID(), title: title, schedule: .daily, cueTime: cueTime, createdAt: day(0))
+        ChecklistItem(id: UUID(), title: title, schedule: .everyDay, cueTime: cueTime, createdAt: day(0))
     }
 
     private func makeSUT(

@@ -2,6 +2,7 @@ import Testing
 import Foundation
 import Core
 @testable import Reminders
+import CoreTestSupport
 
 @Suite("ReminderSync")
 struct ReminderSyncTests {
@@ -109,7 +110,7 @@ struct ReminderSyncTests {
     }
 
     private func makeChecklistItem(title: String, cueTime: DateComponents?) -> ChecklistItem {
-        ChecklistItem(id: UUID(), title: title, schedule: .daily, cueTime: cueTime, createdAt: Date(timeIntervalSince1970: 0))
+        ChecklistItem(id: UUID(), title: title, schedule: .everyDay, cueTime: cueTime, createdAt: Date(timeIntervalSince1970: 0))
     }
 }
 

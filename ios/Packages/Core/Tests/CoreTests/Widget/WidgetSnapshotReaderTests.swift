@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 @testable import Core
+import CoreTestSupport
 
 @Suite("WidgetSnapshotReader")
 struct WidgetSnapshotReaderTests {
@@ -36,7 +37,7 @@ struct WidgetSnapshotReaderTests {
     @Test("snapshot tasks match the fetchChecklistItems(activeOn:) filter for the day")
     func matchesActiveOnFilter() async throws {
         let (sut, store) = try makeSUT()
-        let daily = makeChecklistItem(schedule: .daily, createdAt: day(0), title: "Daily")
+        let daily = makeChecklistItem(schedule: .everyDay, createdAt: day(0), title: "Daily")
         let friOnly = makeChecklistItem(schedule: .weekdays([.friday]), createdAt: day(0), title: "Fri")
         let monOnly = makeChecklistItem(schedule: .weekdays([.monday]), createdAt: day(0), title: "Mon")
         for checklistItem in [daily, friOnly, monOnly] { try await store.insert(checklistItem) }
@@ -49,8 +50,8 @@ struct WidgetSnapshotReaderTests {
     @Test("isCompletedToday reflects a same-day completion")
     func isCompletedTodayReflectsCompletion() async throws {
         let (sut, store) = try makeSUT()
-        let done = makeChecklistItem(schedule: .daily, createdAt: day(4), title: "Done")
-        let pending = makeChecklistItem(schedule: .daily, createdAt: day(4), title: "Pending")
+        let done = makeChecklistItem(schedule: .everyDay, createdAt: day(4), title: "Done")
+        let pending = makeChecklistItem(schedule: .everyDay, createdAt: day(4), title: "Pending")
         try await store.insert(done)
         try await store.insert(pending)
         try await store.insertCompletion(ChecklistItemCompletion(id: UUID(), checklistItemId: done.id, date: day(4)))
@@ -67,9 +68,9 @@ struct WidgetSnapshotReaderTests {
     func currentStreakIsMaxPerChecklistItem() async throws {
         let (sut, store) = try makeSUT()
         // Long-streak task: completed days 0...3 (not today) -> streak 4 (incomplete today OK).
-        let long = makeChecklistItem(schedule: .daily, createdAt: day(0), title: "Long")
+        let long = makeChecklistItem(schedule: .everyDay, createdAt: day(0), title: "Long")
         // Short-streak task: created day 3, completed day 3 only -> streak 1.
-        let short = makeChecklistItem(schedule: .daily, createdAt: day(3), title: "Short")
+        let short = makeChecklistItem(schedule: .everyDay, createdAt: day(3), title: "Short")
         try await store.insert(long)
         try await store.insert(short)
         for offset in 0...3 {
@@ -88,7 +89,7 @@ struct WidgetSnapshotReaderTests {
     @Test("asOf mid-day is normalized to the day: completions bucket by calendar day, not timestamp")
     func midnightBoundary() async throws {
         let (sut, store) = try makeSUT()
-        let checklistItem = makeChecklistItem(schedule: .daily, createdAt: day(0))
+        let checklistItem = makeChecklistItem(schedule: .everyDay, createdAt: day(0))
         try await store.insert(checklistItem)
         // Logged late on Friday (12:30) and late on Thursday (23:30).
         try await store.insertCompletion(
@@ -111,9 +112,9 @@ struct WidgetSnapshotReaderTests {
     @Test("remainingCount, nextChecklistItem and completedFraction derive from completion state in display order")
     func derivedCounts() async throws {
         let (sut, store) = try makeSUT()
-        let morning = makeChecklistItem(schedule: .daily, createdAt: day(4), title: "Run", cueTime: DateComponents(hour: 7))
-        let evening = makeChecklistItem(schedule: .daily, createdAt: day(4), title: "Read", cueTime: DateComponents(hour: 21))
-        let untimed = makeChecklistItem(schedule: .daily, createdAt: day(4), title: "Brush", cueTime: nil)
+        let morning = makeChecklistItem(schedule: .everyDay, createdAt: day(4), title: "Run", cueTime: DateComponents(hour: 7))
+        let evening = makeChecklistItem(schedule: .everyDay, createdAt: day(4), title: "Read", cueTime: DateComponents(hour: 21))
+        let untimed = makeChecklistItem(schedule: .everyDay, createdAt: day(4), title: "Brush", cueTime: nil)
         for checklistItem in [evening, untimed, morning] { try await store.insert(checklistItem) }
         // Complete the morning one only.
         try await store.insertCompletion(ChecklistItemCompletion(id: UUID(), checklistItemId: morning.id, date: day(4)))
@@ -129,8 +130,8 @@ struct WidgetSnapshotReaderTests {
     @Test("all tasks complete: nothing remaining, no next task, full fraction")
     func allComplete() async throws {
         let (sut, store) = try makeSUT()
-        let first = makeChecklistItem(schedule: .daily, createdAt: day(4), title: "A")
-        let second = makeChecklistItem(schedule: .daily, createdAt: day(4), title: "B")
+        let first = makeChecklistItem(schedule: .everyDay, createdAt: day(4), title: "A")
+        let second = makeChecklistItem(schedule: .everyDay, createdAt: day(4), title: "B")
         try await store.insert(first)
         try await store.insert(second)
         for checklistItem in [first, second] {
@@ -148,8 +149,8 @@ struct WidgetSnapshotReaderTests {
     @Test("no tasks complete: all remaining, first is next, zero fraction")
     func noneComplete() async throws {
         let (sut, store) = try makeSUT()
-        try await store.insert(makeChecklistItem(schedule: .daily, createdAt: day(4), title: "A"))
-        try await store.insert(makeChecklistItem(schedule: .daily, createdAt: day(4), title: "B"))
+        try await store.insert(makeChecklistItem(schedule: .everyDay, createdAt: day(4), title: "A"))
+        try await store.insert(makeChecklistItem(schedule: .everyDay, createdAt: day(4), title: "B"))
 
         let snapshot = await sut.snapshot(asOf: day(4))
 
