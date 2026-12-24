@@ -104,33 +104,18 @@ struct OnboardingViewModelTests {
         #expect(service.completed.first?.map(\.id) == sut.selectedStarters.map(\.id))
     }
 
-    @Test("allowing reminders requests authorization and schedules the seeded tasks on grant")
-    func remindersGranted() async {
-        let seeded = [Self.checklistItem("read"), Self.checklistItem("walk")]
-        let service = SpyOnboardingService(seededChecklistItems: seeded)
-        let reminders = SpyReminders(granted: true)
-        let sut = makeSUT(service: service, reminders: reminders)
-        sut.toggle(sut.starters[0])
-
-        let completed = await sut.complete(requestingReminders: true)
-
-        #expect(completed)
-        #expect(reminders.authorizationCallCount == 1)
-        #expect(reminders.scheduled == [seeded])
-    }
-
-    @Test("allowing reminders but being denied does not schedule")
-    func remindersDenied() async {
+    @Test("allowing reminders asks for authorization and completes whatever the answer", arguments: [true, false])
+    func remindersAllowed(granted: Bool) async {
         let service = SpyOnboardingService(seededChecklistItems: [Self.checklistItem("read")])
-        let reminders = SpyReminders(granted: false)
+        let reminders = SpyReminders(granted: granted)
         let sut = makeSUT(service: service, reminders: reminders)
         sut.toggle(sut.starters[0])
 
         let completed = await sut.complete(requestingReminders: true)
 
         #expect(completed)
+        #expect(service.completed.count == 1)
         #expect(reminders.authorizationCallCount == 1)
-        #expect(reminders.scheduled.isEmpty)
     }
 
     @Test("choosing maybe later never asks for authorization but still seeds")
@@ -145,7 +130,6 @@ struct OnboardingViewModelTests {
         #expect(completed)
         #expect(service.completed.count == 1)
         #expect(reminders.authorizationCallCount == 0)
-        #expect(reminders.scheduled.isEmpty)
     }
 
     @Test("complete returns false and flags failure when the service throws")
@@ -232,7 +216,6 @@ private final class SpyOnboardingService: OnboardingService {
 private final class SpyReminders: OnboardingReminderScheduling {
     let granted: Bool
     private(set) var authorizationCallCount = 0
-    private(set) var scheduled: [[ChecklistItem]] = []
 
     init(granted: Bool = true) {
         self.granted = granted
@@ -241,10 +224,6 @@ private final class SpyReminders: OnboardingReminderScheduling {
     func requestAuthorization() async -> Bool {
         authorizationCallCount += 1
         return granted
-    }
-
-    func schedule(for checklistItems: [ChecklistItem]) async {
-        scheduled.append(checklistItems)
     }
 }
 

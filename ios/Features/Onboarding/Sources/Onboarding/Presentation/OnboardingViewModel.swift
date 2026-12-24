@@ -52,8 +52,6 @@ public final class OnboardingViewModel {
         if currentPage > 0 { currentPage -= 1 }
     }
 
-    /// Seeds the selected tasks. When `requestingReminders` is true, asks for notification permission
-    /// and, only on grant, schedules reminders for the just-seeded tasks.
     public func complete(requestingReminders: Bool) async -> Bool {
         guard !isCompleting else { return false }
         guard !selectedIDs.isEmpty else { return false }
@@ -61,9 +59,9 @@ public final class OnboardingViewModel {
         completionFailed = false
         defer { isCompleting = false }
         do {
-            let seeded = try await service.completeOnboarding(with: selectedStarters)
-            if requestingReminders, await reminders.requestAuthorization() {
-                await reminders.schedule(for: seeded)
+            _ = try await service.completeOnboarding(with: selectedStarters)
+            if requestingReminders {
+                _ = await reminders.requestAuthorization()
             }
             return true
         } catch {

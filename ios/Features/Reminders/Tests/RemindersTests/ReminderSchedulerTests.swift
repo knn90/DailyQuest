@@ -1,136 +1,392 @@
 import Testing
 import Foundation
+import UserNotifications
 import Core
 @testable import Reminders
 import CoreTestSupport
 
 @Suite("ReminderScheduler")
 struct ReminderSchedulerTests {
-    @Test("schedule(for:) schedules the mapped request when the task has a cue time")
-    func scheduleWithCueSchedules() async throws {
+    @Test("an every day Task gets one repeating Reminder at its Cue time")
+    func everyDayGetsOneRepeatingReminder() async throws {
         let (sut, spy) = makeSUT()
-        let checklistItem = makeChecklistItem(title: "Read", cueTime: DateComponents(hour: 8, minute: 0))
+        let item = makeChecklistItem(title: "Read", details: "One page", schedule: .everyDay, cueTime: DateComponents(hour: 8, minute: 30))
 
-        await sut.schedule(for: checklistItem)
+        await sut.rescheduleAll(for: [item])
 
-        #expect(spy.scheduledRequests == [try #require(ReminderRequest(checklistItem: checklistItem))])
-        #expect(spy.cancelledChecklistItemIds.isEmpty)
+        let notification = try #require(spy.added.first)
+        #expect(spy.added.count == 1)
+        #expect(notification.identifier == "reminder.\(item.id.uuidString).daily")
+        #expect(notification.content.title == "Read")
+        #expect(notification.content.body == "One page")
+        #expect(notification.content.sound == .default)
+        let trigger = try #require(notification.trigger as? UNCalendarNotificationTrigger)
+        #expect(trigger.repeats)
+        #expect(trigger.dateComponents.hour == 8)
+        #expect(trigger.dateComponents.minute == 30)
+        #expect(trigger.dateComponents.weekday == nil)
+        #expect(trigger.dateComponents.day == nil)
+        #expect(trigger.dateComponents.month == nil)
     }
 
-    @Test("schedule(for:) cancels instead when the task has no cue time")
-    func scheduleWithoutCueCancels() async {
+    @Test("a Task without a Description gets a Reminder with no body")
+    func noDescriptionLeavesBodyEmpty() async throws {
         let (sut, spy) = makeSUT()
-        let checklistItem = makeChecklistItem(title: "Read", cueTime: nil)
 
-        await sut.schedule(for: checklistItem)
+        await sut.rescheduleAll(for: [makeChecklistItem(title: "Read", schedule: .everyDay)])
 
-        #expect(spy.scheduledRequests.isEmpty)
-        #expect(spy.cancelledChecklistItemIds == [checklistItem.id])
+        #expect(try #require(spy.added.first).content.body.isEmpty)
     }
 
-    @Test("cancel(checklistItemId:) forwards to the service")
-    func cancelForwards() async {
+    @Test("a Task without a Cue time gets no Reminder")
+    func noCueTimeGetsNothing() async {
         let (sut, spy) = makeSUT()
-        let id = UUID()
 
-        await sut.cancel(checklistItemId: id)
+        await sut.rescheduleAll(for: [makeChecklistItem(title: "Read", schedule: .everyDay, cueTime: nil)])
 
-        #expect(spy.cancelledChecklistItemIds == [id])
+        #expect(spy.added.isEmpty)
     }
 
-    @Test("rescheduleAll schedules cued tasks and cancels cue-less ones")
-    func rescheduleAllMixed() async {
+    @Test("an every 1 week Task gets one repeating Reminder per weekday")
+    func everyWeekGetsOneRepeatingReminderPerWeekday() async throws {
         let (sut, spy) = makeSUT()
-        let cued = makeChecklistItem(title: "Read", cueTime: DateComponents(hour: 8, minute: 0))
-        let cueless = makeChecklistItem(title: "Stretch", cueTime: nil)
+        let item = makeChecklistItem(title: "Run", schedule: .weekdays([.monday, .wednesday, .friday]), cueTime: DateComponents(hour: 7, minute: 0))
 
-        await sut.rescheduleAll(for: [cued, cueless])
+        await sut.rescheduleAll(for: [item])
 
-        #expect(spy.scheduledRequests.map(\.checklistItemId) == [cued.id])
-        #expect(spy.cancelledChecklistItemIds == [cueless.id])
+        #expect(spy.added.map(\.identifier) == ["wd2", "wd4", "wd6"].map { "reminder.\(item.id.uuidString).\($0)" })
+        let triggers = try spy.added.map { try #require($0.trigger as? UNCalendarNotificationTrigger) }
+        #expect(triggers.allSatisfy { $0.repeats && $0.dateComponents.hour == 7 && $0.dateComponents.minute == 0 })
+        #expect(triggers.map(\.dateComponents.weekday) == [2, 4, 6])
     }
 
-    @Test("requestAuthorization returns the service result")
-    func requestAuthorizationReturnsResult() async {
-        let (sut, spy) = makeSUT(authResult: .success(true))
+    @Test("an every month Task on day 1–28 gets one repeating Reminder on that day")
+    func everyMonthGetsOneRepeatingReminder() async throws {
+        let (sut, spy) = makeSUT()
+        let item = makeChecklistItem(title: "Rent", schedule: Schedule(every: 1, .month, from: CalendarDay(year: 2025, month: 11, day: 28)))
 
-        let granted = await sut.requestAuthorization()
+        await sut.rescheduleAll(for: [item])
 
-        #expect(granted == true)
-        #expect(spy.authorizationCallCount == 1)
+        let notification = try #require(spy.added.first)
+        #expect(spy.added.count == 1)
+        #expect(notification.identifier == "reminder.\(item.id.uuidString).monthly.28")
+        let trigger = try #require(notification.trigger as? UNCalendarNotificationTrigger)
+        #expect(trigger.repeats)
+        #expect(trigger.dateComponents.day == 28)
+        #expect(trigger.dateComponents.month == nil)
+        #expect(trigger.dateComponents.hour == 9)
     }
 
-    @Test("requestAuthorization returns false when the service throws")
+    @Test("an every year Task gets one repeating Reminder on its date")
+    func everyYearGetsOneRepeatingReminder() async throws {
+        let (sut, spy) = makeSUT()
+        let item = makeChecklistItem(title: "Renew", schedule: Schedule(every: 1, .year, from: CalendarDay(year: 2025, month: 3, day: 15)))
+
+        await sut.rescheduleAll(for: [item])
+
+        let notification = try #require(spy.added.first)
+        #expect(spy.added.count == 1)
+        #expect(notification.identifier == "reminder.\(item.id.uuidString).yearly.03-15")
+        let trigger = try #require(notification.trigger as? UNCalendarNotificationTrigger)
+        #expect(trigger.repeats)
+        #expect(trigger.dateComponents.month == 3)
+        #expect(trigger.dateComponents.day == 15)
+    }
+
+    @Test("an every 2, 3, 4 or 6 months Task on day 1–28 gets repeating yearly Reminders for its months", arguments: [
+        (2, [11, 1, 3, 5, 7, 9]),
+        (3, [11, 2, 5, 8]),
+        (4, [11, 3, 7]),
+        (6, [11, 5]),
+    ])
+    func everyFewMonthsGetsYearlyReminders(interval: Int, months: [Int]) async throws {
+        let (sut, spy) = makeSUT()
+        let item = makeChecklistItem(title: "Filter", schedule: Schedule(every: interval, .month, from: CalendarDay(year: 2025, month: 11, day: 10)))
+
+        await sut.rescheduleAll(for: [item])
+
+        let triggers = try spy.added.map { try #require($0.trigger as? UNCalendarNotificationTrigger) }
+        #expect(triggers.allSatisfy { $0.repeats && $0.dateComponents.day == 10 })
+        #expect(triggers.map(\.dateComponents.month) == months)
+    }
+
+    @Test("Schedules without a fitting repeating trigger get one-off Reminders at the Cue time on upcoming occurrences", arguments: [
+        (Schedule(every: 3, .day, from: CalendarDay(year: 2026, month: 1, day: 1)), [day(2026, 1, 1), day(2026, 1, 4), day(2026, 1, 7)]),
+        (Schedule(every: 2, .week([.tuesday, .thursday]), from: CalendarDay(year: 2025, month: 12, day: 31)), [day(2026, 1, 1), day(2026, 1, 6), day(2026, 1, 15)]),
+        (Schedule(every: 1, .month, from: CalendarDay(year: 2025, month: 12, day: 31)), [day(2026, 1, 31), day(2026, 2, 28), day(2026, 3, 31)]),
+        (Schedule(every: 5, .month, from: CalendarDay(year: 2025, month: 12, day: 2)), [day(2026, 5, 2), day(2026, 10, 2), day(2027, 3, 2)]),
+        (Schedule(every: 1, .year, from: CalendarDay(year: 2024, month: 2, day: 29)), [day(2026, 2, 28), day(2027, 2, 28), day(2028, 2, 29)]),
+        (Schedule(every: 2, .year, from: CalendarDay(year: 2025, month: 6, day: 1)), [day(2027, 6, 1), day(2029, 6, 1), day(2031, 6, 1)]),
+    ])
+    func otherSchedulesGetOneOffReminders(schedule: Schedule, firstDays: [CalendarDay]) async throws {
+        let (sut, spy) = makeSUT()
+        let item = makeChecklistItem(title: "Water", schedule: schedule)
+
+        await sut.rescheduleAll(for: [item])
+
+        #expect(spy.added.count == ReminderPlan.budget)
+        #expect(spy.added.allSatisfy { $0.trigger?.repeats == false })
+        #expect(Array(oneOffFireDates(spy.added).prefix(3)) == firstDays.map { at9($0) })
+        #expect(spy.added.first?.identifier == "reminder.\(item.id.uuidString).once.\(isoDay(firstDays[0]))")
+    }
+
+    @Test("a repeating Schedule with a future Start day gets one-offs, none before the Start day")
+    func futureStartDayGetsOneOffs() async {
+        let (sut, spy) = makeSUT()
+        let item = makeChecklistItem(title: "Read", schedule: .everyDay(from: CalendarDay(year: 2026, month: 1, day: 10)))
+
+        await sut.rescheduleAll(for: [item])
+
+        #expect(spy.added.allSatisfy { $0.trigger?.repeats == false })
+        #expect(oneOffFireDates(spy.added).first == at9(CalendarDay(year: 2026, month: 1, day: 10)))
+    }
+
+    @Test("the first one-off is today when the Cue time is still ahead, otherwise the next occurrence")
+    func firstOneOffDependsOnCueTimeToday() async {
+        let schedule = Schedule(every: 3, .day, from: CalendarDay(year: 2026, month: 1, day: 1))
+        let (beforeCue, beforeSpy) = makeSUT(now: at9(CalendarDay(year: 2026, month: 1, day: 1)).addingTimeInterval(-60))
+        let (afterCue, afterSpy) = makeSUT(now: at9(CalendarDay(year: 2026, month: 1, day: 1)))
+
+        await beforeCue.rescheduleAll(for: [makeChecklistItem(title: "Water", schedule: schedule)])
+        await afterCue.rescheduleAll(for: [makeChecklistItem(title: "Water", schedule: schedule)])
+
+        #expect(oneOffFireDates(beforeSpy.added).first == at9(CalendarDay(year: 2026, month: 1, day: 1)))
+        #expect(oneOffFireDates(afterSpy.added).first == at9(CalendarDay(year: 2026, month: 1, day: 4)))
+    }
+
+    @Test("pending Reminders stay within 49, leaving one for the run-out notice")
+    func pendingStaysWithinBudget() async {
+        let (sut, spy) = makeSUT()
+        let items = (0..<20).map { makeChecklistItem(title: "Task \($0)", schedule: .weekdays(Set(Weekday.allCases))) }
+            + (0..<20).map { makeChecklistItem(title: "Water \($0)", schedule: Schedule(every: 3, .day, from: CalendarDay(year: 2026, month: 1, day: 1))) }
+
+        await sut.rescheduleAll(for: items)
+
+        #expect(spy.added.count == 49)
+        #expect(await spy.pendingRequestIdentifiers().count == 49)
+    }
+
+    @Test("Tasks needing the most repeating Reminders fall back to one-offs first")
+    func mostRepeatingRequestsDropFirst() async {
+        let (sut, spy) = makeSUT()
+        let daily = (0..<42).map { makeChecklistItem(title: "Daily \($0)", schedule: .everyDay) }
+        let everyWeekday = makeChecklistItem(title: "Every weekday", schedule: .weekdays(Set(Weekday.allCases)))
+        let quarterly = makeChecklistItem(title: "Quarterly", schedule: Schedule(every: 3, .month, from: CalendarDay(year: 2025, month: 12, day: 15)))
+
+        await sut.rescheduleAll(for: [everyWeekday, quarterly] + daily)
+
+        #expect(spy.added.count == 49)
+        #expect(requests(for: quarterly, in: spy.added).map { $0.trigger?.repeats } == Array(repeating: true, count: 4))
+        let everyWeekdayRequests = requests(for: everyWeekday, in: spy.added)
+        #expect(everyWeekdayRequests.count == 3)
+        #expect(everyWeekdayRequests.allSatisfy { $0.trigger?.repeats == false })
+        #expect(oneOffFireDates(everyWeekdayRequests) == [1, 2, 3].map { at9(CalendarDay(year: 2026, month: 1, day: $0)) })
+    }
+
+    @Test("leftover one-offs go to the soonest occurrences across Tasks")
+    func leftoverOneOffsSoonestFirst() async {
+        let (sut, spy) = makeSUT()
+        let daily = (0..<44).map { makeChecklistItem(title: "Daily \($0)", schedule: .everyDay) }
+        let everyTwoDays = makeChecklistItem(title: "Two", schedule: Schedule(every: 2, .day, from: CalendarDay(year: 2026, month: 1, day: 1)))
+        let everyThreeDays = makeChecklistItem(title: "Three", schedule: Schedule(every: 3, .day, from: CalendarDay(year: 2026, month: 1, day: 1)))
+
+        await sut.rescheduleAll(for: daily + [everyThreeDays, everyTwoDays])
+
+        #expect(spy.added.count == 49)
+        #expect(oneOffFireDates(requests(for: everyTwoDays, in: spy.added)) == [1, 3, 5].map { at9(CalendarDay(year: 2026, month: 1, day: $0)) })
+        #expect(oneOffFireDates(requests(for: everyThreeDays, in: spy.added)) == [1, 4].map { at9(CalendarDay(year: 2026, month: 1, day: $0)) })
+    }
+
+    @Test("with more than 49 Tasks, the soonest next Reminders win")
+    func moreThanBudgetSoonestWin() async {
+        let (sut, spy) = makeSUT()
+        let items = (0..<60).map { offset in
+            makeChecklistItem(title: "Task \(offset)", schedule: Schedule(every: 99, .day, from: CalendarDay(Self.utc.date(from: DateComponents(year: 2026, month: 1, day: 1 + offset))!, calendar: Self.utc)))
+        }
+
+        await sut.rescheduleAll(for: items.reversed())
+
+        #expect(spy.added.count == 49)
+        #expect(Set(spy.added.map(\.content.title)) == Set(items.prefix(49).map(\.title)))
+        #expect(spy.added.allSatisfy { $0.trigger?.repeats == false })
+    }
+
+    @Test("a 6-month Task keeps its next Reminder beside many daily Tasks")
+    func sixMonthTaskKeepsNextReminder() async {
+        let (sut, spy) = makeSUT()
+        let daily = (0..<48).map { makeChecklistItem(title: "Daily \($0)", schedule: .everyDay) }
+        let checkUp = makeChecklistItem(title: "Check-up", schedule: Schedule(every: 6, .month, from: CalendarDay(year: 2025, month: 11, day: 20)))
+
+        await sut.rescheduleAll(for: daily + [checkUp])
+
+        #expect(spy.added.count == 49)
+        #expect(oneOffFireDates(requests(for: checkUp, in: spy.added)) == [at9(CalendarDay(year: 2026, month: 5, day: 20))])
+    }
+
+    @Test("re-planning removes this app's stale Reminders and keeps unrelated notifications")
+    func replanningRemovesStaleReminders() async {
+        let kept = makeChecklistItem(title: "Read", schedule: .everyDay)
+        let staleId = UUID()
+        let (sut, spy) = makeSUT(pending: [
+            "reminder.\(kept.id.uuidString).daily",
+            "reminder.\(staleId.uuidString).wd2",
+            "some.other.notification",
+        ])
+
+        await sut.rescheduleAll(for: [kept])
+
+        #expect(spy.removed == ["reminder.\(staleId.uuidString).wd2"])
+        #expect(Set(await spy.pendingRequestIdentifiers()) == ["reminder.\(kept.id.uuidString).daily", "some.other.notification"])
+    }
+
+    @Test("requestAuthorization returns the system answer for alert, sound and badge", arguments: [true, false])
+    func requestAuthorizationReturnsAnswer(granted: Bool) async {
+        let (sut, spy) = makeSUT(authorizationGranted: granted)
+
+        let result = await sut.requestAuthorization()
+
+        #expect(result == granted)
+        #expect(spy.requestedOptions == [.alert, .sound, .badge])
+    }
+
+    @Test("requestAuthorization returns false when the system throws")
     func requestAuthorizationFalseOnThrow() async {
-        let (sut, _) = makeSUT(authResult: .failure(SpyError.denied))
+        let (sut, _) = makeSUT(authorizationError: StubError.failed)
 
-        let granted = await sut.requestAuthorization()
+        let result = await sut.requestAuthorization()
 
-        #expect(granted == false)
+        #expect(!result)
     }
 
-    @Test("notificationPermission returns the service's permission without requesting it")
-    func notificationPermissionReturnsServicePermission() async {
-        let (sut, spy) = makeSUT(permission: .denied)
+    @Test("notificationPermission maps the system authorization status", arguments: [
+        (UNAuthorizationStatus.notDetermined, NotificationPermission.notDetermined),
+        (.authorized, .allowed),
+        (.provisional, .allowed),
+        (.ephemeral, .allowed),
+        (.denied, .denied),
+    ])
+    func notificationPermissionMapsStatus(status: UNAuthorizationStatus, expected: NotificationPermission) async {
+        let (sut, spy) = makeSUT(authorizationStatus: status)
 
         let permission = await sut.notificationPermission()
 
-        #expect(permission == .denied)
-        #expect(spy.authorizationCallCount == 0)
+        #expect(permission == expected)
+        #expect(spy.requestedOptions == nil)
     }
-
-    // MARK: - Helpers
 
     private func makeSUT(
-        authResult: Result<Bool, Error> = .success(true),
-        permission: NotificationPermission = .allowed
-    ) -> (sut: ReminderScheduler, spy: SpyReminderService) {
-        let spy = SpyReminderService(authResult: authResult, permission: permission)
-        return (ReminderScheduler(service: spy), spy)
+        now: Date = Self.utc.date(from: DateComponents(year: 2026, month: 1, day: 1))!,
+        pending: [String] = [],
+        authorizationGranted: Bool = true,
+        authorizationError: Error? = nil,
+        authorizationStatus: UNAuthorizationStatus = .authorized
+    ) -> (sut: ReminderScheduler, spy: SpyNotificationScheduler) {
+        let spy = SpyNotificationScheduler(
+            pending: pending,
+            authorizationGranted: authorizationGranted,
+            authorizationError: authorizationError,
+            authorizationStatus: authorizationStatus
+        )
+        let sut = ReminderScheduler(
+            service: UNNotificationReminderService(scheduler: spy),
+            now: { now },
+            calendar: { Self.utc }
+        )
+        return (sut, spy)
     }
 
-    private func makeChecklistItem(title: String, cueTime: DateComponents?) -> ChecklistItem {
-        ChecklistItem(id: UUID(), title: title, schedule: .everyDay, cueTime: cueTime, createdAt: Date(timeIntervalSince1970: 0))
+    private func makeChecklistItem(
+        title: String,
+        details: String? = nil,
+        schedule: Schedule,
+        cueTime: DateComponents? = DateComponents(hour: 9, minute: 0)
+    ) -> ChecklistItem {
+        ChecklistItem(id: UUID(), title: title, details: details, schedule: schedule, cueTime: cueTime, createdAt: Date(timeIntervalSince1970: 0))
     }
+
+    private func requests(for item: ChecklistItem, in requests: [UNNotificationRequest]) -> [UNNotificationRequest] {
+        requests.filter { $0.identifier.hasPrefix("reminder.\(item.id.uuidString).") }
+    }
+
+    private func oneOffFireDates(_ requests: [UNNotificationRequest]) -> [Date] {
+        requests.compactMap { request in
+            (request.trigger as? UNCalendarNotificationTrigger).flatMap { Self.utc.date(from: $0.dateComponents) }
+        }
+    }
+
+    private func at9(_ day: CalendarDay) -> Date {
+        Self.utc.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 9))!
+    }
+
+    private func isoDay(_ day: CalendarDay) -> String {
+        String(format: "%04d-%02d-%02d", day.year, day.month, day.day)
+    }
+
+    private static let utc: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
 }
 
-private enum SpyError: Error { case denied }
+private func day(_ year: Int, _ month: Int, _ day: Int) -> CalendarDay {
+    CalendarDay(year: year, month: month, day: day)
+}
 
-private final class SpyReminderService: ReminderService, @unchecked Sendable {
+private enum StubError: Error { case failed }
+
+private final class SpyNotificationScheduler: NotificationScheduling, @unchecked Sendable {
     private let lock = NSLock()
-    private var scheduled: [ReminderRequest] = []
-    private var cancelled: [UUID] = []
-    private var authCalls = 0
-    private let authResult: Result<Bool, Error>
-    private let permission: NotificationPermission
+    private var pending: [String]
+    private var addedRequests: [UNNotificationRequest] = []
+    private var removedIdentifiers: [String] = []
+    private var options: UNAuthorizationOptions?
+    private let authorizationGranted: Bool
+    private let authorizationError: Error?
+    private let status: UNAuthorizationStatus
 
-    init(authResult: Result<Bool, Error> = .success(true), permission: NotificationPermission = .allowed) {
-        self.authResult = authResult
-        self.permission = permission
+    init(pending: [String], authorizationGranted: Bool, authorizationError: Error?, authorizationStatus: UNAuthorizationStatus) {
+        self.pending = pending
+        self.authorizationGranted = authorizationGranted
+        self.authorizationError = authorizationError
+        self.status = authorizationStatus
     }
 
-    var scheduledRequests: [ReminderRequest] { lock.withLock { scheduled } }
-    var cancelledChecklistItemIds: [UUID] { lock.withLock { cancelled } }
-    var authorizationCallCount: Int { lock.withLock { authCalls } }
+    var added: [UNNotificationRequest] { lock.withLock { addedRequests } }
+    var removed: [String] { lock.withLock { removedIdentifiers } }
+    var requestedOptions: UNAuthorizationOptions? { lock.withLock { options } }
 
-    func requestAuthorization() async throws -> Bool {
-        lock.withLock { authCalls += 1 }
-        return try authResult.get()
+    func requestAuthorization(options: UNAuthorizationOptions) async throws -> Bool {
+        lock.withLock { self.options = options }
+        if let authorizationError { throw authorizationError }
+        return authorizationGranted
     }
 
-    func notificationPermission() async -> NotificationPermission {
-        permission
+    func authorizationStatus() async -> UNAuthorizationStatus {
+        status
     }
 
-    func schedule(_ request: ReminderRequest) async throws {
-        lock.withLock { scheduled.append(request) }
+    func add(_ request: UNNotificationRequest) async throws {
+        lock.withLock {
+            addedRequests.append(request)
+            if !pending.contains(request.identifier) {
+                pending.append(request.identifier)
+            }
+        }
     }
 
-    func cancel(checklistItemId: UUID) async {
-        lock.withLock { cancelled.append(checklistItemId) }
+    func pendingRequestIdentifiers() async -> [String] {
+        lock.withLock { pending }
     }
 
-    func pendingCount() async -> Int {
-        lock.withLock { scheduled.count }
+    func pendingRequests() async -> [UNNotificationRequest] {
+        lock.withLock { addedRequests.filter { pending.contains($0.identifier) } }
+    }
+
+    func removePendingRequests(withIdentifiers identifiers: [String]) {
+        lock.withLock {
+            removedIdentifiers.append(contentsOf: identifiers)
+            pending.removeAll { identifiers.contains($0) }
+        }
     }
 }

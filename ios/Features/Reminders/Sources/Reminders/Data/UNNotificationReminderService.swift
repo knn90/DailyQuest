@@ -3,6 +3,8 @@ import Foundation
 import UserNotifications
 
 public struct UNNotificationReminderService: ReminderService {
+    static let identifierNamespace = "reminder."
+
     private let scheduler: NotificationScheduling
 
     public init(scheduler: NotificationScheduling = SystemNotificationScheduler()) {
@@ -17,7 +19,6 @@ public struct UNNotificationReminderService: ReminderService {
         switch await scheduler.authorizationStatus() {
         case .notDetermined:
             .notDetermined
-        // Provisional and ephemeral authorization still deliver Reminders.
         case .authorized, .provisional, .ephemeral:
             .allowed
         case .denied:
@@ -27,39 +28,18 @@ public struct UNNotificationReminderService: ReminderService {
         }
     }
 
-    public func schedule(_ request: ReminderRequest) async throws {
-        // Idempotent: drop this task's existing reminders before re-adding so repeated
-        // create/update calls never leave duplicates.
-        await cancel(checklistItemId: request.checklistItemId)
-        // A weekday-every-day task produces 7 triggers; with the iOS 64 pending-notification cap
-        // that bounds us to ~9 such tasks. Revisit if tasks gain multiple cues (see #38).
-        for notification in Self.notificationRequests(for: request) {
-            try await scheduler.add(notification)
+    public func replaceReminders(with requests: [ReminderRequest]) async {
+        let notifications = requests.map(Self.notificationRequest(for:))
+        let kept = Set(notifications.map(\.identifier))
+        let stale = await scheduler.pendingRequestIdentifiers()
+            .filter { $0.hasPrefix(Self.identifierNamespace) && !kept.contains($0) }
+        scheduler.removePendingRequests(withIdentifiers: stale)
+        for notification in notifications {
+            try? await scheduler.add(notification)
         }
     }
 
-    public func cancel(checklistItemId: UUID) async {
-        let prefix = Self.identifierPrefix(for: checklistItemId)
-        let identifiers = await scheduler.pendingRequestIdentifiers().filter { $0.hasPrefix(prefix) }
-        scheduler.removePendingRequests(withIdentifiers: identifiers)
-    }
-
-    public func pendingCount() async -> Int {
-        // Count only reminders this service scheduled, not unrelated app notifications.
-        await scheduler.pendingRequestIdentifiers().filter { $0.hasPrefix(Self.identifierNamespace) }.count
-    }
-}
-
-extension UNNotificationReminderService {
-    /// Prefix shared by every reminder identifier this service creates, so its requests can be
-    /// told apart from any other notifications in the center.
-    static let identifierNamespace = "reminder."
-
-    static func identifierPrefix(for checklistItemId: UUID) -> String {
-        "\(identifierNamespace)\(checklistItemId.uuidString)."
-    }
-
-    static func notificationRequests(for request: ReminderRequest) -> [UNNotificationRequest] {
+    private static func notificationRequest(for request: ReminderRequest) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.title = request.title
         if let body = request.body {
@@ -67,31 +47,30 @@ extension UNNotificationReminderService {
         }
         content.sound = .default
 
-        let prefix = identifierPrefix(for: request.checklistItemId)
+        let identifier = "\(identifierNamespace)\(request.checklistItemId.uuidString).\(identifierSuffix(for: request.trigger))"
+        let trigger: UNCalendarNotificationTrigger
+        switch request.trigger {
+        case let .repeating(components):
+            trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+        case let .once(components):
+            trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        }
+        return UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+    }
 
-        switch (request.schedule.interval, request.schedule.unit) {
-        case (1, .day):
-            let trigger = makeTrigger(weekday: nil, cueTime: request.cueTime)
-            return [UNNotificationRequest(identifier: "\(prefix)daily", content: content, trigger: trigger)]
-        case (1, .week(let days)):
-            return days
-                .sorted { $0.rawValue < $1.rawValue }
-                .map { day in
-                    let trigger = makeTrigger(weekday: day.rawValue, cueTime: request.cueTime)
-                    return UNNotificationRequest(identifier: "\(prefix)wd\(day.rawValue)", content: content, trigger: trigger)
-                }
-        default:
-            return []
+    private static func identifierSuffix(for trigger: ReminderRequest.Trigger) -> String {
+        switch trigger {
+        case let .repeating(components):
+            if let weekday = components.weekday { return "wd\(weekday)" }
+            if let month = components.month, let day = components.day { return "yearly.\(twoDigits(month))-\(twoDigits(day))" }
+            if let day = components.day { return "monthly.\(twoDigits(day))" }
+            return "daily"
+        case let .once(components):
+            return "once.\(components.year ?? 0)-\(twoDigits(components.month ?? 0))-\(twoDigits(components.day ?? 0))"
         }
     }
 
-    /// Builds a repeating calendar trigger from the cue hour/minute, optionally constrained to a
-    /// `Calendar.weekday` (1 = Sunday … 7 = Saturday, matching `Weekday.rawValue`).
-    private static func makeTrigger(weekday: Int?, cueTime: DateComponents) -> UNCalendarNotificationTrigger {
-        var components = DateComponents()
-        components.hour = cueTime.hour
-        components.minute = cueTime.minute
-        components.weekday = weekday
-        return UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+    private static func twoDigits(_ value: Int) -> String {
+        value < 10 ? "0\(value)" : "\(value)"
     }
 }

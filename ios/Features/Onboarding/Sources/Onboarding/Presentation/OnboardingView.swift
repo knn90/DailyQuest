@@ -231,7 +231,6 @@ private struct PreviewOnboardingService: OnboardingService {
 
 private struct PreviewReminders: OnboardingReminderScheduling {
     func requestAuthorization() async -> Bool { true }
-    func schedule(for checklistItems: [ChecklistItem]) async {}
 }
 
 #Preview(OnboardingCopy.previewFlow) {
