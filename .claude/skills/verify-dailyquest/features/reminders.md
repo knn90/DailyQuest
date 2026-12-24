@@ -1,6 +1,6 @@
 # Reminders
 
-A task with `Remind me` on gets a pending notification request at its Cue time: one for an `Every day` task, one per picked weekday otherwise. iOS shows no surface for pending requests, so read them with `scripts/dq pending`.
+A task with `Remind me` on gets pending notification requests at its Cue time. Every Task is re-planned at once on save, delete, launch and return: repeating requests where one fits (`Every day` → one, weekdays → one per picked day), one-offs `reminder.<id>.once.<yyyy-MM-dd>` otherwise (e.g. every 3 days), at most 49 in total. iOS shows no surface for pending requests, so read them with `scripts/dq pending`.
 
 ## Sub-features
 
@@ -9,6 +9,8 @@ A task with `Remind me` on gets a pending notification request at its Cue time: 
 - `rem-next` each request's next fire date is the next Cue time on a day the task is due
 - `rem-persist` the requests survive relaunch
 - `rem-return` the requests survive a trip to the background and back
+- `rem-budget` `pending` never exceeds 49; one-offs fill what repeating requests leave, soonest first
+- `rem-replan` editing a Task (e.g. `Remind me` off) re-plans every Task
 
 ## How to get to it (user POV)
 
@@ -36,3 +38,5 @@ Verified 2026-11-07, run `20261107-154552`, Saturday at 15:48 +0700: daily `next
 - Flip `Remind me` **before** turning off `Every day`: the weekday row pushes `Remind me` under the keyboard and the tap fails with `not hittable`.
 - A weekday task not due today is listed under `Not scheduled today`, not on Today.
 - `scripts/dq pending` needs the app in the foreground; a suspended app can't answer.
+- Before notification permission is allowed, `pending` reads `0` on the simulator even with cued Tasks; `Allow` re-plans.
+- The editor can't make every N≥2 Schedules until #358 lands; #363 verified one-offs with a temporary uncommitted `DebugSeed` Task (every 3 days, 9:00).
