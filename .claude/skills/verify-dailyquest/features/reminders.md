@@ -23,7 +23,7 @@ Preconditions: baseline. `scripts/dq pending` → `pending: 0`.
   pending: 1
   reminder.<id>.daily | Drink water | repeats: true | next: <today or tomorrow>T09:00:00<offset>
   ```
-- **Weekday** (rem-weekday, rem-next). `scripts/dq tap "Add task"`, `scripts/dq type Title "Run"`, `scripts/dq tap "Remind me" Switch`, then `scripts/dq tap "Every day" Switch`, `scripts/dq tap Monday`, `scripts/dq tap Friday`, `scripts/dq tap Save`. `scripts/dq pending` adds `reminder.<id>.wd2 | Run | …` on the next Monday and `….wd6 | Run | …` on the next Friday, both at `T09:00:00`.
+- **Weekday** (rem-weekday, rem-next). `scripts/dq tap "Add task"`, `scripts/dq type Title "Run"`, `scripts/dq tap "Remind me" Switch`, then `scripts/dq tap Weekly` (seeds today's weekday), then tap weekdays (e.g. `scripts/dq tap Monday`) until exactly Monday and Friday are selected, `scripts/dq tap Save`. `scripts/dq pending` adds `reminder.<id>.wd2 | Run | …` on the next Monday and `….wd6 | Run | …` on the next Friday, both at `T09:00:00`.
 - **Persist** (rem-persist). `scripts/dq relaunch`, then `scripts/dq pending`: same lines.
 - **Return** (rem-return). `scripts/dq background 3` → `backgrounded 3s; resumed pid <pid>`, then `scripts/dq pending`: same lines.
 - **Proof** (all). `scripts/dq record start` first. Quote every `scripts/dq pending` output. `scripts/dq shot after-daily|after-weekday|after-relaunch`. `scripts/dq record stop`.
@@ -33,6 +33,6 @@ Verified 2026-11-07, run `20261107-154552`, Saturday at 15:48 +0700: daily `next
 ## Gotchas
 
 - `next` is iOS's own `nextTriggerDate()`, in the simulator's time zone (the Host's), with its offset.
-- Flip `Remind me` **before** turning off `Every day`: the weekday row pushes `Remind me` under the keyboard and the tap fails with `not hittable`.
+- Flip `Remind me` **before** tapping `Weekly`: the weekday row pushes `Remind me` under the keyboard and the tap fails with `not hittable`.
 - A weekday task not due today is listed under `Not scheduled today`, not on Today.
 - `scripts/dq pending` needs the app in the foreground; a suspended app can't answer.

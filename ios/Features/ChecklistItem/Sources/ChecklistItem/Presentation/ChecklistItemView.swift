@@ -165,13 +165,17 @@ private struct ScheduleSection: View {
 
     var body: some View {
         Section(ChecklistItemCopy.scheduleHeader) {
-            Toggle(ChecklistItemCopy.everyDayToggle, isOn: $viewModel.isDaily)
-            if !viewModel.isDaily {
+            ScheduleChipPicker(selected: viewModel.selectedChip, onSelect: viewModel.select)
+            Stepper(viewModel.countLabel, value: $viewModel.count, in: Schedule.intervals)
+            if viewModel.selectedChip == .weekly {
                 WeekdayPicker(
                     isSelected: viewModel.isSelected,
                     onToggle: viewModel.toggle
                 )
                 ValidationLabel(errors: viewModel.validationErrors, candidates: [.noWeekdaySelected])
+            }
+            if viewModel.showsStartDay {
+                DatePicker(ChecklistItemCopy.startsLabel, selection: $viewModel.startDate, displayedComponents: .date)
             }
             if viewModel.isNotScheduledToday {
                 Text(ChecklistItemCopy.notScheduledToday)
@@ -241,6 +245,42 @@ private struct StatTile: View {
             RoundedRectangle(cornerRadius: theme.radius.card, style: .continuous)
                 .fill(theme.colors.checkFill.opacity(theme.opacities.tonalFill))
         )
+    }
+}
+
+private struct ScheduleChipPicker: View {
+    @Environment(\.theme) private var theme
+    let selected: ScheduleChip?
+    let onSelect: (ScheduleChip) -> Void
+
+    var body: some View {
+        HStack(spacing: theme.spacing.sm) {
+            ForEach(ScheduleChip.allCases, id: \.self) { chip in
+                let isSelected = chip == selected
+                Button {
+                    onSelect(chip)
+                } label: {
+                    Text(chip.title)
+                        .font(theme.fonts.caption)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(
+                            Capsule(style: .continuous)
+                                .fill(isSelected ? theme.colors.accent : Color.clear)
+                        )
+                        .overlay {
+                            if !isSelected {
+                                Capsule(style: .continuous)
+                                    .stroke(theme.colors.textSecondary.opacity(theme.opacities.hairline), lineWidth: 1)
+                            }
+                        }
+                        .foregroundStyle(isSelected ? theme.colors.background : theme.colors.textPrimary)
+                        .contentShape(Capsule(style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+            }
+        }
+        .padding(.vertical, theme.spacing.xs)
     }
 }
 
