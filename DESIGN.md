@@ -106,6 +106,18 @@ components:
     typography: "{typography.caption}"
     rounded: "{rounded.capsule}"
     padding: "8pt 0"
+  schedule-chip-selected:
+    backgroundColor: "{colors.marker-orange}"
+    textColor: "{colors.warm-paper}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.capsule}"
+    height: "44pt"
+  schedule-chip:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink-slate}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.capsule}"
+    height: "44pt"
   heatmap-cell-filled:
     backgroundColor: "{colors.marker-orange}"
     rounded: "{rounded.small}"
@@ -254,6 +266,9 @@ System `Form` rows: `TextField`, `Toggle`, `DatePicker`, all unstyled. The syste
 
 ### Weekday Picker
 Seven equal-width circular chips carrying `veryShortStandaloneWeekdaySymbols`. Selected: Marker Orange fill with Warm Paper text. Unselected: clear fill with Ink Slate text. Each carries the full weekday name as its accessibility label and `.isSelected` when active.
+
+### Schedule Chips
+Two equal-width capsule chips, `Daily` and `Weekly`, heading the editor's Schedule section; at most one is selected. Selected: Marker Orange fill with Warm Paper text. Unselected: clear fill, Ink Slate text, 1pt Graphite stroke at 20%. Caption type, 44pt tall, `.plain` buttons with `contentShape(Rectangle())`, `.isSelected` when active.
 
 ### Navigation
 `NavigationStack` with a large title on Today; the editor is a sheet with an inline title and system `Cancel` / `Save` toolbar placements, Save disabled until valid. Destructive actions route through `confirmationDialog` with shared copy from `DeleteChecklistItemConfirmation`. Row-level secondary actions (Archive, Delete) live in a `contextMenu`.

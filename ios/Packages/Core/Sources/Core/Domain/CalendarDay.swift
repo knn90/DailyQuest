@@ -46,7 +46,7 @@ public struct CalendarDay: Hashable, Comparable, Sendable {
         return CalendarDay(year: year, month: month, day: min(day, length))
     }
 
-    var weekday: Weekday {
+    public var weekday: Weekday {
         Weekday(rawValue: Self.utc.component(.weekday, from: utcDate))!
     }
 

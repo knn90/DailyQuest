@@ -1,4 +1,5 @@
 import Testing
+import Core
 @testable import ChecklistItem
 
 @Suite("ChecklistItemCopy")
@@ -41,8 +42,22 @@ struct ChecklistItemCopyTests {
     @Test("schedule section labels")
     func scheduleSection() {
         #expect(ChecklistItemCopy.scheduleHeader == "Schedule")
-        #expect(ChecklistItemCopy.everyDayToggle == "Every day")
+        #expect(ChecklistItemCopy.dailyChip == "Daily")
+        #expect(ChecklistItemCopy.weeklyChip == "Weekly")
+        #expect(ChecklistItemCopy.startsLabel == "Starts")
         #expect(ChecklistItemCopy.notScheduledToday == "Not scheduled today")
+    }
+
+    @Test("stepper reads every N units, singular at 1")
+    func stepperCopy() {
+        #expect(ChecklistItemCopy.every(1, .day) == "Every day")
+        #expect(ChecklistItemCopy.every(3, .day) == "Every 3 days")
+        #expect(ChecklistItemCopy.every(1, .week([])) == "Every week")
+        #expect(ChecklistItemCopy.every(2, .week([])) == "Every 2 weeks")
+        #expect(ChecklistItemCopy.every(1, .month) == "Every month")
+        #expect(ChecklistItemCopy.every(6, .month) == "Every 6 months")
+        #expect(ChecklistItemCopy.every(1, .year) == "Every year")
+        #expect(ChecklistItemCopy.every(2, .year) == "Every 2 years")
     }
 
     @Test("reminder section labels")
