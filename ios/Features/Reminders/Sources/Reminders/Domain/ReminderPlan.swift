@@ -4,7 +4,7 @@ import Foundation
 struct ReminderPlan {
     static let budget = 49
     private static let repeatingMonthIntervals: Set<Int> = [1, 2, 3, 4, 6]
-    private static let lastDayInEveryMonth = 28
+    private static let latestDayEveryMonthHas = 28
 
     private let now: Date
     private let calendar: Calendar
@@ -22,7 +22,10 @@ struct ReminderPlan {
         var requests: [ReminderRequest] = []
         var oneOffItems: [RemindedItem] = []
 
-        for (item, triggers) in reminded.map({ ($0, repeatingTriggers(for: $0)) }).sorted(by: { $0.1.count < $1.1.count }) {
+        let byTriggerCount = reminded
+            .map { (item: $0, triggers: repeatingTriggers(for: $0)) }
+            .sorted { $0.triggers.count < $1.triggers.count }
+        for (item, triggers) in byTriggerCount {
             if !triggers.isEmpty, triggers.count - 1 <= spare {
                 spare -= triggers.count - 1
                 requests += triggers.map { item.request(.repeating($0)) }
@@ -32,8 +35,8 @@ struct ReminderPlan {
         }
 
         let leftover = oneOffItems
-            .flatMap { item in fireDates(of: item, after: item.next, limit: spare).map { (item, $0) } }
-            .sorted { $0.1 < $1.1 }
+            .flatMap { item in fireDates(of: item, after: item.next, limit: spare).map { (item: item, date: $0) } }
+            .sorted { $0.date < $1.date }
             .prefix(spare)
 
         requests += oneOffItems.map { $0.request(.once(oneOffComponents(at: $0.next))) }
@@ -64,7 +67,7 @@ struct ReminderPlan {
             triggers = weekdays
                 .sorted { $0.rawValue < $1.rawValue }
                 .map { repeatingComponents(item.cueTime, weekday: $0.rawValue) }
-        case let (.month, interval) where Self.repeatingMonthIntervals.contains(interval) && start.day <= Self.lastDayInEveryMonth:
+        case let (.month, interval) where Self.repeatingMonthIntervals.contains(interval) && start.day <= Self.latestDayEveryMonthHas:
             if interval == 1 {
                 triggers = [repeatingComponents(item.cueTime, day: start.day)]
             } else {
@@ -134,15 +137,5 @@ struct ReminderPlan {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .autoupdatingCurrent
         return calendar
-    }
-}
-
-private struct RemindedItem {
-    let checklistItem: ChecklistItem
-    let cueTime: DateComponents
-    let next: Date
-
-    func request(_ trigger: ReminderRequest.Trigger) -> ReminderRequest {
-        ReminderRequest(checklistItemId: checklistItem.id, title: checklistItem.title, body: checklistItem.details, trigger: trigger)
     }
 }
