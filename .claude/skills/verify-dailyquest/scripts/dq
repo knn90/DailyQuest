@@ -186,7 +186,7 @@ cmd_launch() {
   xcrun simctl boot "$UDID" || die "could not boot $UDID" "dq cleanup, then dq launch"
   xcrun simctl bootstatus "$UDID" -b >/dev/null || die "$UDID did not finish booting" "dq cleanup, then dq launch"
   xcrun simctl spawn "$UDID" defaults write -g AppleLocale -string "$REGION" || die "could not set the region to $REGION" "dq cleanup, then dq launch"
-  xcrun simctl install "$UDID" "$APP" 2>/dev/null || { sleep 3; xcrun simctl install "$UDID" "$APP"; } || die "could not install $APP" "dq cleanup, then dq launch"
+  xcrun simctl install "$UDID" "$APP" || { echo "install failed, retrying in 3s" >&2; sleep 3; xcrun simctl install "$UDID" "$APP"; } || die "could not install $APP" "dq cleanup, then dq launch"
   start_driver
   launch_app
   printf '{"run":"%s","udid":"%s","artifacts":"%s/artifacts","commit":"%s"}\n' "$id" "$UDID" "$dir" "$(git -C "$root" rev-parse --short HEAD)"
