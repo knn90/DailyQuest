@@ -274,7 +274,7 @@ private struct ScheduleChipPicker: View {
                             }
                         }
                         .foregroundStyle(isSelected ? theme.colors.background : theme.colors.textPrimary)
-                        .contentShape(Capsule(style: .continuous))
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
