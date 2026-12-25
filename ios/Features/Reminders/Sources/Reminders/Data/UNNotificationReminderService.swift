@@ -6,9 +6,13 @@ public struct UNNotificationReminderService: ReminderService {
     static let identifierNamespace = "reminder."
 
     private let scheduler: NotificationScheduling
+    private let triggerCalendar: Calendar
 
-    public init(scheduler: NotificationScheduling = SystemNotificationScheduler()) {
+    public init(scheduler: NotificationScheduling = SystemNotificationScheduler(), triggerTimeZone: TimeZone = .autoupdatingCurrent) {
         self.scheduler = scheduler
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = triggerTimeZone
+        triggerCalendar = calendar
     }
 
     public func requestAuthorization() async throws -> Bool {
@@ -29,7 +33,7 @@ public struct UNNotificationReminderService: ReminderService {
     }
 
     public func replaceReminders(with requests: [ReminderRequest]) async {
-        let notifications = requests.map(Self.notificationRequest(for:))
+        let notifications = requests.map(notificationRequest(for:))
         let kept = Set(notifications.map(\.identifier))
         let stale = await scheduler.pendingRequestIdentifiers()
             .filter { $0.hasPrefix(Self.identifierNamespace) && !kept.contains($0) }
@@ -39,7 +43,7 @@ public struct UNNotificationReminderService: ReminderService {
         }
     }
 
-    private static func notificationRequest(for request: ReminderRequest) -> UNNotificationRequest {
+    private func notificationRequest(for request: ReminderRequest) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.title = request.title
         if let body = request.body {
@@ -47,17 +51,11 @@ public struct UNNotificationReminderService: ReminderService {
         }
         content.sound = .default
 
-        let identifier = "\(identifierNamespace)\(request.checklistItemId.uuidString).\(identifierSuffix(for: request.trigger))"
+        let identifier = "\(Self.identifierNamespace)\(request.checklistItemId.uuidString).\(Self.identifierSuffix(for: request.trigger))"
         var components = request.dateComponents
         components.calendar = triggerCalendar
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: request.repeats)
         return UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
-    }
-
-    private static var triggerCalendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .autoupdatingCurrent
-        return calendar
     }
 
     private static func identifierSuffix(for trigger: ReminderRequest.Trigger) -> String {

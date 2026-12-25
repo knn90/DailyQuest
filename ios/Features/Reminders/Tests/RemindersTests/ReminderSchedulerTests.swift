@@ -253,6 +253,34 @@ struct ReminderSchedulerTests {
         #expect(oneOffFireDates(requests(for: checkUp, in: spy.added)) == [at9(CalendarDay(year: 2026, month: 5, day: 20))])
     }
 
+    @Test("Reminder triggers use the trigger time zone")
+    func triggersUseTriggerTimeZone() async throws {
+        let tokyo = TimeZone(identifier: "Asia/Tokyo")!
+        let (sut, spy) = makeSUT(triggerTimeZone: tokyo)
+
+        await sut.rescheduleAll(for: [makeChecklistItem(title: "Read", schedule: .everyDay)])
+
+        let trigger = try #require(spy.added.first?.trigger as? UNCalendarNotificationTrigger)
+        #expect(trigger.dateComponents.calendar?.timeZone == tokyo)
+    }
+
+    @Test("re-planning after the device's time zone changes plans Reminder days in the new time zone")
+    func replanningFollowsTimeZoneChange() async throws {
+        let deviceCalendar = StubDeviceCalendar(timeZone: TimeZone(identifier: "UTC")!)
+        let (sut, spy) = makeSUT(calendar: { deviceCalendar.current })
+        let item = makeChecklistItem(title: "Water", schedule: Schedule(every: 3, .day, from: CalendarDay(year: 2026, month: 1, day: 1)))
+
+        await sut.rescheduleAll(for: [item])
+        let utcFirst = try #require(spy.added.first?.trigger as? UNCalendarNotificationTrigger)
+        deviceCalendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        await sut.rescheduleAll(for: [item])
+        let tokyoFirst = try #require(spy.added.dropFirst(ReminderPlan.budget).first?.trigger as? UNCalendarNotificationTrigger)
+
+        #expect(utcFirst.dateComponents.day == 1)
+        #expect(tokyoFirst.dateComponents.day == 4)
+        #expect(tokyoFirst.dateComponents.hour == 9)
+    }
+
     @Test("re-planning removes this app's stale Reminders and keeps unrelated notifications")
     func replanningRemovesStaleReminders() async {
         let kept = makeChecklistItem(title: "Read", schedule: .everyDay)
@@ -309,7 +337,9 @@ struct ReminderSchedulerTests {
         pending: [String] = [],
         authorizationGranted: Bool = true,
         authorizationError: Error? = nil,
-        authorizationStatus: UNAuthorizationStatus = .authorized
+        authorizationStatus: UNAuthorizationStatus = .authorized,
+        calendar: @escaping @Sendable () -> Calendar = { Self.utc },
+        triggerTimeZone: TimeZone = TimeZone(identifier: "UTC")!
     ) -> (sut: ReminderScheduler, spy: SpyNotificationScheduler) {
         let spy = SpyNotificationScheduler(
             pending: pending,
@@ -318,9 +348,9 @@ struct ReminderSchedulerTests {
             authorizationStatus: authorizationStatus
         )
         let sut = ReminderScheduler(
-            service: UNNotificationReminderService(scheduler: spy),
+            service: UNNotificationReminderService(scheduler: spy, triggerTimeZone: triggerTimeZone),
             now: { now },
-            calendar: { Self.utc }
+            calendar: calendar
         )
         return (sut, spy)
     }
@@ -340,7 +370,7 @@ struct ReminderSchedulerTests {
 
     private func oneOffFireDates(_ requests: [UNNotificationRequest]) -> [Date] {
         requests.compactMap { request in
-            (request.trigger as? UNCalendarNotificationTrigger).flatMap { Self.utc.date(from: $0.dateComponents) }
+            (request.trigger as? UNCalendarNotificationTrigger)?.dateComponents.date
         }
     }
 
@@ -364,6 +394,26 @@ private func day(_ year: Int, _ month: Int, _ day: Int) -> CalendarDay {
 }
 
 private enum StubError: Error { case failed }
+
+private final class StubDeviceCalendar: @unchecked Sendable {
+    private let lock = NSLock()
+    private var storedTimeZone: TimeZone
+
+    init(timeZone: TimeZone) {
+        storedTimeZone = timeZone
+    }
+
+    var timeZone: TimeZone {
+        get { lock.withLock { storedTimeZone } }
+        set { lock.withLock { storedTimeZone = newValue } }
+    }
+
+    var current: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return calendar
+    }
+}
 
 private final class SpyNotificationScheduler: NotificationScheduling, @unchecked Sendable {
     private let lock = NSLock()
