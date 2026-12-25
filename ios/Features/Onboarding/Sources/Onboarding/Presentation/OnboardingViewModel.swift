@@ -14,15 +14,15 @@ public final class OnboardingViewModel {
     public private(set) var completionFailed = false
 
     private let service: OnboardingService
-    private let reminders: OnboardingReminderScheduling
+    private let notificationPermission: OnboardingNotificationPermission
 
     public init(
         service: OnboardingService,
-        reminders: OnboardingReminderScheduling,
+        notificationPermission: OnboardingNotificationPermission,
         starters: [StarterChecklistItem] = StarterChecklistItem.catalog
     ) {
         self.service = service
-        self.reminders = reminders
+        self.notificationPermission = notificationPermission
         self.starters = starters
     }
 
@@ -59,9 +59,9 @@ public final class OnboardingViewModel {
         completionFailed = false
         defer { isCompleting = false }
         do {
-            _ = try await service.completeOnboarding(with: selectedStarters)
+            try await service.completeOnboarding(with: selectedStarters)
             if requestingReminders {
-                _ = await reminders.requestAuthorization()
+                _ = await notificationPermission.requestAuthorization()
             }
             return true
         } catch {

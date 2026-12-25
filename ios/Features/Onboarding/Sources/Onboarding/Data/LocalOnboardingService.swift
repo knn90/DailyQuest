@@ -25,9 +25,7 @@ public struct LocalOnboardingService: OnboardingService {
         self.onChecklistItemsSeeded = onChecklistItemsSeeded
     }
 
-    @discardableResult
-    public func completeOnboarding(with selection: [StarterChecklistItem]) async throws -> [ChecklistItem] {
-        var seeded: [ChecklistItem] = []
+    public func completeOnboarding(with selection: [StarterChecklistItem]) async throws {
         for starter in selection {
             let createdAt = now()
             let checklistItem = ChecklistItem(
@@ -38,12 +36,10 @@ public struct LocalOnboardingService: OnboardingService {
                 createdAt: createdAt
             )
             try await store.insert(checklistItem)
-            seeded.append(checklistItem)
         }
         preferences.setHasOnboarded(true)
         // Seeding is the first data a freshly-installed widget can show; signal so the app layer can
         // refresh it (the widget may already be on the home screen before onboarding finishes).
         onChecklistItemsSeeded?()
-        return seeded
     }
 }

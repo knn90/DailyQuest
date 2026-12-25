@@ -1,5 +1,5 @@
 import Core
 
-public protocol OnboardingReminderScheduling: Sendable {
+public protocol OnboardingNotificationPermission: Sendable {
     func requestAuthorization() async -> Bool
 }

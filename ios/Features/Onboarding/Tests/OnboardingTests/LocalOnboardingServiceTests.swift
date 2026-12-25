@@ -24,17 +24,6 @@ struct LocalOnboardingServiceTests {
         #expect(checklistItem.createdAt == createdAt)
     }
 
-    @Test("returns the seeded tasks in selection order")
-    func returnsSeededChecklistItems() async throws {
-        let (sut, _, _) = try makeSUT()
-        let selection = Array(StarterChecklistItem.catalog.prefix(3))
-
-        let seeded = try await sut.completeOnboarding(with: selection)
-
-        #expect(seeded.map(\.title) == selection.map(\.title))
-        #expect(seeded.map(\.cueTime) == selection.map(\.cueTime))
-    }
-
     @Test("seeds every catalog starter without details")
     func seedsCatalogWithoutDetails() async throws {
         let (sut, store, _) = try makeSUT()

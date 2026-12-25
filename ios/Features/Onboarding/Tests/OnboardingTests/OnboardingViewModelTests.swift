@@ -106,30 +106,41 @@ struct OnboardingViewModelTests {
 
     @Test("allowing reminders asks for authorization and completes whatever the answer", arguments: [true, false])
     func remindersAllowed(granted: Bool) async {
-        let service = SpyOnboardingService(seededChecklistItems: [Self.checklistItem("read")])
-        let reminders = SpyReminders(granted: granted)
-        let sut = makeSUT(service: service, reminders: reminders)
+        let service = SpyOnboardingService()
+        let permission = SpyNotificationPermission(granted: granted)
+        let sut = makeSUT(service: service, permission: permission)
         sut.toggle(sut.starters[0])
 
         let completed = await sut.complete(requestingReminders: true)
 
         #expect(completed)
         #expect(service.completed.count == 1)
-        #expect(reminders.authorizationCallCount == 1)
+        #expect(permission.authorizationCallCount == 1)
+    }
+
+    @Test("allowing reminders asks for permission after the starter Tasks are saved")
+    func asksPermissionAfterSeeding() async {
+        let log = SpyCallLog()
+        let sut = makeSUT(service: SpyOnboardingService(log: log), permission: SpyNotificationPermission(log: log))
+        sut.toggle(sut.starters[0])
+
+        _ = await sut.complete(requestingReminders: true)
+
+        #expect(log.calls == [.completeOnboarding, .requestAuthorization])
     }
 
     @Test("choosing maybe later never asks for authorization but still seeds")
     func remindersSkipped() async {
-        let service = SpyOnboardingService(seededChecklistItems: [Self.checklistItem("read")])
-        let reminders = SpyReminders()
-        let sut = makeSUT(service: service, reminders: reminders)
+        let service = SpyOnboardingService()
+        let permission = SpyNotificationPermission()
+        let sut = makeSUT(service: service, permission: permission)
         sut.toggle(sut.starters[0])
 
         let completed = await sut.complete(requestingReminders: false)
 
         #expect(completed)
         #expect(service.completed.count == 1)
-        #expect(reminders.authorizationCallCount == 0)
+        #expect(permission.authorizationCallCount == 0)
     }
 
     @Test("complete returns false and flags failure when the service throws")
@@ -148,14 +159,14 @@ struct OnboardingViewModelTests {
     @Test("complete with no selection returns false without calling the service")
     func completeWithoutSelection() async {
         let service = SpyOnboardingService()
-        let reminders = SpyReminders()
-        let sut = makeSUT(service: service, reminders: reminders)
+        let permission = SpyNotificationPermission()
+        let sut = makeSUT(service: service, permission: permission)
 
         let completed = await sut.complete(requestingReminders: true)
 
         #expect(completed == false)
         #expect(service.completed.isEmpty)
-        #expect(reminders.authorizationCallCount == 0)
+        #expect(permission.authorizationCallCount == 0)
     }
 
     @Test("a second complete while one is in flight is ignored")
@@ -182,47 +193,56 @@ struct OnboardingViewModelTests {
 
     private func makeSUT(
         service: OnboardingService = SpyOnboardingService(),
-        reminders: OnboardingReminderScheduling = SpyReminders()
+        permission: OnboardingNotificationPermission = SpyNotificationPermission()
     ) -> OnboardingViewModel {
-        OnboardingViewModel(service: service, reminders: reminders)
-    }
-
-    private static func checklistItem(_ title: String) -> ChecklistItem {
-        ChecklistItem(id: UUID(), title: title, schedule: .everyDay(from: CalendarDay(year: 1970, month: 1, day: 1)), createdAt: Date(timeIntervalSince1970: 0))
+        OnboardingViewModel(service: service, notificationPermission: permission)
     }
 }
 
 private enum StubError: Error { case boom }
 
+private enum OnboardingCall: Equatable { case completeOnboarding, requestAuthorization }
+
 @MainActor
-private final class SpyOnboardingService: OnboardingService {
-    var error: Error?
-    let seededChecklistItems: [ChecklistItem]
-    private(set) var completed: [[StarterChecklistItem]] = []
+private final class SpyCallLog {
+    private(set) var calls: [OnboardingCall] = []
 
-    init(seededChecklistItems: [ChecklistItem] = []) {
-        self.seededChecklistItems = seededChecklistItems
-    }
-
-    @discardableResult
-    func completeOnboarding(with selection: [StarterChecklistItem]) async throws -> [ChecklistItem] {
-        if let error { throw error }
-        completed.append(selection)
-        return seededChecklistItems
+    func record(_ call: OnboardingCall) {
+        calls.append(call)
     }
 }
 
 @MainActor
-private final class SpyReminders: OnboardingReminderScheduling {
+private final class SpyOnboardingService: OnboardingService {
+    var error: Error?
+    private let log: SpyCallLog?
+    private(set) var completed: [[StarterChecklistItem]] = []
+
+    init(log: SpyCallLog? = nil) {
+        self.log = log
+    }
+
+    func completeOnboarding(with selection: [StarterChecklistItem]) async throws {
+        if let error { throw error }
+        completed.append(selection)
+        log?.record(.completeOnboarding)
+    }
+}
+
+@MainActor
+private final class SpyNotificationPermission: OnboardingNotificationPermission {
     let granted: Bool
+    private let log: SpyCallLog?
     private(set) var authorizationCallCount = 0
 
-    init(granted: Bool = true) {
+    init(granted: Bool = true, log: SpyCallLog? = nil) {
         self.granted = granted
+        self.log = log
     }
 
     func requestAuthorization() async -> Bool {
         authorizationCallCount += 1
+        log?.record(.requestAuthorization)
         return granted
     }
 }
@@ -235,14 +255,12 @@ private final class SpyGatedOnboardingService: OnboardingService {
     var onEntered: (() -> Void)?
     private var gate: CheckedContinuation<Void, Never>?
 
-    @discardableResult
-    func completeOnboarding(with selection: [StarterChecklistItem]) async throws -> [ChecklistItem] {
+    func completeOnboarding(with selection: [StarterChecklistItem]) async throws {
         callCount += 1
         await withCheckedContinuation { continuation in
             gate = continuation
             onEntered?()
         }
-        return []
     }
 
     func release() {

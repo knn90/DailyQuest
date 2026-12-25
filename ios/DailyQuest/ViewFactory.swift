@@ -38,7 +38,7 @@ struct ViewFactory {
         )
         let viewModel = OnboardingViewModel(
             service: service,
-            reminders: OnboardingReminders(sync: reminderSync)
+            notificationPermission: OnboardingReminders(sync: reminderSync)
         )
         return OnboardingView(viewModel: viewModel, onFinish: onFinish)
     }
@@ -95,7 +95,7 @@ struct ViewFactory {
     }
 }
 
-private struct OnboardingReminders: OnboardingReminderScheduling {
+private struct OnboardingReminders: OnboardingNotificationPermission {
     let sync: ReminderSync
 
     func requestAuthorization() async -> Bool {
