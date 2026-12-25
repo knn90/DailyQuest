@@ -6,7 +6,7 @@ extension ReminderRequest {
     }
 
     var dateComponents: DateComponents {
-        var components = DateComponents(hour: hour, minute: minute)
+        var components = DateComponents(hour: time.hour, minute: time.minute)
         switch trigger {
         case .daily:
             break

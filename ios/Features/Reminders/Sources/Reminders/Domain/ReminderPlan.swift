@@ -51,7 +51,7 @@ struct ReminderPlan {
     private func remindedItems(_ checklistItems: [ChecklistItem]) -> [RemindedItem] {
         checklistItems
             .compactMap { checklistItem in
-                guard let cueTime = checklistItem.cueTime,
+                guard let cueTime = checklistItem.cueTime.flatMap(CueTime.init),
                       let next = fireDate(of: checklistItem.schedule, at: cueTime, after: now) else { return nil }
                 return RemindedItem(checklistItem: checklistItem, cueTime: cueTime, next: next)
             }
@@ -103,12 +103,12 @@ struct ReminderPlan {
         return dates
     }
 
-    private func fireDate(of schedule: Schedule, at cueTime: DateComponents, after date: Date) -> Date? {
+    private func fireDate(of schedule: Schedule, at cueTime: CueTime, after date: Date) -> Date? {
         var day = calendar.startOfDay(for: date)
         while let occurrence = schedule.nextOccurrence(onOrAfter: day, calendar: calendar) {
             guard let fire = calendar.date(
-                bySettingHour: cueTime.hour ?? 0,
-                minute: cueTime.minute ?? 0,
+                bySettingHour: cueTime.hour,
+                minute: cueTime.minute,
                 second: 0,
                 of: occurrence
             ) else { return nil }
