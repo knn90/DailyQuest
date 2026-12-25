@@ -48,25 +48,30 @@ public struct UNNotificationReminderService: ReminderService {
         content.sound = .default
 
         let identifier = "\(identifierNamespace)\(request.checklistItemId.uuidString).\(identifierSuffix(for: request.trigger))"
-        let trigger: UNCalendarNotificationTrigger
-        switch request.trigger {
-        case let .repeating(components):
-            trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
-        case let .once(components):
-            trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-        }
+        var components = request.dateComponents
+        components.calendar = triggerCalendar
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: request.repeats)
         return UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+    }
+
+    private static var triggerCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .autoupdatingCurrent
+        return calendar
     }
 
     private static func identifierSuffix(for trigger: ReminderRequest.Trigger) -> String {
         switch trigger {
-        case let .repeating(components):
-            if let weekday = components.weekday { return "wd\(weekday)" }
-            if let month = components.month, let day = components.day { return "yearly.\(twoDigits(month))-\(twoDigits(day))" }
-            if let day = components.day { return "monthly.\(twoDigits(day))" }
-            return "daily"
-        case let .once(components):
-            return "once.\(components.year ?? 0)-\(twoDigits(components.month ?? 0))-\(twoDigits(components.day ?? 0))"
+        case .daily:
+            "daily"
+        case let .weekly(weekday):
+            "wd\(weekday.rawValue)"
+        case let .monthly(day):
+            "monthly.\(twoDigits(day))"
+        case let .yearly(month, day):
+            "yearly.\(twoDigits(month))-\(twoDigits(day))"
+        case let .once(day):
+            "once.\(day.year)-\(twoDigits(day.month))-\(twoDigits(day.day))"
         }
     }
 
