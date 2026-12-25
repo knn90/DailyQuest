@@ -339,7 +339,7 @@ public final class ChecklistItemViewModel {
     }
 
     private var todayWeekday: Weekday {
-        Weekday(rawValue: calendar.component(.weekday, from: now()))!
+        today.weekday
     }
 
     private func setSchedule(every interval: Int, _ unit: Schedule.Unit) {
