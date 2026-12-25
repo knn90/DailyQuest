@@ -38,7 +38,7 @@ struct ViewFactory {
         )
         let viewModel = OnboardingViewModel(
             service: service,
-            reminders: OnboardingReminders(scheduler: reminderScheduler)
+            notificationPermission: OnboardingReminders(sync: reminderSync)
         )
         return OnboardingView(viewModel: viewModel, onFinish: onFinish)
     }
@@ -78,60 +78,31 @@ struct ViewFactory {
         try? await service.delete(id: id)
     }
 
-    /// Runs once when the main flow appears. Never asks for notification permission: that waits
-    /// until the user switches `Remind me` on.
     func syncRemindersOnLaunch() async {
         await reminderSync.syncOnLaunch()
     }
 
-    /// Catches permission turned allowed outside the app (back from `Open Settings`, or in the
-    /// Settings app directly). Only reads permission.
     func syncRemindersOnBecomingActive() async {
         await reminderSync.syncOnBecomingActive()
     }
 
-    /// Routes task-editor events to the reminder scheduler and refreshes the widget. Captures only
-    /// the `Sendable` scheduler (never `self`/`@MainActor` state), since the callback may fire off the
-    /// main actor.
-    ///
-    /// Best-effort and unordered by design: `onEvent` is synchronous, so each event is handled in a
-    /// detached `Task`. Scheduling is idempotent (cancel-then-add) and `syncRemindersOnLaunch` is the
-    /// recovery path, so a dropped or out-of-order update self-heals on next launch. If strict
-    /// per-task ordering is ever required, serialize reminder mutations behind an actor.
     private func makeChecklistItemEditorOnEvent() -> @Sendable (ChecklistItemEditorEvent) -> Void {
-        let scheduler = reminderScheduler
-        return { event in
-            // Any create/update/archive/delete can change today's set — refresh the widget.
+        let sync = reminderSync
+        return { _ in
             WidgetCenter.shared.reloadAllTimelines()
-            Task {
-                switch event {
-                case let .created(checklistItem), let .updated(checklistItem):
-                    await scheduler.schedule(for: checklistItem)
-                case let .archived(id), let .deleted(id):
-                    await scheduler.cancel(checklistItemId: id)
-                }
-            }
+            Task { await sync.rescheduleAll() }
         }
     }
-
 }
 
-/// Adapts the app's `ReminderScheduler` to the reminder capability onboarding depends on, keeping the
-/// Onboarding module free of any Reminders import.
-private struct OnboardingReminders: OnboardingReminderScheduling {
-    let scheduler: ReminderScheduler
+private struct OnboardingReminders: OnboardingNotificationPermission {
+    let sync: ReminderSync
 
     func requestAuthorization() async -> Bool {
-        await scheduler.requestAuthorization()
-    }
-
-    func schedule(for checklistItems: [ChecklistItem]) async {
-        await scheduler.rescheduleAll(for: checklistItems)
+        await sync.requestAuthorization()
     }
 }
 
-/// Adapts the app's `ReminderScheduler` to the notification permission the task editor depends on,
-/// keeping the ChecklistItem module free of any Reminders import.
 private struct ChecklistItemReminders: ChecklistItemNotificationPermission {
     let scheduler: ReminderScheduler
     let sync: ReminderSync

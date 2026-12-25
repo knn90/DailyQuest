@@ -44,7 +44,7 @@ The wording and concepts stay general on purpose, so the same packages can be em
 - Create, edit, archive, and delete tasks, with inline validation in the editor.
 - Per-task detail with statistics and a completion **heatmap**.
 - **Streaks** — per-task current streak, and an app streak surfaced on the widget.
-- Reminders at a per-task cue time via local notifications, rescheduled on launch.
+- Reminders at a per-task cue time via local notifications, rescheduled on launch and on returning to the app.
 - Widget showing today's state without opening the app, with a way back into it.
 
 **Constraints**

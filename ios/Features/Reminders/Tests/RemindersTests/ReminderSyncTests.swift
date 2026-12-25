@@ -6,119 +6,116 @@ import CoreTestSupport
 
 @Suite("ReminderSync")
 struct ReminderSyncTests {
-    @Test("launch reschedules Reminders for every active task without asking for permission")
-    func launchReschedulesAllWithoutRequesting() async {
-        let cued = makeChecklistItem(title: "Read", cueTime: DateComponents(hour: 21, minute: 0))
-        let cueless = makeChecklistItem(title: "Stretch", cueTime: nil)
-        let (sut, spy) = makeSUT(permission: .notDetermined, activeChecklistItems: [cued, cueless])
+    @Test("launch re-plans every Task without asking for permission")
+    func launchReplansWithoutAsking() async {
+        let items = [makeChecklistItem(title: "Read"), makeChecklistItem(title: "Run")]
+        let (sut, spy) = makeSUT(permission: .notDetermined, activeChecklistItems: { items })
 
         await sut.syncOnLaunch()
 
-        #expect(spy.scheduledChecklistItemIds == [cued.id])
-        #expect(spy.cancelledChecklistItemIds == [cueless.id])
+        #expect(spy.replacedTitles == [["Read", "Run"]])
         #expect(spy.authorizationCallCount == 0)
     }
 
-    @Test("becoming active after permission turned allowed reschedules Reminders for every active task", arguments: [NotificationPermission.notDetermined, .denied])
-    func becomingActiveAfterPermissionTurnedAllowedReschedulesAll(before: NotificationPermission) async {
-        let cued = makeChecklistItem(title: "Read", cueTime: DateComponents(hour: 21, minute: 0))
-        let (sut, spy) = makeSUT(permission: before, activeChecklistItems: [cued])
-        await sut.syncOnLaunch()
-        spy.setPermission(.allowed)
+    @Test("becoming active re-plans every Task without asking for permission", arguments: [NotificationPermission.notDetermined, .denied, .allowed])
+    func becomingActiveReplans(permission: NotificationPermission) async {
+        let items = [makeChecklistItem(title: "Read")]
+        let (sut, spy) = makeSUT(permission: permission, activeChecklistItems: { items })
 
         await sut.syncOnBecomingActive()
 
-        #expect(spy.scheduledChecklistItemIds == [cued.id, cued.id])
+        #expect(spy.replacedTitles == [["Read"]])
         #expect(spy.authorizationCallCount == 0)
     }
 
-    @Test("becoming active with permission unchanged doesn't reschedule", arguments: [NotificationPermission.notDetermined, .denied, .allowed])
-    func becomingActiveWithPermissionUnchangedDoesNotReschedule(permission: NotificationPermission) async {
-        let cued = makeChecklistItem(title: "Read", cueTime: DateComponents(hour: 21, minute: 0))
-        let (sut, spy) = makeSUT(permission: permission, activeChecklistItems: [cued])
+    @Test("rescheduleAll re-plans the Tasks active at that moment")
+    func rescheduleAllReadsCurrentTasks() async {
+        let store = StubActiveChecklistItems([makeChecklistItem(title: "Read")])
+        let (sut, spy) = makeSUT(permission: .allowed, activeChecklistItems: { store.items })
         await sut.syncOnLaunch()
+        store.items = []
 
-        await sut.syncOnBecomingActive()
+        await sut.rescheduleAll()
 
-        #expect(spy.scheduledChecklistItemIds == [cued.id])
-        #expect(spy.authorizationCallCount == 0)
+        #expect(spy.replacedTitles == [["Read"], []])
     }
 
-    @Test("becoming active after permission turned off doesn't reschedule")
-    func becomingActiveAfterPermissionTurnedOffDoesNotReschedule() async {
-        let cued = makeChecklistItem(title: "Read", cueTime: DateComponents(hour: 21, minute: 0))
-        let (sut, spy) = makeSUT(permission: .allowed, activeChecklistItems: [cued])
-        await sut.syncOnLaunch()
-        spy.setPermission(.denied)
-
-        await sut.syncOnBecomingActive()
-
-        #expect(spy.scheduledChecklistItemIds == [cued.id])
-    }
-
-    @Test("Allow on the system prompt reschedules Reminders for every active task")
-    func allowOnPromptReschedulesAll() async {
-        let cued = makeChecklistItem(title: "Read", cueTime: DateComponents(hour: 21, minute: 0))
-        let (sut, spy) = makeSUT(permission: .notDetermined, grants: true, activeChecklistItems: [cued])
-        await sut.syncOnLaunch()
+    @Test("Allow on the system prompt re-plans every Task")
+    func allowReplans() async {
+        let items = [makeChecklistItem(title: "Read")]
+        let (sut, spy) = makeSUT(permission: .notDetermined, grants: true, activeChecklistItems: { items })
 
         let granted = await sut.requestAuthorization()
 
         #expect(granted)
         #expect(spy.authorizationCallCount == 1)
-        #expect(spy.scheduledChecklistItemIds == [cued.id, cued.id])
+        #expect(spy.replacedTitles == [["Read"]])
     }
 
-    @Test("Don't Allow on the system prompt doesn't reschedule")
-    func dontAllowOnPromptDoesNotReschedule() async {
-        let cued = makeChecklistItem(title: "Read", cueTime: DateComponents(hour: 21, minute: 0))
-        let (sut, spy) = makeSUT(permission: .notDetermined, grants: false, activeChecklistItems: [cued])
-        await sut.syncOnLaunch()
+    @Test("Don't Allow on the system prompt doesn't re-plan")
+    func dontAllowDoesNotReplan() async {
+        let items = [makeChecklistItem(title: "Read")]
+        let (sut, spy) = makeSUT(permission: .notDetermined, grants: false, activeChecklistItems: { items })
 
         let granted = await sut.requestAuthorization()
 
         #expect(!granted)
-        #expect(spy.scheduledChecklistItemIds == [cued.id])
+        #expect(spy.replacedTitles.isEmpty)
     }
 
-    @Test("the app becoming active as the system prompt closes reschedules once, not twice")
-    func becomingActiveAsPromptClosesReschedulesOnce() async {
-        let cued = makeChecklistItem(title: "Read", cueTime: DateComponents(hour: 21, minute: 0))
-        let (sut, spy) = makeSUT(permission: .notDetermined, grants: true, activeChecklistItems: [cued])
-        await sut.syncOnLaunch()
-        spy.setPermission(.allowed)
-        await sut.syncOnBecomingActive()
+    @Test("overlapping re-plans run one after another")
+    func overlappingReplansRunInOrder() async {
+        let items = [makeChecklistItem(title: "Read")]
+        let (sut, spy) = makeSUT(permission: .allowed, activeChecklistItems: { items })
 
-        _ = await sut.requestAuthorization()
+        await withTaskGroup(of: Void.self) { group in
+            for _ in 0..<10 {
+                group.addTask { await sut.rescheduleAll() }
+            }
+        }
 
-        #expect(spy.scheduledChecklistItemIds == [cued.id, cued.id])
+        #expect(spy.replacedTitles.count == 10)
+        #expect(spy.maxConcurrentReplacements == 1)
     }
-
-    // MARK: - Helpers
 
     private func makeSUT(
         permission: NotificationPermission,
         grants: Bool = true,
-        activeChecklistItems: [ChecklistItem] = []
+        activeChecklistItems: @escaping @Sendable () -> [ChecklistItem] = { [] }
     ) -> (sut: ReminderSync, spy: SpyReminderService) {
         let spy = SpyReminderService(permission: permission, grants: grants)
         let sut = ReminderSync(
             scheduler: ReminderScheduler(service: spy),
-            activeChecklistItems: { activeChecklistItems }
+            activeChecklistItems: activeChecklistItems
         )
         return (sut, spy)
     }
 
-    private func makeChecklistItem(title: String, cueTime: DateComponents?) -> ChecklistItem {
-        ChecklistItem(id: UUID(), title: title, schedule: .everyDay, cueTime: cueTime, createdAt: Date(timeIntervalSince1970: 0))
+    private func makeChecklistItem(title: String) -> ChecklistItem {
+        ChecklistItem(id: UUID(), title: title, schedule: .everyDay, cueTime: DateComponents(hour: 21, minute: 0), createdAt: Date(timeIntervalSince1970: 0))
+    }
+}
+
+private final class StubActiveChecklistItems: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: [ChecklistItem]
+
+    init(_ items: [ChecklistItem]) {
+        stored = items
+    }
+
+    var items: [ChecklistItem] {
+        get { lock.withLock { stored } }
+        set { lock.withLock { stored = newValue } }
     }
 }
 
 private final class SpyReminderService: ReminderService, @unchecked Sendable {
     private let lock = NSLock()
-    private var scheduled: [ReminderRequest] = []
-    private var cancelled: [UUID] = []
+    private var replaced: [[ReminderRequest]] = []
     private var authCalls = 0
+    private var inFlight = 0
+    private var maxInFlight = 0
     private var currentPermission: NotificationPermission
     private let grants: Bool
 
@@ -127,14 +124,9 @@ private final class SpyReminderService: ReminderService, @unchecked Sendable {
         self.grants = grants
     }
 
-    var scheduledChecklistItemIds: [UUID] { lock.withLock { scheduled.map(\.checklistItemId) } }
-    var cancelledChecklistItemIds: [UUID] { lock.withLock { cancelled } }
+    var replacedTitles: [[String]] { lock.withLock { replaced.map { $0.map(\.title) } } }
     var authorizationCallCount: Int { lock.withLock { authCalls } }
-
-    /// Stands in for the user changing permission outside the app, e.g. in the Settings app.
-    func setPermission(_ permission: NotificationPermission) {
-        lock.withLock { currentPermission = permission }
-    }
+    var maxConcurrentReplacements: Int { lock.withLock { maxInFlight } }
 
     func requestAuthorization() async throws -> Bool {
         lock.withLock {
@@ -148,15 +140,15 @@ private final class SpyReminderService: ReminderService, @unchecked Sendable {
         lock.withLock { currentPermission }
     }
 
-    func schedule(_ request: ReminderRequest) async throws {
-        lock.withLock { scheduled.append(request) }
-    }
-
-    func cancel(checklistItemId: UUID) async {
-        lock.withLock { cancelled.append(checklistItemId) }
-    }
-
-    func pendingCount() async -> Int {
-        lock.withLock { scheduled.count }
+    func replaceReminders(with requests: [ReminderRequest]) async {
+        lock.withLock {
+            inFlight += 1
+            maxInFlight = max(maxInFlight, inFlight)
+        }
+        try? await Task.sleep(for: .milliseconds(5))
+        lock.withLock {
+            inFlight -= 1
+            replaced.append(requests)
+        }
     }
 }

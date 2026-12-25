@@ -1,33 +1,24 @@
 import Core
 import Foundation
 
-/// Translates task lifecycle into `ReminderService` calls. Scheduling is best-effort — failures
-/// are swallowed so a task edit is never blocked by the notification center.
 public struct ReminderScheduler: Sendable {
     private let service: ReminderService
+    private let now: @Sendable () -> Date
+    private let calendar: @Sendable () -> Calendar
 
-    public init(service: ReminderService) {
+    public init(
+        service: ReminderService,
+        now: @escaping @Sendable () -> Date = Date.init,
+        calendar: @escaping @Sendable () -> Calendar = { .current }
+    ) {
         self.service = service
-    }
-
-    /// (Re)schedules the task's reminders, or cancels them if the task has no cue time (e.g. the
-    /// cue was cleared on edit).
-    public func schedule(for checklistItem: ChecklistItem) async {
-        guard let request = ReminderRequest(checklistItem: checklistItem) else {
-            await service.cancel(checklistItemId: checklistItem.id)
-            return
-        }
-        try? await service.schedule(request)
-    }
-
-    public func cancel(checklistItemId: UUID) async {
-        await service.cancel(checklistItemId: checklistItemId)
+        self.now = now
+        self.calendar = calendar
     }
 
     public func rescheduleAll(for checklistItems: [ChecklistItem]) async {
-        for checklistItem in checklistItems {
-            await schedule(for: checklistItem)
-        }
+        let plan = ReminderPlan(now: now(), timeZone: calendar().timeZone)
+        await service.replaceReminders(with: plan.requests(for: checklistItems))
     }
 
     public func requestAuthorization() async -> Bool {

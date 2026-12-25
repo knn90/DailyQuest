@@ -226,17 +226,16 @@ private struct SecondaryButton: View {
 
 #if DEBUG
 private struct PreviewOnboardingService: OnboardingService {
-    func completeOnboarding(with selection: [StarterChecklistItem]) async throws -> [ChecklistItem] { [] }
+    func completeOnboarding(with selection: [StarterChecklistItem]) async throws {}
 }
 
-private struct PreviewReminders: OnboardingReminderScheduling {
+private struct PreviewReminders: OnboardingNotificationPermission {
     func requestAuthorization() async -> Bool { true }
-    func schedule(for checklistItems: [ChecklistItem]) async {}
 }
 
 #Preview(OnboardingCopy.previewFlow) {
     OnboardingView(
-        viewModel: OnboardingViewModel(service: PreviewOnboardingService(), reminders: PreviewReminders()),
+        viewModel: OnboardingViewModel(service: PreviewOnboardingService(), notificationPermission: PreviewReminders()),
         onFinish: {}
     )
 }
