@@ -8,7 +8,7 @@ public struct Schedule: Equatable, Sendable {
         case year
     }
 
-    private static let intervals = 1...99
+    public static let intervals = 1...99
 
     public let interval: Int
     public let unit: Unit

@@ -58,35 +58,122 @@ struct ChecklistItemViewModelTests {
 
     // MARK: - schedule
 
-    @Test("schedule defaults to daily")
+    @Test("a new task starts on Daily, every day from today, with Starts hidden")
     func scheduleDefaultsDaily() {
         let sut = makeSUT(mode: .create)
 
-        #expect(sut.isDaily)
+        #expect(sut.selectedChip == .daily)
+        #expect(sut.count == 1)
+        #expect(sut.countLabel == "Every day")
+        #expect(!sut.showsStartDay)
+        #expect(sut.draft.schedule == .everyDay(from: startOfToday))
     }
 
-    @Test("switching off daily yields an empty weekday set that fails validation")
-    func switchingToWeekdaysStartsEmpty() {
+    @Test("choosing Weekly seeds today's weekday, every week")
+    func weeklySeedsTodaysWeekday() {
         let sut = makeSUT(mode: .create)
-        sut.title = "Gym"
 
-        sut.isDaily = false
+        sut.select(.weekly)
 
-        #expect(!sut.isDaily)
-        #expect(!sut.isValid)
-        #expect(sut.validationErrors.contains(.noWeekdaySelected))
+        #expect(sut.selectedChip == .weekly)
+        #expect(sut.countLabel == "Every week")
+        #expect(sut.isSelected(.monday))
+        #expect(sut.draft.schedule == .weekdays([.monday], from: startOfToday))
+    }
+
+    @Test("changing chip resets the count to 1")
+    func changingChipResetsCount() {
+        let sut = makeSUT(mode: .create)
+        sut.count = 3
+
+        sut.select(.weekly)
+
+        #expect(sut.count == 1)
+
+        sut.count = 4
+        sut.select(.daily)
+
+        #expect(sut.count == 1)
+    }
+
+    @Test("choosing the selected chip again keeps the count")
+    func reselectingChipKeepsCount() {
+        let sut = makeSUT(mode: .create)
+        sut.count = 3
+
+        sut.select(.daily)
+
+        #expect(sut.count == 3)
+    }
+
+    @Test(
+        "the stepper reads the Schedule in words",
+        arguments: [
+            (ScheduleChip.daily, 1, "Every day"),
+            (.daily, 3, "Every 3 days"),
+            (.weekly, 1, "Every week"),
+            (.weekly, 2, "Every 2 weeks"),
+        ]
+    )
+    func stepperCopy(chip: ScheduleChip, count: Int, label: String) {
+        let sut = makeSUT(mode: .create)
+
+        sut.select(chip)
+        sut.count = count
+
+        #expect(sut.countLabel == label)
+    }
+
+    @Test("the count is limited to 1–99")
+    func countIsClamped() {
+        let sut = makeSUT(mode: .create)
+
+        sut.count = 0
+
+        #expect(sut.count == 1)
+
+        sut.count = 100
+
+        #expect(sut.count == 99)
+    }
+
+    @Test("Daily with count 2 or more shows Starts, defaulting to today")
+    func dailyShowsStartsFromCountTwo() {
+        let sut = makeSUT(mode: .create)
+
+        sut.count = 3
+
+        #expect(sut.showsStartDay)
+        #expect(sut.startDate == day(0))
+        #expect(sut.draft.schedule == Schedule(every: 3, .day, from: startOfToday))
+    }
+
+    @Test("Weekly hides Starts at 1 and shows it at 2, keeping the weekdays both ways")
+    func weeklyStartsFollowsCountAndKeepsWeekdays() {
+        let sut = makeSUT(mode: .create)
+        sut.select(.weekly)
+        sut.toggle(.tuesday)
+
+        #expect(!sut.showsStartDay)
+
+        sut.count = 2
+
+        #expect(sut.showsStartDay)
+        #expect(sut.draft.schedule == Schedule(every: 2, .week([.monday, .tuesday]), from: startOfToday))
+
+        sut.count = 1
+
+        #expect(!sut.showsStartDay)
+        #expect(sut.draft.schedule == .weekdays([.monday, .tuesday], from: startOfToday))
     }
 
     @Test("toggling weekdays adds and removes days")
     func togglingWeekdays() {
         let sut = makeSUT(mode: .create)
-        sut.title = "Gym"
-        sut.isDaily = false
+        sut.select(.weekly)
 
-        sut.toggle(.monday)
         sut.toggle(.friday)
 
-        #expect(sut.isSelected(.monday))
         #expect(sut.isSelected(.friday))
         #expect(sut.draft.schedule == .weekdays([.monday, .friday], from: startOfToday))
 
@@ -96,55 +183,127 @@ struct ChecklistItemViewModelTests {
         #expect(sut.draft.schedule == .weekdays([.friday], from: startOfToday))
     }
 
-    @Test("switching back to daily clears the weekday selection")
-    func switchingBackToDaily() {
-        let sut = makeSUT(mode: .create)
-        sut.isDaily = false
-        sut.toggle(.monday)
+    @Test("Weekly with no weekday asks to pick a day and can't be saved")
+    func weeklyWithoutWeekdayIsInvalid() async {
+        let editor = SpyChecklistItemEditorService()
+        let sut = makeSUT(mode: .create, editor: editor)
+        sut.title = "Gym"
+        sut.select(.weekly)
 
-        sut.isDaily = true
+        sut.toggle(.monday)
+        let ok = await sut.save()
+
+        #expect(sut.validationErrors == [.noWeekdaySelected])
+        #expect(sut.validationErrors.first?.message == "Pick at least one day.")
+        #expect(!ok)
+        #expect(editor.created.isEmpty)
+    }
+
+    @Test("changing only the count keeps the Start day")
+    func changingCountKeepsStartDay() async {
+        let startDay = CalendarDay(year: 2023, month: 6, day: 5)
+        let checklistItem = makeChecklistItem(schedule: Schedule(every: 3, .day, from: startDay))
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem))
+        await sut.load()
+
+        sut.count = 5
+
+        #expect(sut.draft.schedule == Schedule(every: 5, .day, from: startDay))
+    }
+
+    @Test("changing only the weekdays keeps the Start day")
+    func changingWeekdaysKeepsStartDay() async {
+        let startDay = CalendarDay(year: 2023, month: 6, day: 5)
+        let checklistItem = makeChecklistItem(schedule: Schedule(every: 2, .week([.tuesday]), from: startDay))
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem))
+        await sut.load()
+
+        sut.toggle(.thursday)
+
+        #expect(sut.draft.schedule == Schedule(every: 2, .week([.tuesday, .thursday]), from: startDay))
+    }
+
+    @Test("changing chip starts the Schedule from today")
+    func changingChipStartsFromToday() async {
+        let checklistItem = makeChecklistItem(schedule: .everyDay(from: CalendarDay(year: 2023, month: 6, day: 5)))
+        let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem))
+        await sut.load()
+
+        sut.select(.weekly)
+
+        #expect(sut.draft.schedule == .weekdays([.monday], from: startOfToday))
+    }
+
+    @Test("picking a future Start day leaves the task not scheduled today")
+    func futureStartDayIsNotScheduledToday() {
+        let sut = makeSUT(mode: .create)
+        sut.count = 3
+
+        sut.startDate = day(2)
+
+        #expect(sut.draft.schedule == Schedule(every: 3, .day, from: CalendarDay(year: 2024, month: 1, day: 3)))
+        #expect(sut.isNotScheduledToday)
+    }
+
+    @Test("a hidden Starts never holds the task back; count 2 again brings the picked day back")
+    func hiddenStartsDoesNotDelayTask() {
+        let sut = makeSUT(mode: .create)
+        sut.count = 3
+        sut.startDate = day(2)
+
+        sut.count = 1
 
         #expect(sut.draft.schedule == .everyDay(from: startOfToday))
+        #expect(!sut.isNotScheduledToday)
+
+        sut.count = 2
+
+        #expect(sut.startDate == day(2))
+        #expect(sut.draft.schedule == Schedule(every: 2, .day, from: CalendarDay(year: 2024, month: 1, day: 3)))
     }
 
-    @Test("switching daily on then off again restores the previous weekday selection")
-    func switchingBackOffRestoresWeekdays() {
-        let sut = makeSUT(mode: .create)
-        sut.isDaily = false
-        sut.toggle(.monday)
-        sut.toggle(.friday)
-
-        sut.isDaily = true
-        sut.isDaily = false
-
-        #expect(sut.draft.schedule == .weekdays([.monday, .friday], from: startOfToday))
-        #expect(sut.isSelected(.monday))
-        #expect(sut.isSelected(.friday))
-    }
-
-    @Test("turning every day off keeps the Task's Start day on the weekdays Schedule")
-    func turningDailyOffKeepsStartDay() async {
-        let startDay = CalendarDay(year: 2024, month: 3, day: 4)
-        let checklistItem = makeChecklistItem(schedule: .everyDay(from: startDay))
+    @Test("an existing every day task opens as Daily, count 1")
+    func existingDailyOpensAsDaily() async {
+        let checklistItem = makeChecklistItem(schedule: .everyDay)
         let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem))
+
         await sut.load()
 
-        sut.isDaily = false
-        sut.toggle(.monday)
-
-        #expect(sut.draft.schedule == .weekdays([.monday], from: startDay))
+        #expect(sut.selectedChip == .daily)
+        #expect(sut.count == 1)
+        #expect(!sut.showsStartDay)
     }
 
-    @Test("turning every day back on keeps the Task's Start day")
-    func turningDailyBackOnKeepsStartDay() async {
-        let startDay = CalendarDay(year: 2024, month: 3, day: 4)
-        let checklistItem = makeChecklistItem(schedule: .weekdays([.monday], from: startDay))
+    @Test("an existing weekday task opens as Weekly, count 1, with its weekdays")
+    func existingWeekdaysOpenAsWeekly() async {
+        let checklistItem = makeChecklistItem(schedule: .weekdays([.tuesday, .thursday]))
         let sut = makeSUT(mode: .edit(checklistItem.id), detail: makeDetailService(returning: checklistItem))
+
         await sut.load()
 
-        sut.isDaily = true
+        #expect(sut.selectedChip == .weekly)
+        #expect(sut.count == 1)
+        #expect(sut.isSelected(.tuesday))
+        #expect(sut.isSelected(.thursday))
+        #expect(!sut.isSelected(.monday))
+        #expect(!sut.showsStartDay)
+    }
 
-        #expect(sut.draft.schedule == .everyDay(from: startDay))
+    @Test("saving an every 2 weeks Tue+Thu task forwards that Schedule")
+    func saveForwardsEveryNWeeks() async {
+        let editor = SpyChecklistItemEditorService()
+        let sut = makeSUT(mode: .create, editor: editor)
+        sut.title = "Clean fridge"
+        sut.select(.weekly)
+        sut.count = 2
+        sut.toggle(.tuesday)
+        sut.toggle(.thursday)
+        sut.toggle(.monday)
+
+        let ok = await sut.save()
+
+        #expect(ok)
+        #expect(editor.created.first?.schedule == Schedule(every: 2, .week([.tuesday, .thursday]), from: startOfToday))
     }
 
     // MARK: - not scheduled today
@@ -154,8 +313,9 @@ struct ChecklistItemViewModelTests {
     @Test("a weekday selection excluding today reports not scheduled today")
     func notScheduledTodayWhenSelectionExcludesToday() {
         let sut = makeSUT(mode: .create)
-        sut.isDaily = false
+        sut.select(.weekly)
         sut.toggle(.tuesday)
+        sut.toggle(.monday)
 
         #expect(sut.isNotScheduledToday)
     }
@@ -163,8 +323,8 @@ struct ChecklistItemViewModelTests {
     @Test("a weekday selection including today reports scheduled today")
     func scheduledTodayWhenSelectionIncludesToday() {
         let sut = makeSUT(mode: .create)
-        sut.isDaily = false
-        sut.toggle(.monday)
+
+        sut.select(.weekly)
 
         #expect(!sut.isNotScheduledToday)
     }
@@ -173,7 +333,7 @@ struct ChecklistItemViewModelTests {
     func dailyIsAlwaysScheduledToday() {
         let sut = makeSUT(mode: .create)
 
-        #expect(sut.isDaily)
+        #expect(sut.selectedChip == .daily)
         #expect(!sut.isNotScheduledToday)
     }
 
@@ -191,7 +351,9 @@ struct ChecklistItemViewModelTests {
     @Test("an empty weekday selection reports not scheduled today")
     func emptySelectionIsNotScheduledToday() {
         let sut = makeSUT(mode: .create)
-        sut.isDaily = false
+        sut.select(.weekly)
+
+        sut.toggle(.monday)
 
         #expect(sut.isNotScheduledToday)
     }
@@ -486,7 +648,7 @@ struct ChecklistItemViewModelTests {
         #expect(sut.isEditing)
         #expect(sut.title == "Meditate")
         #expect(sut.details == "Calm")
-        #expect(!sut.isDaily)
+        #expect(sut.selectedChip == .weekly)
         #expect(sut.isSelected(.tuesday))
         #expect(detail.requestedChecklistItemIds == [checklistItem.id])
     }

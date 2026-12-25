@@ -35,9 +35,7 @@ public final class ChecklistItemViewModel {
     private let streakCalculator: StreakCalculator
     /// The task loaded in edit mode — preserves id/createdAt/archivedAt across a save.
     private var loadedChecklistItem: ChecklistItem?
-    /// The weekday selection stashed when `Every day` is switched on, so switching it back off
-    /// restores it instead of starting from nothing. Session-only — never persisted.
-    private var rememberedWeekdays: Set<Weekday> = []
+    private var pickedStartDay: CalendarDay
     private var currentPermission: NotificationPermission = .notDetermined
     /// Set while the system prompt is up, so `Remind me` shows on as it asks.
     private var isRequestingPermission = false
@@ -60,7 +58,9 @@ public final class ChecklistItemViewModel {
         self.calendar = calendar
         self.now = now
         self.streakCalculator = streakCalculator
-        self.draft = ChecklistItemDraft(schedule: .everyDay(from: CalendarDay(now(), calendar: calendar)))
+        let today = CalendarDay(now(), calendar: calendar)
+        self.pickedStartDay = today
+        self.draft = ChecklistItemDraft(schedule: .everyDay(from: today))
     }
 
     // MARK: - Derived state
@@ -86,15 +86,43 @@ public final class ChecklistItemViewModel {
         set { draft.details = newValue.isEmpty ? nil : newValue }
     }
 
-    public var isDaily: Bool {
-        get { draft.schedule.isEveryDay }
+    public var selectedChip: ScheduleChip? {
+        switch draft.schedule.unit {
+        case .day: .daily
+        case .week: .weekly
+        case .month, .year: nil
+        }
+    }
+
+    public func select(_ chip: ScheduleChip) {
+        guard chip != selectedChip else { return }
+        pickedStartDay = today
+        switch chip {
+        case .daily:
+            setSchedule(every: 1, .day)
+        case .weekly:
+            setSchedule(every: 1, .week([todayWeekday]))
+        }
+    }
+
+    public var count: Int {
+        get { draft.schedule.interval }
+        set { setSchedule(every: newValue, draft.schedule.unit) }
+    }
+
+    public var countLabel: String {
+        ChecklistItemCopy.every(draft.schedule.interval, draft.schedule.unit)
+    }
+
+    public var showsStartDay: Bool {
+        draft.schedule.interval > 1 && selectedChip != nil
+    }
+
+    public var startDate: Date {
+        get { pickedStartDay.date(in: calendar) }
         set {
-            if newValue {
-                rememberedWeekdays = selectedWeekdays
-                draft.schedule = .everyDay(from: draft.schedule.startDay)
-            } else {
-                draft.schedule = .weekdays(rememberedWeekdays, from: draft.schedule.startDay)
-            }
+            pickedStartDay = CalendarDay(newValue, calendar: calendar)
+            setSchedule(every: draft.schedule.interval, draft.schedule.unit)
         }
     }
 
@@ -116,7 +144,7 @@ public final class ChecklistItemViewModel {
         } else {
             days.insert(weekday)
         }
-        draft.schedule = .weekdays(days, from: draft.schedule.startDay)
+        setSchedule(every: draft.schedule.interval, .week(days))
     }
 
     /// Whether `Remind me` shows on. Without notification permission it shows off while the draft
@@ -207,6 +235,7 @@ public final class ChecklistItemViewModel {
 
         guard let checklistItem = await detailService.checklistItem(id: id) else { return }
         loadedChecklistItem = checklistItem
+        pickedStartDay = checklistItem.schedule.startDay
         draft = ChecklistItemDraft(
             title: checklistItem.title,
             details: checklistItem.details,
@@ -303,6 +332,22 @@ public final class ChecklistItemViewModel {
 
     private var selectedWeekdays: Set<Weekday> {
         draft.schedule.weekdays
+    }
+
+    private var today: CalendarDay {
+        CalendarDay(now(), calendar: calendar)
+    }
+
+    private var todayWeekday: Weekday {
+        today.weekday
+    }
+
+    private func setSchedule(every interval: Int, _ unit: Schedule.Unit) {
+        let startDay = switch unit {
+        case .day, .week: interval == 1 ? min(pickedStartDay, today) : pickedStartDay
+        case .month, .year: pickedStartDay
+        }
+        draft.schedule = Schedule(every: interval, unit, from: startDay)
     }
 
     /// Turns `Remind me` on, bringing back the stored Cue time or the default one.
