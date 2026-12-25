@@ -93,11 +93,12 @@ struct ReminderSchedulerTests {
         #expect(trigger.dateComponents.day == 15)
     }
 
-    @Test("an every 2, 3, 4 or 6 months Task on day 1–28 gets repeating yearly Reminders for its months", arguments: [
+    @Test("an every 2, 3, 4, 6 or 12 months Task on day 1–28 gets repeating yearly Reminders for its months", arguments: [
         (2, [11, 1, 3, 5, 7, 9]),
         (3, [11, 2, 5, 8]),
         (4, [11, 3, 7]),
         (6, [11, 5]),
+        (12, [11]),
     ])
     func everyFewMonthsGetsYearlyReminders(interval: Int, months: [Int]) async throws {
         let (sut, spy) = makeSUT()

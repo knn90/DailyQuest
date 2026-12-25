@@ -3,7 +3,7 @@ import Foundation
 
 struct ReminderPlan {
     static let budget = 49
-    private static let repeatingMonthIntervals: Set<Int> = [1, 2, 3, 4, 6]
+    private static let repeatingMonthIntervals: Set<Int> = [1, 2, 3, 4, 6, 12]
     private static let latestDayEveryMonthHas = 28
 
     private let now: Date
