@@ -23,9 +23,10 @@ struct ReminderPlan {
         var oneOffItems: [RemindedItem] = []
 
         let byTriggerCount = reminded
-            .map { (item: $0, triggers: repeatingTriggers(for: $0)) }
-            .sorted { $0.triggers.count < $1.triggers.count }
-        for (item, triggers) in byTriggerCount {
+            .enumerated()
+            .map { (position: $0.offset, item: $0.element, triggers: repeatingTriggers(for: $0.element)) }
+            .sorted { ($0.triggers.count, $0.position) < ($1.triggers.count, $1.position) }
+        for (_, item, triggers) in byTriggerCount {
             if !triggers.isEmpty, triggers.count - 1 <= spare {
                 spare -= triggers.count - 1
                 requests += triggers.map { item.request(.repeating($0)) }
@@ -35,12 +36,15 @@ struct ReminderPlan {
         }
 
         let leftover = oneOffItems
-            .flatMap { item in fireDates(of: item, after: item.next, limit: spare).map { (item: item, date: $0) } }
-            .sorted { $0.date < $1.date }
+            .enumerated()
+            .flatMap { position, item in
+                fireDates(of: item, after: item.next, limit: spare).map { (position: position, item: item, date: $0) }
+            }
+            .sorted { ($0.date, $0.position) < ($1.date, $1.position) }
             .prefix(spare)
 
         requests += oneOffItems.map { $0.request(.once(oneOffComponents(at: $0.next))) }
-        requests += leftover.map { item, date in item.request(.once(oneOffComponents(at: date))) }
+        requests += leftover.map { $0.item.request(.once(oneOffComponents(at: $0.date))) }
         return requests
     }
 

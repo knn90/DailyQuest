@@ -197,6 +197,35 @@ struct ReminderSchedulerTests {
         #expect(oneOffFireDates(requests(for: everyThreeDays, in: spy.added)) == [1, 4].map { at9(CalendarDay(year: 2026, month: 1, day: $0)) })
     }
 
+    @Test("Tasks tied on repeating Reminders keep repeating in list order", arguments: [false, true])
+    func repeatingTieKeepsListOrder(reversed: Bool) async {
+        let (sut, spy) = makeSUT()
+        let daily = (0..<40).map { makeChecklistItem(title: "Daily \($0)", schedule: .everyDay) }
+        let first = makeChecklistItem(title: "First", schedule: .weekdays(Set(Weekday.allCases)))
+        let second = makeChecklistItem(title: "Second", schedule: .weekdays(Set(Weekday.allCases)))
+        let tied = reversed ? [second, first] : [first, second]
+
+        await sut.rescheduleAll(for: tied + daily)
+
+        #expect(requests(for: tied[0], in: spy.added).allSatisfy { $0.trigger?.repeats == true })
+        #expect(requests(for: tied[1], in: spy.added).allSatisfy { $0.trigger?.repeats == false })
+    }
+
+    @Test("one-offs tied on time take the last slot in list order", arguments: [false, true])
+    func oneOffTieKeepsListOrder(reversed: Bool) async {
+        let (sut, spy) = makeSUT()
+        let daily = (0..<46).map { makeChecklistItem(title: "Daily \($0)", schedule: .everyDay) }
+        let schedule = Schedule(every: 3, .day, from: CalendarDay(year: 2026, month: 1, day: 1))
+        let first = makeChecklistItem(title: "First", schedule: schedule)
+        let second = makeChecklistItem(title: "Second", schedule: schedule)
+        let tied = reversed ? [second, first] : [first, second]
+
+        await sut.rescheduleAll(for: tied + daily)
+
+        #expect(requests(for: tied[0], in: spy.added).count == 2)
+        #expect(requests(for: tied[1], in: spy.added).count == 1)
+    }
+
     @Test("with more than 49 Tasks, the soonest next Reminders win")
     func moreThanBudgetSoonestWin() async {
         let (sut, spy) = makeSUT()
