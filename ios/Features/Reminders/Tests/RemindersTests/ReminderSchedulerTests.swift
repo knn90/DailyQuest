@@ -142,17 +142,16 @@ struct ReminderSchedulerTests {
         #expect(oneOffFireDates(spy.added).first == at9(CalendarDay(year: 2026, month: 1, day: 10)))
     }
 
-    @Test("the first one-off is today when the Cue time is still ahead, otherwise the next occurrence")
-    func firstOneOffDependsOnCueTimeToday() async {
-        let schedule = Schedule(every: 3, .day, from: CalendarDay(year: 2026, month: 1, day: 1))
-        let (beforeCue, beforeSpy) = makeSUT(now: at9(CalendarDay(year: 2026, month: 1, day: 1)).addingTimeInterval(-60))
-        let (afterCue, afterSpy) = makeSUT(now: at9(CalendarDay(year: 2026, month: 1, day: 1)))
+    @Test("the first one-off is today when the Cue time is still ahead, otherwise the next occurrence", arguments: [
+        (-60.0, 1),
+        (0.0, 4),
+    ])
+    func firstOneOffDependsOnCueTimeToday(secondsFromCue: TimeInterval, firstDay: Int) async {
+        let (sut, spy) = makeSUT(now: at9(CalendarDay(year: 2026, month: 1, day: 1)).addingTimeInterval(secondsFromCue))
 
-        await beforeCue.rescheduleAll(for: [makeChecklistItem(title: "Water", schedule: schedule)])
-        await afterCue.rescheduleAll(for: [makeChecklistItem(title: "Water", schedule: schedule)])
+        await sut.rescheduleAll(for: [makeChecklistItem(title: "Water", schedule: Schedule(every: 3, .day, from: CalendarDay(year: 2026, month: 1, day: 1)))])
 
-        #expect(oneOffFireDates(beforeSpy.added).first == at9(CalendarDay(year: 2026, month: 1, day: 1)))
-        #expect(oneOffFireDates(afterSpy.added).first == at9(CalendarDay(year: 2026, month: 1, day: 4)))
+        #expect(oneOffFireDates(spy.added).first == at9(CalendarDay(year: 2026, month: 1, day: firstDay)))
     }
 
     @Test("pending Reminders stay within 49, leaving one for the run-out notice")
@@ -163,8 +162,8 @@ struct ReminderSchedulerTests {
 
         await sut.rescheduleAll(for: items)
 
-        #expect(spy.added.count == 49)
-        #expect(await spy.pendingRequestIdentifiers().count == 49)
+        #expect(spy.added.count == ReminderPlan.budget)
+        #expect(await spy.pendingRequestIdentifiers().count == ReminderPlan.budget)
     }
 
     @Test("Tasks needing the most repeating Reminders fall back to one-offs first")
@@ -176,7 +175,7 @@ struct ReminderSchedulerTests {
 
         await sut.rescheduleAll(for: [everyWeekday, quarterly] + daily)
 
-        #expect(spy.added.count == 49)
+        #expect(spy.added.count == ReminderPlan.budget)
         #expect(requests(for: quarterly, in: spy.added).map { $0.trigger?.repeats } == Array(repeating: true, count: 4))
         let everyWeekdayRequests = requests(for: everyWeekday, in: spy.added)
         #expect(everyWeekdayRequests.count == 3)
@@ -193,7 +192,7 @@ struct ReminderSchedulerTests {
 
         await sut.rescheduleAll(for: daily + [everyThreeDays, everyTwoDays])
 
-        #expect(spy.added.count == 49)
+        #expect(spy.added.count == ReminderPlan.budget)
         #expect(oneOffFireDates(requests(for: everyTwoDays, in: spy.added)) == [1, 3, 5].map { at9(CalendarDay(year: 2026, month: 1, day: $0)) })
         #expect(oneOffFireDates(requests(for: everyThreeDays, in: spy.added)) == [1, 4].map { at9(CalendarDay(year: 2026, month: 1, day: $0)) })
     }
@@ -230,14 +229,14 @@ struct ReminderSchedulerTests {
     @Test("with more than 49 Tasks, the soonest next Reminders win")
     func moreThanBudgetSoonestWin() async {
         let (sut, spy) = makeSUT()
-        let items = (0..<60).map { offset in
+        let items = (0..<ReminderPlan.budget + 11).map { offset in
             makeChecklistItem(title: "Task \(offset)", schedule: Schedule(every: 99, .day, from: CalendarDay(Self.utc.date(from: DateComponents(year: 2026, month: 1, day: 1 + offset))!, calendar: Self.utc)))
         }
 
         await sut.rescheduleAll(for: items.reversed())
 
-        #expect(spy.added.count == 49)
-        #expect(Set(spy.added.map(\.content.title)) == Set(items.prefix(49).map(\.title)))
+        #expect(spy.added.count == ReminderPlan.budget)
+        #expect(Set(spy.added.map(\.content.title)) == Set(items.prefix(ReminderPlan.budget).map(\.title)))
         #expect(spy.added.allSatisfy { $0.trigger?.repeats == false })
     }
 
@@ -249,7 +248,7 @@ struct ReminderSchedulerTests {
 
         await sut.rescheduleAll(for: daily + [checkUp])
 
-        #expect(spy.added.count == 49)
+        #expect(spy.added.count == ReminderPlan.budget)
         #expect(oneOffFireDates(requests(for: checkUp, in: spy.added)) == [at9(CalendarDay(year: 2026, month: 5, day: 20))])
     }
 

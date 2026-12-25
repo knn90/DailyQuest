@@ -9,7 +9,7 @@ struct ReminderSyncTests {
     @Test("launch re-plans every Task without asking for permission")
     func launchReplansWithoutAsking() async {
         let items = [makeChecklistItem(title: "Read"), makeChecklistItem(title: "Run")]
-        let (sut, spy) = makeSUT(permission: .notDetermined, activeChecklistItems: items)
+        let (sut, spy) = makeSUT(permission: .notDetermined, activeChecklistItems: { items })
 
         await sut.syncOnLaunch()
 
@@ -19,7 +19,8 @@ struct ReminderSyncTests {
 
     @Test("becoming active re-plans every Task without asking for permission", arguments: [NotificationPermission.notDetermined, .denied, .allowed])
     func becomingActiveReplans(permission: NotificationPermission) async {
-        let (sut, spy) = makeSUT(permission: permission, activeChecklistItems: [makeChecklistItem(title: "Read")])
+        let items = [makeChecklistItem(title: "Read")]
+        let (sut, spy) = makeSUT(permission: permission, activeChecklistItems: { items })
 
         await sut.syncOnBecomingActive()
 
@@ -30,8 +31,7 @@ struct ReminderSyncTests {
     @Test("rescheduleAll re-plans the Tasks active at that moment")
     func rescheduleAllReadsCurrentTasks() async {
         let store = StubActiveChecklistItems([makeChecklistItem(title: "Read")])
-        let spy = SpyReminderService(permission: .allowed)
-        let sut = ReminderSync(scheduler: ReminderScheduler(service: spy), activeChecklistItems: { store.items })
+        let (sut, spy) = makeSUT(permission: .allowed, activeChecklistItems: { store.items })
         await sut.syncOnLaunch()
         store.items = []
 
@@ -42,7 +42,8 @@ struct ReminderSyncTests {
 
     @Test("Allow on the system prompt re-plans every Task")
     func allowReplans() async {
-        let (sut, spy) = makeSUT(permission: .notDetermined, grants: true, activeChecklistItems: [makeChecklistItem(title: "Read")])
+        let items = [makeChecklistItem(title: "Read")]
+        let (sut, spy) = makeSUT(permission: .notDetermined, grants: true, activeChecklistItems: { items })
 
         let granted = await sut.requestAuthorization()
 
@@ -53,7 +54,8 @@ struct ReminderSyncTests {
 
     @Test("Don't Allow on the system prompt doesn't re-plan")
     func dontAllowDoesNotReplan() async {
-        let (sut, spy) = makeSUT(permission: .notDetermined, grants: false, activeChecklistItems: [makeChecklistItem(title: "Read")])
+        let items = [makeChecklistItem(title: "Read")]
+        let (sut, spy) = makeSUT(permission: .notDetermined, grants: false, activeChecklistItems: { items })
 
         let granted = await sut.requestAuthorization()
 
@@ -63,7 +65,8 @@ struct ReminderSyncTests {
 
     @Test("overlapping re-plans run one after another")
     func overlappingReplansRunInOrder() async {
-        let (sut, spy) = makeSUT(permission: .allowed, activeChecklistItems: [makeChecklistItem(title: "Read")])
+        let items = [makeChecklistItem(title: "Read")]
+        let (sut, spy) = makeSUT(permission: .allowed, activeChecklistItems: { items })
 
         await withTaskGroup(of: Void.self) { group in
             for _ in 0..<10 {
@@ -78,12 +81,12 @@ struct ReminderSyncTests {
     private func makeSUT(
         permission: NotificationPermission,
         grants: Bool = true,
-        activeChecklistItems: [ChecklistItem] = []
+        activeChecklistItems: @escaping @Sendable () -> [ChecklistItem] = { [] }
     ) -> (sut: ReminderSync, spy: SpyReminderService) {
         let spy = SpyReminderService(permission: permission, grants: grants)
         let sut = ReminderSync(
             scheduler: ReminderScheduler(service: spy),
-            activeChecklistItems: { activeChecklistItems }
+            activeChecklistItems: activeChecklistItems
         )
         return (sut, spy)
     }
