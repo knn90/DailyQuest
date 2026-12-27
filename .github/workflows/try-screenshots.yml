@@ -1,0 +1,52 @@
+name: Try screenshots
+
+on:
+  push:
+    branches: [task/try-screenshots]
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      OUTPUT_DIR: /tmp/screenshots
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26.4*.app | tail -1)"
+      - run: |
+          mkdir -p "$OUTPUT_DIR"
+          cp .github/trial/capture.sh "$RUNNER_TEMP/capture.sh"
+          echo "TRIAL | cores $(sysctl -n hw.ncpu) | memory $(($(sysctl -n hw.memsize) / 1073741824)) GB | $(gh --version | head -1)"
+          df -h /
+      - name: Before
+        run: |
+          git checkout -q --detach origin/main
+          bash "$RUNNER_TEMP/capture.sh" before
+      - name: After
+        run: |
+          git checkout -q --detach "$GITHUB_SHA"
+          bash "$RUNNER_TEMP/capture.sh" after
+      - name: Attach to the PR
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd "$OUTPUT_DIR"
+          printf '%s\n' 'Trial for #390. Not for merging.' '' '## Evidence' '' '| Before | After |' '| --- | --- |' '| ![Today before](./before.png) | ![Today after](./after.png) |' > body.md
+          pr=$(gh pr list --head "$GITHUB_REF_NAME" --state open --json number --jq '.[0].number')
+          gh pr edit "$pr" --body-file body.md --attach ./before.png --attach ./after.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trial
+          retention-days: 3
+          path: |
+            /tmp/screenshots
+            ~/verify-dailyquest/runs/*/*.log
+            ~/verify-dailyquest/runs/*/artifacts

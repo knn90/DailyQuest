@@ -13,7 +13,7 @@ struct DayProgressBar: View {
     let total: Int
 
     /// Tracks Dynamic Type so the bar keeps its weight against the label beside it.
-    @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 8
+    @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 24
 
     var body: some View {
         VStack(alignment: .leading, spacing: theme.spacing.sm) {
