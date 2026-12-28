@@ -14,13 +14,13 @@ public struct ReminderRequest: Equatable, Sendable {
     public let title: String
     public let body: String?
     public let trigger: Trigger
-    public let time: CueTime
+    public let cueTime: CueTime
 
-    public init(checklistItemId: UUID, title: String, body: String?, trigger: Trigger, time: CueTime) {
+    public init(checklistItemId: UUID, title: String, body: String?, trigger: Trigger, cueTime: CueTime) {
         self.checklistItemId = checklistItemId
         self.title = title
         self.body = body
         self.trigger = trigger
-        self.time = time
+        self.cueTime = cueTime
     }
 }
