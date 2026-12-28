@@ -11,7 +11,7 @@ struct RemindedItem {
     }
 
     func oneOffRequest(at date: Date, calendar: Calendar) -> ReminderRequest {
-        request(.once(CalendarDay(date, calendar: calendar)), cueTime: CueTime(of: date, in: calendar))
+        request(.once(CalendarDay(date, calendar: calendar)), cueTime: CueTime(date, calendar: calendar))
     }
 
     private func request(_ trigger: ReminderRequest.Trigger, cueTime: CueTime) -> ReminderRequest {

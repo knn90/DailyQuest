@@ -14,7 +14,7 @@ public struct CueTime: Equatable, Sendable {
         self.init(hour: hour, minute: minute)
     }
 
-    init(of date: Date, in calendar: Calendar) {
+    init(_ date: Date, calendar: Calendar) {
         self.init(validHour: calendar.component(.hour, from: date), minute: calendar.component(.minute, from: date))
     }
 
