@@ -4,7 +4,7 @@ public struct CueTime: Equatable, Sendable {
     public let hour: Int
     public let minute: Int
 
-    public init?(hour: Int, minute: Int) {
+    init?(hour: Int, minute: Int) {
         guard (0..<24).contains(hour), (0..<60).contains(minute) else { return nil }
         self.init(validHour: hour, minute: minute)
     }
