@@ -4,18 +4,19 @@ Issues and specs for this repo live as GitHub issues on **`knn90/DailyQuest`**. 
 
 ## Before any `gh` call: switch account
 
-This machine has two GitHub accounts logged into `gh`. The default active account (`khoinguyenaxpara`) **cannot see** `knn90/DailyQuest` and fails with:
+This machine has two GitHub accounts logged into `gh`. The other one, a work account, **cannot see** `knn90/DailyQuest`; if it is active, `gh` fails with:
 
 ```
 GraphQL: Could not resolve to a Repository with the name 'knn90/DailyQuest'. (repository)
 ```
 
-Switch first, and switch back when you're done so you don't leave the machine in a surprising state:
+Note the active account, switch to `knn90`, and switch back when you're done so you don't leave the machine in a surprising state:
 
 ```bash
+previous=$(gh api user --jq .login)
 gh auth switch --user knn90
 # ... your gh commands ...
-gh auth switch --user khoinguyenaxpara
+gh auth switch --user "$previous"
 ```
 
 The git remote uses the SSH host alias `github-knn90` (see `~/.ssh/config`), so `gh` cannot always infer the repo from `git remote -v`. Pass `-R knn90/DailyQuest` explicitly when in doubt.
