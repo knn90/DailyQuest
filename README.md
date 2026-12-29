@@ -49,6 +49,6 @@ Tests live in the packages, not the app target, and use Swift Testing throughout
 - [`PRODUCT.md`](PRODUCT.md) — users, purpose, positioning, principles.
 - [`DESIGN.md`](DESIGN.md) — the design system: palette, typography, spacing, component specs.
 
-## Licence
+## Copyright
 
-Copyright © Khoi Nguyen. All rights reserved.
+Copyright © 2026 Khoi Nguyen. All rights reserved.
