@@ -14,7 +14,7 @@ import SwiftData
 //
 // BEFORE FIRST APP STORE SUBMISSION: add a VersionedSchema (SchemaV1) + SchemaMigrationPlan
 // baseline here. After release, on-device data must survive upgrades and direct migration is
-// no longer safe. See issue #104 / .claude/reports/research-260714-1438-104.md.
+// no longer safe. See issue #104.
 
 public enum ModelContainerFactory {
     public static let schema = Schema([
