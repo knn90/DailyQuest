@@ -112,8 +112,8 @@ struct WidgetSnapshotReaderTests {
     @Test("remainingCount, nextChecklistItem and completedFraction derive from completion state in display order")
     func derivedCounts() async throws {
         let (sut, store) = try makeSUT()
-        let morning = makeChecklistItem(schedule: .everyDay, createdAt: day(4), title: "Run", cueTime: DateComponents(hour: 7))
-        let evening = makeChecklistItem(schedule: .everyDay, createdAt: day(4), title: "Read", cueTime: DateComponents(hour: 21))
+        let morning = makeChecklistItem(schedule: .everyDay, createdAt: day(4), title: "Run", cueTime: DateComponents(hour: 7, minute: 0))
+        let evening = makeChecklistItem(schedule: .everyDay, createdAt: day(4), title: "Read", cueTime: DateComponents(hour: 21, minute: 0))
         let untimed = makeChecklistItem(schedule: .everyDay, createdAt: day(4), title: "Brush", cueTime: nil)
         for checklistItem in [evening, untimed, morning] { try await store.insert(checklistItem) }
         // Complete the morning one only.

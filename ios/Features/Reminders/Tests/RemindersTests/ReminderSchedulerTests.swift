@@ -47,6 +47,36 @@ struct ReminderSchedulerTests {
         #expect(spy.added.isEmpty)
     }
 
+    @Test("a Task whose Cue time lacks an hour or minute, or is out of range, gets no Reminder", arguments: [
+        DateComponents(hour: 9),
+        DateComponents(minute: 30),
+        DateComponents(hour: 24, minute: 0),
+        DateComponents(hour: 9, minute: 60),
+        DateComponents(hour: -1, minute: 0),
+    ])
+    func invalidCueTimeGetsNothing(cueTime: DateComponents) async {
+        let (sut, spy) = makeSUT()
+
+        await sut.rescheduleAll(for: [makeChecklistItem(title: "Read", schedule: .everyDay, cueTime: cueTime)])
+
+        #expect(spy.added.isEmpty)
+    }
+
+    @Test("a Task whose Cue time is at either end of the day gets a Reminder at that time", arguments: [
+        (0, 0),
+        (23, 59),
+    ])
+    func edgeOfDayCueTimeGetsReminder(hour: Int, minute: Int) async throws {
+        let (sut, spy) = makeSUT()
+
+        await sut.rescheduleAll(for: [makeChecklistItem(title: "Read", schedule: .everyDay, cueTime: DateComponents(hour: hour, minute: minute))])
+
+        let trigger = try #require(spy.added.first?.trigger as? UNCalendarNotificationTrigger)
+        #expect(spy.added.count == 1)
+        #expect(trigger.dateComponents.hour == hour)
+        #expect(trigger.dateComponents.minute == minute)
+    }
+
     @Test("an every 1 week Task gets one repeating Reminder per weekday")
     func everyWeekGetsOneRepeatingReminderPerWeekday() async throws {
         let (sut, spy) = makeSUT()

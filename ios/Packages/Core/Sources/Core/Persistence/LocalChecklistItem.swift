@@ -66,18 +66,20 @@ public extension LocalChecklistItem {
     }
 
     func toDomain(calendar: Calendar = .current) -> ChecklistItem {
-        let cue: DateComponents? = (cueHour != nil || cueMinute != nil)
-            ? DateComponents(hour: cueHour, minute: cueMinute)
-            : nil
-        return ChecklistItem(
+        ChecklistItem(
             id: id,
             title: title,
             details: details,
             schedule: schedule(calendar: calendar),
-            cueTime: cue,
+            cueTime: cueTime,
             createdAt: createdAt,
             archivedAt: archivedAt
         )
+    }
+
+    private var cueTime: DateComponents? {
+        guard let cueHour, let cueMinute else { return nil }
+        return DateComponents(hour: cueHour, minute: cueMinute)
     }
 
     private func schedule(calendar: Calendar) -> Schedule {

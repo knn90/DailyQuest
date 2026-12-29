@@ -83,8 +83,8 @@ struct LocalTodayServiceTests {
     func offScheduleOrdersByCueThenTitle() async throws {
         let store = try makeStore()
         // All Monday-only, so all off-schedule on the Friday under test.
-        let morning = makeChecklistItem(schedule: .weekdays([.monday]), createdAt: day(0), title: "Morning run", cueTime: DateComponents(hour: 7))
-        let evening = makeChecklistItem(schedule: .weekdays([.monday]), createdAt: day(0), title: "Read", cueTime: DateComponents(hour: 21))
+        let morning = makeChecklistItem(schedule: .weekdays([.monday]), createdAt: day(0), title: "Morning run", cueTime: DateComponents(hour: 7, minute: 0))
+        let evening = makeChecklistItem(schedule: .weekdays([.monday]), createdAt: day(0), title: "Read", cueTime: DateComponents(hour: 21, minute: 0))
         let untimedB = makeChecklistItem(schedule: .weekdays([.monday]), createdAt: day(0), title: "Brush teeth", cueTime: nil)
         let untimedA = makeChecklistItem(schedule: .weekdays([.monday]), createdAt: day(0), title: "Apple", cueTime: nil)
         for entry in [evening, untimedB, morning, untimedA] { try await store.insert(entry) }

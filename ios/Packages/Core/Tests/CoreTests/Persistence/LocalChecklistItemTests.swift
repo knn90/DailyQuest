@@ -37,6 +37,18 @@ struct LocalChecklistItemTests {
         #expect(checklistItem.schedule == .weekdays([.monday, .thursday], from: CalendarDay(year: 2024, month: 1, day: 5)))
     }
 
+    @Test("a Cue time stored without both an hour and a minute reads as no Cue time", arguments: [
+        DateComponents(hour: 9),
+        DateComponents(minute: 30),
+    ])
+    func partialCueTimeReadsAsNone(cueTime: DateComponents) {
+        let sut = LocalChecklistItem(from: ChecklistItem(id: UUID(), title: "Read", schedule: .everyDay, cueTime: cueTime, createdAt: createdAt))
+
+        let checklistItem = sut.toDomain(calendar: calendar)
+
+        #expect(checklistItem.cueTime == nil)
+    }
+
     // MARK: - Helpers
 
     private let createdAt = Date(timeIntervalSince1970: 1_704_484_800)
@@ -105,14 +117,6 @@ struct LocalChecklistItemTests {
             id: UUID(),
             title: "Clean gutters",
             schedule: Schedule(every: 4, .week([.saturday, .sunday]), from: CalendarDay(year: 2024, month: 1, day: 3)),
-            createdAt: Date(timeIntervalSince1970: 0)
-        ),
-        // cue with only hour (minute nil)
-        ChecklistItem(
-            id: UUID(),
-            title: "Hourly check-in",
-            schedule: .weekdays([.sunday]),
-            cueTime: DateComponents(hour: 9),
             createdAt: Date(timeIntervalSince1970: 0)
         ),
     ]

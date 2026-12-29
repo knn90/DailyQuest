@@ -15,8 +15,8 @@ struct WidgetSnapshotReaderTests {
     @Test("widget snapshot matches the Today list: membership, order, completion and streak")
     func snapshotMatchesTodayList() async throws {
         let store = try makeStore()
-        let morning = checklistItem(title: "Run", schedule: .everyDay, cueTime: DateComponents(hour: 7))
-        let evening = checklistItem(title: "Read", schedule: .everyDay, cueTime: DateComponents(hour: 21))
+        let morning = checklistItem(title: "Run", schedule: .everyDay, cueTime: DateComponents(hour: 7, minute: 0))
+        let evening = checklistItem(title: "Read", schedule: .everyDay, cueTime: DateComponents(hour: 21, minute: 0))
         // Two untimed tasks whose titles differ only by case-ordering, to exercise the tie-break.
         let untimedLower = checklistItem(title: "brush teeth", schedule: .weekdays([.friday]), cueTime: nil)
         let untimedUpper = checklistItem(title: "Apple", schedule: .everyDay, cueTime: nil)
@@ -89,7 +89,7 @@ struct WidgetSnapshotReaderTests {
     @Test("a toggle through the shared Core primitive is seen by both surfaces")
     func toggleThroughSharedPrimitiveIsVisibleToBothSurfaces() async throws {
         let store = try makeStore()
-        let run = checklistItem(title: "Run", schedule: .everyDay, cueTime: DateComponents(hour: 7))
+        let run = checklistItem(title: "Run", schedule: .everyDay, cueTime: DateComponents(hour: 7, minute: 0))
         try await store.insert(run)
         let noonFriday = day(4).addingTimeInterval(43_200)
         let (sut, todayService) = makeSUT(store: store, now: noonFriday)
