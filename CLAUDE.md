@@ -8,7 +8,7 @@
 
 ## Agent skills
 
-- Before any `gh` or issue work on the host: run `gh auth switch --user knn90` (the work account can't see the repo); see `docs/agents/issue-tracker.md`.
+- Before any `gh` or issue work on the host: `docs/agents/issue-tracker.md` (switch `gh` account, then switch back).
 - Before labelling an issue: `docs/agents/triage-labels.md`.
 - Before naming a domain concept: `GLOSSARY.md`, `docs/agents/domain.md`.
 
