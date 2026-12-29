@@ -4,16 +4,16 @@ Issues and specs for this repo live as GitHub issues on **`knn90/DailyQuest`**. 
 
 ## Before any `gh` call: switch account
 
-This machine has two GitHub accounts logged into `gh`: `knn90` and a work account. The work account **cannot see** `knn90/DailyQuest`; if it is active, `gh` fails with:
+This machine has two GitHub accounts logged into `gh`: `knn90` and a work account. The work account is usually the active one and **cannot see** `knn90/DailyQuest`; while it is active, `gh` fails with:
 
 ```
 GraphQL: Could not resolve to a Repository with the name 'knn90/DailyQuest'. (repository)
 ```
 
-Note the active account, switch to `knn90`, and switch back when you're done so you don't leave the machine in a surprising state. Run it in one shell, since `$previous` doesn't survive between calls:
+Note the active account, switch to `knn90`, and switch back when you're done so you don't leave the machine in a surprising state. Run the whole block in one shell call, since `$previous` doesn't survive between calls:
 
 ```bash
-previous=$(gh api user --jq .login)
+previous=$(gh api user --jq .login) || exit 1
 gh auth switch --user knn90
 # ... your gh commands ...
 gh auth switch --user "$previous"
