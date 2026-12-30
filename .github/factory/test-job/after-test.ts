@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { gh, statusMarker } from "../shared/gh.js";
+import { type Job, jobsOfRun, neverGotRunner } from "../shared/jobs.js";
 
 interface TestRun {
   readonly id: number;
@@ -12,12 +13,6 @@ interface TestRun {
   readonly head_repository: { readonly full_name: string };
 }
 
-interface Job {
-  readonly name: string;
-  readonly conclusion: string;
-  readonly runner_id: number | null;
-}
-
 const resultJob = "Test";
 const maxTries = 3;
 
@@ -25,11 +20,7 @@ const eventPath = process.env.GITHUB_EVENT_PATH;
 if (!eventPath) throw new Error("GITHUB_EVENT_PATH is not set");
 const run: TestRun = JSON.parse(readFileSync(eventPath, "utf8")).workflow_run;
 
-const neverGotRunner = (job: Job) => job.conclusion === "cancelled" && !job.runner_id;
 const failed = (job: Job) => ["failure", "timed_out", "cancelled"].includes(job.conclusion) && !neverGotRunner(job);
-
-const jobsOfRun = (): Job[] =>
-  JSON.parse(gh(["api", `repos/{owner}/{repo}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs`])).jobs;
 
 const verdict = (jobs: Job[]): "red" | "no-mac" | "other" => {
   if (run.conclusion === "startup_failure") return "red";
@@ -49,7 +40,7 @@ const isOurs = run.head_repository.full_name === run.repository.full_name;
 const pullRequest = run.conclusion !== "success" && isOurs ? openPullRequest() : undefined;
 
 if (pullRequest?.headRefOid === run.head_sha) {
-  const outcome = verdict(jobsOfRun());
+  const outcome = verdict(jobsOfRun(run.id, run.run_attempt));
   if (outcome === "red" && run.head_branch.startsWith("agent/")) {
     gh(["api", "--method", "POST", `repos/{owner}/{repo}/issues/${pullRequest.number}/labels`, "-f", "labels[]=agent:blocked"]);
     comment(pullRequest.number, "Tests failed");

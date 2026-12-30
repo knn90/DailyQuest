@@ -10,7 +10,7 @@ Scripts the Factory's workflows call. Every decision lives here, not in workflow
   - `android/`: unit tests, debug build, Lint, `ubuntu-latest` (`test-job/android.sh`)
   - `.github/`: these scripts' tests and typecheck, `ubuntu-latest` (`test-job/factory.sh`)
   - The test job itself (`test.yml`, `test-job/` scripts other than `.ts`): all three
-- `Test` (`test-job/verdict.ts`): the one check. Green only if every needed platform passed.
+- `Test` (`test-job/verdict.ts`): the one check. Green only if every needed platform passed; else says why per job (no runner, tests failed, timed out). Its token: `actions: read`.
 - [`after-test.yml`](../workflows/after-test.yml) (`test-job/after-test.ts`), its own token so test jobs never write:
   - A job failed or timed out on an `agent/` PR's latest commit → `agent:blocked` + run link.
   - Otherwise a job never got a runner → rerun failed jobs, up to 3 tries; then one comment, no label.

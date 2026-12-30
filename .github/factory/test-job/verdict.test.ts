@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { failedJobs } from "./verdict.js";
+import { failedJobs, whyFailed } from "./verdict.js";
 
 const chose = (ios: boolean, android: boolean, factory: boolean) => ({
   result: "success",
@@ -36,3 +36,23 @@ describe("failedJobs", () => {
     );
   });
 });
+
+describe("whyFailed", () => {
+  const job = (name: string, conclusion: string, runner_id: number | null) => ({ name, conclusion, runner_id });
+
+  test("tells a job that never got a runner from one that failed or ran out of time", () => {
+    const jobs = [job("iOS", "cancelled", 0), job("Android", "failure", 7), job("Factory scripts", "cancelled", 9)];
+
+    assert.deepEqual(whyFailed(["ios", "android", "factory"], jobs), [
+      "ios: no Mac runner acquired",
+      "android: tests failed",
+      "factory: timed out or cancelled",
+    ]);
+  });
+
+  test("says a needed platform never ran when its job was skipped", () => {
+    assert.deepEqual(whyFailed(["ios"], [job("iOS", "skipped", 0)]), ["ios: did not run"]);
+    assert.deepEqual(whyFailed(["changes"], [job("Choose platforms", "failure", 3)]), ["changes: tests failed"]);
+  });
+});
+

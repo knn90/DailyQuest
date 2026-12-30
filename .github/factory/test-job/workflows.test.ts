@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
+import { jobNames } from "./verdict.js";
 
 const workflow = (file: string) => readFileSync(new URL(`../../workflows/${file}`, import.meta.url), "utf8");
 const section = (text: string, key: string) =>
@@ -37,11 +38,19 @@ describe("test.yml", () => {
     assert.equal(section(text, "defaults"), "  run:\n    shell: bash\n");
   });
 
+  test("names each job as the Test job's reasons expect", () => {
+    for (const name of jobNames) assert.match(text, new RegExp(`^    name: ${name}$`, "m"));
+  });
+
   test("has no secrets, a read-only token, no credential in the checkout and a 10-minute limit on every job", () => {
     assert.doesNotMatch(text, /secrets\./);
-    assert.doesNotMatch(text, /GH_TOKEN|GITHUB_TOKEN|github\.token/);
+    assert.doesNotMatch(text, /write/);
     assert.equal(section(text, "permissions"), "  contents: read\n");
-    assert.doesNotMatch(text, /^    permissions:/m);
+    for (const [id, job] of Object.entries(byId)) {
+      if (id === "test") continue;
+      assert.doesNotMatch(job, /permissions:|GH_TOKEN|GITHUB_TOKEN|github\.token/);
+    }
+    assert.match(byId.test ?? "", /^    permissions:\n      actions: read\n      contents: read\n/m);
     assert.doesNotMatch(text, /persist-credentials: true/);
     assert.equal(text.match(/actions\/checkout/g)?.length, text.match(/persist-credentials: false/g)?.length);
     for (const job of Object.values(byId)) assert.match(job, /^    timeout-minutes: 10$/m);
