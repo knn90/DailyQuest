@@ -6,6 +6,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   test:
     name: Test
@@ -30,19 +34,19 @@ jobs:
 
       - name: Choose platforms
         id: platforms
-        run: git diff --name-only HEAD^1 HEAD | .github/factory/node_modules/.bin/tsx .github/factory/test/choose-platforms.ts | tee -a "$GITHUB_OUTPUT"
+        run: git diff --name-only HEAD^1 HEAD | .github/factory/node_modules/.bin/tsx .github/factory/test-job/choose-platforms.ts | tee -a "$GITHUB_OUTPUT"
 
       - name: Test the Factory's scripts
         if: steps.platforms.outputs.factory == 'true'
-        run: bash .github/factory/test/factory.sh
+        run: bash .github/factory/test-job/factory.sh
 
       - name: Select Xcode 26.4
-        if: steps.platforms.outputs.ios == 'true'
+        if: ${{ !cancelled() && steps.platforms.outputs.ios == 'true' }}
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26.4*.app | tail -1)"
 
       - name: Test iOS
         if: ${{ !cancelled() && steps.platforms.outputs.ios == 'true' }}
-        run: bash .github/factory/test/ios.sh
+        run: bash .github/factory/test-job/ios.sh
 
       - name: Set up Java
         if: ${{ !cancelled() && steps.platforms.outputs.android == 'true' }}
@@ -54,4 +58,4 @@ jobs:
 
       - name: Test Android
         if: ${{ !cancelled() && steps.platforms.outputs.android == 'true' }}
-        run: bash .github/factory/test/android.sh
+        run: bash .github/factory/test-job/android.sh

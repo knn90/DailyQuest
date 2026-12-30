@@ -26,7 +26,7 @@ describe("platformsFor", () => {
 
   test("tests everything when the test job itself changes", () => {
     assert.deepEqual(platformsFor([".github/workflows/test.yml"]), ["ios", "android", "factory"]);
-    assert.deepEqual(platformsFor([".github/factory/test/ios.sh"]), ["ios", "android", "factory"]);
-    assert.deepEqual(platformsFor([".github/factory/test/platforms.ts"]), ["factory"]);
+    assert.deepEqual(platformsFor([".github/factory/test-job/ios.sh"]), ["ios", "android", "factory"]);
+    assert.deepEqual(platformsFor([".github/factory/test-job/platforms.ts"]), ["factory"]);
   });
 });

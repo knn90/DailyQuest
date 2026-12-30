@@ -10,9 +10,11 @@ interface TestRun {
   readonly head_repository: { readonly full_name: string };
 }
 
-const red = ["failure", "timed_out", "cancelled", "startup_failure"];
+const redConclusions = ["failure", "timed_out", "cancelled", "startup_failure"];
 
-const run: TestRun = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH ?? "", "utf8")).workflow_run;
+const eventPath = process.env.GITHUB_EVENT_PATH;
+if (!eventPath) throw new Error("GITHUB_EVENT_PATH is not set");
+const run: TestRun = JSON.parse(readFileSync(eventPath, "utf8")).workflow_run;
 
 const isFactoryPullRequest =
   run.head_branch.startsWith("agent/") && run.head_repository.full_name === run.repository.full_name;
@@ -20,7 +22,7 @@ const isFactoryPullRequest =
 const openPullRequest = (): { number: number; headRefOid: string } | undefined =>
   JSON.parse(gh(["pr", "list", "--head", run.head_branch, "--state", "open", "--json", "number,headRefOid"]))[0];
 
-const pullRequest = red.includes(run.conclusion) && isFactoryPullRequest ? openPullRequest() : undefined;
+const pullRequest = redConclusions.includes(run.conclusion) && isFactoryPullRequest ? openPullRequest() : undefined;
 
 if (pullRequest?.headRefOid === run.head_sha) {
   const number = String(pullRequest.number);

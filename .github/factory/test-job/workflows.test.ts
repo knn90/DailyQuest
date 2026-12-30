@@ -15,6 +15,10 @@ describe("test.yml", () => {
     assert.match(text, /^    name: Test$/m);
   });
 
+  test("fails when a piped step fails, so no platform is skipped silently", () => {
+    assert.equal(section(text, "defaults"), "  run:\n    shell: bash\n");
+  });
+
   test("has no secrets, a read-only token, no credential in the checkout and a 10-minute limit", () => {
     assert.doesNotMatch(text, /secrets\./);
     assert.doesNotMatch(text, /GH_TOKEN|GITHUB_TOKEN|github\.token/);

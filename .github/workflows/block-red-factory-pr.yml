@@ -35,4 +35,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: .github/factory/node_modules/.bin/tsx .github/factory/test/block-red-pr.ts
+        run: .github/factory/node_modules/.bin/tsx .github/factory/test-job/block-red-pr.ts

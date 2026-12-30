@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export interface Reply {
   readonly args: readonly string[];
@@ -30,7 +31,7 @@ export const fakeGh = (replies: readonly Reply[] = []) => {
     readFileSync(join(dir, "calls.jsonl"), "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line));
 
   const run = (script: URL, env: Record<string, string> = {}): string =>
-    execFileSync(process.execPath, ["--import", "tsx", script.pathname], {
+    execFileSync(process.execPath, ["--import", "tsx", fileURLToPath(script)], {
       encoding: "utf8",
       env: { ...process.env, ...env, PATH: `${dir}:${process.env.PATH}` },
     });
