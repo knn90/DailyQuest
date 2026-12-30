@@ -25,7 +25,7 @@ const neverGotRunner = (name: string) => ({ name, conclusion: "cancelled", runne
 
 const replies = (jobs: unknown[], headRefOid = "abc1234def"): Reply[] => [
   { args: ["pr", "list"], stdout: JSON.stringify([{ number: 31, headRefOid }]) },
-  ...[1, 2, 3].map((attempt) => ({
+  ...[1, 2, 3, 4].map((attempt) => ({
     args: ["api", `repos/{owner}/{repo}/actions/runs/7/attempts/${attempt}/jobs`],
     stdout: JSON.stringify({ total_count: jobs.length, jobs }),
   })),
@@ -100,5 +100,39 @@ describe("after-test", () => {
     const mixed = replies([ran("Android", "failure"), neverGotRunner("iOS"), ran("Test", "failure")]);
 
     assert.deepEqual(writesFor(testRun({ run_attempt: 1 }), mixed).map((args) => args[0]), ["api", "pr"]);
+  });
+
+  test("still reruns on the second try", () => {
+    const noMac = replies([neverGotRunner("iOS"), ran("Test", "failure")]);
+
+    assert.deepEqual(writesFor(testRun({ run_attempt: 2 }), noMac), [["run", "rerun", "7", "--failed"]]);
+  });
+
+  test("treats a job GitHub never assigned a runner, with null ids, as no Mac", () => {
+    const noMac = replies([{ name: "iOS", conclusion: "cancelled", runner_id: null, runner_name: null }, ran("Test", "failure")]);
+
+    assert.deepEqual(writesFor(testRun({ run_attempt: 1 }), noMac), [["run", "rerun", "7", "--failed"]]);
+  });
+
+  test("leaves a run someone cancelled alone, even with jobs still queued", () => {
+    const cancelled = replies([ran("Choose platforms", "success"), neverGotRunner("iOS"), ran("Test", "failure")]);
+
+    assert.deepEqual(writesFor(testRun({ conclusion: "cancelled", run_attempt: 1 }), cancelled), []);
+  });
+
+  test("comments about no Mac only once, at the last try", () => {
+    const noMac = replies([neverGotRunner("iOS"), ran("Test", "failure")]);
+
+    assert.deepEqual(writesFor(testRun({ run_attempt: 4 }), noMac), []);
+  });
+
+  test("blocks a Factory PR whose Test workflow could not start", () => {
+    assert.equal(writesFor(testRun({ conclusion: "startup_failure" }), replies([])).length, 2);
+  });
+
+  test("blocks when only the Test job itself failed", () => {
+    const onlyTest = replies([ran("Choose platforms", "success"), ran("iOS", "success"), ran("Test", "failure")]);
+
+    assert.equal(writesFor(testRun(), onlyTest).length, 2);
   });
 });

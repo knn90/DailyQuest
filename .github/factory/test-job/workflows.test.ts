@@ -19,6 +19,7 @@ describe("test.yml", () => {
 
   test("reports one check named Test on every PR, docs-only too, after every other job", () => {
     assert.equal(section(text, "on"), "  pull_request:\n");
+    assert.match(text, /^name: Test$/m);
     const named = Object.values(byId).filter((job) => /^    name: Test$/m.test(job));
     assert.equal(named.length, 1);
     assert.match(named[0] ?? "", /^    if: always\(\)$/m);
@@ -54,5 +55,10 @@ describe("after-test.yml", () => {
     assert.match(section(text, "on"), /workflow_run:\n    workflows: \[Test\]/);
     assert.doesNotMatch(text, /head_sha|head_branch\s*}}|ref:/);
     assert.doesNotMatch(text, /secrets\./);
+  });
+
+  test("may rerun runs and label PRs, nothing more", () => {
+    assert.equal(section(text, "permissions"), "  actions: write\n  contents: read\n  pull-requests: write\n");
+    assert.doesNotMatch(text, /^    permissions:/m);
   });
 });
