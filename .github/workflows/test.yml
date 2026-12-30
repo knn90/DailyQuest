@@ -11,51 +11,81 @@ defaults:
     shell: bash
 
 jobs:
-  test:
-    name: Test
-    runs-on: macos-26
+  changes:
+    name: Choose platforms
+    runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      ios: ${{ steps.platforms.outputs.ios }}
+      android: ${{ steps.platforms.outputs.android }}
+      factory: ${{ steps.platforms.outputs.factory }}
     steps:
       - name: Check out the PR merged into its base
         uses: actions/checkout@v4
         with:
           fetch-depth: 2
           persist-credentials: false
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: .github/factory/package-lock.json
-
-      - name: Install the Factory's scripts
-        run: npm --prefix .github/factory ci
-
+      - uses: ./.github/factory/setup
       - name: Choose platforms
         id: platforms
         run: git diff --name-only HEAD^1 HEAD | .github/factory/node_modules/.bin/tsx .github/factory/test-job/choose-platforms.ts | tee -a "$GITHUB_OUTPUT"
 
-      - name: Test the Factory's scripts
-        if: steps.platforms.outputs.factory == 'true'
-        run: bash .github/factory/test-job/factory.sh
+  factory:
+    name: Factory scripts
+    needs: changes
+    if: needs.changes.outputs.factory == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/factory/setup
+      - run: bash .github/factory/test-job/factory.sh
 
+  ios:
+    name: iOS
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Select Xcode 26.4
-        if: ${{ !cancelled() && steps.platforms.outputs.ios == 'true' }}
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26.4*.app | tail -1)"
+      - run: bash .github/factory/test-job/ios.sh
 
-      - name: Test iOS
-        if: ${{ !cancelled() && steps.platforms.outputs.ios == 'true' }}
-        run: bash .github/factory/test-job/ios.sh
-
-      - name: Set up Java
-        if: ${{ !cancelled() && steps.platforms.outputs.android == 'true' }}
-        uses: actions/setup-java@v4
+  android:
+    name: Android
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
           cache: gradle
+      - run: bash .github/factory/test-job/android.sh
 
-      - name: Test Android
-        if: ${{ !cancelled() && steps.platforms.outputs.android == 'true' }}
-        run: bash .github/factory/test-job/android.sh
+  test:
+    name: Test
+    needs: [changes, factory, ios, android]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/factory/setup
+      - name: Pass only if every needed platform passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: .github/factory/node_modules/.bin/tsx .github/factory/test-job/check-verdict.ts
