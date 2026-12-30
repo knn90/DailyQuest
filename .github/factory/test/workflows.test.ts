@@ -24,3 +24,13 @@ describe("test.yml", () => {
     assert.match(text, /^    timeout-minutes: 10$/m);
   });
 });
+
+describe("block-red-factory-pr.yml", () => {
+  const text = workflow("block-red-factory-pr.yml");
+
+  test("runs after Test, in its own workflow, without running the PR's code", () => {
+    assert.match(section(text, "on"), /workflow_run:\n    workflows: \[Test\]/);
+    assert.doesNotMatch(text, /head_sha|head_branch\s*}}|ref:/);
+    assert.doesNotMatch(text, /secrets\./);
+  });
+});
