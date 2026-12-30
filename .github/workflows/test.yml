@@ -1,0 +1,57 @@
+name: Test
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - name: Check out the PR merged into its base
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: .github/factory/package-lock.json
+
+      - name: Install the Factory's scripts
+        run: npm --prefix .github/factory ci
+
+      - name: Choose platforms
+        id: platforms
+        run: git diff --name-only HEAD^1 HEAD | .github/factory/node_modules/.bin/tsx .github/factory/test/choose-platforms.ts | tee -a "$GITHUB_OUTPUT"
+
+      - name: Test the Factory's scripts
+        if: steps.platforms.outputs.factory == 'true'
+        run: bash .github/factory/test/factory.sh
+
+      - name: Select Xcode 26.4
+        if: steps.platforms.outputs.ios == 'true'
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26.4*.app | tail -1)"
+
+      - name: Test iOS
+        if: ${{ !cancelled() && steps.platforms.outputs.ios == 'true' }}
+        run: bash .github/factory/test/ios.sh
+
+      - name: Set up Java
+        if: ${{ !cancelled() && steps.platforms.outputs.android == 'true' }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+
+      - name: Test Android
+        if: ${{ !cancelled() && steps.platforms.outputs.android == 'true' }}
+        run: bash .github/factory/test/android.sh
