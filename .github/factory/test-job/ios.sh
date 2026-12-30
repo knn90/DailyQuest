@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 set -uo pipefail
-cd "$(git rev-parse --show-toplevel)/ios"
+scripts=$(cd "$(dirname "$0")" && pwd)
+cd "$(git rev-parse --show-toplevel)/ios" || exit 1
 
-destination='platform=iOS Simulator,name=iPhone 17'
+simulator=$(python3 "$scripts/simulator.py" "iPhone 17") || exit 1
+xcrun simctl bootstatus "$simulator" -b > /dev/null || exit 1
+destination="platform=iOS Simulator,id=$simulator"
 derived="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/DailyQuest-derived-data"
 failed=()
 

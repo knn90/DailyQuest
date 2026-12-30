@@ -3,7 +3,7 @@ export type Platform = "ios" | "android" | "factory";
 export const allPlatforms: Platform[] = ["ios", "android", "factory"];
 
 const isTestJob = (file: string) =>
-  file === ".github/workflows/test.yml" || (file.startsWith(".github/factory/test-job/") && file.endsWith(".sh"));
+  file === ".github/workflows/test.yml" || (file.startsWith(".github/factory/test-job/") && !file.endsWith(".ts"));
 
 const isAppCode = (folder: string) => (file: string) => file.startsWith(folder) && !file.endsWith(".md");
 
