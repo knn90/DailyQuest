@@ -19,12 +19,12 @@ Scripts the Factory's workflows call. Every decision lives here, not in workflow
 
 [`agent-implement.yml`](../workflows/agent-implement.yml): `agent:implement` on an issue → draft PR. Adapted from Matt Pocock's [`mattpocock/sandcastle@5c27fb1`](https://github.com/mattpocock/sandcastle/tree/5c27fb12bd275d5b9d7a9adfecd557674e2eec0c) under his [MIT licence](implement/LICENSE).
 
-- `implement/start.ts`: refuses before any Claude use (no `## Acceptance criteria`, open blocker, sub-issues, open PR closing it) → `agent:blocked` + reasons. Else `agent:implement`, `ready-for-agent`, `agent:blocked` off, `agent:in-progress` on.
-- `implement/implement.ts`: the agent, on `agent/issue-<n>-<slug>`. Its step alone gets `CLAUDE_CODE_OAUTH_TOKEN`, and no GitHub token. It shares the Mac with later steps that hold `FACTORY_PAT` (accepted in #388); scripts after it run from a copy made before it, against the base commit recorded before it, which stops accidents, not a hostile agent.
-- `implement/check-branch.ts`: refuses a change under `.github/`, no commits, uncommitted work. Before the push.
-- Push is `--force`: a retry overwrites its own `agent/` branch.
-- `implement/open-pr.ts`: draft PR, body `Closes #n.` + the agent's `pr`-skill body, then `agent:review`.
-- `implement/finish.ts`: `agent:in-progress` off; a failed or cancelled run → `agent:implement` off, `agent:blocked` + reason + run link. Re-add `agent:implement` to retry.
+Four jobs; only `build` sees Claude, only `start`, `publish` and `finish` see `FACTORY_PAT`:
+
+- `start` (Linux), `implement/start.ts`: refuses before any Claude use (author without write access, no `## Acceptance criteria`, open blocker, sub-issues, open PR closing it) → `agent:blocked` + reasons. Else locks the issue (left locked), `agent:implement`, `ready-for-agent`, `agent:blocked` off, `agent:in-progress` on, and snapshots title, body and comments by people with write access, HTML comments stripped, as the `issue` artifact. Nothing later re-reads the issue.
+- `build` (Mac), `implement/implement.ts`: the agent, on `agent/issue-<n>-<slug>`, from the snapshot fenced as untrusted data. Its job's one secret is `CLAUDE_CODE_OAUTH_TOKEN`, scrubbed from subprocesses; no GitHub token. `implement/agent-policy.ts` installs managed settings first: `dontAsk`, edit/git/Xcode/Gradle allowed, web, `gh`, `curl`, `git push`, `sudo` denied, repo permission rules ignored. `implement/hand-off.ts` refuses tracked files left uncommitted (untracked output is fine), then bundles the commits as the `build-output` artifact with the PR body.
+- `publish` (Linux): fresh checkout, runs nothing the agent wrote. `implement/check-branch.ts` fetches the bundle and refuses changes under `.github/`, `.claude/`, `docs/agents/`, any `CLAUDE.md` or `AGENTS.md`, or no commits. `implement/push.ts` pushes only to this issue's `agent/` branch, `--force-with-lease` so a retry overwrites its own branch. `implement/open-pr.ts`: draft PR, body `Closes #n.` + the agent's `pr`-skill body, then `agent:review`.
+- `finish` (Linux), `implement/finish.ts`: `agent:in-progress` off; a failed or cancelled job → `agent:implement` off, `agent:blocked` + reason + run link. Re-add `agent:implement` to retry.
 - GitHub calls use `FACTORY_PAT`: what the default token does starts no workflow.
 - `labels/create-labels.ts`: creates the `agent:*` labels.
 

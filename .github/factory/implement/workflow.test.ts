@@ -1,68 +1,135 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
+import { parse } from "yaml";
+
+interface Step {
+  readonly name?: string;
+  readonly uses?: string;
+  readonly if?: string;
+  readonly run?: string;
+  readonly with?: Record<string, unknown>;
+  readonly env?: Record<string, string>;
+  readonly "timeout-minutes"?: number;
+}
+
+interface Job {
+  readonly "runs-on": string;
+  readonly needs?: string | string[];
+  readonly if?: string;
+  readonly "timeout-minutes": number;
+  readonly env?: Record<string, string>;
+  readonly outputs?: Record<string, string>;
+  readonly permissions?: unknown;
+  readonly steps: Step[];
+}
 
 const text = readFileSync(new URL("../../workflows/agent-implement.yml", import.meta.url), "utf8");
-const [head = "", ...steps] = text.split(/^(?=      - (?:name|uses): )/m);
-const named = (name: string) => steps.find((step) => step.startsWith(`      - name: ${name}\n`)) ?? "";
-const agentStep = named("Build it");
-const afterAgent = steps.slice(steps.indexOf(agentStep) + 1);
+const workflow = parse(text);
+const jobs: Record<string, Job> = workflow.jobs;
+const { start, build, publish, finish } = jobs as Record<"start" | "build" | "publish" | "finish", Job>;
+const step = (job: Job, name: string) => job.steps.find((s) => s.name === name) ?? assert.fail(`no step ${name}`);
+const secretsIn = (value: unknown) => JSON.stringify(value).match(/secrets\.[A-Z_]+/g) ?? [];
+const go = "needs.start.outputs.go == 'true'";
 
 describe("agent-implement.yml", () => {
   test("starts on agent:implement only", () => {
-    assert.match(text, /^on:\n  issues:\n    types: \[labeled\]\n/m);
-    assert.match(head, /^    if: github\.event\.label\.name == 'agent:implement'$/m);
+    assert.deepEqual(workflow.on, { issues: { types: ["labeled"] } });
+    assert.equal(start.if, "github.event.label.name == 'agent:implement'");
   });
 
-  test("gives the Claude token to the agent's step alone, and that step no GitHub token", () => {
-    assert.match(agentStep, /CLAUDE_CODE_OAUTH_TOKEN: \$\{\{ secrets\.CLAUDE_CODE_OAUTH_TOKEN \}\}/);
-    assert.doesNotMatch(agentStep, /GH_TOKEN|GITHUB_TOKEN|github\.token|FACTORY_PAT/);
-    assert.deepEqual(steps.filter((step) => step.includes("CLAUDE_CODE_OAUTH_TOKEN")), [agentStep]);
+  test("has four jobs: start, build, publish, finish", () => {
+    assert.deepEqual(Object.keys(jobs), ["start", "build", "publish", "finish"]);
   });
 
-  test("keeps every token out of the job's own env", () => {
-    assert.doesNotMatch(head, /GH_TOKEN|GITHUB_TOKEN|github\.token|secrets\./);
+  test("refuses on Linux, before any Mac or Claude use", () => {
+    assert.equal(start["runs-on"], "ubuntu-latest");
+    assert.doesNotMatch(JSON.stringify(start), /claude|CLAUDE/);
   });
 
-  test("gives every step that talks to GitHub the Factory token", () => {
-    const callsGitHub = steps.filter((step) => /implement\/(start|read-issue|open-pr|finish)\.ts|git .*push/.test(step));
+  test("skips the build, and every Claude step, after a refusal", () => {
+    assert.equal(build.needs, "start");
+    assert.equal(build.if, go);
+    for (const [name, job] of Object.entries(jobs)) {
+      if (name !== "build") assert.doesNotMatch(JSON.stringify(job), /claude-code|CLAUDE_CODE_OAUTH_TOKEN|implement\.ts/, name);
+    }
+  });
 
-    assert.equal(callsGitHub.length, 5);
-    for (const step of callsGitHub) assert.match(step, /GH_TOKEN: \$\{\{ secrets\.FACTORY_PAT \}\}/);
-    assert.equal(text.match(/secrets\.FACTORY_PAT/g)?.length, callsGitHub.length);
+  test("gives the build job the Claude token alone, on the agent's step, and no GitHub token", () => {
+    const agent = step(build, "Build it");
+    assert.deepEqual(secretsIn(build), ["secrets.CLAUDE_CODE_OAUTH_TOKEN"]);
+    assert.deepEqual(agent.env?.CLAUDE_CODE_OAUTH_TOKEN, "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}");
+    assert.doesNotMatch(JSON.stringify(build), /GH_TOKEN|GITHUB_TOKEN|github\.token|FACTORY_PAT/);
+  });
+
+  test("locks the agent's tools down before it runs", () => {
+    const names = build.steps.map((s) => s.name);
+    const policy = step(build, "Restrict the agent's tools");
+    assert.ok(names.indexOf("Restrict the agent's tools") < names.indexOf("Build it"));
+    assert.match(policy.run ?? "", /implement\/agent-policy\.ts" \| sudo tee "\/Library\/Application Support\/ClaudeCode\/managed-settings\.json"/);
+  });
+
+  test("hands the agent's work on as a bundle, uploaded however the build ends", () => {
+    const upload = build.steps.find((s) => s.uses?.startsWith("actions/upload-artifact@")) ?? assert.fail();
+    assert.match(step(build, "Hand off the commits").run ?? "", /implement\/hand-off\.ts/);
+    assert.equal(upload.if, "always()");
+    assert.equal(upload.with?.name, "build-output");
+  });
+
+  test("publishes from a fresh Linux checkout that runs none of the agent's code", () => {
+    assert.equal(publish["runs-on"], "ubuntu-latest");
+    assert.deepEqual(publish.needs, ["start", "build"]);
+    assert.equal(publish.if, go);
+    const download = publish.steps.find((s) => s.with?.name === "build-output") ?? assert.fail();
+    assert.equal(download.with?.path, "${{ runner.temp }}/agent-output");
+    const afterDownload = publish.steps.slice(publish.steps.indexOf(download) + 1);
+    for (const s of afterDownload) assert.doesNotMatch(s.run ?? "", /agent-output\/.*\.(sh|ts|js)|bash .*agent-output|npm|npx/);
+    for (const s of afterDownload.filter((s) => s.run)) assert.match(s.run ?? "", /^"\$FACTORY\/node_modules\/\.bin\/tsx" "\$FACTORY\/implement\/[a-z-]+\.ts"$/);
+  });
+
+  test("checks the agent's commits before pushing them, then opens the PR", () => {
+    assert.deepEqual(publish.steps.filter((s) => s.run?.includes(".ts")).map((s) => s.name), ["Check the branch", "Push the branch", "Open the draft PR"]);
+  });
+
+  test("gives every step that talks to GitHub the Factory token, and no other step", () => {
+    const callsGitHub = Object.values(jobs).flatMap((job) => job.steps).filter((s) => /implement\/(start|push|open-pr|finish)\.ts/.test(s.run ?? ""));
+    assert.equal(callsGitHub.length, 4);
+    for (const s of callsGitHub) assert.equal(s.env?.GH_TOKEN, "${{ secrets.FACTORY_PAT }}");
+    assert.equal(text.match(/secrets\.FACTORY_PAT/g)?.length, 4);
+  });
+
+  test("keeps every token out of job-level env", () => {
+    for (const job of Object.values(jobs)) assert.deepEqual(secretsIn(job.env ?? {}), []);
   });
 
   test("reads no write permission from the default token", () => {
-    assert.match(text, /^permissions:\n  contents: read\n\n/m);
-    assert.doesNotMatch(text, /^ +permissions:/m);
+    assert.deepEqual(workflow.permissions, { contents: "read" });
+    for (const job of Object.values(jobs)) assert.equal(job.permissions, undefined);
   });
 
-  test("leaves no credential in the checkout", () => {
-    assert.equal(text.match(/actions\/checkout/g)?.length, 1);
-    assert.match(text, /persist-credentials: false/);
+  test("leaves no credential in any checkout, all at the commit that triggered the run", () => {
+    const checkouts = Object.values(jobs).flatMap((job) => job.steps).filter((s) => s.uses?.startsWith("actions/checkout@"));
+    assert.equal(checkouts.length, 4);
+    for (const s of checkouts) {
+      assert.equal(s.with?.["persist-credentials"], false);
+      assert.equal(s.with?.ref, "${{ github.sha }}");
+    }
   });
 
-  test("checks the branch before pushing, with scripts the agent couldn't edit", () => {
-    const check = named("Check the branch");
-    const push = named("Push the branch");
-
-    assert.ok(steps.indexOf(agentStep) < steps.indexOf(check) && steps.indexOf(check) < steps.indexOf(push));
-    assert.doesNotMatch(push, /^        if: .*(always|failure|cancelled)\(\)/m);
-    assert.match(check, /BASE_SHA: \$\{\{ steps\.branch\.outputs\.base \}\}/);
-    assert.match(named("Create the branch"), /echo "base=\$\(git rev-parse HEAD\)" >> "\$GITHUB_OUTPUT"/);
-    for (const step of afterAgent.filter((step) => step.includes(".ts"))) assert.match(step, /\$\{?FACTORY(:-\.github\/factory)?\}?\/implement\//);
+  test("hands the label-time snapshot to the build and publish jobs", () => {
+    assert.equal(start.steps.find((s) => s.uses?.startsWith("actions/upload-artifact@"))?.with?.name, "issue");
+    for (const job of [build, publish]) assert.ok(job.steps.some((s) => s.with?.name === "issue"));
   });
 
-  test("blocks the issue however the run ends, unless it was refused", () => {
-    assert.match(named("Finish"), /^        if: always\(\) && steps\.start\.outputs\.go != 'false'$/m);
-    assert.match(named("Finish"), /JOB_STATUS: \$\{\{ job\.status \}\}/);
+  test("blocks the issue however the run ends, unless it was refused or never started", () => {
+    assert.deepEqual(finish.needs, ["start", "build", "publish"]);
+    assert.equal(finish.if, "always() && needs.start.result != 'skipped' && needs.start.outputs.go != 'false'");
+    assert.equal(step(finish, "Finish").env?.RESULTS, "${{ needs.start.result }} ${{ needs.build.result }} ${{ needs.publish.result }}");
   });
 
-  test("limits the agent's step below the job", () => {
-    const step = Number(agentStep.match(/timeout-minutes: (\d+)/)?.[1]);
-    const job = Number(head.match(/^    timeout-minutes: (\d+)$/m)?.[1]);
-
-    assert.equal(step, 30);
-    assert.ok(job > step);
+  test("limits the agent's step below its job", () => {
+    const agent = step(build, "Build it")["timeout-minutes"] ?? 0;
+    assert.equal(agent, 30);
+    assert.ok(build["timeout-minutes"] > agent);
   });
 });

@@ -1,17 +1,22 @@
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gh, statusMarker } from "../shared/gh.js";
-import { failureReasonFile, outputDir, readText, required } from "../shared/run.js";
+import { failureReasonFile, outputDir, required } from "../shared/run.js";
 
 const number = required("ISSUE_NUMBER");
-const status = required("JOB_STATUS");
+const results = required("RESULTS").split(" ");
 
 const reason = () => {
-  if (existsSync(join(outputDir(), failureReasonFile))) return readText(failureReasonFile).trim();
-  return status === "cancelled" ? "Cancelled" : "no reason recorded; see the run log";
+  const jobs = existsSync(outputDir()) ? readdirSync(outputDir()) : [];
+  const written = jobs
+    .map((job) => join(outputDir(), job, failureReasonFile))
+    .filter(existsSync)
+    .map((file) => readFileSync(file, "utf8").trim());
+  if (written.length) return written.join("; ");
+  return results.includes("cancelled") ? "Cancelled" : "no reason recorded; see the run log";
 };
 
-if (status === "success") {
+if (results.every((result) => result === "success")) {
   gh(["issue", "edit", number, "--remove-label", "agent:in-progress"]);
 } else {
   gh(["issue", "edit", number, "--remove-label", "agent:in-progress,agent:implement", "--add-label", "agent:blocked"]);

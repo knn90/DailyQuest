@@ -9,7 +9,8 @@
   "devDependencies": {
     "@types/node": "^22",
     "tsx": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "yaml": "^2.9.1"
   },
   "dependencies": {
     "@ai-hero/sandcastle": "0.12.0"

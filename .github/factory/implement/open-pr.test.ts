@@ -11,16 +11,19 @@ const agentBody = "## Summary\n\nRenamed.\n\n## Evidence\n\n- **Before:** red\n 
 
 const openPr = (body?: string) => {
   const output = mkdtempSync(join(tmpdir(), "open-pr-"));
-  if (body !== undefined) writeFileSync(join(output, "pr-body.md"), body);
+  const agentOutput = mkdtempSync(join(tmpdir(), "agent-output-"));
+  writeFileSync(join(output, "issue.json"), JSON.stringify({ title: "Rename the chip", text: "# Rename the chip" }));
+  writeFileSync(join(agentOutput, "issue.json"), JSON.stringify({ title: "Agent's own title", text: "" }));
+  if (body !== undefined) writeFileSync(join(agentOutput, "pr-body.md"), body);
   const gh = fakeGh([{ args: ["pr", "create"], stdout: `${prUrl}\n` }]);
   let failed = false;
   try {
     gh.run(script, {
       ISSUE_NUMBER: "12",
-      ISSUE_TITLE: "Rename the chip",
       BRANCH: "agent/issue-12-rename-the-chip",
       BASE_BRANCH: "main",
       OUTPUT_DIR: output,
+      AGENT_OUTPUT: agentOutput,
     });
   } catch {
     failed = true;
@@ -37,7 +40,7 @@ const openPr = (body?: string) => {
 };
 
 describe("open-pr", () => {
-  test("opens a draft PR whose body opens with Closes #n, then the agent's body", () => {
+  test("opens a draft PR titled from the label-time snapshot, whose body opens with Closes #n, then the agent's body", () => {
     const { calls, prBody } = openPr(agentBody);
 
     assert.deepEqual(calls[0]?.slice(0, 10), [

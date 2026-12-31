@@ -1,14 +1,33 @@
 import { gh, statusMarker } from "../shared/gh.js";
-import { required, setOutputs } from "../shared/run.js";
+import { required, setOutputs, writeText } from "../shared/run.js";
+import { composeIssue, type IssueJson } from "./issue-context.js";
 import { branchFor, refusals } from "./readiness.js";
 
 const number = required("ISSUE_NUMBER");
 const json = (args: string[]) => JSON.parse(gh(args));
 const allPages = (path: string) => json(["api", "--paginate", "--slurp", path]).flat();
 
+const writeRoles = ["admin", "maintain", "write"];
+const access = new Map<string, boolean>();
+const canWrite = (login: string): boolean => {
+  if (!access.has(login)) {
+    let role = "";
+    try {
+      role = json(["api", `repos/{owner}/{repo}/collaborators/${login}/permission`]).role_name ?? "";
+    } catch {}
+    access.set(login, writeRoles.includes(role));
+  }
+  return access.get(login) ?? false;
+};
+
+const issue: IssueJson = json(["issue", "view", number, "--json", "title,body,author,comments"]);
+const author = issue.author?.login ?? "";
+
 const reasons = refusals({
   number: Number(number),
-  body: json(["issue", "view", number, "--json", "body"]).body ?? "",
+  author,
+  authorCanWrite: canWrite(author),
+  body: issue.body ?? "",
   subIssues: allPages(`repos/{owner}/{repo}/issues/${number}/sub_issues`),
   blockers: allPages(`repos/{owner}/{repo}/issues/${number}/dependencies/blocked_by`),
   openPullRequests: json(["pr", "list", "--state", "open", "--limit", "200", "--json", "number,body"]),
@@ -27,6 +46,9 @@ if (reasons.length) {
   gh(["issue", "comment", number, "--body", body]);
   setOutputs({ go: "false" });
 } else {
+  const snapshot = composeIssue(issue, canWrite);
+  gh(["api", "--method", "PUT", `repos/{owner}/{repo}/issues/${number}/lock`]);
   gh(["issue", "edit", number, "--remove-label", "agent:implement,ready-for-agent,agent:blocked", "--add-label", "agent:in-progress"]);
-  setOutputs({ go: "true", branch: branchFor(number, required("ISSUE_TITLE")) });
+  writeText("issue.json", JSON.stringify(snapshot));
+  setOutputs({ go: "true", branch: branchFor(number, snapshot.title) });
 }

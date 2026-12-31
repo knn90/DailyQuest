@@ -7,98 +7,172 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: agent-implement-issue-${{ github.event.issue.number }}-${{ github.event.label.name }}
+  cancel-in-progress: false
+
 defaults:
   run:
     shell: bash
 
+env:
+  ISSUE_NUMBER: ${{ github.event.issue.number }}
+  BASE_BRANCH: ${{ github.event.repository.default_branch }}
+  BASE_SHA: ${{ github.sha }}
+  GH_REPO: ${{ github.repository }}
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+  FACTORY: ${{ github.workspace }}/.github/factory
+
 jobs:
-  implement:
-    name: Implement
+  start:
+    name: Refuse or start
     if: github.event.label.name == 'agent:implement'
-    runs-on: macos-26
-    timeout-minutes: 45
-    concurrency:
-      group: agent-implement-issue-${{ github.event.issue.number }}
-      cancel-in-progress: false
-    env:
-      ISSUE_NUMBER: ${{ github.event.issue.number }}
-      ISSUE_TITLE: ${{ github.event.issue.title }}
-      BASE_BRANCH: ${{ github.event.repository.default_branch }}
-      GH_REPO: ${{ github.repository }}
-      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      go: ${{ steps.start.outputs.go }}
+      branch: ${{ steps.start.outputs.branch }}
     steps:
-      - name: Check out the base branch
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.repository.default_branch }}
-          fetch-depth: 0
+          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: ./.github/factory/setup
-      - name: Copy the Factory's scripts before the agent runs
-        run: |
-          cp -R .github/factory "$RUNNER_TEMP/factory-scripts"
-          echo "FACTORY=$RUNNER_TEMP/factory-scripts" >> "$GITHUB_ENV"
-          echo "OUTPUT_DIR=$RUNNER_TEMP/factory-output" >> "$GITHUB_ENV"
+      - name: Set paths
+        run: echo "OUTPUT_DIR=$RUNNER_TEMP/factory-output" >> "$GITHUB_ENV"
       - name: Refuse or start
         id: start
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
         run: '"$FACTORY/node_modules/.bin/tsx" "$FACTORY/implement/start.ts"'
-      - name: Read the issue
+      - uses: actions/upload-artifact@v7
         if: steps.start.outputs.go == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-        run: '"$FACTORY/node_modules/.bin/tsx" "$FACTORY/implement/read-issue.ts"'
+        with:
+          name: issue
+          path: ${{ runner.temp }}/factory-output/issue.json
+          retention-days: 1
+
+  build:
+    name: Build
+    needs: start
+    if: needs.start.outputs.go == 'true'
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      BRANCH: ${{ needs.start.outputs.branch }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/factory/setup
+      - name: Set paths
+        run: echo "OUTPUT_DIR=$RUNNER_TEMP/factory-output" >> "$GITHUB_ENV"
       - name: Select Xcode 26.4
-        if: steps.start.outputs.go == 'true'
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26.4*.app | tail -1)"
       - uses: actions/setup-java@v6
-        if: steps.start.outputs.go == 'true'
         with:
           distribution: temurin
           java-version: 17
           cache: gradle
       - name: Install Claude Code
-        if: steps.start.outputs.go == 'true'
         run: npm install -g @anthropic-ai/claude-code@2.1.358
+      - uses: actions/download-artifact@v8
+        with:
+          name: issue
+          path: ${{ runner.temp }}/factory-output
+      - name: Restrict the agent's tools
+        run: |
+          sudo mkdir -p "/Library/Application Support/ClaudeCode"
+          "$FACTORY/node_modules/.bin/tsx" "$FACTORY/implement/agent-policy.ts" | sudo tee "/Library/Application Support/ClaudeCode/managed-settings.json" > /dev/null
       - name: Create the branch
-        id: branch
-        if: steps.start.outputs.go == 'true'
-        env:
-          BRANCH: ${{ steps.start.outputs.branch }}
         run: |
           git config user.name "dailyquest-factory[bot]"
           git config user.email "dailyquest-factory[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
-          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Build it
-        if: steps.start.outputs.go == 'true'
         timeout-minutes: 30
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          BRANCH: ${{ steps.start.outputs.branch }}
         run: '"$FACTORY/node_modules/.bin/tsx" "$FACTORY/implement/implement.ts"'
+      - name: Hand off the commits
+        run: '"$FACTORY/node_modules/.bin/tsx" "$FACTORY/implement/hand-off.ts"'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: build-output
+          path: ${{ runner.temp }}/factory-output
+          if-no-files-found: ignore
+          retention-days: 1
+
+  publish:
+    name: Publish
+    needs: [start, build]
+    if: needs.start.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BRANCH: ${{ needs.start.outputs.branch }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/factory/setup
+      - name: Set paths
+        run: |
+          {
+            echo "OUTPUT_DIR=$RUNNER_TEMP/factory-output"
+            echo "AGENT_OUTPUT=$RUNNER_TEMP/agent-output"
+            echo "AGENT_BUNDLE=$RUNNER_TEMP/agent-output/agent.bundle"
+          } >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v8
+        with:
+          name: issue
+          path: ${{ runner.temp }}/factory-output
+      - uses: actions/download-artifact@v8
+        with:
+          name: build-output
+          path: ${{ runner.temp }}/agent-output
       - name: Check the branch
-        if: steps.start.outputs.go == 'true'
-        env:
-          BASE_SHA: ${{ steps.branch.outputs.base }}
         run: '"$FACTORY/node_modules/.bin/tsx" "$FACTORY/implement/check-branch.ts"'
       - name: Push the branch
-        if: steps.start.outputs.go == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-          BRANCH: ${{ steps.start.outputs.branch }}
-        run: git -c core.hooksPath=/dev/null -c credential.helper= -c credential.helper='!gh auth git-credential' push --force "https://github.com/${GH_REPO}.git" "HEAD:refs/heads/$BRANCH"
+        run: '"$FACTORY/node_modules/.bin/tsx" "$FACTORY/implement/push.ts"'
       - name: Open the draft PR
-        if: steps.start.outputs.go == 'true'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-          BRANCH: ${{ steps.start.outputs.branch }}
         run: '"$FACTORY/node_modules/.bin/tsx" "$FACTORY/implement/open-pr.ts"'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: publish-output
+          path: ${{ runner.temp }}/factory-output/failure_reason.txt
+          if-no-files-found: ignore
+          retention-days: 1
+
+  finish:
+    name: Finish
+    needs: [start, build, publish]
+    if: always() && needs.start.result != 'skipped' && needs.start.outputs.go != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/factory/setup
+      - uses: actions/download-artifact@v8
+        continue-on-error: true
+        with:
+          pattern: '*-output'
+          path: ${{ runner.temp }}/factory-output
       - name: Finish
-        if: always() && steps.start.outputs.go != 'false'
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
-          JOB_STATUS: ${{ job.status }}
+          RESULTS: ${{ needs.start.result }} ${{ needs.build.result }} ${{ needs.publish.result }}
           OUTPUT_DIR: ${{ runner.temp }}/factory-output
-        run: '"${FACTORY:-.github/factory}/node_modules/.bin/tsx" "${FACTORY:-.github/factory}/implement/finish.ts"'
+        run: '"$FACTORY/node_modules/.bin/tsx" "$FACTORY/implement/finish.ts"'

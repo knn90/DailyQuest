@@ -1,33 +1,35 @@
-import { gh, statusMarker } from "../shared/gh.js";
+import { statusMarker } from "../shared/gh.js";
 
 interface Comment {
-  readonly authorAssociation?: string;
+  readonly author?: { readonly login?: string } | null;
   readonly body?: string;
 }
 
-interface IssueJson {
+export interface IssueJson {
   readonly title?: string;
   readonly body?: string;
+  readonly author?: { readonly login?: string } | null;
   readonly comments?: readonly Comment[];
 }
 
-const writeAccess = ["OWNER", "COLLABORATOR"];
+export interface IssueSnapshot {
+  readonly title: string;
+  readonly text: string;
+}
+
 const afkLoopOpenings = ["<!-- afk-loop -->", "Handed off to a human:"];
 
-const trusted = (comment: Comment) => {
-  const body = comment.body ?? "";
-  return (
-    writeAccess.includes(comment.authorAssociation ?? "NONE") &&
-    !afkLoopOpenings.some((opening) => body.startsWith(opening)) &&
-    !body.includes(statusMarker)
-  );
-};
+const withoutHtmlComments = (text: string) => text.replace(/<!--[\s\S]*?(?:-->|$)/g, "").trim();
 
-export const composeIssue = (issue: IssueJson) => {
-  const title = issue.title ?? "";
-  const comments = (issue.comments ?? []).filter(trusted);
-  const text = [`# ${title}`, issue.body ?? "", ...comments.map((comment) => `## Comment\n\n${comment.body ?? ""}`)].join("\n\n");
+const fromLoop = (body: string) => afkLoopOpenings.some((opening) => body.startsWith(opening)) || body.includes(statusMarker);
+
+export const composeIssue = (issue: IssueJson, canWrite: (login: string) => boolean): IssueSnapshot => {
+  const title = withoutHtmlComments(issue.title ?? "");
+  const comments = (issue.comments ?? [])
+    .filter((comment) => canWrite(comment.author?.login ?? "") && !fromLoop(comment.body ?? ""))
+    .map((comment) => `## Comment\n\n${withoutHtmlComments(comment.body ?? "")}`);
+  const text = [`# ${title}`, withoutHtmlComments(issue.body ?? ""), ...comments].join("\n\n");
   return { title, text };
 };
 
-export const issueText = (number: string) => composeIssue(JSON.parse(gh(["issue", "view", number, "--json", "title,body,comments"]))).text;
+export const fence = (text: string, tag: string) => `<${tag}>\n${text.replaceAll(tag, "")}\n</${tag}>`;
