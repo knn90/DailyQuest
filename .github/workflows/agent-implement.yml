@@ -41,10 +41,19 @@ jobs:
       - uses: ./.github/factory/setup
       - name: Set paths
         run: echo "OUTPUT_DIR=$RUNNER_TEMP/factory-output" >> "$GITHUB_ENV"
+      - name: Get the Factory token
+        id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-contents: read
+          permission-issues: write
+          permission-pull-requests: read
       - name: Refuse or start
         id: start
         env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ steps.token.outputs.token }}
           LABELLER: ${{ github.event.sender.login }}
         run: '"$FACTORY/node_modules/.bin/tsx" "$FACTORY/implement/start.ts"'
       - uses: actions/upload-artifact@v7
@@ -92,7 +101,7 @@ jobs:
       - name: Create the branch
         run: |
           git config user.name "dailyquest-factory[bot]"
-          git config user.email "dailyquest-factory[bot]@users.noreply.github.com"
+          git config user.email "376027921+dailyquest-factory[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
       - name: Build it
         timeout-minutes: 30
@@ -140,14 +149,23 @@ jobs:
           path: ${{ runner.temp }}/agent-output
       - name: Check the branch
         run: '"$FACTORY/node_modules/.bin/tsx" "$FACTORY/implement/check-branch.ts"'
+      - name: Get the Factory token
+        id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
       - name: Push the branch
         env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ steps.token.outputs.token }}
           LEASE: ${{ needs.start.outputs.lease }}
         run: '"$FACTORY/node_modules/.bin/tsx" "$FACTORY/implement/push.ts"'
       - name: Open the draft PR
         env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ steps.token.outputs.token }}
         run: '"$FACTORY/node_modules/.bin/tsx" "$FACTORY/implement/open-pr.ts"'
       - uses: actions/upload-artifact@v7
         if: always()
@@ -174,9 +192,16 @@ jobs:
         with:
           pattern: '*-output'
           path: ${{ runner.temp }}/factory-output
+      - name: Get the Factory token
+        id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-issues: write
       - name: Finish
         env:
-          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          GH_TOKEN: ${{ steps.token.outputs.token }}
           RESULTS: ${{ needs.start.result }} ${{ needs.build.result }} ${{ needs.publish.result }}
           OUTPUT_DIR: ${{ runner.temp }}/factory-output
         run: '"$FACTORY/node_modules/.bin/tsx" "$FACTORY/implement/finish.ts"'

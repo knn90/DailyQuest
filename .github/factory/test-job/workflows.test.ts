@@ -59,15 +59,27 @@ describe("test.yml", () => {
 
 describe("after-test.yml", () => {
   const text = workflow("after-test.yml");
+  const steps = jobs(text)["after-test"] ?? "";
 
-  test("runs after Test, in its own workflow, without running the PR's code", () => {
+  test("runs after Test, in its own workflow, from main, without running the PR's code", () => {
     assert.match(section(text, "on"), /workflow_run:\n    workflows: \[Test\]/);
     assert.doesNotMatch(text, /head_sha|head_branch\s*}}|ref:/);
-    assert.doesNotMatch(text, /secrets\./);
+    assert.doesNotMatch(text, /persist-credentials: true/);
   });
 
-  test("may rerun runs and label PRs, nothing more", () => {
-    assert.equal(section(text, "permissions"), "  actions: write\n  contents: read\n  pull-requests: write\n");
+  test("retries and labels with an App token, so the retried run starts After Test again", () => {
+    assert.match(
+      steps,
+      /- name: Get the Factory token\n        id: token\n        uses: actions\/create-github-app-token@v3\n        with:\n          app-id: \$\{\{ vars\.FACTORY_APP_ID \}\}\n          private-key: \$\{\{ secrets\.FACTORY_APP_PRIVATE_KEY \}\}\n/,
+    );
+    assert.match(steps, /GH_TOKEN: \$\{\{ steps\.token\.outputs\.token \}\}/);
+    assert.doesNotMatch(text, /github\.token|GITHUB_TOKEN|FACTORY_PAT/);
+    assert.ok(steps.indexOf("create-github-app-token") > steps.indexOf("./.github/factory/setup"));
+  });
+
+  test("may rerun runs, label and comment, nothing more", () => {
+    assert.match(steps, /          permission-actions: write\n          permission-issues: write\n          permission-pull-requests: write\n(?!          permission-)/);
+    assert.equal(section(text, "permissions"), "  contents: read\n");
     assert.doesNotMatch(text, /^    permissions:/m);
   });
 });

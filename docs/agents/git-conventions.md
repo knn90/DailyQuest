@@ -11,7 +11,7 @@ Every change starts from a GitHub issue on `knn90/DailyQuest` and lands on `main
 
 Example: `issue/165-day-progress-bar`.
 
-The Factory (`.github/workflows/agent-implement.yml`) builds on `agent/issue-<n>-<slug>`, slug up to 50 characters from the issue title.
+The Factory (`.github/workflows/agent-implement.yml`) builds on `agent/issue-<n>-<slug>`, pushing and opening the PR as the `dailyquest-factory` GitHub App, slug up to 50 characters from the issue title.
 
 ## Commits
 
