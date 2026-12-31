@@ -42,7 +42,7 @@ describe("test.yml", () => {
     for (const name of jobNames) assert.match(text, new RegExp(`^    name: ${name}$`, "m"));
   });
 
-  test("has no secrets, a read-only token, no credential in the checkout and a 10-minute limit on every job", () => {
+  test("has no secrets, a read-only token, no credential in the checkout and a 10-minute limit on every job but iOS, which gets 20", () => {
     assert.doesNotMatch(text, /secrets\./);
     assert.doesNotMatch(text, /write/);
     assert.equal(section(text, "permissions"), "  contents: read\n");
@@ -53,7 +53,7 @@ describe("test.yml", () => {
     assert.match(byId.test ?? "", /^    permissions:\n      actions: read\n      contents: read\n/m);
     assert.doesNotMatch(text, /persist-credentials: true/);
     assert.equal(text.match(/actions\/checkout/g)?.length, text.match(/persist-credentials: false/g)?.length);
-    for (const job of Object.values(byId)) assert.match(job, /^    timeout-minutes: 10$/m);
+    for (const [id, job] of Object.entries(byId)) assert.match(job, new RegExp(`^    timeout-minutes: ${id === "ios" ? 20 : 10}$`, "m"));
   });
 });
 
