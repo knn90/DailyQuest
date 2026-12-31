@@ -110,12 +110,12 @@ describe("agent-implement.yml", () => {
   });
 
   test("gives every step that talks to GitHub its own job's App token, and no other step", () => {
-    const callsGitHub = { start: "Refuse or start", publish: "Push the branch", finish: "Finish" } as const;
+    const firstGitHubStep = { start: "Refuse or start", publish: "Push the branch", finish: "Finish" } as const;
     const tokens = Object.values(jobs).flatMap((job) => job.steps).filter((s) => JSON.stringify(s.env ?? {}).includes("GH_TOKEN"));
     assert.deepEqual(tokens.map((s) => s.name), ["Refuse or start", "Push the branch", "Open the draft PR", "Finish"]);
     for (const s of tokens) assert.equal(s.env?.GH_TOKEN, "${{ steps.token.outputs.token }}");
-    for (const [name, first] of Object.entries(callsGitHub)) {
-      const job = jobs[name] ?? assert.fail();
+    for (const [name, first] of Object.entries(firstGitHubStep)) {
+      const job = jobs[name] ?? assert.fail(`no job ${name}`);
       assert.ok(job.steps.indexOf(appToken(job)) < job.steps.indexOf(step(job, first)), name);
     }
   });

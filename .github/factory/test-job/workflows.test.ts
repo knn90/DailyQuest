@@ -64,7 +64,8 @@ describe("after-test.yml", () => {
   test("runs after Test, in its own workflow, from main, without running the PR's code", () => {
     assert.match(section(text, "on"), /workflow_run:\n    workflows: \[Test\]/);
     assert.doesNotMatch(text, /head_sha|head_branch\s*}}|ref:/);
-    assert.doesNotMatch(text, /persist-credentials: true/);
+    assert.equal(text.match(/actions\/checkout/g)?.length, 1);
+    assert.match(steps, /uses: actions\/checkout@v7\n        with:\n          persist-credentials: false\n/);
   });
 
   test("retries and labels with an App token, so the retried run starts After Test again", () => {
@@ -74,6 +75,7 @@ describe("after-test.yml", () => {
     );
     assert.match(steps, /GH_TOKEN: \$\{\{ steps\.token\.outputs\.token \}\}/);
     assert.doesNotMatch(text, /github\.token|GITHUB_TOKEN|FACTORY_PAT/);
+    assert.deepEqual(text.match(/secrets\.[A-Z_]+/g), ["secrets.FACTORY_APP_PRIVATE_KEY"]);
     assert.ok(steps.indexOf("create-github-app-token") > steps.indexOf("./.github/factory/setup"));
   });
 
