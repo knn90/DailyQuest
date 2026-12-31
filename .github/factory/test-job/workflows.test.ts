@@ -29,7 +29,7 @@ describe("test.yml", () => {
   });
 
   test("tests iOS on a Mac, and Android and the Factory scripts on Linux", () => {
-    assert.match(byId.ios ?? "", /runs-on: macos-26/);
+    assert.match(byId.ios ?? "", /runs-on: macos-26-intel$/m);
     assert.match(byId.android ?? "", /runs-on: ubuntu-latest/);
     assert.match(byId.factory ?? "", /runs-on: ubuntu-latest/);
   });
