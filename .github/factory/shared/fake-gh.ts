@@ -7,7 +7,11 @@ import { fileURLToPath } from "node:url";
 export interface Reply {
   readonly args: readonly string[];
   readonly stdout: string;
+  readonly stderr?: string;
+  readonly status?: number;
 }
+
+export const notFound = (args: readonly string[]): Reply => ({ args, stdout: '{"message":"Not Found"}', stderr: "gh: Not Found (HTTP 404)", status: 1 });
 
 const fakeGhSource = `#!/usr/bin/env node
 const fs = require("node:fs");
@@ -18,6 +22,8 @@ fs.appendFileSync(path.join(dir, "calls.jsonl"), JSON.stringify(args) + "\\n");
 const replies = JSON.parse(fs.readFileSync(path.join(dir, "replies.json"), "utf8"));
 const reply = replies.find((r) => r.args.every((arg, i) => args[i] === arg));
 process.stdout.write(reply ? reply.stdout : "");
+process.stderr.write(reply?.stderr ?? "");
+process.exitCode = reply?.status ?? 0;
 `;
 
 export const fakeGh = (replies: readonly Reply[] = []) => {
