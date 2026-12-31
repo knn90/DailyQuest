@@ -21,7 +21,7 @@ env:
   BASE_SHA: ${{ github.sha }}
   GH_REPO: ${{ github.repository }}
   RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-  FACTORY: ${{ github.workspace }}/.github/factory
+  FACTORY: .github/factory
 
 jobs:
   start:
@@ -32,6 +32,7 @@ jobs:
     outputs:
       go: ${{ steps.start.outputs.go }}
       branch: ${{ steps.start.outputs.branch }}
+      lease: ${{ steps.start.outputs.lease }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -67,6 +68,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/factory/setup
+        with:
+          cache: ''
       - name: Set paths
         run: echo "OUTPUT_DIR=$RUNNER_TEMP/factory-output" >> "$GITHUB_ENV"
       - name: Select Xcode 26.4
@@ -75,7 +78,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-          cache: gradle
       - name: Install Claude Code
         run: npm install -g @anthropic-ai/claude-code@2.1.358
       - uses: actions/download-artifact@v8
@@ -140,6 +142,7 @@ jobs:
       - name: Push the branch
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          LEASE: ${{ needs.start.outputs.lease }}
         run: '"$FACTORY/node_modules/.bin/tsx" "$FACTORY/implement/push.ts"'
       - name: Open the draft PR
         env:

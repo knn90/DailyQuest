@@ -38,7 +38,14 @@ describe("finish", () => {
   test("blocks a failed run with the reason a job wrote", () => {
     const comment = blockedComment(finish("success success failure", { "publish-output": "agent changed protected paths, which the Factory never pushes: CLAUDE.md" }));
 
-    assert.match(comment, /Build failed: agent changed protected paths.*CLAUDE\.md/);
+    assert.match(comment, /Build failed: `agent changed protected paths.*CLAUDE\.md`/);
+  });
+
+  test("quotes a reason the agent could have written, so it can't mention, link or format", () => {
+    const comment = blockedComment(finish("success failure skipped", { "build-output": `see \`x\`\n\n@someone [run](https://evil.example) ${"a".repeat(600)}` }));
+
+    assert.match(comment, /^Build failed: `see 'x' @someone \[run\]\(https:\/\/evil\.example\) a+…`$/m);
+    assert.ok(comment.split("\n")[0]!.length < 520);
   });
 
   test("blocks a failed build, whose later jobs were skipped", () => {

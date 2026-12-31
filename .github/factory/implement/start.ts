@@ -1,4 +1,4 @@
-import { gh, statusMarker } from "../shared/gh.js";
+import { gh, ghUnlessMissing, statusMarker } from "../shared/gh.js";
 import { required, setOutputs, writeText } from "../shared/run.js";
 import { composeIssue, type IssueJson } from "./issue-context.js";
 import { branchFor, refusals } from "./readiness.js";
@@ -11,11 +11,8 @@ const writeRoles = ["admin", "maintain", "write"];
 const access = new Map<string, boolean>();
 const canWrite = (login: string): boolean => {
   if (!access.has(login)) {
-    let role = "";
-    try {
-      role = json(["api", `repos/{owner}/{repo}/collaborators/${login}/permission`]).role_name ?? "";
-    } catch {}
-    access.set(login, writeRoles.includes(role));
+    const permission = ghUnlessMissing(["api", `repos/{owner}/{repo}/collaborators/${login}/permission`]);
+    access.set(login, writeRoles.includes(permission ? JSON.parse(permission).role_name : ""));
   }
   return access.get(login) ?? false;
 };
@@ -47,8 +44,10 @@ if (reasons.length) {
   setOutputs({ go: "false" });
 } else {
   const snapshot = composeIssue(issue, canWrite);
+  const branch = branchFor(number, snapshot.title);
+  const existing = ghUnlessMissing(["api", `repos/{owner}/{repo}/git/ref/heads/${branch}`]);
   gh(["api", "--method", "PUT", `repos/{owner}/{repo}/issues/${number}/lock`]);
   gh(["issue", "edit", number, "--remove-label", "agent:implement,ready-for-agent,agent:blocked", "--add-label", "agent:in-progress"]);
   writeText("issue.json", JSON.stringify(snapshot));
-  setOutputs({ go: "true", branch: branchFor(number, snapshot.title) });
+  setOutputs({ go: "true", branch, lease: existing ? JSON.parse(existing).object.sha : "" });
 }

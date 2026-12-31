@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { describe, test } from "node:test";
-import { baseRepo, gitRepo, runScript } from "../shared/git-repo.js";
+import { baseRepo, gitRepo, runScript } from "../shared/test-repo.js";
 
 const script = new URL("./check-branch.ts", import.meta.url);
 
@@ -42,6 +42,13 @@ describe("check-branch", () => {
       assert.match(reason, new RegExp(file.replaceAll(".", "\\.")));
     });
   }
+
+  test("refuses a protected file whose name git would quote", () => {
+    const { status, reason } = check(changing({ ".github/workflows/évil yml": "on: push\n" }));
+
+    assert.equal(status, 1);
+    assert.match(reason, /\.github\/workflows\/évil yml/);
+  });
 
   test("passes a file that only looks protected", () => {
     assert.equal(check(changing({ "docs/agents-old.md": "x\n", "ios/CLAUDE.md.txt": "x\n" })).status, 0);

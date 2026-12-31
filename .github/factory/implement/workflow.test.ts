@@ -69,6 +69,19 @@ describe("agent-implement.yml", () => {
     assert.match(policy.run ?? "", /implement\/agent-policy\.ts" \| sudo tee "\/Library\/Application Support\/ClaudeCode\/managed-settings\.json"/);
   });
 
+  test("saves no cache from the build job, which the agent could poison", () => {
+    assert.equal(build.steps.find((s) => s.uses === "./.github/factory/setup")?.with?.cache, "");
+    for (const s of build.steps) {
+      assert.doesNotMatch(s.uses ?? "", /actions\/cache/);
+      if (s.uses !== "./.github/factory/setup") assert.equal(s.with?.cache, undefined, s.uses ?? s.name);
+    }
+  });
+
+  test("leases the push on where the agent branch stood when the run started", () => {
+    assert.equal(start.outputs?.lease, "${{ steps.start.outputs.lease }}");
+    assert.equal(step(publish, "Push the branch").env?.LEASE, "${{ needs.start.outputs.lease }}");
+  });
+
   test("hands the agent's work on as a bundle, uploaded however the build ends", () => {
     const upload = build.steps.find((s) => s.uses?.startsWith("actions/upload-artifact@")) ?? assert.fail();
     assert.match(step(build, "Hand off the commits").run ?? "", /implement\/hand-off\.ts/);

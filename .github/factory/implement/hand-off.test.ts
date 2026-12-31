@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, test } from "node:test";
-import { baseRepo, runScript } from "../shared/git-repo.js";
+import { baseRepo, runScript } from "../shared/test-repo.js";
 
 const script = new URL("./hand-off.ts", import.meta.url);
 

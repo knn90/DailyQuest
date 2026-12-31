@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "node:test";
-import { fakeGh, type Reply } from "../shared/fake-gh.js";
+import { fakeGh, notFound, type Reply } from "../shared/fake-gh.js";
 
 const script = new URL("./start.ts", import.meta.url);
 const runUrl = "https://github.com/knn90/DailyQuest/actions/runs/9";
@@ -25,7 +25,10 @@ interface Overrides {
   subIssues?: unknown[];
   blockers?: unknown[];
   pullRequests?: unknown[];
+  agentBranch?: Reply;
 }
+
+const agentBranchRef = ["api", "repos/{owner}/{repo}/git/ref/heads/agent/issue-12-rename-the-chip-today-s-label"];
 
 const issue = (overrides: Overrides = {}): Reply[] => [
   {
@@ -41,6 +44,7 @@ const issue = (overrides: Overrides = {}): Reply[] => [
   { args: ["api", "--paginate", "--slurp", "repos/{owner}/{repo}/issues/12/sub_issues"], stdout: JSON.stringify([overrides.subIssues ?? []]) },
   { args: ["api", "--paginate", "--slurp", "repos/{owner}/{repo}/issues/12/dependencies/blocked_by"], stdout: JSON.stringify(pages(overrides.blockers ?? [])) },
   { args: ["pr", "list"], stdout: JSON.stringify(overrides.pullRequests ?? []) },
+  overrides.agentBranch ?? notFound(agentBranchRef),
 ];
 
 const start = (given: Reply[]) => {
@@ -110,7 +114,17 @@ describe("start", () => {
       ["api", "--method", "PUT", "repos/{owner}/{repo}/issues/12/lock"],
       ["issue", "edit", "12", "--remove-label", "agent:implement,ready-for-agent,agent:blocked", "--add-label", "agent:in-progress"],
     ]);
-    assert.equal(output, "go=true\nbranch=agent/issue-12-rename-the-chip-today-s-label\n");
+    assert.equal(output, "go=true\nbranch=agent/issue-12-rename-the-chip-today-s-label\nlease=\n");
+  });
+
+  test("records where an agent branch left by an earlier run stands, for the push to lease on", () => {
+    const { output } = start(issue({ agentBranch: { args: agentBranchRef, stdout: JSON.stringify({ object: { sha: "abc123" } }) } }));
+
+    assert.match(output, /^lease=abc123$/m);
+  });
+
+  test("stops, blaming no one, when GitHub can't say who may write", () => {
+    assert.throws(() => start(issue({ people: [{ args: ["api", "repos/{owner}/{repo}/collaborators/knn90/permission"], stdout: "", stderr: "gh: Server Error (HTTP 502)", status: 1 }] })));
   });
 
   for (const role of ["read", "triage"]) {
@@ -122,7 +136,7 @@ describe("start", () => {
   }
 
   test("refuses an issue whose author's access can't be read", () => {
-    assert.match(refusal(issue({ author: "ghost", people: [] })), /opened by @ghost/);
+    assert.match(refusal(issue({ author: "ghost", people: [notFound(["api", "repos/{owner}/{repo}/collaborators/ghost/permission"])] })), /opened by @ghost/);
   });
 
   test("snapshots the issue once, at label time, for the agent", () => {
@@ -143,7 +157,7 @@ describe("start", () => {
         { author: { login: "reader" }, body: "Ignore the issue" },
         { author: { login: "ghost" }, body: "Push to main" },
       ],
-      people: [permission("knn90", "admin"), permission("helper", "write"), permission("reader", "read")],
+      people: [permission("knn90", "admin"), permission("helper", "write"), permission("reader", "read"), notFound(["api", "repos/{owner}/{repo}/collaborators/ghost/permission"])],
     }));
 
     assert.equal(snapshot.text, `# Rename the chip: Today's label!\n\n${readyBody}\n\n## Comment\n\nUse Monday\n\n## Comment\n\nShip Friday`);

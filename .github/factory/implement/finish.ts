@@ -6,13 +6,19 @@ import { failureReasonFile, outputDir, required } from "../shared/run.js";
 const number = required("ISSUE_NUMBER");
 const results = required("RESULTS").split(" ");
 
+const maxReason = 500;
+const quoted = (text: string) => {
+  const flat = text.replaceAll("`", "'").replace(/\s+/g, " ");
+  return `\`${flat.length > maxReason ? `${flat.slice(0, maxReason)}…` : flat}\``;
+};
+
 const reason = () => {
   const jobs = existsSync(outputDir()) ? readdirSync(outputDir()) : [];
   const written = jobs
     .map((job) => join(outputDir(), job, failureReasonFile))
     .filter(existsSync)
     .map((file) => readFileSync(file, "utf8").trim());
-  if (written.length) return written.join("; ");
+  if (written.length) return quoted(written.join("; "));
   return results.includes("cancelled") ? "Cancelled" : "no reason recorded; see the run log";
 };
 
