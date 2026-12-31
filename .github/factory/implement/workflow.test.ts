@@ -48,7 +48,9 @@ describe("agent-implement.yml", () => {
 
     assert.ok(steps.indexOf(agentStep) < steps.indexOf(check) && steps.indexOf(check) < steps.indexOf(push));
     assert.doesNotMatch(push, /^        if: .*(always|failure|cancelled)\(\)/m);
-    for (const step of afterAgent.filter((step) => step.includes(".ts"))) assert.match(step, /\$FACTORY\/implement\//);
+    assert.match(check, /BASE_SHA: \$\{\{ steps\.branch\.outputs\.base \}\}/);
+    assert.match(named("Create the branch"), /echo "base=\$\(git rev-parse HEAD\)" >> "\$GITHUB_OUTPUT"/);
+    for (const step of afterAgent.filter((step) => step.includes(".ts"))) assert.match(step, /\$\{?FACTORY(:-\.github\/factory)?\}?\/implement\//);
   });
 
   test("blocks the issue however the run ends, unless it was refused", () => {

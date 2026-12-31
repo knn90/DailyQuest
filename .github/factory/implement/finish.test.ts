@@ -17,7 +17,7 @@ const finish = (jobStatus: string, reason?: string) => {
 };
 
 const blockedComment = (calls: string[][]) => {
-  assert.deepEqual(calls[0], ["issue", "edit", "12", "--remove-label", "agent:in-progress", "--add-label", "agent:blocked"]);
+  assert.deepEqual(calls[0], ["issue", "edit", "12", "--remove-label", "agent:in-progress,agent:implement", "--add-label", "agent:blocked"]);
   assert.deepEqual(calls[1]?.slice(0, 4), ["issue", "comment", "12", "--body"]);
   assert.equal(calls.length, 2);
   const comment = calls[1]?.[4] ?? "";

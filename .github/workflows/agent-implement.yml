@@ -34,7 +34,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/factory/setup
-      - name: Keep the Factory's scripts out of the agent's reach
+      - name: Copy the Factory's scripts before the agent runs
         run: |
           cp -R .github/factory "$RUNNER_TEMP/factory-scripts"
           echo "FACTORY=$RUNNER_TEMP/factory-scripts" >> "$GITHUB_ENV"
@@ -60,8 +60,9 @@ jobs:
           cache: gradle
       - name: Install Claude Code
         if: steps.start.outputs.go == 'true'
-        run: npm install -g @anthropic-ai/claude-code
+        run: npm install -g @anthropic-ai/claude-code@2.1.358
       - name: Create the branch
+        id: branch
         if: steps.start.outputs.go == 'true'
         env:
           BRANCH: ${{ steps.start.outputs.branch }}
@@ -69,6 +70,7 @@ jobs:
           git config user.name "dailyquest-factory[bot]"
           git config user.email "dailyquest-factory[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Build it
         if: steps.start.outputs.go == 'true'
         timeout-minutes: 30
@@ -78,6 +80,8 @@ jobs:
         run: '"$FACTORY/node_modules/.bin/tsx" "$FACTORY/implement/implement.ts"'
       - name: Check the branch
         if: steps.start.outputs.go == 'true'
+        env:
+          BASE_SHA: ${{ steps.branch.outputs.base }}
         run: '"$FACTORY/node_modules/.bin/tsx" "$FACTORY/implement/check-branch.ts"'
       - name: Push the branch
         if: steps.start.outputs.go == 'true'
@@ -96,4 +100,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           JOB_STATUS: ${{ job.status }}
-        run: '"$FACTORY/node_modules/.bin/tsx" "$FACTORY/implement/finish.ts"'
+          OUTPUT_DIR: ${{ runner.temp }}/factory-output
+        run: '"${FACTORY:-.github/factory}/node_modules/.bin/tsx" "${FACTORY:-.github/factory}/implement/finish.ts"'

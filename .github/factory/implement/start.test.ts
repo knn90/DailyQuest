@@ -9,10 +9,12 @@ const script = new URL("./start.ts", import.meta.url);
 const runUrl = "https://github.com/knn90/DailyQuest/actions/runs/9";
 const readyBody = "## What to build\n\nA chip.\n\n## Acceptance criteria\n\n- [ ] The chip shows";
 
+const pages = <T>(items: T[]) => [items.slice(0, 1), items.slice(1)];
+
 const issue = (overrides: { body?: string; subIssues?: unknown[]; blockers?: unknown[]; pullRequests?: unknown[] } = {}): Reply[] => [
   { args: ["issue", "view", "12"], stdout: JSON.stringify({ title: "Rename the chip", body: overrides.body ?? readyBody }) },
-  { args: ["api", "repos/{owner}/{repo}/issues/12/sub_issues"], stdout: JSON.stringify(overrides.subIssues ?? []) },
-  { args: ["api", "repos/{owner}/{repo}/issues/12/dependencies/blocked_by"], stdout: JSON.stringify(overrides.blockers ?? []) },
+  { args: ["api", "--paginate", "--slurp", "repos/{owner}/{repo}/issues/12/sub_issues"], stdout: JSON.stringify([overrides.subIssues ?? []]) },
+  { args: ["api", "--paginate", "--slurp", "repos/{owner}/{repo}/issues/12/dependencies/blocked_by"], stdout: JSON.stringify(pages(overrides.blockers ?? [])) },
   { args: ["pr", "list"], stdout: JSON.stringify(overrides.pullRequests ?? []) },
 ];
 
@@ -41,8 +43,8 @@ describe("start", () => {
     assert.match(refusal(issue({ body: "## What to build\n\nA chip." })), /no `## Acceptance criteria`/);
   });
 
-  test("refuses an issue with an open blocker, naming it", () => {
-    const comment = refusal(issue({ blockers: [{ number: 7, state: "open" }, { number: 6, state: "closed" }] }));
+  test("refuses an issue with an open blocker, naming it, on any page", () => {
+    const comment = refusal(issue({ blockers: [{ number: 6, state: "closed" }, { number: 7, state: "open" }] }));
 
     assert.match(comment, /open blocker: #7/);
     assert.doesNotMatch(comment, /#6/);

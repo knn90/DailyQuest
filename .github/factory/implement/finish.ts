@@ -14,7 +14,7 @@ const reason = () => {
 if (status === "success") {
   gh(["issue", "edit", number, "--remove-label", "agent:in-progress"]);
 } else {
-  gh(["issue", "edit", number, "--remove-label", "agent:in-progress", "--add-label", "agent:blocked"]);
+  gh(["issue", "edit", number, "--remove-label", "agent:in-progress,agent:implement", "--add-label", "agent:blocked"]);
   const body = [`Build failed: ${reason()}`, "", `Run: ${required("RUN_URL")}`, "", "Re-add `agent:implement` to retry.", "", statusMarker].join("\n");
   gh(["issue", "comment", number, "--body", body]);
 }

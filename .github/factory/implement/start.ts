@@ -4,12 +4,13 @@ import { branchFor, refusals } from "./readiness.js";
 
 const number = required("ISSUE_NUMBER");
 const json = (args: string[]) => JSON.parse(gh(args));
+const allPages = (path: string) => json(["api", "--paginate", "--slurp", path]).flat();
 
 const reasons = refusals({
   number: Number(number),
   body: json(["issue", "view", number, "--json", "body"]).body ?? "",
-  subIssues: json(["api", `repos/{owner}/{repo}/issues/${number}/sub_issues`]),
-  blockers: json(["api", `repos/{owner}/{repo}/issues/${number}/dependencies/blocked_by`]),
+  subIssues: allPages(`repos/{owner}/{repo}/issues/${number}/sub_issues`),
+  blockers: allPages(`repos/{owner}/{repo}/issues/${number}/dependencies/blocked_by`),
   openPullRequests: json(["pr", "list", "--state", "open", "--limit", "200", "--json", "number,body"]),
 });
 

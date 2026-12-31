@@ -24,18 +24,19 @@ const repoWithBranch = (changes: Record<string, string>, { commit = true } = {})
   git("add", ".");
   git("commit", "-qm", "base");
   git("update-ref", "refs/remotes/origin/main", "HEAD");
+  const base = git("rev-parse", "HEAD").trim();
   git("checkout", "-qb", "agent/issue-12-rename-the-chip");
   for (const [file, content] of Object.entries(changes)) write(file, content);
   if (commit && Object.keys(changes).length) {
     git("add", ".");
     git("commit", "-qm", "[#12] - Rename the chip");
   }
-  return dir;
+  return { dir, base, git };
 };
 
-const check = (dir: string) => {
+const check = ({ dir, base }: { dir: string; base: string }) => {
   const output = mkdtempSync(join(tmpdir(), "check-output-"));
-  const result = spawnSync(process.execPath, ["--import", tsx, script], { cwd: dir, env: { ...process.env, BASE_BRANCH: "main", OUTPUT_DIR: output } });
+  const result = spawnSync(process.execPath, ["--import", tsx, script], { cwd: dir, env: { ...process.env, BASE_SHA: base, OUTPUT_DIR: output } });
   const reasonFile = join(output, "failure_reason.txt");
   return { status: result.status, reason: existsSync(reasonFile) ? readFileSync(reasonFile, "utf8") : "" };
 };
@@ -64,11 +65,28 @@ describe("check-branch", () => {
   });
 
   test("refuses uncommitted changes, which the PR would miss", () => {
-    const dir = repoWithBranch({ "ios/Chip.swift": "struct Chip {}\n" });
-    writeFileSync(join(dir, "ios/Chip.swift"), "struct Chip { let label: String }\n");
-    const { status, reason } = check(dir);
+    const repo = repoWithBranch({ "ios/Chip.swift": "struct Chip {}\n" });
+    writeFileSync(join(repo.dir, "ios/Chip.swift"), "struct Chip { let label: String }\n");
+    const { status, reason } = check(repo);
 
     assert.equal(status, 1);
     assert.match(reason, /uncommitted/);
+  });
+
+  test("refuses moving a file out of .github/", () => {
+    const repo = repoWithBranch({});
+    repo.git("mv", ".github/workflows/test.yml", "moved.yml");
+    repo.git("commit", "-qm", "[#12] - Move");
+    const { status, reason } = check(repo);
+
+    assert.equal(status, 1);
+    assert.match(reason, /\.github\/workflows\/test\.yml/);
+  });
+
+  test("compares with the base recorded before the agent ran, not a ref the agent can move", () => {
+    const repo = repoWithBranch({ ".github/workflows/test.yml": "name: Loose\n" });
+    repo.git("update-ref", "refs/remotes/origin/main", "HEAD");
+
+    assert.equal(check(repo).status, 1);
   });
 });
