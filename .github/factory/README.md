@@ -15,6 +15,18 @@ Scripts the Factory's workflows call. Every decision lives here, not in workflow
   - A job failed or timed out on an `agent/` PR's latest commit → `agent:blocked` + run link.
   - Otherwise a job never got a runner → rerun failed jobs, up to 3 tries; then one comment, no label.
 
+## Implement
+
+[`agent-implement.yml`](../workflows/agent-implement.yml): `agent:implement` on an issue → draft PR. Adapted from Matt Pocock's [`mattpocock/sandcastle@5c27fb1`](https://github.com/mattpocock/sandcastle/tree/5c27fb12bd275d5b9d7a9adfecd557674e2eec0c) under his [MIT licence](implement/LICENSE).
+
+- `implement/start.ts`: refuses before any Claude use (no `## Acceptance criteria`, open blocker, sub-issues, open PR closing it) → `agent:blocked` + reasons. Else `agent:implement`, `ready-for-agent`, `agent:blocked` off, `agent:in-progress` on.
+- `implement/implement.ts`: the agent, on `agent/issue-<n>-<slug>`. Its step alone gets `CLAUDE_CODE_OAUTH_TOKEN`, and no GitHub token. Scripts after it run from a copy made before it.
+- `implement/check-branch.ts`: refuses a change under `.github/`, no commits, uncommitted work. Before the push.
+- `implement/open-pr.ts`: draft PR, body `Closes #n.` + the agent's `pr`-skill body, then `agent:review`.
+- `implement/finish.ts`: `agent:in-progress` off; a failed or cancelled run → `agent:blocked` + reason + run link. Re-add `agent:implement` to retry.
+- GitHub calls use `FACTORY_PAT`: what the default token does starts no workflow.
+- `labels/create-labels.ts`: creates the `agent:*` labels.
+
 ## Run locally
 
 ```bash
