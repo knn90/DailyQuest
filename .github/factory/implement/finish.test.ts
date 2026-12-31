@@ -19,7 +19,10 @@ const finish = (results: string, reasons: Record<string, string> = {}) => {
   return gh.calls();
 };
 
+const unlock = ["api", "--method", "DELETE", "repos/{owner}/{repo}/issues/12/lock"];
+
 const blockedComment = (calls: string[][]) => {
+  assert.deepEqual(calls.pop(), unlock);
   assert.deepEqual(calls[0], ["issue", "edit", "12", "--remove-label", "agent:in-progress,agent:implement", "--add-label", "agent:blocked"]);
   assert.deepEqual(calls[1]?.slice(0, 4), ["issue", "comment", "12", "--body"]);
   assert.equal(calls.length, 2);
@@ -31,8 +34,8 @@ const blockedComment = (calls: string[][]) => {
 };
 
 describe("finish", () => {
-  test("takes agent:in-progress off a built issue and nothing else", () => {
-    assert.deepEqual(finish("success success success"), [["issue", "edit", "12", "--remove-label", "agent:in-progress"]]);
+  test("takes agent:in-progress off a built issue and unlocks it, nothing else", () => {
+    assert.deepEqual(finish("success success success"), [["issue", "edit", "12", "--remove-label", "agent:in-progress"], unlock]);
   });
 
   test("blocks a failed run with the reason a job wrote", () => {

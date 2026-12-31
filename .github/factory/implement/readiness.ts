@@ -12,6 +12,8 @@ export interface Issue {
   readonly number: number;
   readonly author: string;
   readonly authorCanWrite: boolean;
+  readonly labeller: string;
+  readonly labellerCanWrite: boolean;
   readonly body: string;
   readonly subIssues: readonly Numbered[];
   readonly blockers: readonly Numbered[];
@@ -29,6 +31,7 @@ export const refusals = (issue: Issue): string[] => {
   const openBlockers = issue.blockers.filter((blocker) => blocker.state === "open");
   const pullRequests = issue.openPullRequests.filter(closes(issue.number));
   return [
+    issue.labellerCanWrite ? [] : [`labelled by @${issue.labeller}, who lacks write access; only people with write access start a run`],
     issue.authorCanWrite ? [] : [`opened by @${issue.author}, who lacks write access; only text from people with write access reaches the agent`],
     hasAcceptanceCriteria(issue.body) ? [] : ["no `## Acceptance criteria` section"],
     openBlockers.length ? [`open blocker: ${list(openBlockers)}`] : [],

@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { gh, statusMarker } from "../shared/gh.js";
+import { gh, ghUnlessMissing, statusMarker } from "../shared/gh.js";
 import { failureReasonFile, outputDir, required } from "../shared/run.js";
 
 const number = required("ISSUE_NUMBER");
@@ -29,3 +29,5 @@ if (results.every((result) => result === "success")) {
   const body = [`Build failed: ${reason()}`, "", `Run: ${required("RUN_URL")}`, "", "Re-add `agent:implement` to retry.", "", statusMarker].join("\n");
   gh(["issue", "comment", number, "--body", body]);
 }
+
+ghUnlessMissing(["api", "--method", "DELETE", `repos/{owner}/{repo}/issues/${number}/lock`]);

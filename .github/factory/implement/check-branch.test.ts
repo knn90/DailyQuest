@@ -34,7 +34,7 @@ describe("check-branch", () => {
     assert.equal(publish.git("rev-parse", "refs/factory/agent"), branch.head);
   });
 
-  for (const file of [".github/workflows/test.yml", ".github/factory/new.ts", ".claude/settings.json", "CLAUDE.md", "android/CLAUDE.md", "AGENTS.md", "docs/agents/domain.md", ".GitHub/workflows/x.yml", ".Claude/settings.json", "ios/.claude/skills/x/SKILL.md", "ios/claude.md", "Docs/Agents/x.md", "ios/docs/agents/x.md"]) {
+  for (const file of [".github/workflows/test.yml", ".github/factory/new.ts", ".claude/settings.json", "CLAUDE.md", "android/CLAUDE.md", "AGENTS.md", "docs/agents/domain.md", ".GitHub/workflows/x.yml", ".Claude/settings.json", "ios/.claude/skills/x/SKILL.md", "ios/claude.md", "Docs/Agents/x.md", "ios/docs/agents/x.md", "CODEOWNERS", ".github/CODEOWNERS", "docs/CODEOWNERS", ".mcp.json", "ios/.mcp.json", "CLAUDE.local.md", "android/CLAUDE.local.md", ".gitmodules", ".sandcastle/prompt.md"]) {
     test(`refuses a commit that changes ${file}, naming it`, () => {
       const { status, reason } = check(changing({ [file]: "loosened\n" }));
 
@@ -51,7 +51,7 @@ describe("check-branch", () => {
   });
 
   test("passes a file that only looks protected", () => {
-    assert.equal(check(changing({ "docs/agents-old.md": "x\n", "ios/CLAUDE.md.txt": "x\n" })).status, 0);
+    assert.equal(check(changing({ "docs/agents-old.md": "x\n", "ios/CLAUDE.md.txt": "x\n", "ios/CODEOWNERS.md": "x\n", "ios/.sandcastle-notes/x.md": "x\n" })).status, 0);
   });
 
   test("refuses moving a file out of .github/", () => {

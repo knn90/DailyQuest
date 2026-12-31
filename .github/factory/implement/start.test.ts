@@ -47,12 +47,12 @@ const issue = (overrides: Overrides = {}): Reply[] => [
   overrides.agentBranch ?? notFound(agentBranchRef),
 ];
 
-const start = (given: Reply[]) => {
+const start = (given: Reply[], labeller = "knn90") => {
   const gh = fakeGh(given);
   const dir = mkdtempSync(join(tmpdir(), "start-"));
   const output = join(dir, "output");
   writeFileSync(output, "");
-  gh.run(script, { ISSUE_NUMBER: "12", RUN_URL: runUrl, GITHUB_OUTPUT: output, OUTPUT_DIR: join(dir, "snapshot") });
+  gh.run(script, { ISSUE_NUMBER: "12", LABELLER: labeller, RUN_URL: runUrl, GITHUB_OUTPUT: output, OUTPUT_DIR: join(dir, "snapshot") });
   const calls = gh.calls();
   const writes = calls.filter((args) => (args[0] === "issue" && args[1] !== "view") || args.includes("PUT"));
   const snapshotFile = join(dir, "snapshot", "issue.json");
@@ -64,8 +64,8 @@ const start = (given: Reply[]) => {
   };
 };
 
-const refusal = (given: Reply[]) => {
-  const { writes, output, snapshot } = start(given);
+const refusal = (given: Reply[], labeller?: string) => {
+  const { writes, output, snapshot } = start(given, labeller);
   assert.equal(output, "go=false\n");
   assert.equal(snapshot, undefined);
   assert.deepEqual(writes[0], ["issue", "edit", "12", "--remove-label", "agent:implement", "--add-label", "agent:blocked"]);
@@ -134,6 +134,13 @@ describe("start", () => {
       assert.match(comment, /opened by @stranger, who lacks write access/);
     });
   }
+
+  test("refuses a run started by someone without write access, naming them", () => {
+    const comment = refusal(issue({ people: [permission("knn90", "admin"), permission("triager", "triage")] }), "triager");
+
+    assert.match(comment, /labelled by @triager, who lacks write access/);
+    assert.doesNotMatch(comment, /opened by/);
+  });
 
   test("refuses an issue whose author's access can't be read", () => {
     assert.match(refusal(issue({ author: "ghost", people: [notFound(["api", "repos/{owner}/{repo}/collaborators/ghost/permission"])] })), /opened by @ghost/);

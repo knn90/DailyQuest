@@ -36,7 +36,7 @@ Run the project's own checks for what you changed before committing.
 # COMMIT
 
 Make one or more commits on `{{BRANCH}}` following the project's commit conventions. Leave no uncommitted changes.
-Leave `.github/`, `.claude/`, every `CLAUDE.md` and `AGENTS.md`, and `docs/agents/` untouched: a commit that changes any of them is never pushed and the run fails. Leave `.sandcastle/` untouched too.
+Leave `.github/`, `.claude/`, `.sandcastle/`, `docs/agents/`, every `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.mcp.json`, `CODEOWNERS` and `.gitmodules` untouched: a commit that changes any of them is never pushed and the run fails.
 
 Do not push the branch.
 Do not close the issue.

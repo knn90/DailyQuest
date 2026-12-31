@@ -19,11 +19,14 @@ const canWrite = (login: string): boolean => {
 
 const issue: IssueJson = json(["issue", "view", number, "--json", "title,body,author,comments"]);
 const author = issue.author?.login ?? "";
+const labeller = required("LABELLER");
 
 const reasons = refusals({
   number: Number(number),
   author,
   authorCanWrite: canWrite(author),
+  labeller,
+  labellerCanWrite: canWrite(labeller),
   body: issue.body ?? "",
   subIssues: allPages(`repos/{owner}/{repo}/issues/${number}/sub_issues`),
   blockers: allPages(`repos/{owner}/{repo}/issues/${number}/dependencies/blocked_by`),

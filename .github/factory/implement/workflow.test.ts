@@ -38,6 +38,10 @@ describe("agent-implement.yml", () => {
     assert.equal(start.if, "github.event.label.name == 'agent:implement'");
   });
 
+  test("tells start who added the label", () => {
+    assert.equal(step(start, "Refuse or start").env?.LABELLER, "${{ github.event.sender.login }}");
+  });
+
   test("has four jobs: start, build, publish, finish", () => {
     assert.deepEqual(Object.keys(jobs), ["start", "build", "publish", "finish"]);
   });

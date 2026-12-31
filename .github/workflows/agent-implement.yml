@@ -45,6 +45,7 @@ jobs:
         id: start
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+          LABELLER: ${{ github.event.sender.login }}
         run: '"$FACTORY/node_modules/.bin/tsx" "$FACTORY/implement/start.ts"'
       - uses: actions/upload-artifact@v7
         if: steps.start.outputs.go == 'true'
