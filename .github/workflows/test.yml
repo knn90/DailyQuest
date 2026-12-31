@@ -1,0 +1,96 @@
+name: Test
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    name: Choose platforms
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      ios: ${{ steps.platforms.outputs.ios }}
+      android: ${{ steps.platforms.outputs.android }}
+      factory: ${{ steps.platforms.outputs.factory }}
+    steps:
+      - name: Check out the PR merged into its base
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: ./.github/factory/setup
+      - name: Choose platforms
+        id: platforms
+        run: git diff --name-only HEAD^1 HEAD | .github/factory/node_modules/.bin/tsx .github/factory/test-job/choose-platforms.ts | tee -a "$GITHUB_OUTPUT"
+
+  factory:
+    name: Factory scripts
+    needs: changes
+    if: needs.changes.outputs.factory == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/factory/setup
+      - run: bash .github/factory/test-job/factory.sh
+
+  ios:
+    name: iOS
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Select Xcode 26.4
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26.4*.app | tail -1)"
+      - run: bash .github/factory/test-job/ios.sh
+
+  android:
+    name: Android
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - run: bash .github/factory/test-job/android.sh
+
+  test:
+    name: Test
+    needs: [changes, factory, ios, android]
+    if: always()
+    permissions:
+      actions: read
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/factory/setup
+      - name: Pass only if every needed platform passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: .github/factory/node_modules/.bin/tsx .github/factory/test-job/check-verdict.ts
