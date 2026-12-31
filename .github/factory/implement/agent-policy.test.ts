@@ -16,7 +16,7 @@ describe("agentPolicy", () => {
   });
 
   test("lets the agent edit, commit, build and test both apps", () => {
-    for (const rule of ["Read", "Edit", "Write", "Skill", "Bash(git commit:*)", "Bash(xcodebuild:*)", "Bash(xcrun:*)", "Bash(./gradlew:*)"]) assert.ok(allow.includes(rule), rule);
+    for (const rule of ["Read", "Edit", "Write", "Skill", "Bash(git commit:*)", "Bash(xcodebuild:*)", "Bash(xcrun:*)", "Bash(./gradlew:*)", "Bash(.claude/skills/verify-dailyquest/scripts/dq:*)"]) assert.ok(allow.includes(rule), rule);
   });
 
   test("lets the agent write its PR body outside the repo", () => {

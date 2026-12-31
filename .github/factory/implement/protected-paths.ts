@@ -1,5 +1,12 @@
-const protectedDirs = [".github/", ".claude/", "docs/agents/"];
-const protectedNames = ["CLAUDE.md", "AGENTS.md"];
+const protectedNames = ["claude.md", "agents.md"];
 
-export const isProtected = (file: string) =>
-  protectedDirs.some((dir) => file.startsWith(dir)) || protectedNames.includes(file.split("/").at(-1) ?? "");
+export const isProtected = (file: string) => {
+  const parts = file.toLowerCase().split("/");
+  const dirs = parts.slice(0, -1);
+  return (
+    dirs[0] === ".github" ||
+    dirs.includes(".claude") ||
+    dirs.some((dir, i) => dir === "docs" && dirs[i + 1] === "agents") ||
+    protectedNames.includes(parts.at(-1) ?? "")
+  );
+};

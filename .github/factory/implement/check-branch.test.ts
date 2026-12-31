@@ -34,12 +34,12 @@ describe("check-branch", () => {
     assert.equal(publish.git("rev-parse", "refs/factory/agent"), branch.head);
   });
 
-  for (const file of [".github/workflows/test.yml", ".github/factory/new.ts", ".claude/settings.json", "CLAUDE.md", "android/CLAUDE.md", "AGENTS.md", "docs/agents/domain.md"]) {
+  for (const file of [".github/workflows/test.yml", ".github/factory/new.ts", ".claude/settings.json", "CLAUDE.md", "android/CLAUDE.md", "AGENTS.md", "docs/agents/domain.md", ".GitHub/workflows/x.yml", ".Claude/settings.json", "ios/.claude/skills/x/SKILL.md", "ios/claude.md", "Docs/Agents/x.md", "ios/docs/agents/x.md"]) {
     test(`refuses a commit that changes ${file}, naming it`, () => {
       const { status, reason } = check(changing({ [file]: "loosened\n" }));
 
       assert.equal(status, 1);
-      assert.match(reason, new RegExp(file.replaceAll(".", "\\.")));
+      assert.match(reason, new RegExp(file.replaceAll(".", "\\."), "i"));
     });
   }
 
