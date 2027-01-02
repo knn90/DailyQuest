@@ -6,9 +6,9 @@ on:
     types: [completed]
 
 permissions:
-  actions: write
+  actions: read
   contents: read
-  pull-requests: write
+  pull-requests: read
 
 jobs:
   after-test:
@@ -22,8 +22,27 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/factory/setup
-      - name: Retry or block
+      - name: Decide
+        id: decide
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: .github/factory/node_modules/.bin/tsx .github/factory/test-job/after-test.ts
+      - name: Get the Factory token
+        if: steps.decide.outputs.action != 'none'
+        id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-actions: write
+          permission-issues: write
+          permission-pull-requests: write
+      - name: Retry or block
+        if: steps.decide.outputs.action != 'none'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          ACTION: ${{ steps.decide.outputs.action }}
+          PULL_REQUEST: ${{ steps.decide.outputs.pull_request }}
+        run: .github/factory/node_modules/.bin/tsx .github/factory/test-job/after-test-act.ts

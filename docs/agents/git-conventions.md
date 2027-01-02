@@ -11,7 +11,7 @@ Every change starts from a GitHub issue on `knn90/DailyQuest` and lands on `main
 
 Example: `issue/165-day-progress-bar`.
 
-The Factory (`.github/workflows/agent-implement.yml`) builds on `agent/issue-<n>-<slug>`, slug up to 50 characters from the issue title.
+The Factory (`.github/workflows/agent-implement.yml`) builds on `agent/issue-<n>-<slug>`, slug up to 50 characters from the issue title. It pushes and opens PRs as the `dailyquest-factory` GitHub App.
 
 ## Commits
 
@@ -28,4 +28,4 @@ The Factory (`.github/workflows/agent-implement.yml`) builds on `agent/issue-<n>
 - Base: `main`. Title: same format as a commit, `[#<n>] - Imperative summary`.
 - Body opens with `Closes #<n>.` so merging closes the issue; one `Closes` line per issue when a PR covers several.
 - Then a short *what & why*, notable decisions, and how it was verified (tests run, simulator checks).
-- Only the maintainer merges, keeping merge commits. Pushed branches only move forward, except `agent/` branches: the Factory may rewrite its own with `--force-with-lease`.
+- Only the maintainer merges, keeping merge commits. Pushed branches only move forward, except `agent/` branches: the Factory may delete and re-push its own, guarded by `--force-with-lease`.

@@ -59,15 +59,32 @@ describe("test.yml", () => {
 
 describe("after-test.yml", () => {
   const text = workflow("after-test.yml");
+  const steps = jobs(text)["after-test"] ?? "";
 
-  test("runs after Test, in its own workflow, without running the PR's code", () => {
+  test("runs after Test, in its own workflow, from main, without running the PR's code", () => {
     assert.match(section(text, "on"), /workflow_run:\n    workflows: \[Test\]/);
     assert.doesNotMatch(text, /head_sha|head_branch\s*}}|ref:/);
-    assert.doesNotMatch(text, /secrets\./);
+    assert.equal(text.match(/actions\/checkout/g)?.length, 1);
+    assert.match(steps, /uses: actions\/checkout@v7\n        with:\n          persist-credentials: false\n/);
   });
 
-  test("may rerun runs and label PRs, nothing more", () => {
-    assert.equal(section(text, "permissions"), "  actions: write\n  contents: read\n  pull-requests: write\n");
+  test("decides with GitHub's read-only token, then retries and labels with an App token, so the retried run starts After Test again", () => {
+    assert.match(steps, /- name: Decide\n        id: decide\n        env:\n          GH_TOKEN: \$\{\{ github\.token \}\}\n/);
+    assert.match(
+      steps,
+      /- name: Get the Factory token\n        if: steps\.decide\.outputs\.action != 'none'\n        id: token\n        uses: actions\/create-github-app-token@v3\n        with:\n          app-id: \$\{\{ vars\.FACTORY_APP_ID \}\}\n          private-key: \$\{\{ secrets\.FACTORY_APP_PRIVATE_KEY \}\}\n/,
+    );
+    assert.match(steps, /- name: Retry or block\n        if: steps\.decide\.outputs\.action != 'none'\n        env:\n          GH_TOKEN: \$\{\{ steps\.token\.outputs\.token \}\}\n/);
+    assert.equal(steps.match(/github\.token/g)?.length, 1);
+    assert.doesNotMatch(text, /GITHUB_TOKEN|FACTORY_PAT/);
+    assert.deepEqual(text.match(/secrets\.[A-Z_]+/g), ["secrets.FACTORY_APP_PRIVATE_KEY"]);
+    const order = ["./.github/factory/setup", "name: Decide", "create-github-app-token", "name: Retry or block"].map((step) => steps.indexOf(step));
+    assert.deepEqual([...order].sort((a, b) => a - b), order);
+  });
+
+  test("may read runs and PRs with GitHub's token; only the App token reruns, labels and comments", () => {
+    assert.match(steps, /          permission-actions: write\n          permission-issues: write\n          permission-pull-requests: write\n(?!          permission-)/);
+    assert.equal(section(text, "permissions"), "  actions: read\n  contents: read\n  pull-requests: read\n");
     assert.doesNotMatch(text, /^    permissions:/m);
   });
 });

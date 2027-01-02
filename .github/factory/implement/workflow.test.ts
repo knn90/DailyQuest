@@ -31,6 +31,7 @@ const { start, build, publish, finish } = jobs as Record<"start" | "build" | "pu
 const step = (job: Job, name: string) => job.steps.find((s) => s.name === name) ?? assert.fail(`no step ${name}`);
 const secretsIn = (value: unknown) => JSON.stringify(value).match(/secrets\.[A-Z_]+/g) ?? [];
 const go = "needs.start.outputs.go == 'true'";
+const appToken = (job: Job) => job.steps.find((s) => s.uses?.startsWith("actions/create-github-app-token@")) ?? assert.fail("no App token");
 
 describe("agent-implement.yml", () => {
   test("starts on agent:implement only", () => {
@@ -63,7 +64,7 @@ describe("agent-implement.yml", () => {
     const agent = step(build, "Build it");
     assert.deepEqual(secretsIn(build), ["secrets.CLAUDE_CODE_OAUTH_TOKEN"]);
     assert.deepEqual(agent.env?.CLAUDE_CODE_OAUTH_TOKEN, "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}");
-    assert.doesNotMatch(JSON.stringify(build), /GH_TOKEN|GITHUB_TOKEN|github\.token|FACTORY_PAT/);
+    assert.doesNotMatch(JSON.stringify(build), /GH_TOKEN|GITHUB_TOKEN|github\.token|token\.outputs|FACTORY_APP/);
   });
 
   test("locks the agent's tools down before it runs", () => {
@@ -108,11 +109,35 @@ describe("agent-implement.yml", () => {
     assert.deepEqual(publish.steps.filter((s) => s.run?.includes(".ts")).map((s) => s.name), ["Check the branch", "Push the branch", "Open the draft PR"]);
   });
 
-  test("gives every step that talks to GitHub the Factory token, and no other step", () => {
-    const callsGitHub = Object.values(jobs).flatMap((job) => job.steps).filter((s) => /implement\/(start|push|open-pr|finish)\.ts/.test(s.run ?? ""));
-    assert.equal(callsGitHub.length, 4);
-    for (const s of callsGitHub) assert.equal(s.env?.GH_TOKEN, "${{ secrets.FACTORY_PAT }}");
-    assert.equal(text.match(/secrets\.FACTORY_PAT/g)?.length, 4);
+  test("gives every step that talks to GitHub its own job's App token, and no other step", () => {
+    const firstGitHubStep = { start: "Refuse or start", publish: "Push the branch", finish: "Finish" } as const;
+    const tokens = Object.values(jobs).flatMap((job) => job.steps).filter((s) => JSON.stringify(s.env ?? {}).includes("GH_TOKEN"));
+    assert.deepEqual(tokens.map((s) => s.name), ["Refuse or start", "Push the branch", "Open the draft PR", "Finish"]);
+    for (const s of tokens) assert.equal(s.env?.GH_TOKEN, "${{ steps.token.outputs.token }}");
+    for (const [name, first] of Object.entries(firstGitHubStep)) {
+      const job = jobs[name] ?? assert.fail(`no job ${name}`);
+      assert.ok(job.steps.indexOf(appToken(job)) < job.steps.indexOf(step(job, first)), name);
+    }
+  });
+
+  test("mints the App token in start, publish and finish only, each with just what it needs", () => {
+    const permissions = (job: Job) => Object.fromEntries(Object.entries(appToken(job).with ?? {}).filter(([key]) => key.startsWith("permission-")));
+    assert.deepEqual(permissions(start), { "permission-contents": "read", "permission-issues": "write", "permission-pull-requests": "read" });
+    assert.deepEqual(permissions(publish), { "permission-contents": "write", "permission-issues": "write", "permission-pull-requests": "write" });
+    assert.deepEqual(permissions(finish), { "permission-issues": "write" });
+    for (const job of [start, publish, finish]) {
+      assert.equal(appToken(job).with?.["app-id"], "${{ vars.FACTORY_APP_ID }}");
+      assert.equal(appToken(job).with?.["private-key"], "${{ secrets.FACTORY_APP_PRIVATE_KEY }}");
+    }
+    assert.equal(text.match(/actions\/create-github-app-token@/g)?.length, 3);
+    assert.doesNotMatch(JSON.stringify(build), /create-github-app-token|FACTORY_APP/);
+    assert.doesNotMatch(text, /FACTORY_PAT/);
+  });
+
+  test("commits as the App's bot user", () => {
+    const run = step(build, "Create the branch").run ?? "";
+    assert.match(run, /git config user\.name "dailyquest-factory\[bot\]"/);
+    assert.match(run, /git config user\.email "376027921\+dailyquest-factory\[bot\]@users\.noreply\.github\.com"/);
   });
 
   test("keeps every token out of job-level env", () => {

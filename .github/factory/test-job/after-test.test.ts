@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fakeGh, type Reply } from "../shared/fake-gh.js";
 
 const script = new URL("./after-test.ts", import.meta.url);
+const actScript = new URL("./after-test-act.ts", import.meta.url);
 const repository = { full_name: "knn90/DailyQuest" };
 const runUrl = "https://github.com/knn90/DailyQuest/actions/runs/7";
 
@@ -23,8 +27,11 @@ const testRun = (overrides: Record<string, unknown> = {}) => ({
 const ran = (name: string, conclusion: string) => ({ name, conclusion, runner_id: 1000000074, runner_name: "GitHub Actions 1000000074" });
 const neverGotRunner = (name: string) => ({ name, conclusion: "cancelled", runner_id: 0, runner_name: "" });
 
-const replies = (jobs: unknown[], headRefOid = "abc1234def"): Reply[] => [
-  { args: ["pr", "list"], stdout: JSON.stringify([{ number: 31, headRefOid }]) },
+const ours = { number: 31, headRefOid: "abc1234def", isCrossRepository: false };
+const forkPullRequest = (headRefOid: string) => ({ number: 99, headRefOid, isCrossRepository: true });
+
+const replies = (jobs: unknown[], pullRequests: unknown[] = [ours]): Reply[] => [
+  { args: ["pr", "list"], stdout: JSON.stringify(pullRequests) },
   ...[1, 2, 3, 4].map((attempt) => ({
     args: ["api", `repos/{owner}/{repo}/actions/runs/7/attempts/${attempt}/jobs`],
     stdout: JSON.stringify({ total_count: jobs.length, jobs }),
@@ -35,13 +42,46 @@ const iosFailed = replies([ran("Choose platforms", "success"), ran("iOS", "failu
 
 const isRead = (call: string) => call.startsWith("pr list ") || /^api \S+\/jobs$/.test(call);
 
-const writesFor = (event: unknown, given = iosFailed) => {
+const decide = (event: unknown, given = iosFailed) => {
   const gh = fakeGh(given);
-  gh.run(script, { GITHUB_EVENT_PATH: gh.writeFile("event.json", event) });
+  const dir = mkdtempSync(join(tmpdir(), "after-test-"));
+  const output = join(dir, "output");
+  writeFileSync(output, "");
+  const eventPath = gh.writeFile("event.json", event);
+  gh.run(script, { GITHUB_EVENT_PATH: eventPath, GITHUB_OUTPUT: output });
+  const outputs = Object.fromEntries(readFileSync(output, "utf8").split("\n").filter(Boolean).map((line) => line.split("=")));
+  return { gh, eventPath, outputs, calls: gh.calls() };
+};
+
+const writesFor = (event: unknown, given = iosFailed) => {
+  const { gh, eventPath, outputs } = decide(event, given);
+  if (outputs.action !== "none") {
+    gh.run(actScript, { GITHUB_EVENT_PATH: eventPath, ACTION: outputs.action ?? "", PULL_REQUEST: outputs.pull_request ?? "" });
+  }
   return gh.calls().filter((args) => !isRead(args.join(" ")));
 };
 
 describe("after-test", () => {
+  test("decides with reads only, so the App token is minted only when there's something to do", () => {
+    for (const event of [testRun(), testRun({ head_repository: { full_name: "stranger/DailyQuest" } }), testRun({ conclusion: "success" })]) {
+      const { calls } = decide(event);
+
+      assert.deepEqual(calls.filter((args) => !isRead(args.join(" "))), []);
+    }
+    assert.deepEqual(decide(testRun({ head_repository: { full_name: "stranger/DailyQuest" } })).outputs, { action: "none", pull_request: "" });
+    assert.deepEqual(decide(testRun()).outputs, { action: "block", pull_request: "31" });
+  });
+
+  test("acting refuses an action it doesn't know, writing nothing", () => {
+    for (const action of ["none", "blok", ""]) {
+      const gh = fakeGh(iosFailed);
+      const eventPath = gh.writeFile("event.json", testRun());
+
+      assert.throws(() => gh.run(actScript, { GITHUB_EVENT_PATH: eventPath, ACTION: action, PULL_REQUEST: "31" }));
+      assert.deepEqual(gh.calls(), []);
+    }
+  });
+
   test("blocks a Factory PR whose tests failed on its latest commit, with the run link", () => {
     const writes = writesFor(testRun());
 
@@ -67,11 +107,29 @@ describe("after-test", () => {
   });
 
   test("leaves the PR alone when a newer commit was pushed since", () => {
-    assert.deepEqual(writesFor(testRun(), replies([ran("iOS", "failure")], "fff9999")), []);
+    assert.deepEqual(writesFor(testRun(), replies([ran("iOS", "failure")], [{ ...ours, headRefOid: "fff9999" }])), []);
   });
 
   test("leaves a fork's PR alone, whatever its branch is called", () => {
     assert.deepEqual(writesFor(testRun({ head_repository: { full_name: "stranger/DailyQuest" } })), []);
+  });
+
+  test("acts on our PR, not a fork's PR on a same-named branch listed first", () => {
+    const jobs = [ran("iOS", "failure"), ran("Test", "failure")];
+
+    for (const fork of [forkPullRequest("abc1234def"), forkPullRequest("fff9999")]) {
+      const { outputs, calls } = decide(testRun(), replies(jobs, [fork, ours]));
+
+      assert.deepEqual(outputs, { action: "block", pull_request: "31" });
+      assert.match(calls.find((args) => args[1] === "list")?.join(" ") ?? "", /isCrossRepository/);
+    }
+    assert.deepEqual(decide(testRun(), replies(jobs, [forkPullRequest("abc1234def")])).outputs, { action: "none", pull_request: "" });
+  });
+
+  test("still reruns our PR when a fork's PR on a same-named branch is listed first", () => {
+    const noMac = replies([neverGotRunner("iOS"), ran("Test", "failure")], [forkPullRequest("fff9999"), ours]);
+
+    assert.deepEqual(writesFor(testRun({ run_attempt: 1 }), noMac), [["run", "rerun", "7", "--failed"]]);
   });
 
   test("reruns the failed jobs when a job never got a Mac", () => {

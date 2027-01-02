@@ -42,6 +42,7 @@ export const runScript = (script: URL, cwd: string, env: Record<string, string>)
   const reasonFile = join(output, "failure_reason.txt");
   return {
     status: result.status,
+    stdout: result.stdout,
     stderr: result.stderr,
     output,
     reason: existsSync(reasonFile) ? readFileSync(reasonFile, "utf8") : "",

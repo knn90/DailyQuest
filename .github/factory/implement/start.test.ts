@@ -99,6 +99,15 @@ describe("start", () => {
     assert.doesNotMatch(comment, /#31/);
   });
 
+  test("refuses an issue whose agent branch an open PR is on, so replacing the branch can't close that PR; a fork's same-named branch doesn't count", () => {
+    const given = issue({ pullRequests: [{ number: 33, body: "Edited body", headRefName: "agent/issue-12-rename-the-chip-today-s-label" }, { number: 34, body: "", headRefName: "agent/issue-120-other" }, { number: 35, body: "", headRefName: "agent/issue-12-fork", isCrossRepository: true }] });
+    const comment = refusal(given);
+
+    assert.match(comment, /open PR: #33/);
+    assert.doesNotMatch(comment, /#34|#35/);
+    assert.match(start(given).calls.find((args) => args[1] === "list")?.join(" ") ?? "", /headRefName,isCrossRepository/);
+  });
+
   test("lists every reason at once", () => {
     const comment = refusal(issue({ body: "", subIssues: [{ number: 13 }], blockers: [{ number: 7, state: "open" }] }));
 

@@ -30,7 +30,7 @@ const reasons = refusals({
   body: issue.body ?? "",
   subIssues: allPages(`repos/{owner}/{repo}/issues/${number}/sub_issues`),
   blockers: allPages(`repos/{owner}/{repo}/issues/${number}/dependencies/blocked_by`),
-  openPullRequests: json(["pr", "list", "--state", "open", "--limit", "200", "--json", "number,body"]),
+  openPullRequests: json(["pr", "list", "--state", "open", "--limit", "200", "--json", "number,body,headRefName,isCrossRepository"]),
 });
 
 if (reasons.length) {
