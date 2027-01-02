@@ -16,8 +16,15 @@ const verdict = (jobs: Job[]): "red" | "no-mac" | "other" => {
   return jobs.some(failed) ? "red" : "other";
 };
 
-const openPullRequest = (): { number: number; headRefOid: string } | undefined =>
-  JSON.parse(gh(["pr", "list", "--head", run.head_branch, "--state", "open", "--json", "number,headRefOid"]))[0];
+interface PullRequest {
+  readonly number: number;
+  readonly headRefOid: string;
+  readonly isCrossRepository: boolean;
+}
+
+const openPullRequest = (): PullRequest | undefined =>
+  JSON.parse(gh(["pr", "list", "--head", run.head_branch, "--state", "open", "--json", "number,headRefOid,isCrossRepository"]))
+    .find((pullRequest: PullRequest) => !pullRequest.isCrossRepository);
 
 const action = (): { action: string; pull_request: string } => {
   const none = { action: "none", pull_request: "" };

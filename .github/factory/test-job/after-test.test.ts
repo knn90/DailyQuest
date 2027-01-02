@@ -27,8 +27,11 @@ const testRun = (overrides: Record<string, unknown> = {}) => ({
 const ran = (name: string, conclusion: string) => ({ name, conclusion, runner_id: 1000000074, runner_name: "GitHub Actions 1000000074" });
 const neverGotRunner = (name: string) => ({ name, conclusion: "cancelled", runner_id: 0, runner_name: "" });
 
-const replies = (jobs: unknown[], headRefOid = "abc1234def"): Reply[] => [
-  { args: ["pr", "list"], stdout: JSON.stringify([{ number: 31, headRefOid }]) },
+const ours = { number: 31, headRefOid: "abc1234def", isCrossRepository: false };
+const forks = (headRefOid: string) => ({ number: 99, headRefOid, isCrossRepository: true });
+
+const replies = (jobs: unknown[], pullRequests: unknown[] = [ours]): Reply[] => [
+  { args: ["pr", "list"], stdout: JSON.stringify(pullRequests) },
   ...[1, 2, 3, 4].map((attempt) => ({
     args: ["api", `repos/{owner}/{repo}/actions/runs/7/attempts/${attempt}/jobs`],
     stdout: JSON.stringify({ total_count: jobs.length, jobs }),
@@ -94,11 +97,29 @@ describe("after-test", () => {
   });
 
   test("leaves the PR alone when a newer commit was pushed since", () => {
-    assert.deepEqual(writesFor(testRun(), replies([ran("iOS", "failure")], "fff9999")), []);
+    assert.deepEqual(writesFor(testRun(), replies([ran("iOS", "failure")], [{ ...ours, headRefOid: "fff9999" }])), []);
   });
 
   test("leaves a fork's PR alone, whatever its branch is called", () => {
     assert.deepEqual(writesFor(testRun({ head_repository: { full_name: "stranger/DailyQuest" } })), []);
+  });
+
+  test("acts on our PR, not a fork's PR on a same-named branch listed first", () => {
+    const jobs = [ran("iOS", "failure"), ran("Test", "failure")];
+
+    for (const fork of [forks("abc1234def"), forks("fff9999")]) {
+      const { outputs, calls } = decide(testRun(), replies(jobs, [fork, ours]));
+
+      assert.deepEqual(outputs, { action: "block", pull_request: "31" });
+      assert.match(calls.find((args) => args[1] === "list")?.join(" ") ?? "", /isCrossRepository/);
+    }
+    assert.deepEqual(decide(testRun(), replies(jobs, [forks("abc1234def")])).outputs, { action: "none", pull_request: "" });
+  });
+
+  test("still reruns our PR when a fork's PR on a same-named branch is listed first", () => {
+    const noMac = replies([neverGotRunner("iOS"), ran("Test", "failure")], [forks("fff9999"), ours]);
+
+    assert.deepEqual(writesFor(testRun({ run_attempt: 1 }), noMac), [["run", "rerun", "7", "--failed"]]);
   });
 
   test("reruns the failed jobs when a job never got a Mac", () => {
