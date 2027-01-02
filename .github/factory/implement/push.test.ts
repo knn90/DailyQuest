@@ -3,13 +3,14 @@ import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "node:test";
+import { fakeGh } from "../shared/fake-gh.js";
 import { agentRef } from "../shared/git.js";
 import { baseRepo, gitRepo, runScript } from "../shared/test-repo.js";
 
 const script = new URL("./push.ts", import.meta.url);
 const branch = "agent/issue-12-rename-the-chip";
 
-const setUp = () => {
+const setUp = (openPullRequests: unknown[] = []) => {
   const local = baseRepo();
   const remote = gitRepo(mkdtempSync(join(tmpdir(), "remote-")));
   remote.git("init", "-q", "--bare");
@@ -17,12 +18,14 @@ const setUp = () => {
   local.git("checkout", "-qb", "work");
   const head = local.commit({ "ios/Chip.swift": "struct Chip {}\n" }, "[#12] - Rename the chip");
   local.git("update-ref", agentRef, head);
+  const gh = fakeGh([{ args: ["pr", "list", "--head", branch], stdout: JSON.stringify(openPullRequests) }]);
   const push = (to = branch, lease = "") =>
     runScript(script, local.dir, {
       BRANCH: to,
       ISSUE_NUMBER: "12",
       LEASE: lease,
       GH_REPO: "knn90/DailyQuest",
+      PATH: gh.path,
       GIT_CONFIG_COUNT: "1",
       GIT_CONFIG_KEY_0: `url.${remote.dir}.insteadOf`,
       GIT_CONFIG_VALUE_0: "https://github.com/knn90/DailyQuest.git",
@@ -133,6 +136,17 @@ done
     assert.equal(status, 0);
     assert.match(stdout, /was already gone/);
     assert.equal(remoteHead(), head);
+  });
+
+  test("keeps the left-behind agent branch when a PR was opened on it meanwhile, as deleting would close that PR", () => {
+    const { local, remote, push, remoteHead } = setUp([{ number: 40, isCrossRepository: false }, { number: 41, isCrossRepository: true }]);
+    local.git("push", "-q", remote.dir, `${local.base}:refs/heads/${branch}`);
+    const { status, reason } = push(branch, local.base);
+
+    assert.equal(status, 1);
+    assert.match(reason, /open PR #40/);
+    assert.doesNotMatch(reason, /#41/);
+    assert.equal(remoteHead(), local.base);
   });
 
   for (const target of ["main", "issue/12-rename-the-chip", "agent/issue-13-rename-the-chip", "agent/issue-12-", "agent/issue-12-Rename"]) {

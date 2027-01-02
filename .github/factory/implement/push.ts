@@ -1,3 +1,4 @@
+import { gh } from "../shared/gh.js";
 import { git, agentRef } from "../shared/git.js";
 import { fail, required } from "../shared/run.js";
 
@@ -24,20 +25,27 @@ const refused = (error: unknown, note = ""): never => {
   return fail(`GitHub refused to push ${branch}${note}:\n${stderrOf(error)}`);
 };
 
-const deletePrevious = (): boolean => {
-  if (!lease) return false;
+const openPullRequestsOnBranch = (): number[] =>
+  JSON.parse(gh(["pr", "list", "--head", branch, "--state", "open", "--json", "number,isCrossRepository"]))
+    .filter((pullRequest: { isCrossRepository: boolean }) => !pullRequest.isCrossRepository)
+    .map((pullRequest: { number: number }) => pullRequest.number);
+
+const replacePrevious = (): "none" | "deleted" | "gone" => {
+  if (!lease) return "none";
+  const openPullRequests = openPullRequestsOnBranch();
+  if (openPullRequests.length) fail(`open PR ${openPullRequests.map((number) => `#${number}`).join(", ")} is on ${branch}; not deleted, as that would close it`);
   try {
     deleteBranchStillAt(lease);
-    return true;
+    return "deleted";
   } catch (error) {
-    return isStale(error) ? false : refused(error);
+    return isStale(error) ? "gone" : refused(error);
   }
 };
 
-const previousDeleted = deletePrevious();
+const previous = replacePrevious();
 try {
   createBranch();
 } catch (error) {
-  refused(error, previousDeleted ? "; its previous agent branch was deleted" : "");
+  refused(error, previous === "deleted" ? "; its previous agent branch was deleted" : "");
 }
-if (lease && !previousDeleted) console.log(`${branch} left by an earlier run was already gone; pushed a fresh one`);
+if (previous === "gone") console.log(`${branch} left by an earlier run was already gone; pushed a fresh one`);

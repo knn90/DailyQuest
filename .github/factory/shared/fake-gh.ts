@@ -48,5 +48,5 @@ export const fakeGh = (replies: readonly Reply[] = []) => {
     return file;
   };
 
-  return { calls, run, writeFile };
+  return { calls, run, writeFile, path: `${dir}:${process.env.PATH}` };
 };
