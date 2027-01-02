@@ -79,6 +79,15 @@ describe("after-test.yml", () => {
     assert.ok(steps.indexOf("create-github-app-token") > steps.indexOf("./.github/factory/setup"));
   });
 
+  test("gets the App token only for a red run of this repo's open PR, so forks and other red runs never need it", () => {
+    const job = jobs(text)["after-test"] ?? "";
+    const condition = job.match(/^    if: (.*)$/m)?.[1] ?? "";
+
+    assert.match(condition, /github\.event\.workflow_run\.conclusion != 'success'/);
+    assert.match(condition, /github\.event\.workflow_run\.head_repository\.full_name == github\.repository/);
+    assert.match(condition, /github\.event\.workflow_run\.pull_requests\[0\]/);
+  });
+
   test("may rerun runs, label and comment, nothing more", () => {
     assert.match(steps, /          permission-actions: write\n          permission-issues: write\n          permission-pull-requests: write\n(?!          permission-)/);
     assert.equal(section(text, "permissions"), "  contents: read\n");
