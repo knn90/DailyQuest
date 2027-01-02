@@ -1,6 +1,6 @@
 import { addLabel, gh, statusMarker } from "../shared/gh.js";
 import { required } from "../shared/run.js";
-import { type Action, maxTries, testRun } from "./test-run.js";
+import { type Act, maxTries, testRun } from "./test-run.js";
 
 const run = testRun();
 const pullRequest = required("PULL_REQUEST");
@@ -8,7 +8,7 @@ const pullRequest = required("PULL_REQUEST");
 const comment = (text: string) =>
   gh(["pr", "comment", pullRequest, "--body", `${text} on ${run.head_sha.slice(0, 7)}: ${run.html_url}\n\n${statusMarker}`]);
 
-const actions: Record<Exclude<Action, "none">, () => void> = {
+const actions: Record<Act, () => void> = {
   block: () => {
     addLabel(pullRequest, "agent:blocked");
     comment("Tests failed");

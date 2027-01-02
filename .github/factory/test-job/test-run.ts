@@ -16,4 +16,6 @@ export const testRun = (): TestRun => JSON.parse(readFileSync(required("GITHUB_E
 
 export const maxTries = 3;
 
-export type Action = "none" | "block" | "rerun" | "give-up";
+export type Act = "block" | "rerun" | "give-up";
+
+export type Action = Act | "none";

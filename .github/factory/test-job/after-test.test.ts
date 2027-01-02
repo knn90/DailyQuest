@@ -28,7 +28,7 @@ const ran = (name: string, conclusion: string) => ({ name, conclusion, runner_id
 const neverGotRunner = (name: string) => ({ name, conclusion: "cancelled", runner_id: 0, runner_name: "" });
 
 const ours = { number: 31, headRefOid: "abc1234def", isCrossRepository: false };
-const forks = (headRefOid: string) => ({ number: 99, headRefOid, isCrossRepository: true });
+const forkPullRequest = (headRefOid: string) => ({ number: 99, headRefOid, isCrossRepository: true });
 
 const replies = (jobs: unknown[], pullRequests: unknown[] = [ours]): Reply[] => [
   { args: ["pr", "list"], stdout: JSON.stringify(pullRequests) },
@@ -117,17 +117,17 @@ describe("after-test", () => {
   test("acts on our PR, not a fork's PR on a same-named branch listed first", () => {
     const jobs = [ran("iOS", "failure"), ran("Test", "failure")];
 
-    for (const fork of [forks("abc1234def"), forks("fff9999")]) {
+    for (const fork of [forkPullRequest("abc1234def"), forkPullRequest("fff9999")]) {
       const { outputs, calls } = decide(testRun(), replies(jobs, [fork, ours]));
 
       assert.deepEqual(outputs, { action: "block", pull_request: "31" });
       assert.match(calls.find((args) => args[1] === "list")?.join(" ") ?? "", /isCrossRepository/);
     }
-    assert.deepEqual(decide(testRun(), replies(jobs, [forks("abc1234def")])).outputs, { action: "none", pull_request: "" });
+    assert.deepEqual(decide(testRun(), replies(jobs, [forkPullRequest("abc1234def")])).outputs, { action: "none", pull_request: "" });
   });
 
   test("still reruns our PR when a fork's PR on a same-named branch is listed first", () => {
-    const noMac = replies([neverGotRunner("iOS"), ran("Test", "failure")], [forks("fff9999"), ours]);
+    const noMac = replies([neverGotRunner("iOS"), ran("Test", "failure")], [forkPullRequest("fff9999"), ours]);
 
     assert.deepEqual(writesFor(testRun({ run_attempt: 1 }), noMac), [["run", "rerun", "7", "--failed"]]);
   });
