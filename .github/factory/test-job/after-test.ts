@@ -1,7 +1,7 @@
 import { gh } from "../shared/gh.js";
 import { type Job, jobsOfRun, neverGotRunner } from "../shared/jobs.js";
 import { setOutputs } from "../shared/run.js";
-import { maxTries, testRun } from "./test-run.js";
+import { type Action, maxTries, testRun } from "./test-run.js";
 
 const resultJob = "Test";
 const run = testRun();
@@ -26,13 +26,13 @@ const openPullRequest = (): PullRequest | undefined =>
   JSON.parse(gh(["pr", "list", "--head", run.head_branch, "--state", "open", "--json", "number,headRefOid,isCrossRepository"]))
     .find((pullRequest: PullRequest) => !pullRequest.isCrossRepository);
 
-const action = (): { action: string; pull_request: string } => {
-  const none = { action: "none", pull_request: "" };
+const action = (): { action: Action; pull_request: string } => {
+  const none = { action: "none" as const, pull_request: "" };
   const isOurs = run.head_repository.full_name === run.repository.full_name;
   const pullRequest = run.conclusion !== "success" && isOurs ? openPullRequest() : undefined;
   if (pullRequest?.headRefOid !== run.head_sha) return none;
   const outcome = verdict(jobsOfRun(run.id, run.run_attempt));
-  const on = (name: string) => ({ action: name, pull_request: String(pullRequest.number) });
+  const on = (name: Exclude<Action, "none">) => ({ action: name, pull_request: String(pullRequest.number) });
   if (outcome === "red" && run.head_branch.startsWith("agent/")) return on("block");
   if (outcome === "no-mac" && run.run_attempt < maxTries) return on("rerun");
   if (outcome === "no-mac" && run.run_attempt === maxTries) return on("give-up");

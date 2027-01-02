@@ -15,3 +15,5 @@ export interface TestRun {
 export const testRun = (): TestRun => JSON.parse(readFileSync(required("GITHUB_EVENT_PATH"), "utf8")).workflow_run;
 
 export const maxTries = 3;
+
+export type Action = "none" | "block" | "rerun" | "give-up";

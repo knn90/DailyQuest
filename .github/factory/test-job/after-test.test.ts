@@ -72,6 +72,16 @@ describe("after-test", () => {
     assert.deepEqual(decide(testRun()).outputs, { action: "block", pull_request: "31" });
   });
 
+  test("acting refuses an action it doesn't know, writing nothing", () => {
+    for (const action of ["none", "blok", ""]) {
+      const gh = fakeGh(iosFailed);
+      const eventPath = gh.writeFile("event.json", testRun());
+
+      assert.throws(() => gh.run(actScript, { GITHUB_EVENT_PATH: eventPath, ACTION: action, PULL_REQUEST: "31" }));
+      assert.deepEqual(gh.calls(), []);
+    }
+  });
+
   test("blocks a Factory PR whose tests failed on its latest commit, with the run link", () => {
     const writes = writesFor(testRun());
 
