@@ -8,11 +8,28 @@ const ref = `refs/heads/${branch}`;
 
 if (!new RegExp(`^agent/issue-${number}-[a-z0-9]+(-[a-z0-9]+)*$`).test(branch)) fail(`${branch} is not this issue's agent branch`);
 
-try {
+const pushRef = (expected: string, source: string) =>
   git(
     "-c", "core.hooksPath=/dev/null", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential",
-    "push", `--force-with-lease=${ref}:${lease}`, `https://github.com/${required("GH_REPO")}.git`, `${agentRef}:${ref}`,
+    "push", `--force-with-lease=${ref}:${expected}`, `https://github.com/${required("GH_REPO")}.git`, `${source}:${ref}`,
   );
-} catch {
-  fail(`${branch} changed since the run started; not overwritten`);
+const deleteBranchStillAt = (sha: string) => pushRef(sha, "");
+const createBranch = () => pushRef("", agentRef);
+
+const refused = (error: unknown, note = ""): never => {
+  const stderr = String((error as { stderr?: string }).stderr ?? error).trim();
+  if (stderr.includes("(stale info)")) fail(`${branch} changed since the run started; not overwritten`);
+  return fail(`GitHub refused to push ${branch}${note}:\n${stderr}`);
+};
+
+try {
+  if (lease) deleteBranchStillAt(lease);
+} catch (error) {
+  refused(error);
+}
+
+try {
+  createBranch();
+} catch (error) {
+  refused(error, lease ? "; its previous agent branch was deleted" : "");
 }

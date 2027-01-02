@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync } from "node:fs";
+import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "node:test";
@@ -28,7 +28,21 @@ const setUp = () => {
       GIT_CONFIG_VALUE_0: "https://github.com/knn90/DailyQuest.git",
     });
   const remoteHead = (name = branch) => remote.git("for-each-ref", "--format=%(objectname)", `refs/heads/${name}`);
-  return { local, remote, head, push, remoteHead };
+  const preReceive = (script: string) => {
+    const hook = join(remote.dir, "hooks", "pre-receive");
+    writeFileSync(hook, `#!/bin/sh\n${script}`);
+    chmodSync(hook, 0o755);
+  };
+  const rejectRewrites = () =>
+    preReceive(`zero=0000000000000000000000000000000000000000
+while read old new ref; do
+  if [ "$old" != "$zero" ] && [ "$new" != "$zero" ]; then
+    echo "refusing to allow a GitHub App to create or update workflow without workflows permission" >&2
+    exit 1
+  fi
+done
+`);
+  return { local, remote, head, push, remoteHead, preReceive, rejectRewrites };
 };
 
 describe("push", () => {
@@ -39,15 +53,16 @@ describe("push", () => {
     assert.equal(remoteHead(), head);
   });
 
-  test("rewrites the agent branch a failed run left behind", () => {
-    const { local, remote, push, head, remoteHead } = setUp();
+  test("replaces the agent branch a failed run left behind instead of rewriting it", () => {
+    const { local, remote, push, head, remoteHead, rejectRewrites } = setUp();
     local.git("push", "-q", remote.dir, `${local.base}:refs/heads/${branch}`);
+    rejectRewrites();
 
     assert.equal(push(branch, local.base).status, 0);
     assert.equal(remoteHead(), head);
   });
 
-  test("leaves the agent branch alone if someone pushed to it since the run started", () => {
+  test("leaves an agent branch alone that appeared since the run started", () => {
     const { local, remote, push, remoteHead } = setUp();
     local.git("push", "-q", remote.dir, `${local.base}:refs/heads/${branch}`);
     const { status, reason } = push(branch, "");
@@ -55,6 +70,44 @@ describe("push", () => {
     assert.equal(status, 1);
     assert.match(reason, /changed since the run started/);
     assert.equal(remoteHead(), local.base);
+  });
+
+  test("leaves a left-behind agent branch alone that moved since the run started", () => {
+    const { local, remote, push, remoteHead } = setUp();
+    const moved = local.commit({ "ios/Other.swift": "struct Other {}\n" }, "[#12] - Someone else");
+    local.git("push", "-q", remote.dir, `${moved}:refs/heads/${branch}`);
+    const { status, reason } = push(branch, local.base);
+
+    assert.equal(status, 1);
+    assert.match(reason, /changed since the run started/);
+    assert.equal(remoteHead(), moved);
+  });
+
+  test("reports GitHub's reason when it refuses the push", () => {
+    const { push, preReceive, remoteHead } = setUp();
+    preReceive("echo 'GH013: Repository rule violations found' >&2\nexit 1\n");
+    const { status, reason } = push();
+
+    assert.equal(status, 1);
+    assert.match(reason, /GH013: Repository rule violations found/);
+    assert.doesNotMatch(reason, /changed since the run started/);
+    assert.equal(remoteHead(), "");
+  });
+
+  test("says the left-behind agent branch is gone when GitHub refuses the fresh push", () => {
+    const { local, remote, push, preReceive, remoteHead } = setUp();
+    local.git("push", "-q", remote.dir, `${local.base}:refs/heads/${branch}`);
+    preReceive(`zero=0000000000000000000000000000000000000000
+while read old new ref; do
+  if [ "$old" = "$zero" ]; then echo "GH013: Repository rule violations found" >&2; exit 1; fi
+done
+`);
+    const { status, reason } = push(branch, local.base);
+
+    assert.equal(status, 1);
+    assert.match(reason, /previous agent branch was deleted/);
+    assert.match(reason, /GH013: Repository rule violations found/);
+    assert.equal(remoteHead(), "");
   });
 
   for (const target of ["main", "issue/12-rename-the-chip", "agent/issue-13-rename-the-chip", "agent/issue-12-", "agent/issue-12-Rename"]) {
