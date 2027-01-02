@@ -6,6 +6,7 @@ export interface Numbered {
 export interface PullRequest {
   readonly number: number;
   readonly body: string;
+  readonly headRefName?: string;
 }
 
 export interface Issue {
@@ -25,11 +26,16 @@ const hasAcceptanceCriteria = (body: string) => /^##\s+Acceptance criteria\s*$/i
 const closes = (issue: number) => (pullRequest: PullRequest) =>
   new RegExp(`\\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\\s+#${issue}\\b`, "i").test(pullRequest.body);
 
+const isOnAgentBranch = (issue: number) => (pullRequest: PullRequest) =>
+  pullRequest.headRefName?.startsWith(`agent/issue-${issue}-`) ?? false;
+
 const list = (items: readonly Numbered[]) => items.map((item) => `#${item.number}`).join(", ");
 
 export const refusals = (issue: Issue): string[] => {
   const openBlockers = issue.blockers.filter((blocker) => blocker.state === "open");
-  const pullRequests = issue.openPullRequests.filter(closes(issue.number));
+  const pullRequests = issue.openPullRequests.filter(
+    (pullRequest) => closes(issue.number)(pullRequest) || isOnAgentBranch(issue.number)(pullRequest),
+  );
   return [
     issue.labellerCanWrite ? [] : [`labelled by @${issue.labeller}, who lacks write access; only people with write access start a run`],
     issue.authorCanWrite ? [] : [`opened by @${issue.author}, who lacks write access; only text from people with write access reaches the agent`],

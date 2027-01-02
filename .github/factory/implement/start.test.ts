@@ -99,6 +99,15 @@ describe("start", () => {
     assert.doesNotMatch(comment, /#31/);
   });
 
+  test("refuses an issue whose agent branch an open PR is on, so replacing the branch can't close that PR", () => {
+    const given = issue({ pullRequests: [{ number: 33, body: "Edited body", headRefName: "agent/issue-12-rename-the-chip-today-s-label" }, { number: 34, body: "", headRefName: "agent/issue-120-other" }] });
+    const comment = refusal(given);
+
+    assert.match(comment, /open PR: #33/);
+    assert.doesNotMatch(comment, /#34/);
+    assert.match(start(given).calls.find((args) => args[1] === "list")?.join(" ") ?? "", /headRefName/);
+  });
+
   test("lists every reason at once", () => {
     const comment = refusal(issue({ body: "", subIssues: [{ number: 13 }], blockers: [{ number: 7, state: "open" }] }));
 
