@@ -16,20 +16,28 @@ const pushRef = (expected: string, source: string) =>
 const deleteBranchStillAt = (sha: string) => pushRef(sha, "");
 const createBranch = () => pushRef("", agentRef);
 
+const stderrOf = (error: unknown) => String((error as { stderr?: string }).stderr ?? error).trim();
+const isStale = (error: unknown) => stderrOf(error).includes("(stale info)");
+
 const refused = (error: unknown, note = ""): never => {
-  const stderr = String((error as { stderr?: string }).stderr ?? error).trim();
-  if (stderr.includes("(stale info)")) fail(`${branch} changed since the run started; not overwritten`);
-  return fail(`GitHub refused to push ${branch}${note}:\n${stderr}`);
+  if (isStale(error)) return fail(`${branch} changed since the run started; not overwritten`);
+  return fail(`GitHub refused to push ${branch}${note}:\n${stderrOf(error)}`);
 };
 
-try {
-  if (lease) deleteBranchStillAt(lease);
-} catch (error) {
-  refused(error);
-}
+const deletePrevious = (): boolean => {
+  if (!lease) return false;
+  try {
+    deleteBranchStillAt(lease);
+    return true;
+  } catch (error) {
+    return isStale(error) ? false : refused(error);
+  }
+};
 
+const previousDeleted = deletePrevious();
 try {
   createBranch();
 } catch (error) {
-  refused(error, lease ? "; its previous agent branch was deleted" : "");
+  refused(error, previousDeleted ? "; its previous agent branch was deleted" : "");
 }
+if (lease && !previousDeleted) console.log(`${branch} left by an earlier run was already gone; pushed a fresh one`);

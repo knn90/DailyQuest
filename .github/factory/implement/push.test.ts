@@ -110,6 +110,31 @@ done
     assert.equal(remoteHead(), "");
   });
 
+  test("keeps the left-behind agent branch and reports GitHub's reason when it refuses the delete", () => {
+    const { local, remote, push, preReceive, remoteHead } = setUp();
+    local.git("push", "-q", remote.dir, `${local.base}:refs/heads/${branch}`);
+    preReceive(`zero=0000000000000000000000000000000000000000
+while read old new ref; do
+  if [ "$new" = "$zero" ]; then echo "GH013: Cannot delete this branch" >&2; exit 1; fi
+done
+`);
+    const { status, reason } = push(branch, local.base);
+
+    assert.equal(status, 1);
+    assert.match(reason, /GH013: Cannot delete this branch/);
+    assert.doesNotMatch(reason, /changed since the run started|previous agent branch was deleted/);
+    assert.equal(remoteHead(), local.base);
+  });
+
+  test("pushes a fresh agent branch when the left-behind one is already gone, saying so", () => {
+    const { local, push, head, remoteHead } = setUp();
+    const { status, stdout } = push(branch, local.base);
+
+    assert.equal(status, 0);
+    assert.match(stdout, /was already gone/);
+    assert.equal(remoteHead(), head);
+  });
+
   for (const target of ["main", "issue/12-rename-the-chip", "agent/issue-13-rename-the-chip", "agent/issue-12-", "agent/issue-12-Rename"]) {
     test(`refuses to push to ${target}`, () => {
       const { local, push, remoteHead } = setUp();
