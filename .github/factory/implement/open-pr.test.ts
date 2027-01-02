@@ -49,8 +49,8 @@ describe("open-pr", () => {
     assert.equal(prBody, `Closes #12.\n\n${agentBody}\n`);
   });
 
-  test("asks for review on the new PR", () => {
-    assert.deepEqual(openPr(agentBody).calls[1], ["pr", "edit", prUrl, "--add-label", "agent:review"]);
+  test("asks for review on the new PR through the labels API, which needs no Projects access", () => {
+    assert.deepEqual(openPr(agentBody).calls[1], ["api", "--method", "POST", "repos/{owner}/{repo}/issues/31/labels", "-f", "labels[]=agent:review"]);
   });
 
   test("fails without a PR when the agent wrote no body", () => {

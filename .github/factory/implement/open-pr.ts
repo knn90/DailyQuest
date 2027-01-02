@@ -18,4 +18,5 @@ const url = gh([
   "--title", `[#${number}] - ${issue.title}`.slice(0, 256),
   "--body-file", join(outputDir(), "pr-body-full.md"),
 ]).trim().split("\n").at(-1);
-gh(["pr", "edit", url ?? "", "--add-label", "agent:review"]);
+const pullRequest = url?.split("/").at(-1);
+gh(["api", "--method", "POST", `repos/{owner}/{repo}/issues/${pullRequest}/labels`, "-f", "labels[]=agent:review"]);
