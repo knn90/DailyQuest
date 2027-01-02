@@ -11,7 +11,7 @@ Scripts the Factory's workflows call. Every decision lives here, not in workflow
   - `.github/`: these scripts' tests and typecheck, `ubuntu-latest` (`test-job/factory.sh`)
   - The test job itself (`test.yml`, `test-job/` scripts other than `.ts`): all three
 - `Test` (`test-job/verdict.ts`): the one check. Green only if every needed platform passed; else says why per job (no runner, tests failed, timed out). Its token: `actions: read`.
-- [`after-test.yml`](../workflows/after-test.yml) (`test-job/after-test.ts`), runs `main`'s code, never the PR's, with an App token so test jobs never write and reruns chain. Only a red run of an open PR from this repo gets the token; forks' and PR-less runs skip:
+- [`after-test.yml`](../workflows/after-test.yml) (`test-job/after-test.ts`), runs `main`'s code, never the PR's, with an App token so test jobs never write and reruns chain. `after-test.ts` decides on GitHub's read-only token; only then does `after-test-act.ts` get the App token, so forks' and PR-less red runs never mint one:
   - A job failed or timed out on an `agent/` PR's latest commit → `agent:blocked` + run link.
   - Otherwise a job never got a runner → rerun failed jobs, up to 3 tries; then one comment, no label.
 

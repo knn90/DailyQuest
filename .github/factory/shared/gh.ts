@@ -13,3 +13,6 @@ export const ghUnlessMissing = (args: string[]): string | undefined => {
     throw error;
   }
 };
+
+export const addLabel = (issueOrPullRequest: string, label: string): string =>
+  gh(["api", "--method", "POST", `repos/{owner}/{repo}/issues/${issueOrPullRequest}/labels`, "-f", `labels[]=${label}`]);

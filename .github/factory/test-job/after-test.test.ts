@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, test } from "node:test";
 import { fakeGh, type Reply } from "../shared/fake-gh.js";
 
 const script = new URL("./after-test.ts", import.meta.url);
+const actScript = new URL("./after-test-act.ts", import.meta.url);
 const repository = { full_name: "knn90/DailyQuest" };
 const runUrl = "https://github.com/knn90/DailyQuest/actions/runs/7";
 
@@ -35,13 +39,36 @@ const iosFailed = replies([ran("Choose platforms", "success"), ran("iOS", "failu
 
 const isRead = (call: string) => call.startsWith("pr list ") || /^api \S+\/jobs$/.test(call);
 
-const writesFor = (event: unknown, given = iosFailed) => {
+const decide = (event: unknown, given = iosFailed) => {
   const gh = fakeGh(given);
-  gh.run(script, { GITHUB_EVENT_PATH: gh.writeFile("event.json", event) });
+  const dir = mkdtempSync(join(tmpdir(), "after-test-"));
+  const output = join(dir, "output");
+  writeFileSync(output, "");
+  const eventPath = gh.writeFile("event.json", event);
+  gh.run(script, { GITHUB_EVENT_PATH: eventPath, GITHUB_OUTPUT: output });
+  const outputs = Object.fromEntries(readFileSync(output, "utf8").split("\n").filter(Boolean).map((line) => line.split("=")));
+  return { gh, eventPath, outputs, calls: gh.calls() };
+};
+
+const writesFor = (event: unknown, given = iosFailed) => {
+  const { gh, eventPath, outputs } = decide(event, given);
+  if (outputs.action !== "none") {
+    gh.run(actScript, { GITHUB_EVENT_PATH: eventPath, ACTION: outputs.action ?? "", PULL_REQUEST: outputs.pull_request ?? "" });
+  }
   return gh.calls().filter((args) => !isRead(args.join(" ")));
 };
 
 describe("after-test", () => {
+  test("decides with reads only, so the App token is minted only when there's something to do", () => {
+    for (const event of [testRun(), testRun({ head_repository: { full_name: "stranger/DailyQuest" } }), testRun({ conclusion: "success" })]) {
+      const { calls } = decide(event);
+
+      assert.deepEqual(calls.filter((args) => !isRead(args.join(" "))), []);
+    }
+    assert.deepEqual(decide(testRun({ head_repository: { full_name: "stranger/DailyQuest" } })).outputs, { action: "none", pull_request: "" });
+    assert.deepEqual(decide(testRun()).outputs, { action: "block", pull_request: "31" });
+  });
+
   test("blocks a Factory PR whose tests failed on its latest commit, with the run link", () => {
     const writes = writesFor(testRun());
 

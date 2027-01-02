@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { gh } from "../shared/gh.js";
+import { addLabel, gh } from "../shared/gh.js";
 import { fail, outputDir, readText, required, writeText } from "../shared/run.js";
 import type { IssueSnapshot } from "./issue-context.js";
 
@@ -18,5 +18,6 @@ const url = gh([
   "--title", `[#${number}] - ${issue.title}`.slice(0, 256),
   "--body-file", join(outputDir(), "pr-body-full.md"),
 ]).trim().split("\n").at(-1);
-const pullRequest = url?.split("/").at(-1);
-gh(["api", "--method", "POST", `repos/{owner}/{repo}/issues/${pullRequest}/labels`, "-f", "labels[]=agent:review"]);
+const pullRequestNumber = url?.split("/").at(-1);
+if (!pullRequestNumber) fail("gh pr create printed no PR URL");
+addLabel(pullRequestNumber ?? "", "agent:review");

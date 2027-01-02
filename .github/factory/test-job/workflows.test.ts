@@ -68,29 +68,23 @@ describe("after-test.yml", () => {
     assert.match(steps, /uses: actions\/checkout@v7\n        with:\n          persist-credentials: false\n/);
   });
 
-  test("retries and labels with an App token, so the retried run starts After Test again", () => {
+  test("decides with GitHub's read-only token, then retries and labels with an App token, so the retried run starts After Test again", () => {
+    assert.match(steps, /- name: Decide\n        id: decide\n        env:\n          GH_TOKEN: \$\{\{ github\.token \}\}\n/);
     assert.match(
       steps,
-      /- name: Get the Factory token\n        id: token\n        uses: actions\/create-github-app-token@v3\n        with:\n          app-id: \$\{\{ vars\.FACTORY_APP_ID \}\}\n          private-key: \$\{\{ secrets\.FACTORY_APP_PRIVATE_KEY \}\}\n/,
+      /- name: Get the Factory token\n        if: steps\.decide\.outputs\.action != 'none'\n        id: token\n        uses: actions\/create-github-app-token@v3\n        with:\n          app-id: \$\{\{ vars\.FACTORY_APP_ID \}\}\n          private-key: \$\{\{ secrets\.FACTORY_APP_PRIVATE_KEY \}\}\n/,
     );
-    assert.match(steps, /GH_TOKEN: \$\{\{ steps\.token\.outputs\.token \}\}/);
-    assert.doesNotMatch(text, /github\.token|GITHUB_TOKEN|FACTORY_PAT/);
+    assert.match(steps, /- name: Retry or block\n        if: steps\.decide\.outputs\.action != 'none'\n        env:\n          GH_TOKEN: \$\{\{ steps\.token\.outputs\.token \}\}\n/);
+    assert.equal(steps.match(/github\.token/g)?.length, 1);
+    assert.doesNotMatch(text, /GITHUB_TOKEN|FACTORY_PAT/);
     assert.deepEqual(text.match(/secrets\.[A-Z_]+/g), ["secrets.FACTORY_APP_PRIVATE_KEY"]);
-    assert.ok(steps.indexOf("create-github-app-token") > steps.indexOf("./.github/factory/setup"));
+    const order = ["./.github/factory/setup", "name: Decide", "create-github-app-token", "name: Retry or block"].map((step) => steps.indexOf(step));
+    assert.deepEqual([...order].sort((a, b) => a - b), order);
   });
 
-  test("gets the App token only for a red run of this repo's open PR, so forks and other red runs never need it", () => {
-    const job = jobs(text)["after-test"] ?? "";
-    const condition = job.match(/^    if: (.*)$/m)?.[1] ?? "";
-
-    assert.match(condition, /github\.event\.workflow_run\.conclusion != 'success'/);
-    assert.match(condition, /github\.event\.workflow_run\.head_repository\.full_name == github\.repository/);
-    assert.match(condition, /github\.event\.workflow_run\.pull_requests\[0\]/);
-  });
-
-  test("may rerun runs, label and comment, nothing more", () => {
+  test("may read runs and PRs with GitHub's token; only the App token reruns, labels and comments", () => {
     assert.match(steps, /          permission-actions: write\n          permission-issues: write\n          permission-pull-requests: write\n(?!          permission-)/);
-    assert.equal(section(text, "permissions"), "  contents: read\n");
+    assert.equal(section(text, "permissions"), "  actions: read\n  contents: read\n  pull-requests: read\n");
     assert.doesNotMatch(text, /^    permissions:/m);
   });
 });
